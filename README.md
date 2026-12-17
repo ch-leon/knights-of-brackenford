@@ -1,5 +1,9 @@
 # NRL Sim
 
+> **This is Knights of Brackenford, a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim).**
+> Read the [game bible](docs/knights/bible.md) first. Merge `nrl/main` in regularly; the
+> NRL Sim text below is unchanged from the parent until the club shell is cut over.
+
 A Kairosoft-style rugby league club management sim. Build your grounds, recruit
 and train a squad, and watch Nines matches play out. Phaser 3 + TypeScript, with
 every pixel of art generated in code.
