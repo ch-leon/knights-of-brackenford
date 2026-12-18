@@ -6,7 +6,7 @@
 - **Draft:** Claude's proposal. Read it, then keep it, change it or cut it.
 - **Open:** a question that needs Leon's answer.
 
-Last updated 17 December 2026.
+Last updated 18 December 2026.
 
 ---
 
@@ -115,7 +115,7 @@ mostly won before the fight, and their units are controlled indirectly.
 
 **Open.** To write together:
 
-- How many knights does a house have: NRL's 30, or nearer Kairosoft's 10 to 20?
+- How many knights does a house have: NRL's 30, or nearer Kairosoft's 10 to 20? (Leon, 18 December: not sure yet.)
 - Does every class see all six stats, or (as in NRL Sim) only the four that matter for its role?
 - Do knights change class as they level, like Dungeon Village 2's jobs?
 - Do horses matter? Are they gear, or a second character with stats?
@@ -138,9 +138,25 @@ mostly won before the fight, and their units are controlled indirectly.
 - Earning: fields, market stalls, tavern, mill
 - Fine things: gardens, statues and banners that lift the buildings next to them
 
+**Decided** (18 December 2026): quests can be anything: a search for something
+lost, a war, a wedding. A knight on a quest is away, so they miss tourneys while
+they are gone, as NRL Sim's missions take players out of matches.
+
+**Draft: quest kinds.** Each picks the knights it suits and pays in its own way.
+
+- **Searches and finds:** a relic, a lost heir, a runaway griffin. These suit
+  Speed and Piety, and pay in treasure, gear and renown.
+- **Wars:** your liege calls the banners. Several knights go for weeks, it is
+  dangerous, and it pays in land, titles and the lord's favour.
+- **Weddings and court:** a knight escorts a bride, stands as champion or courts a
+  match. These pay in patrons and alliances, and sometimes in a new knight.
+- **Monsters:** something has moved into the woods. This is the light fantasy at
+  work (section 10).
+
 **Open.** To write together:
 
-- What are quests? Clearing bandits, escorting a lord, a dragon? Do they take knights away from the tourney, as NRL Sim's missions do?
+- Who offers quests: the liege, villagers, a quest board, events?
+- Can a knight fail a quest, and what does that cost?
 - Do villagers live there too, or only your household?
 - Does the village grow in land (Ninja Village's land deeds) as well as in buildings?
 
@@ -159,9 +175,15 @@ mostly won before the fight, and their units are controlled indirectly.
 
 ## 10. World and tone
 
+**Decided** (18 December 2026): **light fantasy**. Dragons, magic and odd creatures
+are part of the world, because it leaves more room for creativity. The base is
+still a medieval house of knights; the fantasy shows up in quests, events,
+buildings and gear.
+
 **Open.**
 
-- Where is Brackenford, and is the world real-ish medieval or light fantasy, with dragons and magic?
+- Where is Brackenford, and who rules it?
+- How much magic do knights themselves use? The chibi sheet's Cleric and Piety stat hint at some.
 - NRL Sim's humour is cheeky and Australian. What is the voice here?
 
 ## 11. Never
@@ -184,3 +206,5 @@ mostly won before the fight, and their units are controlled indirectly.
 | 2026-12-17 | Landscape, not portrait | Leon |
 | 2026-12-17 | Add the Kairosoft village layer: busy town, knights using buildings, adjacency, quests | Leon |
 | 2026-12-17 | Start again as a fork of NRL Sim; archive the standalone prototype | Leon |
+| 2026-12-18 | Light fantasy: dragons, magic and odd creatures, for more creativity | Leon |
+| 2026-12-18 | Quests can be anything (searches, wars, weddings) and take knights away from tourneys | Leon |
