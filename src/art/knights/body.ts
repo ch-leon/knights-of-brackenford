@@ -1,6 +1,6 @@
 // src/art/knights/body.ts — draws one knight in one pose, on foot or in the saddle.
 import { joint, type Brush, type Vec } from './brush';
-import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawWeapon, LANCE } from './gear';
+import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon, LANCE } from './gear';
 import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
@@ -157,6 +157,7 @@ export function drawKnight(b: Brush, knight: Knight, c: Livery, pose: Pose, seat
   const drop = seat ? 13 : -hip[1] - 5;
 
   const held = (): void => {
+    if (pose.held === 'none') return;
     if (pose.held === 'banner') {
       const top = near[1] - 33, x = near[0] + 2;
       b.limb(WOOD, [near[0] - 1, near[1] + 10], [x, top - 3], 1.3); b.stamp();
@@ -165,8 +166,8 @@ export function drawKnight(b: Brush, knight: Knight, c: Livery, pose: Pose, seat
       return;
     }
     const lance = pose.held === 'lance', length = seat ? LANCE.mounted : LANCE.foot;
-    b.at(near[0], near[1], pose.aim, () => (lance ? drawLance(b, c, length) : drawWeapon(b, look.weapon, c)));
-    if (lance && pose.aim < -70) {
+    b.at(near[0], near[1], pose.aim, () => (!lance ? drawWeapon(b, look.weapon, c) : pose.snapped ? drawStump(b, c) : drawLance(b, c, length)));
+    if (lance && !pose.snapped && pose.aim < -70) {
       const r = (pose.aim * Math.PI) / 180, d = length - 5;
       drawPennon(b, c, near[0] + Math.cos(r) * d, near[1] + Math.sin(r) * d + 1, pose.sway);
     }

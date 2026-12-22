@@ -6,7 +6,7 @@ import type { Vec } from './brush';
 import { CLIPS, wrapFrame, type State } from './clips';
 
 export interface Foot { x: number; y: number; toe: number }
-export type Held = 'weapon' | 'lance' | 'banner';
+export type Held = 'weapon' | 'lance' | 'banner' | 'none';
 
 export interface Pose {
   /** Hips, moved from where they rest. */
@@ -23,6 +23,8 @@ export interface Pose {
   nearFoot: Foot;
   farFoot: Foot;
   held: Held;
+  /** The lance has broken off short. */
+  snapped?: boolean;
   /** Direction the held thing points. 0 is right, -90 is up. */
   aim: number;
   /** It passes behind the head and body. */

@@ -1,10 +1,18 @@
-// src/labs/knights/route.ts — the one thing the game's entry point needs from the knights lab.
-// Kept apart from boot.ts so main.ts never pulls the gallery into the first load.
+// src/labs/knights/route.ts — all the game's entry point needs from the knights labs.
+// Kept apart from their boot files so main.ts never pulls either lab into the first load.
 import { releaseBuild } from '../flags';
 
 export const KNIGHTS_LAB_HASH = '#knightslab';
+export const JOUST_LAB_HASH = '#joustlab';
+
+const requested = (hash: string, lab: string): boolean => !releaseBuild() && (hash === lab || hash.startsWith(`${lab}?`));
 
 /** `#knightslab`, with or without options (`#knightslab?knight=iri`). Never in a release build. */
 export function knightsLabRequested(hash: string): boolean {
-  return !releaseBuild() && (hash === KNIGHTS_LAB_HASH || hash.startsWith(`${KNIGHTS_LAB_HASH}?`));
+  return requested(hash, KNIGHTS_LAB_HASH);
+}
+
+/** `#joustlab`, with or without options (`#joustlab?left=torra&right=bram&seed=12`). Never in a release build. */
+export function joustLabRequested(hash: string): boolean {
+  return requested(hash, JOUST_LAB_HASH);
 }
