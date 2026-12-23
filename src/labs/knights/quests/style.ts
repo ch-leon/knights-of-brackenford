@@ -33,6 +33,8 @@ export const QUEST_LAB_CSS = `
 .ql-tag { flex: none; padding: 2px 7px; border-radius: 4px; background: var(--kind); color: #1a1420; font-size: 12px; line-height: 15px; font-weight: 700; }
 .ql-from { font-size: 12px; color: var(--soft); white-space: nowrap; }
 .ql-pitch { font-size: 14px; line-height: 19px; max-width: 72ch; }
+.ql-tag.is-part { background: var(--raised); color: var(--text); }
+.ql-recall { font-size: 13px; line-height: 18px; max-width: 72ch; color: var(--soft); } .ql-recall b { color: var(--gold); font-weight: 600; }
 .ql-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 10px; font-size: 13px; line-height: 18px; }
 .ql-facts dt { color: var(--soft); }
 
@@ -63,6 +65,7 @@ export const QUEST_LAB_CSS = `
 .ql-tale[data-won="false"] .ql-faces img { filter: saturate(.45) brightness(.8); }
 .ql-tale h2 { font-size: 27px; line-height: 26px; } .ql-tale header p { font-size: 13px; color: var(--soft); }
 .ql-tale > p { font-size: 15px; line-height: 22px; }
+.ql-tale > p.ql-more { font-size: 13px; color: var(--gold); }
 .ql-spoils { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .ql-spoils li { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 10px; border-radius: 6px; background: var(--ink); font-weight: 600; }
 .ql-spoils span { display: inline-block; } .ql-spoils span::first-letter { text-transform: uppercase; }

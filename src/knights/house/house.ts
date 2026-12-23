@@ -2,7 +2,9 @@
 // function takes a house and gives back a new one. Every change leaves a line in the diary saying why.
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
+import { afterCompetition, forget, type Changed } from '../bonds';
 import { addWays, knownAs, moveEarned, moveOf, type Deed, type EarnedNameId, type Recruit, type Ways } from '../people';
+import { hurtWeeksFor, renownHabit, sulkingHabit } from '../people/habits';
 import { diceFor } from '../quests/dice';
 import { hiredKnight, learn, namedKnight, raiseStat } from './knight';
 import { becauseOf, namesFor } from './naming';
@@ -34,6 +36,9 @@ export const knightIn = (h: Pick<HouseState, 'knights'>, id: string): HouseKnigh
 
 export const note = (h: HouseState, ...lines: readonly Line[]): HouseState => ({ ...h, diary: { ...h.diary, lines: [...h.diary.lines, ...lines] } });
 const swap = (h: HouseState, knight: HouseKnight): HouseState => ({ ...h, knights: h.knights.map((k) => (k.id === knight.id ? knight : k)) });
+
+/** Put knights back whose ties have changed, and say so in the diary. */
+export const bonded = (h: HouseState, { knights, lines }: Changed<HouseKnight>): HouseState => note({ ...h, knights }, ...lines.map((l): Line => ({ what: 'news', ...l })));
 
 // ── Crowns and renown ──────────────────────────────────────────────────────
 
@@ -78,11 +83,20 @@ export function send(h: HouseState, ids: readonly string[], errand: Errand, week
   return { ok: true, house: { ...h, busy: { ...h.busy, ...Object.fromEntries(ids.map((k) => [k, { kind, id, title, freeFrom }])) } } };
 }
 
-/** The one rule for being hurt, whatever did it: they miss this many whole weeks after this one. A second knock never shortens the first. */
+/** Send word to come back: free again next week, whatever they were doing. */
+export function callBack(h: HouseState, ids: readonly string[]): HouseState {
+  const next = turnOf(h) + 1, busy = Object.entries(h.busy).map(([id, b]) => [id, ids.includes(id) ? { ...b, freeFrom: Math.min(b.freeFrom, next) } : b] as const);
+  return { ...h, busy: Object.fromEntries(busy) };
+}
+
+/**
+ * The one rule for being hurt, whatever did it: they miss this many whole weeks after this one,
+ * give or take what their traits make of it. A second knock never shortens the first.
+ */
 export function hurt(h: HouseState, id: string, weeks: number, why: string): HouseState {
   const k = knightIn(h, id), turn = turnOf(h);
   if (!k || weeks <= 0) return h;
-  const fitFrom = Math.max(h.hurt[id] ?? 0, turn + 1 + weeks);
+  const fitFrom = Math.max(h.hurt[id] ?? 0, turn + 1 + hurtWeeksFor(weeks, k.traits));
   return remember(note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) }), id, ['hurt']);
 }
 
@@ -152,7 +166,7 @@ export function letGo(h: HouseState, id: string): Outcome {
   const why = excuse(h, id), k = knightIn(h, id);
   if (why || !k) return no(why ?? WORDS.no.stranger);
   if (h.knights.length <= HOUSE.fewest) return no(WORDS.no.last);
-  return { ok: true, house: note({ ...h, knights: h.knights.filter((o) => o !== k) }, { what: 'left', knightId: id, text: WORDS.left(k.title) }) };
+  return { ok: true, house: note({ ...h, knights: forget(h.knights.filter((o) => o !== k), id) }, { what: 'left', knightId: id, text: WORDS.left(k.title) }) };
 }
 
 // ── Competitions ───────────────────────────────────────────────────────────
@@ -168,10 +182,20 @@ export function applyResult(h: HouseState, r: CompetitionResult, title: string =
     next = note({ ...next, tally: add(next.tally) }, { what: 'result', knightId: id, text: WORDS.jousts(k.name, did.ridden, did.won) });
     next = remember(next, id, [], (o) => ({ ...o, record: add(o.record) }));
   }
+  const wins = Object.values(r.record).reduce((n, did) => n + did.won, 0);
+  for (const [id, did] of Object.entries(r.record)) {
+    // Their share of the renown, by how many of the wins were theirs.
+    const k = knightIn(next, id), more = k && wins ? Math.round(r.renown * (did.won / wins) * (renownHabit(k.traits) - 1)) : 0;
+    if (k && more) next = change(next, { renown: more }, more > 0 ? WORDS.cheered(k.name) : WORDS.slippedOff(k.name));
+  }
   const { competition } = r;
   if (competition) for (const { knightId, place } of r.finishes ?? []) next = remember(next, knightId, [`${place === 1 ? 'won' : 'lost'}:${competition}`]);
-  for (const [id, xp] of Object.entries(r.xp)) next = giveXp(next, id, xp, title, r.id);
+  for (const [id, xp] of Object.entries(r.xp)) {
+    const did = r.record[id], lost = did !== undefined && did.won < did.ridden;
+    next = giveXp(next, id, lost ? Math.round(xp * sulkingHabit(knightIn(next, id)?.traits)) : xp, title, r.id);
+  }
   for (const { knightId, weeks } of r.hurts) next = hurt(next, knightId, weeks, title);
+  next = bonded(next, afterCompetition(next.knights, r.record, turnOf(next), diceFor(next.seed, turnOf(next), `bonds:${r.id}`)));
   return countWays(next, r.ways ?? {});
 }
 

@@ -19,5 +19,6 @@ export const crier: System<Game, 'crier'> = {
   fresh: () => ({ back: [] }),
   check: (v) => (isRecord(v) ? firstProblem([Array.isArray(v.back) && v.back.every((e) => isRecord(e) && isRecord(e.lead) && Array.isArray(e.others) && Array.isArray(e.ads)), 'a page is missing']) : 'not an object'),
   morning: printed,
-  screens: [{ id: 'crier', label: 'Crier', place: 'home', when: (game) => latest(game) !== null, load: () => import('../ui/screens/crier') }],
+  // It comes to you every week. To read it again, there is a button on the calendar.
+  screens: [{ id: 'crier', label: 'Crier', place: 'inside', load: () => import('../ui/screens/crier') }],
 };

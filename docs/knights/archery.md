@@ -1,7 +1,8 @@
 # Archery: the Popinjay
 
 One wooden parrot on one very tall pole. Six archers take turns, and whoever knocks off its last feather
-wins. It is on the [calendar](competitions.md) and has no screen yet. The names and numbers are drafts.
+wins. It is on the [calendar](competitions.md) and has [a screen](popinjay-screen.md), which you can try at
+`#popinjaylab`. The names and numbers are drafts.
 
 - Rules: `src/knights/archery/`. Every number is in `tuning.ts`, every word in `content.ts`.
 - Tests: `tests/knights/archery.test.ts`. The bots that check the balance are in `archeryBots.ts` beside it.
@@ -56,6 +57,6 @@ Rerun both with `ARCHERY_SURVEY=10000 npx vite-node tests/knights/archeryBots.ts
 
 - **The calendar** plays it as the `popinjay` sport in `src/knights/tourney/sports.ts`. Make a call with
   `playCall()`, and save what comes back before showing the arrow.
-- **A screen** uses `skipTo()` to reach your turn, `nextTurn()` for the wind and the odds, and `shoot()`.
+- **[The screen](popinjay-screen.md)** uses `skipTo()` to reach your turn, `nextTurn()` for the wind and the odds, and `shoot()`.
   Each shot carries its own line and the reasons behind it.
 - **Traits** such as Eagle Eye do nothing here yet.

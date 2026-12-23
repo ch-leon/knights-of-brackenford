@@ -23,7 +23,15 @@ export type Rule =
   /** The share of a rival's lead in each stat that still counts against them. */
   | { kind: 'gap'; share: number }
   /** How often their tell is true, whatever their nerve. */
-  | { kind: 'tell'; honest: number };
+  | { kind: 'tell'; honest: number }
+  /** Nobody can see them properly: their tell points anywhere, and says nothing about what they will do. */
+  | { kind: 'guess' }
+  /**
+   * Multiplies how likely they are to make a call when left to themselves: one of the three, the one they
+   * made last pass (`again`), or the one the rival made (`theirs`). It never pops up, because spotting a
+   * habit is the player's job.
+   */
+  | { kind: 'lean'; to: Call | 'again' | 'theirs'; times: number };
 
 /** When an effect is on. Everything named has to be so; nothing named means always. */
 export interface When {
@@ -31,7 +39,9 @@ export interface When {
   pass?: 'first' | 'late';
   /** Against someone whose five stats average more than theirs, or less. */
   rival?: 'better' | 'weaker';
-  score?: 'behind' | 'ahead';
+  score?: 'behind' | 'level' | 'ahead';
+  /** They had the better of the last pass, or the worse of it. Off when it was even, and before there is one. */
+  last?: 'won' | 'lost';
   /** They made one of these calls. */
   calls?: readonly Call[];
 }
@@ -64,10 +74,12 @@ const average = (s: Readonly<JoustStats>): number => (s.strength + s.speed + s.d
 /** Whether this is so for the pass about to be ridden. */
 function holds(m: JoustMatch, side: Side, w: When, call?: Call): boolean {
   const number = m.passes.length + 1, lead = m.score[side] - m.score[other(side)];
+  const edge = m.passes[m.passes.length - 1]?.edge ?? null;
   const better = average(m.riders[other(side)].stats) - average(m.riders[side].stats);
   return (!w.pass || (w.pass === 'first' ? number === 1 : number >= T.passes))
     && (!w.rival || (w.rival === 'better' ? better > 0 : better < 0))
-    && (!w.score || (w.score === 'behind' ? lead < 0 : lead > 0))
+    && (!w.score || (w.score === 'behind' ? lead < 0 : w.score === 'ahead' ? lead > 0 : lead === 0))
+    && (!w.last || (edge !== null && (edge === side) === (w.last === 'won')))
     && (!w.calls || (call !== undefined && w.calls.includes(call)));
 }
 const unspent = (m: JoustMatch, side: Side, { id, uses }: Effect): boolean =>

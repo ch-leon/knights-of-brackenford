@@ -8,7 +8,7 @@ import {
 import { addWays, moveEarned, moveEffects, moveOf, SIGNATURE_MOVES, WAYS, wayWon, type SignatureMoveId, type Ways } from '../../src/knights/people';
 import { CHECKS, enterCompetition, finish, gameFrom, isOver, newGame, nextWeek, onThisWeek, rideCall, saveOf, toMine, whyNot, whyNotEnter, type Game } from '../../src/knights/game';
 import { asJouster } from '../../src/knights/tourney/sports';
-import { currentJoust, enter, makeCall, nextJoust, rideNext, rideOut, rivalHouses, settle, skipToMine, withMoves, type Competition, type Entrant } from '../../src/knights/tourney';
+import { COMPETITION_NUMBERS, currentJoust, enter, makeCall, nextJoust, rideNext, rideOut, rivalHouses, settle, skipToMine, withMoves, type Competition, type Entrant } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -193,12 +193,12 @@ describe('a career', () => {
     for (const [name, value] of Object.entries(sections)) expect(CHECKS[name]!(value), name).toBeNull();
     return gameFrom(sections)!;
   };
-  /** Send whoever is free to everything, for this many weeks. The first knight a competition will have rides, and uses a move as soon as they can. */
+  /** Send whoever is free to every joust, for this many weeks. The first knight a competition will have rides, and uses a move as soon as they can. */
   function play(weeks: number): { game: Game; news: string[]; used: number } {
     let g = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' }), used = 0;
     const news: string[] = [];
     for (let w = 0; w < weeks; w++) {
-      for (const offer of onThisWeek(g)) {
+      for (const offer of onThisWeek(g).filter((o) => (COMPETITION_NUMBERS[o.competition].sport ?? 'joust') === 'joust')) {
         const id = g.house.knights.find((k) => whyNot(g, offer, k.id) === null && whyNotEnter(g, offer, [k.id]) === null)?.id, went = id && enterCompetition(g, offer.id, [id]);
         if (!went || !went.ok) continue;
         g = toMine(went.game);

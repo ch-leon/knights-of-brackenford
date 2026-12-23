@@ -7,6 +7,9 @@ export const JOUST_LAB_HASH = '#joustlab';
 export const QUEST_LAB_HASH = '#questlab';
 export const RECRUIT_LAB_HASH = '#recruitlab';
 export const CONTEST_LAB_HASH = '#contestlab';
+export const POPINJAY_LAB_HASH = '#popinjaylab';
+export const LIEGE_LAB_HASH = '#liegelab';
+export const MELEE_LAB_HASH = '#meleelab';
 export const LETTER_LAB_HASH = '#letterlab';
 
 const requested = (hash: string, lab: string): boolean => !releaseBuild() && (hash === lab || hash.startsWith(`${lab}?`));
@@ -34,6 +37,21 @@ export function recruitLabRequested(hash: string): boolean {
 /** `#contestlab`, with or without options (`#contestlab?contest=dragons&knight=iri&seed=12`). Never in a release build. */
 export function contestLabRequested(hash: string): boolean {
   return requested(hash, CONTEST_LAB_HASH);
+}
+
+/** `#popinjaylab`, with or without options (`#popinjaylab?knight=cael&seed=12`). Never in a release build. */
+export function popinjayLabRequested(hash: string): boolean {
+  return requested(hash, POPINJAY_LAB_HASH);
+}
+
+/** `#liegelab`, with or without a seed (`#liegelab?seed=12`). Never in a release build. */
+export function liegeLabRequested(hash: string): boolean {
+  return requested(hash, LIEGE_LAB_HASH);
+}
+
+/** `#meleelab`, with or without options (`#meleelab?place=ffsb&seed=12`). Never in a release build. */
+export function meleeLabRequested(hash: string): boolean {
+  return requested(hash, MELEE_LAB_HASH);
 }
 
 /** `#letterlab`, with or without a seed (`#letterlab?seed=12`). Never in a release build. */
