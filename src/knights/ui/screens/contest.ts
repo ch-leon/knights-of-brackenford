@@ -9,11 +9,12 @@ import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
 import { openPopinjay } from '../../popinjay';
 import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
-import { crowns, face } from '../faces';
+import { face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio, wordyTells } from '../settings';
 import { tentScreen } from '../tent';
+import { winnings } from '../winnings';
 import { ORDINAL, plural } from '../words';
 import { caseButton } from './stranger';
 
@@ -195,7 +196,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       }),
       // What the rivals make of it, or what the Stranger gave away.
       ...talk.map((text) => el('p', { text })),
-      el('p', { class: 'kn-big kh-winnings' }, crowns(r.crowns), el('span', { text: `${r.renown} renown` })));
+      el('p', { class: 'kn-big kh-winnings' }, ...winnings(r.crowns, r.renown)));
   }
 
   if (!desk.game().competitions.running) throw new Error('Nobody is competing');

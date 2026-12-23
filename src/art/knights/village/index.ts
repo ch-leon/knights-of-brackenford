@@ -7,6 +7,7 @@ import type { Season } from './seasons';
 
 export * from './catalogue';
 export * from './decor';
+export * from './keepsakes';
 export * from './layout';
 export {
   BUNTING_STAGES, buntingOf, duskAt, duskTint, glowOf, groundTiles, haloArt, SEASON_NAMES, seasonOf, SEASONS, sunsetOf, weekOfYear, YEAR_WEEKS, type GroundTiles, type Season,

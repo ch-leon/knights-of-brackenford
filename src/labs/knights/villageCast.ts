@@ -111,7 +111,7 @@ export class Sprites {
     const { id, mode, state, frame } = a;
     this.waiting.set(key, { id, mode, state, frame });
     for (let f = frameCount(a.state) - 1; f >= 0; f--) { const near = this.ready.get(stem + f); if (near) return near; }
-    return a.mode === 'foot' ? this.ready.get(`${a.id}/foot/walk/0`) : undefined;
+    return this.ready.get(`${a.id}/${a.mode}/walk/0`);
   }
 
   /** Paint what is waiting until the clock says stop. Returns whether anything was. */

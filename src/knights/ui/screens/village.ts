@@ -10,6 +10,7 @@ import {
 } from '../../village';
 import type { Ghost } from '../../../labs/knights/villageStage';
 import { crowns, face, statIcon } from '../faces';
+import { homecomings } from '../homecoming';
 import { button, iconButton, picker, thumbs, toned } from '../parts';
 import { lodgersAbout } from '../haunts';
 import { townPicture } from '../town';
@@ -157,10 +158,11 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     const { w, h } = building(g.id); aim(Math.round(tile.x - w / 2), Math.round(tile.y - h / 2));
   };
   stage.onDragGhost = aim;
+  const home = homecomings(desk, stage);
   stage.guests = lodgersAbout(() => desk.game());
 
   // ── Keeping up ───────────────────────────────────────────────────────────
-  const node = el('section', { class: 'kh-village', attrs: { 'aria-label': 'The village' } }, town.node, ...corners, side, placing);
+  const node = el('section', { class: 'kh-village', attrs: { 'aria-label': 'The village' } }, town.node, ...corners, home.node, side, placing);
   side.hidden = true; placing.hidden = true;
   let noticed = '', covered = false;
   /** On the first day things turn up one at a time: Build, then the notice, then Next week. */
@@ -206,8 +208,8 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       if (panel) fill();
     }
     if (next.node.hidden && ready(desk.game())) changed();
-    town.draw(ms + spare, real);
+    home.frame(passed); town.draw(ms + spare, real);
   }
   changed();
-  return { node, frame, changed, cover(on) { covered = on; node.toggleAttribute('inert', on); if (on) { cancel(); show(null); } } };
+  return { node, frame, changed, cover(on) { covered = on; node.toggleAttribute('inert', on); if (on) { cancel(); show(null); home.stop(); } else home.look(); } };
 }

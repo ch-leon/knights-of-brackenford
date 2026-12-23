@@ -106,6 +106,12 @@ export const GAME_CSS = `
 .kh .kh-dare { display: grid; gap: 10px; } .kh .kn-body .kh-dare h2 + * { margin-top: 0; } .kh .kh-hat-news { margin-bottom: 12px; }
 .kh .kh-result { display: grid; gap: 12px; margin-bottom: 12px; } .kh .kh-winnings { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 
+.kh .kh-pile { display: inline-flex; align-items: flex-end; height: 1em; } .kh .kh-pile .kh-coin + .kh-coin { margin-left: -.34em; } .kh .kh-pile .kh-coin:nth-child(even) { transform: translateY(-.16em); } .kh .kh-pile:empty { display: none; }
+
+/* Coming home */
+.kh .kh-homecoming { position: absolute; left: var(--kn-side-l); top: calc(58px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(340px, 40%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
+.kh .is-open .kh-homecoming, .kh .is-placing .kh-homecoming { display: none; }
+
 /* The paper */
 .kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads) { grid-column: 1 / -1; }
 .kh :is(.kh-lead, .kh-story, .kh-supper) { display: flex; gap: 12px; } .kh .kh-supper { align-items: center; } .kh .kh-lead h2 { font-size: var(--kn-text-title); } .kh .kh-ads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--kn-line); font-size: var(--kn-text-small); }
