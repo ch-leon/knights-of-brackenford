@@ -31,7 +31,7 @@ Each is less than a fit knight's week, and none of them slows the healing. The j
 rides out in the meantime, the lesson is lost. While wages are owed there are no lessons.
 
 In 60 bot houses over 6 seasons, a house had three or four hurt weeks a season to fill. Spending every one of them in the
-tavern changed what it had saved by about 3% at most, and spending them on memoirs added about 2% to its renown.
+tavern changed what it had saved by less than 5% either way, and spending them on memoirs added about 2% to its renown.
 
 **Wages** go out every week, to the hurt and the away too. At the end of a season, a knight who has got
 better asks for more: about a third of the gap between what they earn and what a stranger as good would ask. So bringing on
