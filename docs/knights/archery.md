@@ -1,14 +1,13 @@
 # Archery: the Popinjay
 
 One wooden parrot on one very tall pole. Six archers take turns, and whoever knocks off its last feather
-wins. These are the rules only: there is no screen, and it is not on the calendar yet. The names and
-numbers are drafts.
+wins. It is on the [calendar](competitions.md) and has no screen yet. The names and numbers are drafts.
 
 - Rules: `src/knights/archery/`. Every number is in `tuning.ts`, every word in `content.ts`.
 - Tests: `tests/knights/archery.test.ts`. The bots that check the balance are in `archeryBots.ts` beside it.
 
-An open shoot (a few rounds of near, middle or far for points) was planned as well. The Hat Shoot in
-pull request 19 already is that, so it was left out. The Popinjay differs because everybody shares one
+An open shoot (a few rounds of near, middle or far for points) was planned as well. The Hat Shoot
+already is that, so it was left out. The Popinjay differs because everybody shares one
 target: a hit helps the next archer unless it finishes the job.
 
 ## How it goes
@@ -55,9 +54,8 @@ Rerun both with `ARCHERY_SURVEY=10000 npx vite-node tests/knights/archeryBots.ts
 
 ## For the other pieces
 
-- **The calendar** needs one row, once it takes sports other than the joust.
-- **The save** needs only the seed, the archers and your knight's stands so far: `replay()` gives back the
-  same contest. Save before showing the arrow.
+- **The calendar** plays it as the `popinjay` sport in `src/knights/tourney/sports.ts`. Make a call with
+  `playCall()`, and save what comes back before showing the arrow.
 - **A screen** uses `skipTo()` to reach your turn, `nextTurn()` for the wind and the odds, and `shoot()`.
   Each shot carries its own line and the reasons behind it.
 - **Traits** such as Eagle Eye do nothing here yet.

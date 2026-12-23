@@ -7,6 +7,8 @@ import {
 } from '../../src/knights/archery';
 import { DOWN, LINES } from '../../src/knights/archery/content';
 import { KNIGHTS } from '../../src/art/knights/roster';
+import { COMPETITION_NUMBERS, isOver, playCall, rating, seasonCalendar, settle, suitability } from '../../src/knights/tourney';
+import { open as enterPopinjay } from './tourneyBots';
 import { archer, byClass, field, winRate } from './archeryBots';
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -140,5 +142,26 @@ describe('the balance', () => {
 
   it('leaves archers left to themselves leaning the wise way', () => {
     for (const seed of seeds(50)) { const turn = nextTurn(open(seed))!, lean = leanings(turn); expect(lean[wisest(turn)]).toBe(Math.max(...Object.values(lean))); }
+  });
+});
+
+describe('on the calendar', () => {
+  const cael = { id: 'cael', name: 'Cael', house: 'lastlight-teal', order: 'Archer', stats: KNIGHTS.cael.stats } as const;
+
+  it('always gives your knight an arrow, and plays the same after a reload', () => {
+    for (const seed of seeds(40)) {
+      let c = enterPopinjay('popinjay', seed, [cael]);
+      expect(isOver(c)).toBe(false);
+      for (let i = seed; !isOver(c); i++) { const a = playCall(c, STANDS[i % 3]!); expect(playCall(inSave(c), STANDS[i % 3]!)).toEqual(a); c = inSave(a.competition); }
+      const r = settle(c);
+      expect(r.finishes).toHaveLength(1); expect(r.hurts).toEqual([]); expect(r.xp['cael']).toBeGreaterThan(0);
+    }
+  });
+
+  it('comes round, and is matched on how people shoot rather than how they joust', () => {
+    expect(seeds(20).some((seed) => seasonCalendar(seed, 1).some((o) => o.competition === 'popinjay'))).toBe(true);
+    expect(suitability(COMPETITION_NUMBERS.popinjay, cael)).toBe(marksmanship(cael.stats)); expect(suitability(COMPETITION_NUMBERS.popinjay, cael)).toBeGreaterThan(rating(cael));
+    const { level } = COMPETITION_NUMBERS.popinjay;
+    for (const seed of seeds(10)) for (const e of enterPopinjay('popinjay', seed, [cael]).entrants.slice(1)) expect(Math.abs(marksmanship(asArcher(e).stats) - level)).toBeLessThanOrEqual(15);
   });
 });
