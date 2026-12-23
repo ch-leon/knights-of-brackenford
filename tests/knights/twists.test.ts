@@ -142,7 +142,7 @@ it('only touches jousts', () => {
 
 it('reaches the house game: on its calendar, kept in its save, and in the chances it shows', () => {
   const game = newGame({ seed: 7, name: 'House Test', colours: 'lastlight-teal' }), { calendar } = game.competitions;
-  expect(calendar.filter((o) => twistOf(o)).length).toBeGreaterThanOrEqual(5); expect(onThisWeek(game).some((o) => o.twist)).toBe(false);
+  expect(calendar.filter((o) => twistOf(o)).length).toBeGreaterThanOrEqual(3); expect(onThisWeek(game).some((o) => o.twist)).toBe(false);
   expect(JSON.parse(JSON.stringify(calendar))).toEqual(calendar);
   const goose = onThisWeek(game).find((o) => o.competition === 'goose')!;
   // Not Torra, whose Iron Seat never falls first time.

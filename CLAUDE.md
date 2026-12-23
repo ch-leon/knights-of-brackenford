@@ -30,6 +30,7 @@ several usually work at once.
 | `src/knights/tourney/` | Competitions, the season calendar, rival houses, prizes (A2) |
 | `src/knights/contest/` | The odd contests that aren't jousts, such as the pie-off |
 | `src/knights/archery/`, `src/knights/melee/` | The rules of archery, and of the four-a-side melee |
+| `src/knights/siege/` | The Wooden Castle: its rules and its screen |
 | `src/knights/rivals/` | Rival riders who remember you, and feuds with them |
 | `src/knights/neighbours/` | The lords and ladies of the rival houses, and their letters |
 | `src/knights/liege/` | Your liege, his decrees and his favour |
