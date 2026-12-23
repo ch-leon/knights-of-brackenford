@@ -33,7 +33,7 @@ and more than half of those ties are rivalries. Quests add more friends and quar
 - **Nothing to call.** `applyResult()`, `questsStep()` and `endWeek()` already do it, and each change is a `news`
   line in the week's diary.
 - **The knights' page** shows a knight's tie and what it does to a quest. The books under the Crier say when one starts or ends.
-- **The quest screen, not joined yet:** `previewQuest()` lists the pairs that matter in `bonds`. Show their `text` beside the chance.
+- **The quest board** says beside the chance what each pair in the party does to it, from the same `bondReasons()` the odds use.
 - **The village, not built:** two who are Not Speaking should use a building only at opposite ends. `feelingBetween()` says who they are.
 
 ## Open, for Leon

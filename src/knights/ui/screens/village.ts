@@ -2,7 +2,7 @@
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { asSeen, canEnter, finishedIn, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
+import { asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { COMPETITIONS } from '../../tourney';
 import {
@@ -41,7 +41,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   speeds.show(String(pace) as '0' | '1');
   const homes = SCREENS.filter((s) => s.place === 'home').map((def) => ({ def, node: button(def.label, () => desk.go(def.id)).node }));
   const build = button('Build', () => (firstBuild() ? begin('sparringRing', suggestSpot(villageOf(desk.game()), 'sparringRing', RING, openSpots(villageOf(desk.game()), 'sparringRing')) ?? RING) : show(panel?.kind === 'build' ? null : { kind: 'build' })));
-  const next = button('Next week', () => { desk.tell('week'); desk.nextWeek(); }, { kind: 'main' });
+  const next = button('Next week', () => desk.nextWeek(), { kind: 'main' });
   const notice = el('aside', { class: 'kn-card kn-paper kh-board-notice', attrs: { 'aria-label': 'On this week' } });
   const corners = [
     el('div', { class: 'kh-purse' }, purse, week, el('span', { class: 'kh-sun', attrs: { 'aria-hidden': 'true' } }, sun)),
@@ -162,7 +162,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   // ── Keeping up ───────────────────────────────────────────────────────────
   const node = el('section', { class: 'kh-village', attrs: { 'aria-label': 'The village' } }, town.node, ...corners, side, placing);
   side.hidden = true; placing.hidden = true;
-  let noticed = '';
+  let noticed = '', covered = false;
   /** On the first day things turn up one at a time: Build, then the notice, then Next week. */
   const ready = (game: Game): boolean => turnOf(game.house) > 1 || built || villageOf(game).buildings.length > villageOf(start).buildings.length || real > NOTICE_MS || game.competitions.running !== null || game.competitions.finished.length > 0;
 
@@ -170,9 +170,9 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     const game = desk.game(), { house, competitions: { running } } = game, on = ready(game);
     purse.replaceChildren(crowns(house.crowns)); week.textContent = `Week ${house.week} of ${SEASON.weeks}`;
     for (const { def, node: b } of homes) {
-      const waiting = def.waiting?.(game) ?? false;
-      b.hidden = def.when?.(game) === false; b.classList.toggle('is-waiting', waiting);
-      if (waiting) b.setAttribute('aria-label', `${def.label}, something to answer`); else b.removeAttribute('aria-label');
+      const waiting = def.waiting?.(game) ?? false, fresh = !!def.hello && !hasSaid(game, def.hello);
+      b.hidden = def.when?.(game) === false; b.classList.toggle('is-waiting', waiting || fresh);
+      if (waiting) b.setAttribute('aria-label', `${def.label}, something to answer`); else if (fresh) b.setAttribute('aria-label', `${def.label}, new`); else b.removeAttribute('aria-label');
     }
     next.node.hidden = !on; build.node.classList.toggle('kn-main', !on); build.node.classList.toggle('kn-plain', on);
     const calls = SCREENS.flatMap((s) => { const text = s.notice?.(game); return text ? [{ text, id: s.id }] : []; });
@@ -180,7 +180,10 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     if (now !== noticed) {
       noticed = now; notice.hidden = !offers.length && !calls.length;
       notice.replaceChildren(...calls.map((c) => button(c.text, () => desk.go(c.id)).node), ...(offers.length ? [el('h3', { text: running ? 'Waiting for you' : 'On this week' })] : []), ...offers.map((o) => button(COMPETITIONS[o.competition].title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
-      if (offers.length && turnOf(house) === 1 && !running) desk.tell('notice');
+    }
+    // Only while the village is what you are looking at, or the line lands on some other page.
+    if (!covered) {
+      if (turnOf(house) === 1 && !running) { if (offers.length) desk.tell('notice'); else if (game.competitions.finished.length) desk.tell('week'); }
       if (game.lodgers.gate.length) desk.tell('lodger');
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);
@@ -206,5 +209,5 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     town.draw(ms + spare, real);
   }
   changed();
-  return { node, frame, changed, cover(on) { node.toggleAttribute('inert', on); if (on) { cancel(); show(null); } } };
+  return { node, frame, changed, cover(on) { covered = on; node.toggleAttribute('inert', on); if (on) { cancel(); show(null); } } };
 }

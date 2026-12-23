@@ -55,16 +55,16 @@ export class ContestStage {
     this.scenery = new Scenery(id, () => { this.stale = true; });
   }
 
-  /** Stand everybody between `top` and `foot`, leaving `plate` px under each for their name. One row if they fit, two if not. */
-  resize(w: number, h: number, top: number, foot: number, plate: number): readonly Spot[] {
-    const need = NEEDS[this.id], n = this.cast.length, room = Math.max(1, foot - top);
-    const fit = (across: number, rows: number): number => Math.min(w / across / need.w, (room / rows - plate) / need.h);
+  /** Stand everybody between `top` and `foot`, and between `left` and `right`, leaving `plate` px under each for their name. One row if they fit, two if not. */
+  resize(w: number, h: number, top: number, foot: number, plate: number, left = 0, right = w): readonly Spot[] {
+    const need = NEEDS[this.id], n = this.cast.length, room = Math.max(1, foot - top), wide = Math.max(1, right - left);
+    const fit = (across: number, rows: number): number => Math.min(wide / across / need.w, (room / rows - plate) / need.h);
     const half = Math.ceil(n / 2), two = fit(half, 2) > fit(n, 1), rows = two ? [n - half, half] : [n];
     // Half steps stay sharp on a phone, which has two or three real pixels to each one here.
     this.scale = Math.max(1, Math.min(4, Math.floor(fit(two ? half : n, rows.length) * 2) / 2));
     // You stand in front, where there are two rows, and on the left where there is one.
     const at: Spot[] = [], deep = room / rows.length;
-    rows.forEach((count, row) => { for (let i = 0; i < count; i++) at.push({ x: (w * (i + 0.5)) / count, y: top + deep * (row + 1) - plate, w: w / count }); });
+    rows.forEach((count, row) => { for (let i = 0; i < count; i++) at.push({ x: left + (wide * (i + 0.5)) / count, y: top + deep * (row + 1) - plate, w: wide / count }); });
     this.spots = two ? [...at.slice(rows[0]), ...at.slice(0, rows[0])] : at;
     this.w = Math.ceil(w / this.scale); this.h = Math.ceil(h / this.scale);
     this.canvas.width = this.back.width = this.w; this.canvas.height = this.back.height = this.h;

@@ -29,8 +29,8 @@ const page = (g: Game): string => (open({ game: () => g, say: () => {} } as unkn
 const away = (g: Game, id: string): number => { const w = whereabouts(g.house, id); return w.at === 'hurt' ? w.weeks : 0; };
 
 const GLASS = { torra: ['glass-jaw'], aldous: ['glass-jaw'] };
-it.each([['nobody special', {}, false, ''], ['Glass Jaws', GLASS, false, ''], ['one of each', { torra: ['glass-jaw'], aldous: ['thick-skull'] }, false, 'up to '], ['Glass Jaws and the baths', GLASS, true, '']] as const)('%s', (_, traits, baths, upTo) => {
-  const g = lost(traits, baths), most = Math.max(away(g, 'torra'), away(g, 'aldous'));
-  expect(most).toBeGreaterThan(0);
-  expect(page(g)).toContain(`Hurt for ${upTo}${most} week`);
+it.each([['nobody special', {}, false], ['Glass Jaws', GLASS, false], ['one of each', { torra: ['glass-jaw'], aldous: ['thick-skull'] }, false], ['Glass Jaws and the baths', GLASS, true]] as const)('%s', (_, traits, baths) => {
+  const g = lost(traits, baths), [torra, aldous] = [away(g, 'torra'), away(g, 'aldous')], words = (n: number): string => `${n} week${n === 1 ? '' : 's'}`;
+  expect(torra).toBeGreaterThan(0);
+  expect(page(g)).toContain(torra === aldous ? `Hurt for ${words(torra)}` : `Hurt: Torra for ${words(torra)}, Aldous for ${words(aldous)}`);
 });

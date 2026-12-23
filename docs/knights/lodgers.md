@@ -12,7 +12,7 @@ Odd creatures turn up at the gate and ask to stay. Each one helps and is also a 
 
 ## How it plays
 
-- **Somebody is at the gate in week 4.** After that there is about one chance in three each week while there is a place
+- **Somebody is at the gate in week 10.** After that there is about one chance in three each week while there is a place
   free, and one in twelve while there isn't. They wait two weeks for an answer.
 - **Two can live here at once.** They have their own corners and never take a knight's bed.
 - **Sent on, or tired of waiting,** one may try again after 10 weeks. Found a home, after 30.

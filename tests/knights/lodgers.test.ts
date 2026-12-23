@@ -24,11 +24,11 @@ const saved = (game: Game): Game => {
 };
 
 describe('the gate', () => {
-  it('has somebody at it in week 4 in every house, and never sooner by itself', () => {
+  it('has somebody at it the week after they start coming, in every house, and never sooner by itself', () => {
     const came = new Set<string>();
     for (let seed = 1; seed <= 60; seed++) {
       let g = start(seed);
-      while (turnOf(g.house) < 4) { expect(g.lodgers.gate).toEqual([]); g = nextWeek(g); }
+      while (turnOf(g.house) <= LODGERS.first) { expect(g.lodgers.gate).toEqual([]); g = nextWeek(g); }
       expect(g.lodgers.gate).toHaveLength(1); came.add(g.lodgers.gate[0]!.id);
       expect(news(g).join()).toContain('is at the gate');
     }

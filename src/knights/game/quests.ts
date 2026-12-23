@@ -1,25 +1,24 @@
 // src/knights/game/quests.ts — the quest board as the house lives it: what is offered, who can go, who is
 // out and who came home. The rules are in src/knights/quests/, and what a quest pays the house in
 // src/knights/house/questing.ts. The stories' memory is part of this section, so it is saved with it.
-import { callOffQuest, questsStep, SEASON, sendOnQuest, turnOf, whereabouts, type HouseKnight } from '../house';
+import { callOffQuest, questsStep, SEASON, sendOnQuest, whereabouts, type HouseKnight } from '../house';
 import {
   answerLetter, chanceAfter, fitOf, isQuest, letterFrom, payFor, pitchFor, previewQuest, questDef, reasonFor, recallFor, startQuests, type Expedition, type Fit, type Letter, type News, type Offer as QuestOffer, type QuestPreview, type QuestState, type RewardItem, type RoadAnswer,
 } from '../quests';
 import { turnUp } from './lodgers';
+import { isOpen } from './opening';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
 export const QUESTING = {
   /** The most knights out on quests at once, so a competition always has a choice of riders. */
   mostAway: 3,
-  /** The board goes up in this week of the first season: the first two are for learning to joust. */
-  opens: 3,
 } as const;
 
 export type Homecoming = Extract<News, { kind: 'returned' }>;
 /** Everyone who came home as this week began. */
 export const homeThisWeek = (game: Game): Homecoming[] => game.quests.news.filter((n): n is Homecoming => n.kind === 'returned');
-export const boardIsUp = (game: Game): boolean => turnOf(game.house) >= QUESTING.opens;
+export const boardIsUp = (game: Game): boolean => isOpen(game, 'quests');
 export const questOffer = (game: Game, offerId: string): QuestOffer | undefined => game.quests.offers.find((o) => o.id === offerId);
 /** The pitch, and how the story's last part went if it follows one. */
 export const questWords = (game: Game, offer: QuestOffer): { pitch: string; recall: string | null } => ({ pitch: pitchFor(game.quests, offer.questId), recall: recallFor(game.quests, offer.questId) });
@@ -100,5 +99,5 @@ export const quests: System<Game, 'quests'> = {
     // Some of what they meet out there follows them home.
     { id: 'quests-followed', when: 'quests', run: (game) => homeThisWeek(game).filter((n) => n.success).reduce((now, n) => turnUp(now, n.questId), game) },
   ],
-  screens: [{ id: 'quests', label: 'Quests', place: 'home', when: boardIsUp, load: () => import('../ui/screens/quests') }],
+  screens: [{ id: 'quests', label: 'Quests', place: 'home', when: boardIsUp, hello: 'quests', load: () => import('../ui/screens/quests') }],
 };

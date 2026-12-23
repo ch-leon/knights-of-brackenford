@@ -16,7 +16,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 
 ## In the house game
 
-- **Five people at the gate, from week 3.** Open it from the barracks, or from Your knights. Some leave each week and
+- **Five people at the gate, from week 6.** Open it from the barracks, or from Your knights. Some leave each week and
   others turn up, so a place you hire from stays empty until next week.
 - **It costs a fee now and a wage every week.** The screen says what the wage bill becomes and how many weeks of it are
   left in the purse, before you choose. The house refuses if the purse is short, wages are owed or all 12 beds are taken.

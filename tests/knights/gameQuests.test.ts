@@ -2,11 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   boardIsUp, candidates, CHECKS, gameFrom, homeThisWeek, mail, mostFor, newGame, nextWeek, outing, outOnQuests, QUESTING, questWords, reply, saveOf, sendParty, whyNotSend, type Game,
+  OPENS,
 } from '../../src/knights/game';
 import { SEASON, whereabouts } from '../../src/knights/house';
 import { LETTER, letterAfter, nextPart, payFor, QUEST_IDS, QUEST_KINDS, QUEST_TUNING, questDef, rewardFor, type QuestId } from '../../src/knights/quests';
 import { comfortProblems } from '../../src/knights/ui/rules';
-import { questList, QUESTS_CSS, rewardWords } from '../../src/knights/ui/screens/quests';
+import { questList, QUESTS_CSS, rewardWords, termsFor } from '../../src/knights/ui/screens/quests';
 import { YARDSTICK } from './questBots';
 
 const start = (seed = 7): Game => newGame({ seed, name: 'Quest Test', colours: 'lastlight-teal' });
@@ -20,6 +21,17 @@ const board = (ids: readonly QuestId[], seed = 7): Game => { const g = start(see
 const must = (sent: ReturnType<typeof sendParty>): Game => { if (!sent.ok) throw new Error(sent.message); return sent.game; };
 
 describe('who can go', () => {
+  it('counts friends and quarrels in the odds it shows, and sends them with those odds', () => {
+    const g = board(['shoes']), feel = (feeling: 'friends' | 'notSpeaking'): Game => ({ ...g, house: { ...g.house, knights: g.house.knights.map((k) => (
+      k.id === 'torra' || k.id === 'cael' ? { ...k, bond: { with: k.id === 'torra' ? 'cael' : 'torra', feeling, over: 'pie' as const, since: 1 } } : k)) } });
+    const odds = (game: Game): number => outing(game, 'q0', ['torra', 'cael'])!.chance;
+    expect(odds(feel('friends'))).toBeGreaterThan(odds(g)); expect(odds(feel('notSpeaking'))).toBeLessThan(odds(g));
+    for (const game of [feel('friends'), feel('notSpeaking')]) {
+      expect(outing(game, 'q0', ['torra', 'cael'])!.bonds).toHaveLength(1);
+      expect(must(sendParty(game, 'q0', ['torra', 'cael'])).quests.out[0]!.chance).toBe(odds(game));
+    }
+  });
+
   it('puts the best suited first and the busy last, with why', () => {
     const g = must(sendParty(board(['griffin', 'shoes']), 'q0', ['torra'])), all = candidates(g, g.quests.offers[0]!);
     expect(all).toHaveLength(4); expect(all[0]!.busy).toBeNull();
@@ -156,8 +168,23 @@ describe('letters from the road', () => {
   });
 });
 
+describe('the terms on the page', () => {
+  it('are the quest\'s own until enough are picked, then what this party would really get', () => {
+    const g = board(['siege', 'griffin']), traits: Readonly<Record<string, readonly string[]>> = { torra: ['thick-skull', 'no-direction'], aldous: ['good-nose'] };
+    const game: Game = { ...g, house: { ...g.house, knights: g.house.knights.map((k) => ({ ...k, traits: traits[k.id] ?? [] })) } };
+    const siege = questDef('siege'), search = questDef('griffin');
+    expect(termsFor('siege', outing(game, 'q0', ['torra']), game.keep)).toEqual({ away: siege.weeks, pays: rewardFor('siege'), hurt: `Hurt for ${siege.hurt} weeks` });
+    const two = termsFor('siege', outing(game, 'q0', ['torra', 'aldous']), game.keep);
+    expect(two.away).toBe(siege.weeks + 1);
+    expect(two.hurt).toMatch(/^Hurt: /); expect(two.hurt).toContain(`Torra for ${siege.hurt - 1}`); expect(two.hurt).toContain(`Aldous for ${siege.hurt} weeks`);
+    // What is shown is what is sent.
+    const [trip] = must(sendParty(game, 'q1', ['aldous'])).quests.out, one = termsFor('griffin', outing(game, 'q1', ['aldous']), game.keep);
+    expect(one.pays).toEqual(payFor('griffin', undefined, trip!.extraCoins)); expect(one.pays).not.toEqual(rewardFor('griffin')); expect(one.away).toBe(search.weeks);
+  });
+});
+
 describe('the board', () => {
-  it('goes up in week 3', () => { let g = start(); expect(boardIsUp(g)).toBe(false); g = nextWeek(nextWeek(g)); expect(g.house.week).toBe(3); expect(boardIsUp(g)).toBe(true); });
+  it(`goes up in week ${OPENS.quests}`, () => { let g = start(); while (g.house.week < OPENS.quests) { expect(boardIsUp(g)).toBe(false); g = nextWeek(g); } expect(boardIsUp(g)).toBe(true); });
   it('opens in a house saved before there was one, and refuses a broken one', () => {
     const { quests: _, ...older } = saveOf(start()).sections;
     expect(gameFrom(older)).toEqual(start());

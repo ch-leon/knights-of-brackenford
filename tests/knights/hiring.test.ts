@@ -1,6 +1,6 @@
 // Hiring in the house game: a board that keeps up with the house, one fee for one knight, and a save that holds it all.
 import { describe, expect, it } from 'vitest';
-import { afterHiring, CHECKS, gameFrom, HIRING_FROM, newGame, nextWeek, saveOf, SCREENS, takeOn, type Game } from '../../src/knights/game';
+import { afterHiring, CHECKS, gameFrom, OPENS, newGame, nextWeek, saveOf, SCREENS, takeOn, type Game } from '../../src/knights/game';
 import { HOUSE, letGo, turnOf, wageBill, welcome } from '../../src/knights/house';
 import { makeRecruit, openBoard, nextWeek as turnBoard } from '../../src/knights/people';
 import { standing, staying } from '../../src/knights/ui/screens/hiring';
@@ -75,11 +75,12 @@ describe('the board', () => {
 });
 
 describe('the screen', () => {
-  it(`opens from the barracks in week ${HIRING_FROM}, and not before`, () => {
-    const def = SCREENS.find((s) => s.id === 'hiring')!, second = nextWeek(start());
+  const weeksOn = (g: Game, n: number): Game => (n > 0 ? weeksOn(nextWeek(g), n - 1) : g);
+  it(`opens from the barracks in week ${OPENS.hiring}, and not before`, () => {
+    const def = SCREENS.find((s) => s.id === 'hiring')!, before = weeksOn(start(), OPENS.hiring - 2);
     expect(def.at).toBe('barracks');
-    expect(def.when!(second)).toBe(false);
-    expect(def.when!(nextWeek(second))).toBe(true);
+    expect(def.when!(before)).toBe(false);
+    expect(def.when!(nextWeek(before))).toBe(true);
   });
   it('puts them beside your own', () => {
     const { house } = start();

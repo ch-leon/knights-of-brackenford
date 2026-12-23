@@ -1,6 +1,6 @@
 // src/knights/ui/screens/calendar.ts — the season on one sheet: what is on this week, big enough to tap, and everything after it.
 import { el } from '../../../ui/dom';
-import { canEnter, feeFor, finishedIn, onThisWeek, prizesFor, metAnybody, type Desk, type Game, type OpenScreen } from '../../game';
+import { canEnter, feeFor, finishedIn, latest, onThisWeek, prizesFor, metAnybody, type Desk, type Game, type OpenScreen } from '../../game';
 import { SEASON } from '../../house';
 import { COMPETITIONS, twistOf, type Offer } from '../../tourney';
 import { crowns } from '../faces';
@@ -31,7 +31,7 @@ export function open(desk: Desk<Game>): OpenScreen {
   const node = screen({
     title: `Season ${house.season}`, back: { name: 'Back to the village', go: () => desk.home() }, status: [crowns(house.crowns), el('span', { text: `Week ${house.week} of ${SEASON.weeks}` }), ...(metAnybody(game) ? [button('Your rivals', () => desk.go('rivals')).node] : [])],
     body: [el('h2', { text: 'On this week' }), el('div', { class: 'kh-offers' }, ...onThisWeek(game).map((o) => offerCard(desk, o))), el('h2', { class: 'kh-gap', text: 'The whole season' }), el('ol', { class: 'kh-weeks' }, ...weeks)],
+    left: latest(game) ? [button('This week’s Crier', () => desk.go('crier')).node] : [],
   });
-  desk.tell('calendar');
   return { node };
 }

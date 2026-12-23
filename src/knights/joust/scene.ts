@@ -75,6 +75,8 @@ export class JoustScene {
       for (let frame = from; frame < to; frame++) for (const side of SIDES) this.queue.push(() => view.rider(side, state, frame, worn));
     };
     ahead('idle'); ahead('lanceCharge'); ahead('lanceCharge', { snapped: true }, 2); ahead('lanceCharge', { snapped: true, jolted: true }, 2); ahead('walk', { snapped: true }); ahead('walk'); ahead('cheer'); ahead('idle', { snapped: true });
+    // The stands on their feet, for a fall on either side. The slowest pictures here, so not left until the horses have set off.
+    for (const side of SIDES) this.queue.push(...(view.aftermath?.(side) ?? []));
     if (this.script) this.expectFall(this.script); else this.expectFidget();
   }
 

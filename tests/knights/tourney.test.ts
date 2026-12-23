@@ -20,7 +20,7 @@ describe('the season calendar', () => {
       const year = seasonCalendar(seed, 1);
       for (let week = 1; week <= TOURNEY_TUNING.season.weeks; week++) {
         const ids = year.filter((o) => o.week === week).map((o) => o.competition), main = TOURNEY_TUNING.season.backbone[week];
-        expect(ids.length).toBeGreaterThanOrEqual(2); expect(new Set(ids).size).toBe(ids.length);
+        expect(ids.length).toBeGreaterThanOrEqual(week <= TOURNEY_TUNING.gentle.alone ? 1 : 2); expect(new Set(ids).size).toBe(ids.length);
         if (main) expect(ids).toContain(main);
         else expect(ids.some((id) => refusal(offerOf(id), { ...RICH, crowns: 20, renown: 0 }, [flat('new', 40)]) === null)).toBe(true);
       }
@@ -172,8 +172,8 @@ describe('the sports', () => {
   it('leave a joust exactly as the joust itself would ride it, for plain riders on their first of the day', () => {
     const jouster = (c: ReturnType<typeof open>, id: string) => { const e = c.entrants.find((x) => x.id === id)!, s = e.stats; return { id, name: e.name, house: e.house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } }; };
     for (const id of JOUSTS) for (const seed of seeds(5)) {
-      // Traits and twists have tests of their own, and so does what a rider carries from one joust to the next.
-      const plain = open(id, seed), { twist: _none, ...offer } = plain.offer, c = rideOut({ ...plain, offer, entrants: plain.entrants.map((e) => ({ ...e, traits: [] })) });
+      // Traits, twists and a house's riding habit have tests of their own, and so does what a rider carries from one joust to the next.
+      const plain = open(id, seed), { twist: _none, ...offer } = plain.offer, c = rideOut({ ...plain, offer, entrants: plain.entrants.map(({ style: _habit, ...e }) => ({ ...e, traits: [] })) });
       c.bouts.forEach((b, i) => {
         if (c.bouts.slice(0, i).some((x) => [x.left, x.right].some((r) => r === b.left || r === b.right))) return;
         const m = simulateJoust({ seed: branch(c.offer.seed, `joust ${i}`).int(0, 0x7fffffff), left: jouster(c, b.left), right: jouster(c, b.right) }), fell = m.passes[m.passes.length - 1]!.fallen;

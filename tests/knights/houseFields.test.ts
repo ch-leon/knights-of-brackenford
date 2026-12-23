@@ -8,7 +8,7 @@ import { StubNode, stubDocument } from '../ui/stubDom';
 
 vi.mock('../../src/knights/joust', async (original) => ({ ...await original<object>(), openJoust: vi.fn(() => ({ close: () => {} })) }));
 vi.mock('../../src/knights/ui/faces', () => ({ face: () => document.createElement('i'), crowns: () => document.createElement('i') }));
-vi.mock('../../src/knights/ui/settings', () => ({ houseAudio: () => undefined }));
+vi.mock('../../src/knights/ui/settings', () => ({ houseAudio: () => undefined, wordyTells: () => false }));
 
 beforeEach(() => { stubDocument(); vi.mocked(openJoust).mockClear(); });
 afterEach(() => vi.unstubAllGlobals());

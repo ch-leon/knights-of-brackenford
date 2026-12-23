@@ -75,6 +75,8 @@ export const TOURNEY_TUNING = {
   },
   /** Other competitions in an ordinary week, beside a Quarter-Day, and beside the Grand Tourney. */
   offers: { ordinary: 2, beside: 1, grandWeek: 1 },
+  /** A new house has nothing but the goose in week 1. In week 2 the other one is a joust as well, and never the Masked Stranger, who is far too good. */
+  gentle: { alone: 1, jousts: 2, never: 'stranger' as CompetitionId },
   /** The same one doesn't come round again within this many weeks. */
   rest: 3,
   /** The share of a season's jousts with a twist of the day, and the first weeks of season 1, which have none while you learn. */

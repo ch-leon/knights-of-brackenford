@@ -16,7 +16,7 @@ export const liege: System<Game, 'liege'> = {
   check: checkLiege,
   steps: liegeSteps<Game>(),
   screens: [{
-    id: 'liege', label: 'Liege', place: 'inside', load: () => import('../ui/screens/liege'),
+    id: 'liege', label: 'Liege', place: 'inside', hello: 'liege', load: () => import('../ui/screens/liege'),
     post: (game) => { const decree = decreeNow(game); return decree && { from: 'Your liege', note: DECREES[decree.id].title, waiting: mustAnswer(game) }; },
   }],
 };

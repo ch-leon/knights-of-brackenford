@@ -5,8 +5,8 @@ import type { LodgerId } from './content';
 export const LODGERS = {
   /** How many can live here at once. They have their own corners, and never take a knight's bed. */
   places: 2,
-  /** At the end of this turn the first one turns up, if a quest hasn't brought one sooner. */
-  first: 3,
+  /** At the end of this turn the first one turns up, if a quest hasn't brought one sooner. src/knights/game/opening.ts has what else is new when. */
+  first: 9,
   /** The chance each week, after that, while there is a place free, and while there isn't. */
   chance: 0.35, chanceFull: 0.08,
   /** Weeks they wait at the gate for an answer. */

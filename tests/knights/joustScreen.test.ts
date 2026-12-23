@@ -109,6 +109,15 @@ describe('reading the rival', () => {
 });
 
 describe('reporting each call', () => {
+  it('will not take a call the day has ruled out, and says why', () => {
+    const paint = { id: 'twist-paint', name: 'Wet Paint', line: '{name} will not touch it.', rules: [{ kind: 'bar', call: 'brace' }] } as const;
+    const { riders } = bout(), calls: Call[] = [];
+    const s = show({ joust: startJoust({ seed: 2, left: { ...riders.left, effects: [paint] }, right: riders.right }), onCall: (c, m) => { calls.push(c); return ridePass(m, { left: c }); } });
+    expect(node(s).querySelector('[data-call="brace"]')!.getAttribute('aria-label')).toBe('Set shield. Not now: Wet Paint.');
+    call(s, 'brace'); expect(calls).toEqual([]); expect(s.phase()).toBe('call');
+    call(s, 'spur'); expect(calls).toEqual(['spur']); expect(s.phase()).toBe('ride');
+  });
+
   it('asks once per pass, before anything plays, with the joust as it stood', () => {
     const calls: [Call, number][] = [], order: string[] = [];
     const audio: JoustAudio = { play: () => order.push('play'), ready: () => order.push('ready'), tick: () => {}, leave: () => order.push('leave') };

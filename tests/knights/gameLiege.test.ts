@@ -89,8 +89,8 @@ describe('his part of the save', () => {
     }
   });
   it('gives a house that was going before he turned up a decree there and then', () => {
-    const { liege: _, ...older } = saveOf(weeks(start(), 7)).sections, g = gameFrom(older)!;
-    expect(g.house.week).toBe(8); expect(mustAnswer(g)).toBe(true); expect(g.liege.favour).toBe(FAVOUR.start);
+    const { liege: _, ...older } = saveOf(weeks(start(), FAVOUR.firstWeek)).sections, g = gameFrom(older)!;
+    expect(g.house.week).toBe(FAVOUR.firstWeek + 1); expect(mustAnswer(g)).toBe(true); expect(g.liege.favour).toBe(FAVOUR.start);
   });
   it('is refused when it makes no sense', () => {
     const good = startLiege({ seed: 1, season: 1, week: 1 });
