@@ -1,7 +1,7 @@
 // src/knights/ui/homecoming.ts — knights coming home through the village, and the prizes that stay. A win is a ride
 // up the south road with the prize on a cart; a beating is a muddy walk with the horse in tow. It looks for new
 // results itself each time the village comes back into view, so every kind of competition gets one.
-import { flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, livery, muddied, prizeCartArt, type KeepsakePose } from '../../art/knights';
+import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, prizeCartArt, type KeepsakePose } from '../../art/knights';
 import { noise2, type PixelBuffer } from '../../art/pixel';
 import { el } from '../../ui/dom';
 import { gridToScreen } from '../../world/iso';
@@ -99,7 +99,7 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
   function sad(m: Marcher, ms: number): HTMLCanvasElement {
     const { house } = desk.game(), knight = asSeen(desk.game(), knightIn(house, on!.party.knights[m.n]!)!), f = m.moving ? Math.floor(ms / 95) % 8 : 0, state = m.moving ? 'walk' : 'idle';
     return picture(`${m.kind}/${JSON.stringify(knight.look)}/${knight.mount.coat}/${house.colours}/${state}/${f}`, () => muddied(m.kind === 'walker'
-      ? standing(knightFrame({ knight, house: house.colours, state, frame: f, mode: 'foot' }), 'foot') : standing(horseFrame(knight.mount.coat, state, f, house.colours, knight.look.emblem), 'mounted')));
+      ? standing(knightFrame({ knight, house: house.colours, state, frame: f, mode: 'foot' }), 'foot') : standing(horseFrame(knight.mount.coat, state, f, house.colours, knight.look.emblem, knight.look.pattern), 'mounted')));
   }
 
   function company(ms: number): Company {
@@ -122,10 +122,10 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
 
   /** The house's flag over whoever leads, and confetti once they are all in. */
   function festive(ctx: CanvasRenderingContext2D, corner: { x: number; y: number }, p: Playing): void {
-    const colours = desk.game().house.colours, c = livery(colours), lead = p.now.marchers.find((m) => m.kind === 'rider' && m.n === 0);
+    const { house: { colours }, banner: { raised } } = desk.game(), c = dressed(colours, raised?.pattern), lead = p.now.marchers.find((m) => m.kind === 'rider' && m.n === 0);
     if (lead) {
       const g = gridToScreen(lead.gx, lead.gy), x = Math.round(g.x) - corner.x - (lead.right ? 12 : -12), y = Math.round(g.y) - corner.y;
-      const f = p.still ? 0 : Math.floor(p.ms / 130) % FLAG_FRAMES, flag = picture(`flag/${colours}/${f}`, () => flagArt(c, f).buf);
+      const f = p.still ? 0 : Math.floor(p.ms / 130) % FLAG_FRAMES, flag = picture(`flag/${colours}/${raised?.pattern ?? ''}/${f}`, () => flagArt(c, f).buf);
       ctx.fillStyle = '#3a2219'; ctx.fillRect(x - 1, y - 68, 3, 46); ctx.fillStyle = '#bb8850'; ctx.fillRect(x, y - 67, 1, 44);
       ctx.save(); ctx.translate(x, y - 66); if (!lead.right) ctx.scale(-1, 1); ctx.drawImage(flag, -23, -4); ctx.restore();
     }

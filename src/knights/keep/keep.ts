@@ -6,7 +6,7 @@ import { branch } from '../people/roll';
 import { makeRecruit } from '../people';
 import { STAT_LIMITS } from '../people/tuning';
 import { STAT_IDS } from '../../art/knights/roster';
-import { change, giveXp, HOUSE, hire, note, spend, turnOf, type HouseState, type Moment, type WeekStep } from '../house';
+import { change, giveXp, HOUSE, hire, note, spend, turnOf, wageBill, type HouseState, type Moment, type WeekStep } from '../house';
 import { COMPETITION_NUMBERS, COMPETITIONS, type CompetitionId, type Offer } from '../tourney';
 import { KEEP_WORDS as WORDS, ROOM_IDS, ROOMS, type RoomId } from './content';
 import { KEEP, ROOM_COSTS } from './tuning';
@@ -65,9 +65,14 @@ export function hosted(keep: Keep, house: Pick<HouseState, 'seed' | 'season' | '
 /** The renown for coming first, and for coming where you did. */
 const renownAt = (id: CompetitionId, place: number): number => COMPETITION_NUMBERS[id].prizes.find((p) => place <= p.place)?.renown ?? 0;
 
-function payInCheese<G extends HasKeep>(game: G): G {
+/** Once a season: the first week you can't pay, or else the last week, when the crowns the house has just handed over come back. */
+function payInCheese<G extends HasKeep>(game: G, { lastOfSeason }: Moment): G {
   const { house, keep } = game;
-  if (!hasRoom(keep, 'cheese') || !house.owed || keep.cheese === house.season) return game;
+  if (!hasRoom(keep, 'cheese') || keep.cheese === house.season) return game;
+  if (!house.owed) {
+    if (!lastOfSeason) return game;
+    return { ...game, keep: { ...keep, cheese: house.season }, house: change(house, { crowns: wageBill(house) }, WORDS.cheeseWeek, 'wages') };
+  }
   return { ...game, keep: { ...keep, cheese: house.season }, house: note({ ...house, owed: 0 }, { what: 'wages', text: WORDS.cheese(house.owed) }) };
 }
 
@@ -95,11 +100,14 @@ function shelve<G extends HasKeep>(game: G, rode: readonly Rode[]): G {
   return { ...game, house, keep };
 }
 
+/** The weeks somebody hurt this week will really miss, once the baths have had them at the week's end. */
+export const afterBaths = (keep: Keep, weeks: number): number => (hasRoom(keep, 'baths') ? Math.min(weeks, KEEP.bathWeeks) : weeks);
+
 function soak(keep: Keep, house: HouseState): HouseState {
   // Hurt this week and missing one whole week after it is what `hurt()` calls one week.
   const latest = turnOf(house) + 1 + KEEP.bathWeeks, late = house.knights.filter((k) => (house.hurt[k.id] ?? 0) > latest);
   if (!hasRoom(keep, 'baths') || !late.length) return house;
-  return note({ ...house, hurt: { ...house.hurt, ...Object.fromEntries(late.map((k) => [k.id, latest])) } }, ...late.map((k) => ({ what: 'news' as const, knightId: k.id, text: WORDS.baths(k.name) })));
+  return note({ ...house, hurt: { ...house.hurt, ...Object.fromEntries(late.map((k) => [k.id, latest])) } }, ...late.map((k) => ({ what: 'news' as const, knightId: k.id, weeks: KEEP.bathWeeks, text: WORDS.baths(k.name) })));
 }
 
 function read(keep: Keep, house: HouseState): HouseState {

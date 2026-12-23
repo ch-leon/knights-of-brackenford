@@ -25,11 +25,15 @@ export const LINES = {
   quests: 'People with problems. They have heard we are cheap.',
   hiring: 'Five strangers at the gate, all free to start today. Ask yourself why.',
   poor: 'Steady. Knights get funny when the purse is empty.',
+  host: 'Strangers. On the lawn. Paying, you say? Which way should they park?',
+  hostDay: "Our own do. If one of ours wins, look surprised.",
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   post: 'Letters. The neighbours have learnt our address. I blame the goose.',
   liege: 'His lordship has had an idea. Sit down before you read it.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
+  banner: "Paint's cheap. It's the laughing you pay for.",
   lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
+  feast: 'Eight chairs. Sit the wrong two together and I\u2019ll need the big mop.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

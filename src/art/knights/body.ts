@@ -94,7 +94,7 @@ export function torso(b: Brush, k: Kit): void {
   b.line(c.trim[2], -w * 0.62, 1, -w * 0.66, -t + 4, -w * 0.42, -t + 1);
   b.line(c.trim[1], w * 0.68, 1, w * 0.74, -t + 4, w * 0.58, -t + 1);
   b.stamp(null);
-  drawEmblem(b, look.emblem, look.creamSurcoat ? { cloth: c.cloth, trim: GOLD } : c, 1.5, -t * 0.55);
+  drawEmblem(b, look.emblem, { cloth: c.cloth, trim: look.creamSurcoat ? GOLD : c.trim }, 1.5, -t * 0.55);
   b.stamp(null);
   // Belt.
   b.poly(LEATHER, (x) => (x < 0 ? 3 : 2), -w + 1, -1.5, w - 1, -1.5, w - 1.4, 1.2, -w + 1.4, 1.2); b.stamp(LEATHER[0]);

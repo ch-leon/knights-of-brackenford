@@ -25,8 +25,9 @@ export const JOUST_CSS = `
 .jl-stage canvas { display: block; width: 100%; height: 100%; }
 .jl button, .jl-top > a { min-height: 44px; min-width: 44px; }
 
+.jl-head { position: absolute; inset: 0 0 auto; pointer-events: none; }
 .jl-top {
-  position: absolute; inset: 0 0 auto; display: flex; gap: 5px; align-items: stretch;
+  pointer-events: auto; display: flex; gap: 5px; align-items: stretch;
   padding: calc(var(--t) + 4px) max(8px, var(--r)) 4px max(8px, var(--l)); background: var(--ink);
 }
 .jl-top > * { flex: none; }
@@ -55,6 +56,13 @@ export const JOUST_CSS = `
 .jl-sub { font-size: 11px; line-height: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 
 
+.jl-fired { display: flex; justify-content: space-between; gap: 8px; padding: 6px max(8px, var(--r)) 0 max(8px, var(--l)); }
+.jl-bent { display: grid; gap: 4px; align-content: start; justify-items: start; max-width: 32%; } .jl-bent:last-child { justify-items: end; }
+.jl-pop { display: grid; gap: 1px; padding: 4px 10px 5px 12px; border-radius: 6px; background: var(--panel); box-shadow: inset 5px 0 0 var(--left-cloth, var(--gold)); font-size: 12px; line-height: 15px; }
+.jl-bent:last-child .jl-pop { box-shadow: inset 5px 0 0 var(--right-cloth, var(--gold)); }
+.jl-pop b { font: 400 19px/18px "Jersey 10", "Inter", sans-serif; color: var(--gold); }
+@media (prefers-reduced-motion: no-preference) { .jl-pop { animation: jl-pop 180ms cubic-bezier(0.23, 1, 0.32, 1); } }
+@keyframes jl-pop { from { opacity: 0; transform: translateY(-6px); } }
 .jl-foot { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; pointer-events: none; }
 .jl-foot > .jl-dock { pointer-events: auto; }
 /* Under the hooves, so it never covers a head. */
@@ -95,9 +103,12 @@ export const JOUST_CSS = `
 @media (max-width: 760px) { .jl-top { gap: 4px; } .jl-mid { width: 96px; } .jl-house { display: none; } }
 /* A small phone on its side: the calls take room from the prompt, so each still says what it beats on one line. */
 @media (max-width: 760px) and (orientation: landscape) { .jl-calls { gap: 6px; grid-template-columns: minmax(0, .6fr) repeat(3, minmax(0, 1.3fr)); } .jl-face-of b { font-size: 21px; white-space: nowrap; } .jl-face-of i { margin-left: 4px; font-size: 11px; } .jl-prompt b { font-size: 19px; } .jl-prompt { font-size: 12px; } }
+/* Sideways there is no room for four lots of words over the riders: two traits on one side keep only their names. */
+@media (orientation: landscape) { .jl-pop:not(:only-child) span { display: none; } }
 @media (max-width: 600px) and (orientation: landscape) { .jl-face-of b { font-size: 18px; } .jl-face-of i { margin-left: 3px; } .jl-calls .jl-call { padding: 0 4px; } }
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
+  .jl-bent { max-width: 49%; }
   .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-width: 92px; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
   .jl .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }

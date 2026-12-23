@@ -51,7 +51,12 @@ house or a rider.
 
 Anything else about rivals joins it as a `RivalPart` in `src/knights/ui/rivalParts.ts`, so nobody needs a second page:
 how they look today, a line under a rider or a house, a page of its own beside the houses, or a button to another screen.
-Moods (`rivalMoods.ts`) and the race to the Grand Tourney (`rivalRace.ts`, opened by `desk.go('rivals', 'race')`) are the two so far.
+So far: hats won and lost (`rivalHats.ts`), moods (`rivalMoods.ts`), the race to the Grand Tourney (`rivalRace.ts`, opened by
+`desk.go('rivals', 'race')`), and a button to the Masked Stranger's case once you have met them (`rivalStranger.ts`).
+
+Everywhere else, `riderIn(game, competition, id)` gives back anyone at a competition ready to draw: in the hat they won,
+and wearing their mood. The joust, the board, the dare and the other sports all draw what it returns. The entry screen lists who else is going with
+`othersAt(game, offer, ids)`, which is always who really turns up. Every knight you send takes one of their places.
 
 ## Playing it
 
@@ -69,6 +74,7 @@ it is in the football game's first load.
 - **Quests:** at most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
+- **[A tourney of your own](hosting.md),** once a season, is behind the keep from the second season.
 - **Not here yet:** gear. It has rules, but no screen in this game.
 - **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
   back to one part way waits for you to press Play.
@@ -90,13 +96,19 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 8 | Rooms in the keep |
 | 9 | The liege's first decree |
 | 10 | Lodgers, unless a quest brings one home sooner |
+| 11 | [Feasts](feast.md) |
 | 12 | The Grand Tourney |
+| 13 | A tourney of your own: the first week of the second season |
 
 - **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he
   says it as the screen first opens, and the dot goes. Something new inside a building has a row on the village's notice instead.
 - **The steward's line goes at the next tap or when the page changes,** and on a page it lies over the title bar.
 - **The Crier has no button in the village.** It comes to you every week, and the calendar has a button to read it again.
 - **A second house starts the same gentle way.** The storyboard wanted everything there from the start for that one. Not built.
+
+## The banner
+
+The pattern, badge and motto are the `banner` system. How to draw your knights under it is in [banner.md](banner.md).
 
 ## The rules this step added
 

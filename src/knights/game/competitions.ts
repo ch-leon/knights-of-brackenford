@@ -1,15 +1,15 @@
 // src/knights/game/competitions.ts — the season's competitions as the house lives them: what is on this
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
-import type { Figure, HouseId } from '../../art/knights';
+import { inTemper, type Figure, type HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
 import { applyResult, atHome, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { hasRoom, homeEarly } from '../keep';
 import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
-import { callOut, type RivalNews } from '../rivals';
+import { callOut, temperOf, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, isStranger, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
+  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, textOf, uninvited,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import { asSeen, settleHats } from './hats';
@@ -83,7 +83,7 @@ export const seatsFor = (game: Game, offer: Offer): readonly [fewest: number, mo
 export function canEnter(game: Game, offer: Offer): boolean {
   if (game.competitions.running || finishedIn(game, offer.id)) return false;
   const free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
-  const { renown = 0 } = COMPETITION_NUMBERS[offer.competition], fewest = fewestUnder(game.liege, offer);
+  const { renown = 0 } = numbersOf(offer), fewest = fewestUnder(game.liege, offer);
   return fewest !== null && free.length >= fewest && game.house.renown >= renown && game.house.crowns >= feeFor(game, offer) * fewest;
 }
 
@@ -94,7 +94,7 @@ export function whyNot(game: Game, offer: Offer, id: string): string | null {
   const at = whereabouts(house, id);
   if (at.at === 'hurt') return `Hurt for ${at.weeks === 1 ? 'this week' : `${at.weeks} weeks`}`;
   if (at.at === 'busy') return `Busy: ${at.errand.title}`;
-  const { orders, noBetterThan } = COMPETITION_NUMBERS[offer.competition];
+  const { orders, noBetterThan } = numbersOf(offer);
   const unplaced = noPlace(game, offer, [id]);
   if (unplaced) return unplaced;
   if (!orders && noBetterThan === undefined) return null;
@@ -120,7 +120,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   if (!offer) return { ok: false, message: 'That one is not on the calendar' };
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
-  const { house } = game, { title } = COMPETITIONS[offer.competition];
+  const { house } = game, { title } = textOf(offer);
   const entry = enterUnder(game.liege, offer, applicant(game), ids.map((id) => entrantOf(house, knightIn(house, id)!)), comers(game, offer, ids));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
@@ -163,10 +163,13 @@ export function callIn(game: Game, call: string): { game: Game; bout: LiveBout }
   return { game: carryOn(game, competition), bout };
 }
 
+/** Winning at home is still winning, but nobody names you after a Quarter-Day you held yourself. */
+const homeResult = ({ competition: _, ...rest }: CompetitionResult): Omit<CompetitionResult, 'competition'> => rest;
+
 /** Prize-giving: the house is paid, the rivals remember it, and the competition is put away: all or none. A settled feud's extra renown is in `news`, not `result`. */
 export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
-  const paid = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
+  const paid = remember(applyResult(game.house, c.offer.hosted ? homeResult(result) : result, textOf(c.offer).title), game.rivals, c);
   const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
   return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
@@ -175,15 +178,24 @@ export { isOver, nextJoust };
 
 /** Anyone who can turn up at a competition, with all it takes to draw them. */
 export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
-export function riderIn(game: Game, c: Competition, id: string): Rider {
-  const e = c.entrants.find((o) => o.id === id)!, { house } = game;
+export const riderIn = (game: Game, c: Competition, id: string): Rider => riderAs(game, c.offer, c.entrants.find((o) => o.id === id)!, c.mine.includes(id));
+
+/** Someone at this competition as they look on the day: rivals in the hats that have changed heads, and wearing what they think of you. */
+function riderAs(game: Game, offer: Offer, e: Entrant, mine: boolean): Rider {
+  const { id } = e, { house } = game;
   if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
-  const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
+  const known = (mine && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
-  const person = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
-  // The Masked Stranger leaves any hat they won at home: it would give the game away.
-  const { look, mount } = c.offer.competition === 'stranger' && !c.mine.includes(id) ? person : asSeen(game, { ...person, id });
+  const person = known || { ...makeRecruit(branch(offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
+  // The Masked Stranger leaves any hat they won at home: it would give the game away. `temperOf` keeps their face straight too.
+  const { look, mount } = offer.competition === 'stranger' && !mine ? person : inTemper(asSeen(game, { ...person, id }), temperOf(game.rivals, offer, e));
   return { id, name: e.name, title: person.title, house: e.house, look, mount, ...(e.traits ? { traits: e.traits } : {}) };
+}
+
+/** Who else will be there if you send these knights: the same people, looking the same, that entering brings. */
+export function othersAt(game: Game, offer: Offer, ids: readonly string[]): Rider[] {
+  const places = numbersOf(offer).riders - Math.max(ids.length, seatsFor(game, offer)[0]);
+  return fieldFor(offer, comers(game, offer, ids), places, game.house.colours).map((e) => riderAs(game, offer, e, false));
 }
 
 export function checkCompetitions(v: unknown): string | null {

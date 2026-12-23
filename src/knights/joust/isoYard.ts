@@ -1,6 +1,6 @@
 // src/knights/joust/isoYard.ts — whichever field the competition is ridden on, dressed for two
 // houses and drawn round the riders. The fields themselves are in fields/.
-import { livery } from '../../art/knights';
+import { dressed } from '../../art/knights';
 import { pmod } from '../../art/grounds/iso3d';
 import type { Side } from '../../match/joust';
 import { fieldOf, type Dressing, type Field, type Landing, type Mood } from './fields';
@@ -25,11 +25,11 @@ export class IsoYard {
   get landing(): Landing { return this.field.landing; }
 
   dress({ houses, figures, field }: Cast): void {
-    const key = `${field}/${houses.left}/${houses.right}/${figures.left.look.emblem}/${figures.right.look.emblem}`;
+    const key = `${field}/${houses.left}/${houses.right}/${figures.left.look.emblem}/${figures.right.look.emblem}/${figures.left.look.pattern}/${figures.right.look.pattern}`;
     if (key === this.worn) return;
     this.worn = key; this.field = fieldOf(field); this.kept.clear();
     if (this.laid !== this.field) { this.surround = this.field.surround(); this.ground = this.field.ground(); this.laid = this.field; }
-    this.dressing = { houses: { left: livery(houses.left), right: livery(houses.right) }, emblems: { left: figures.left.look.emblem, right: figures.right.look.emblem } };
+    this.dressing = { houses: { left: dressed(houses.left, figures.left.look.pattern), right: dressed(houses.right, figures.right.look.pattern) }, emblems: { left: figures.left.look.emblem, right: figures.right.look.emblem } };
     const { art, v } = this.field.tilt(this.dressing);
     this.tilting = put(art, -TILT, v);
     this.scenery({ beat: 0, fell: null }); this.scenery({ beat: 1, fell: null });

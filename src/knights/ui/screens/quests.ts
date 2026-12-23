@@ -3,9 +3,10 @@
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el, hintScroll } from '../../../ui/dom';
-import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
+import { asSeen, candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
 import { bondReasons, bondText } from '../../bonds';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
+import { afterBaths, type Keep } from '../../keep';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
@@ -60,12 +61,12 @@ const questOf = (p: Pick): QuestId => (p.what === 'home' ? p.news.questId : p.wh
 /** "Hurt for 3 weeks", or how long for each of them when their traits make it differ. */
 const hurtWords = (each: readonly { name: string; weeks: number }[]): string => (each.every((h) => h.weeks === each[0]!.weeks) ? `Hurt for ${weeks(each[0]!.weeks)}` : `Hurt: ${each.map((h) => `${h.name} for ${weeks(h.weeks)}`).join(', ')}`);
 
-/** What this quest means for whoever is picked: some traits change the pay, the time away or how badly a knight is hurt. The quest's own terms until enough are picked. */
-export function termsFor(questId: QuestId, seen: Outing | null): { away: number; pays: readonly RewardItem[]; hurt: string } {
+/** What this quest means for whoever is picked: some traits change the pay, the time away or how badly a knight is hurt. The quest's own terms until enough are picked. The baths have their say on every hurt. */
+export function termsFor(questId: QuestId, seen: Outing | null, keep: Keep): { away: number; pays: readonly RewardItem[]; hurt: string } {
   const def = questDef(questId);
   return {
     away: seen?.weeksAway.length ?? def.weeks, pays: seen?.reward ?? rewardFor(questId),
-    hurt: seen ? hurtWords(seen.hurts.map((h, i) => ({ name: seen.party[i]!.name, weeks: h.weeks }))) : `Hurt for ${weeks(def.hurt)}`,
+    hurt: seen ? hurtWords(seen.hurts.map((h, i) => ({ name: seen.party[i]!.name, weeks: afterBaths(keep, h.weeks) }))) : `Hurt for ${weeks(afterBaths(keep, def.hurt))}`,
   };
 }
 
@@ -86,7 +87,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     if (!canvas) {
       // Somebody who has left the house since isn't there to be painted, but the picture still names them.
       const there = who.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined);
-      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there }));
+      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there.map((k) => asSeen(game, k)) }));
       canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', postcardAlt(scene, ending, nameList(who.map((k) => k.name))));
       painted.set(key, canvas);
     }
@@ -145,7 +146,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   const facts = (...pairs: readonly (readonly [string, string])[]): HTMLElement => el('dl', { class: 'qs-facts' }, ...pairs.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })]));
 
   function offered(game: Game, offer: Offer): HTMLElement[] {
-    const def = questDef(offer.questId), { pitch, recall } = questWords(game, offer), all = candidates(game, offer), terms = termsFor(offer.questId, outing(game, offer.id, party));
+    const def = questDef(offer.questId), { pitch, recall } = questWords(game, offer), all = candidates(game, offer), terms = termsFor(offer.questId, outing(game, offer.id, party), game.keep);
     const tiles = all.map(({ knight: k, busy, fit }) => {
       const b = el('button', { class: 'kn-btn', attrs: { type: 'button', 'data-knight': k.id, 'aria-pressed': String(party.includes(k.id)), 'aria-label': `${k.name}. ${busy ?? `${FITS[fit]} for this quest`}`, ...(busy ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!busy) tap(offer, k.id); else desk.say(`${k.name}: ${busy.toLowerCase()} to go.`); } });
       b.append(face(k, game.house.colours, 40), el('b', { text: k.name }), el('small', {}, busy ?? toned(fit === 'poor' ? 'bad' : fit === 'fair' ? 'mixed' : 'good', FITS[fit])));
@@ -195,7 +196,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const names = nameList(n.party.map((k) => k.name)), still = n.party.filter((k) => whereabouts(game.house, k.id).at === 'hurt');
     return [heading(n.questId), el('div', { class: 'qs-tale' }, postcard(game, n.questId, n.success ? 'won' : 'lost', n.party), el('div', {},
       el('h2', { text: n.success ? `${names} did it` : `${names} came home hurt` }), el('p', { text: n.story }),
-      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? hurtWords(still.map((k) => ({ name: k.name, weeks: k.hurtWeeks ?? n.hurtWeeks }))) : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
+      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? hurtWords(still.map((k) => ({ name: k.name, weeks: afterBaths(game.keep, k.hurtWeeks ?? n.hurtWeeks) }))) : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
       ...(n.more ? [el('p', { class: 'qs-more', text: 'You haven\'t heard the last of this.' })] : [])))];
   }
 

@@ -53,13 +53,15 @@ export interface Errand { kind: 'competition' | 'quest' | 'duty'; id: string; ti
 
 /** One thing that happened this week, and why. Lines that move crowns or renown say by how much, and add up to the change. */
 export interface Line {
-  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news' | 'name';
+  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news' | 'name' | 'feast';
   text: string;
   crowns?: number;
   renown?: number;
   knightId?: string;
   stat?: StatId;
   points?: number;
+  /** The whole weeks a hurt knight misses, traits and all. On the `hurt` line, and on any later line that changes it. */
+  weeks?: number;
 }
 
 interface Change { from: number; to: number }

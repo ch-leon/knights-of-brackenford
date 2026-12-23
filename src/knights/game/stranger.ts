@@ -49,7 +49,7 @@ export function strangerTalk(game: Game): FightingTalk {
 const MASK: Face = { skin: 'fair', hair: 'bald', hairColour: 'brown', beard: 'none', expression: 'stern', iris: 'grey', mark: 'none', headgear: 'greathelm' };
 /** How to draw them. The shape is really theirs, because it is the first clue. The horse is hired. */
 export const strangerFigure = (game: Game): Figure => ({
-  look: { build: culprit(game.stranger, scene(game.house)).build, head: 'greatHelm', face: MASK, metal: 'iron', weapon: 'longsword', emblem: 'star', cape: true, raises: 'weapon' },
+  look: { build: culprit(game.stranger, scene(game.house)).build, head: 'greatHelm', face: MASK, keepsHat: true, metal: 'iron', weapon: 'longsword', emblem: 'star', cape: true, raises: 'weapon' },
   mount: { coat: 'black' },
 });
 

@@ -56,6 +56,25 @@ someone Afraid of Geese, an arrow stuck in someone who Misses Barns.
 - **To add one:** a line in `telltales.ts`, at most 12 by 12 pixels in `telltalesSmall.ts` and a painting about 22 pixels across in
   `telltalesLarge.ts`. See them all at `/#recruitlab?view=gallery`.
 
+## Traits you can watch
+
+**Draft.** Six traits change what a knight does about the village. It is for show: the rules never ask, so nobody trains, earns
+or arrives any differently, and nothing is saved.
+
+| Trait | What you see |
+|---|---|
+| Afraid of Geese | A "!", then a long way round any goose. If you haven't won the goose, one waits at the crossroads |
+| Carrot Pockets | Their horse follows them about, and waits outside |
+| Mother Hen | Three chicks in a line behind them |
+| Heavy Sleeper | Asleep on their feet for the first half of a visit to a yard. In the lists, asleep in the saddle |
+| Always Whistling | Notes |
+| Holds the Map Upside Down | On a long walk, sets off the wrong way, stops with a "?", then runs to catch up |
+
+- **See them all** at `/#knightslab?view=village&town=full&folk=quirks`.
+- **The code** is `src/labs/knights/villageHabits.ts`: `walk` bends where somebody is drawn, `followers` is who trails after them,
+  and `marks` is the signs over their heads. The pictures are in `villageCritters.ts`.
+- **Another goose** only needs `goose: true` on its critter for people to be afraid of it.
+
 ## Decided by Leon, 23 December 2026
 
 These answer three of the open questions in section 7 of the [bible](bible.md).

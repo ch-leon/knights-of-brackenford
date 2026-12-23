@@ -4,9 +4,9 @@
 // Buildings and knights are painted a few at a time between frames, so opening the tab or changing
 // house never freezes the page; until a new colour is ready the old one stays up.
 import {
-  behind, BOUNDS, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, drawOrder, figureOf, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
+  behind, BOUNDS, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, dressed, drawOrder, figureOf, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
   lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, frameCount, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
-  type BuildingId, type Drawn, type Figure, type Ground, type HouseId, type Moving, type Season, type Someone, type StatId,
+  type Arms, type BuildingId, type Drawn, type Figure, type Ground, type HouseId, type Livery, type Moving, type Season, type Someone, type StatId,
 } from '../../art/knights';
 import type { Side } from '../../art/grounds/tiles';
 import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type Check, type Gains, type NewBonus, type Placed, type Village } from '../../knights/village';
@@ -126,6 +126,9 @@ export class VillageStage {
   /** Tiles with a building on them. */
   private built: ReadonlySet<string> = new Set();
   private house: HouseId;
+  private colours: Livery;
+  /** The colours and the banner by name. */
+  private worn = '';
   private week = 5;
   private season: Season = 'summer';
   private part = 0.4;
@@ -144,7 +147,7 @@ export class VillageStage {
 
   /** `who` says what each resident looks like. */
   constructor(readonly canvas: HTMLCanvasElement, readonly words: HTMLCanvasElement, house: HouseId, private village: Village, private readonly who: (id: string) => Someone | undefined = personOf) {
-    this.house = house; this.sprites = new Sprites(house, who); this.habits = new Habits((id) => this.figure(id)?.traits ?? []);
+    this.house = house; this.colours = livery(house); this.sprites = new Sprites(house, who); this.habits = new Habits((id) => this.figure(id)?.traits ?? []);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (e) => this.up(e, end === 'pointerup'));
@@ -159,9 +162,11 @@ export class VillageStage {
   follow(v: Village): void { this.village = v; }
   setVillage(v: Village): void { this.village = v; this.arranged = null; this.pops = []; this.habits.forget(); this.selected = null; this.ghost = null; }
 
-  setHouse(house: HouseId): void {
-    if (house === this.house && this.shown.size) return;
-    this.house = house; this.overlays = null; this.small.clear(); this.strings.clear(); this.outlines.clear(); this.sprites.setHouse(house);
+  /** A house's colours, and its banner if it has one. */
+  setHouse(house: HouseId, arms: Arms | null = null): void {
+    const { pattern, badge } = arms ?? {}, worn = `${house}/${pattern}/${badge}`;
+    if (worn === this.worn && this.shown.size) return;
+    this.house = house; this.worn = worn; this.colours = badge ? { ...dressed(house, pattern), badge } : livery(house); this.overlays = null; this.small.clear(); this.strings.clear(); this.outlines.clear(); this.sprites.setHouse(house);
     this.repaint();
   }
 
@@ -175,7 +180,7 @@ export class VillageStage {
   /** How much of the day has gone, 0 to 1. Dusk falls near the end of it, sooner in winter. */
   setTime(part: number): void { this.part = part; }
 
-  private get look(): string { return `${this.house}/${this.season}`; }
+  private get look(): string { return `${this.worn}/${this.season}`; }
   private repaint(): void {
     // What is on screen first: the keep, then the rest in order.
     this.queue = BUILDING_IDS.filter((id) => this.shown.get(id) !== this.look);
@@ -314,7 +319,7 @@ export class VillageStage {
     do {
       const id = this.queue.shift()!, key = `${id}/${this.look}`;
       if (!this.pictures.has(key)) {
-        const { buf, x, y, moving } = buildingArt(id, livery(this.house), this.season), glow = glowOf(buf, litColours(id, livery(this.house)));
+        const { buf, x, y, moving } = buildingArt(id, this.colours, this.season), glow = glowOf(buf, litColours(id, this.colours));
         this.pictures.set(key, { image: toCanvas(buf), glow: glow && toCanvas(glow), art: buf, x, y, moving });
       }
       this.shown.set(id, this.look);
@@ -327,7 +332,7 @@ export class VillageStage {
   }
 
   private arrange(): void {
-    const c = livery(this.house), stills: Still[] = [], v = this.village, busy = new Set<string>();
+    const c = this.colours, stills: Still[] = [], v = this.village, busy = new Set<string>();
     for (const p of v.buildings) {
       for (const t of footprint(p)) busy.add(`${t.x},${t.y}`);
       const pic = this.pictureOf(p.id), { w, h } = building(p.id);
@@ -383,7 +388,7 @@ export class VillageStage {
     habits.begin({ ms, dt: gone, geese: loose.filter((k) => k.goose), clear: (gx, gy) => gx > 0 && gy > 0 && gx < VILLAGE_W && gy < VILLAGE_H && !this.built.has(`${Math.floor(gx)},${Math.floor(gy)}`) });
     this.cast.follow(this.village, ms, gone, habits);
     for (const f of habits.followers(actors, shown.away)) loose.push(this.critters.follower(f, this.figure(f.of)?.mount.coat ?? 'bay', ms));
-    const c = livery(this.house);
+    const c = this.colours;
     this.overlays ??= {
       flag: Array.from({ length: FLAG_FRAMES }, (_, f) => toCanvas(flagArt(c, f).buf)),
       smoke: Array.from({ length: SMOKE_FRAMES }, (_, f) => toCanvas(smokeArt(f).buf)),

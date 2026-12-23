@@ -28,7 +28,7 @@ export const ROOMS: Readonly<Record<RoomId, RoomText>> = {
   },
   cheese: {
     name: 'Cheese dungeon',
-    rule: 'Once a season, wages you can’t pay are paid in cheese, and nothing is owed. You still lose the renown.',
+    rule: 'Once a season, a week’s wages are paid in cheese: the first you can’t pay, or else the last. Not paying still costs renown.',
     about: 'It has held no prisoners since the cheese moved in. Nobody would do that to a prisoner.',
   },
   baths: {
@@ -68,6 +68,7 @@ export const KEEP_WORDS = {
   hosting: 'Your own Quarter-Day',
   supper: 'supper',
   cheese: (owed: number): string => `${owed} crowns of wages were paid in cheese. Nobody is owed anything. Nobody is happy.`,
+  cheeseWeek: 'The last week’s wages, paid in cheese',
   baths: (name: string): string => `${name} has been in the bath since the accident and will be back early.`,
   cup: (title: string): string => `A new cup on the shelf: ${title}`,
   press: (title: string): string => `${title}, as your own paper remembers it`,

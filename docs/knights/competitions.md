@@ -18,6 +18,7 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
 Twelve weeks, all announced on the first day so you can plan. Weeks 4 and 8 have a Quarter-Day Tourney
 and week 12 has the Grand Tourney. An ordinary week has two other competitions and a big week has one
 beside the main event. A knight can only be in one place, so who goes where is the puzzle.
+Once a season the house can add [a tourney of its own](hosting.md).
 
 ## The fourteen jousts
 
@@ -311,7 +312,7 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
   |---|---|---|
   | Bruised | You knocked them off last time, up to 4 weeks ago | Black eye, and a bandage or a dented helmet |
   | Smug | They are ahead, or level and they won the last one | A smirk and a rosette |
-  | Nervous | They are not ahead, and it is not yet bad blood | Wide eyes and a cold sweat |
+  | Nervous | They are not ahead, and it is not yet bad blood | Wide eyes and the shakes. Never sweat: in the lists that means easy to read |
   | Furious | They are not ahead, and it is bad blood or worse | Red in the face, with steam |
 
   The first that fits wins. Strangers, the Masked Stranger and anyone you have settled with look as they usually do.
@@ -428,8 +429,8 @@ joust reads, or for the others the average of the stats they use. The eight name
 | Matter of Honour | 27%, 0, 4 | 38%, 0, 5 | 52%, 0, 7 | 66%, 0, 9 | 76%, 0, 11 |
 | Masked Stranger | 7%, 6, 4 | 12%, 11, 5 | 20%, 18, 7 | 31%, 28, 10 | 44%, 39, 13 |
 | Trial by Joust | 32%, 33, 0 | 44%, 39, 0 | 57%, 47, 1 | 70%, 54, 1 | 80%, 59, 1 |
-| Neighbourly (three knights) | 23%, 57, 5 | 40%, 86, 7 | 58%, 120, 9 | 77%, 153, 11 | 89%, 175, 13 |
-| Banners (three knights) | 10%, 64, 7 | 20%, 105, 9 | 34%, 166, 13 | 54%, 246, 18 | 72%, 322, 23 |
+| Neighbourly (three knights) | 15%, 42, 4 | 28%, 66, 5 | 46%, 98, 8 | 65%, 132, 10 | 80%, 160, 12 |
+| Banners (three knights) | 8%, 57, 6 | 17%, 94, 8 | 31%, 151, 12 | 50%, 229, 17 | 68%, 303, 22 |
 | Cheese Round | 6%, 20, 1 | 15%, 40, 2 | 30%, 65, 3 | 48%, 90, 3 | 67%, 111, 4 |
 | Garden Party | 4%, 15, 3 | 11%, 26, 5 | 23%, 40, 7 | 40%, 57, 10 | 60%, 74, 12 |
 | Hold the Bridge | 0%, 17, 1 | 1%, 30, 2 | 5%, 56, 4 | 14%, 96, 7 | 28%, 141, 10 |
@@ -439,7 +440,7 @@ joust reads, or for the others the average of the stats they use. The eight name
 | Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 22%, 13, 9 | 45%, 22, 15 | 65%, 29, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 | Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
-| Muddy Melee (four knights) | 8%, 42, 4 | 20%, 76, 6 | 45%, 146, 11 | 71%, 217, 15 | 88%, 266, 18 |
+| Muddy Melee (four knights) | 4%, 32, 4 | 10%, 47, 5 | 26%, 93, 8 | 52%, 166, 12 | 78%, 239, 16 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
@@ -487,7 +488,7 @@ there to 41%.
   so show it from `fightingTalk()`, which also has the words for before a joust.
 - **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
-  the words before a joust.
+  the words before a joust. `talkCard()` in `src/knights/ui/rivalTalk.ts` draws them, once you have met.
 - **Hats** are the `hats` section (`src/knights/game/hats.ts`). Before the first pass, `hatPage()` in
   `src/knights/ui/hatDare.ts` shows `hatTalk()` and, for a dare, calls `takeDare()` on a yes. The hats then
   change heads by themselves. Draw knights and rivals through `asSeen()`; `riderIn()` already does. A named knight

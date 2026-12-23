@@ -86,10 +86,12 @@ export function barredBy(m: JoustMatch, call: Call): string | null {
 }
 /** How long the first shot stays on the player's rider before the rival's tell is read out. */
 const INTRO = 1100;
+/** How long after the lances meet a trait is named, so the hit is seen first. */
+const POP = 350;
 
-/** The joust `onCall` gave back, checked: one more pass, and the call the player made. */
+/** The joust `onCall` gave back, checked: one more pass, and the call the player made, unless the rider refuses it. */
 function ridden(before: JoustMatch, call: Call, after: JoustMatch): JoustMatch {
-  if (after.seed !== before.seed || after.passes.length !== before.passes.length + 1 || after.passes[before.passes.length]!.calls.left !== call) throw new Error('onCall must ride exactly the pass that was called');
+  if (after.seed !== before.seed || after.passes.length !== before.passes.length + 1 || (after.passes[before.passes.length]!.calls.left !== call && allowedCalls(before, 'left').includes(call))) throw new Error('onCall must ride exactly the pass that was called');
   return after;
 }
 const rideable = (m: JoustMatch): JoustMatch => { if (m.verdict) throw new Error('This joust is over: there is nothing left to ride'); return m; };
@@ -103,6 +105,9 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const plates = { left: plate('left'), right: plate('right') }, badge = el('b', { class: 'jl-badge' }), sub = el('span', { class: 'jl-sub' });
   const speedButton = tap('1×', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!; o.onSpeed?.(speed); sync(); });
   const top = el('header', { class: 'jl-top' }, ...(o.tools?.start ?? []), plates.left.node, el('div', { class: 'jl-mid' }, badge, sub), plates.right.node, speedButton, ...(o.tools?.end ?? []));
+  /** What bent the rules this pass, each under the rider it belongs to. */
+  const bent = { left: el('div', { class: 'jl-bent' }), right: el('div', { class: 'jl-bent' }) };
+  const head = el('div', { class: 'jl-head' }, top, el('div', { class: 'jl-fired', attrs: { 'aria-live': 'polite' } }, bent.left, bent.right));
   // Two copies of the caller: one to look at, and one for a screen reader, which can't watch the rider.
   const caller = el('p', { class: 'jl-caller', attrs: { 'aria-hidden': 'true' } }), spoken = el('p', { class: 'jl-spoken', attrs: { 'aria-live': 'polite' } });
 
@@ -122,7 +127,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const afterDock = el('div', { class: 'jl-dock jl-after' }, why, el('div', { class: 'jl-buttons' }, again, onward, ...endings));
 
   const canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, o.view);
-  const root = el('main', { class: 'jl' }, stage, top, spoken, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
+  const root = el('main', { class: 'jl' }, stage, head, spoken, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
 
   // ── The joust ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
@@ -163,11 +168,13 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
 
   /** Bring the words up to date. Called every frame, so it only touches what has changed. */
   function speak(): void {
-    const text = line(wordy), aloud = line(true), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${aloud}|${shown.length}|${settled()}|${phase}`;
+    const pops = phase !== 'call' && scene.film !== null && (phase === 'after' || scene.time >= scene.film.contact + POP);
+    const text = line(wordy), aloud = line(true), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${aloud}|${shown.length}|${settled()}|${phase}|${pops}`;
     if (key === said) return;
     said = key;
     caller.textContent = text; spoken.textContent = aloud;
     const m = settled() ? match : before, pass = match.passes[match.passes.length - 1];
+    for (const side of SIDES) bent[side].replaceChildren(...(pops ? pass!.fired : []).filter((f) => f.side === side).map((f) => el('p', { class: 'jl-pop' }, el('b', { text: f.name }), el('span', { text: f.text }))));
     const decided = settled() ? match.verdict : null;
     for (const side of SIDES) {
       plates[side].show(m, decided?.winner === side);

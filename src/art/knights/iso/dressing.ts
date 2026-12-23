@@ -4,6 +4,7 @@
 // pixels would show. These are the same things in the same colours, drawn larger.
 import { noise2, PixelBuffer } from '../../pixel';
 import { Brush } from '../brush';
+import { clothOver } from '../arms';
 import { drawEmblem } from '../gear';
 import { CREAM, GOLD, LEATHER, SKIN, TAN, WOOD, type Livery, type Ramp } from '../palette';
 import type { Emblem } from '../roster';
@@ -47,7 +48,7 @@ export function shrub(variant: number): Prop {
 export function standard(c: Livery, emblem: Emblem, drift: number): Prop {
   const b = new Brush(40, 122, 20, 114);
   b.limb(WOOD, [0, 0], [0, -104], 1.7); b.stamp();
-  b.poly(c.cloth, (x) => (x < -4 ? 3 : x < 5 ? 2 : 1), -11, -100, 11, -100, 11 + drift, -62, 6 + drift, -54, drift, -61, -6 + drift, -54, -11 + drift, -62); b.stamp();
+  b.poly(clothOver(c, drift * 0.5, -81, 11, 21), (x) => (x < -4 ? 3 : x < 5 ? 2 : 1), -11, -100, 11, -100, 11 + drift, -62, 6 + drift, -54, drift, -61, -6 + drift, -54, -11 + drift, -62); b.stamp();
   b.line(c.trim[3], -9, -99, -9 + drift, -64); b.line(c.trim[2], 9, -99, 9 + drift, -64); drawEmblem(b, emblem, c, drift * 0.5, -82); b.stamp(null);
   b.limb(GOLD, [-13, -101], [13, -101], 1.6); b.ball(GOLD, 0, -106, 2.8); b.stamp();
   return { buf: b.out, x: 20, y: 114 };

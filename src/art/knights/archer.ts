@@ -3,9 +3,10 @@
 // The bow is held in the far hand and points up at `aim`, because what they shoot at is on a pole.
 // Shields are left with the horses, and everyone is lent a quiver.
 import type { PixelBuffer } from '../pixel';
+import { dressed } from './arms';
 import { drawKnight } from './body';
 import { Brush, type Vec } from './brush';
-import { CREAM, livery, WOOD, type HouseId } from './palette';
+import { CREAM, WOOD, type HouseId } from './palette';
 import { poseAt } from './pose';
 import type { Figure } from './roster';
 import type { Size } from './sprite';
@@ -30,7 +31,7 @@ export function archerFrame({ look: { shield: _left, ...look }, mount, traits }:
   const out = along([0, 0], 13);
   // The pulling hand starts near the bow and finishes by the ear.
   const pull = along([9, -1], 9 - 17 * back);
-  const { hand, far } = drawKnight(b, { look: { ...look, quiver: true }, mount, ...(traits ? { traits } : {}) }, livery(s.house), {
+  const { hand, far } = drawKnight(b, { look: { ...look, quiver: true }, mount, ...(traits ? { traits } : {}) }, dressed(s.house, look.pattern), {
     ...poseAt('idle', 0, false), held: 'none', far: out, near: pull, lean: -3 - s.aim * 0.1, nod: -s.aim * 0.28, blink: false,
     nearFoot: { x: -8, y: 0, toe: 0 }, farFoot: { x: 9, y: 0, toe: 0 },
   });

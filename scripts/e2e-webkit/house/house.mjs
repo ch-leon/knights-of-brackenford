@@ -61,7 +61,8 @@ export async function runHouse(browser) {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(15000);
-    const tap = (name) => page.getByRole('button', { name, exact: true }).first().tap();
+    // A second tap within 400ms in the same place is taken for a double tap and ignored (src/knights/ui/oneTap.ts).
+    const tap = async (name) => { await page.waitForTimeout(450); await page.getByRole('button', { name, exact: true }).first().tap(); };
     const look = async (name) => {
       await page.waitForTimeout(300); // Buttons spring back after a tap.
       await page.screenshot({ path: join(dir, `${name}.png`) });
