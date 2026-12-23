@@ -6,7 +6,7 @@
 - **Draft:** Claude's proposal. Read it, then keep it, change it or cut it.
 - **Open:** a question that needs Leon's answer.
 
-Last updated 18 December 2026.
+Last updated 23 December 2026.
 
 ---
 
@@ -68,8 +68,10 @@ mostly won before the fight, and their units are controlled indirectly.
 [nrl-sim](https://github.com/ch-leon/nrl-sim), set up the way NRL Sim's
 [basketball fork plan](../plans/2026-12-basketball-fork.md) describes.
 
-- NRL Sim is the `nrl` git remote. Merge `nrl/main` in regularly, so its fixes and the
-  shared, sport-neutral match engine keep flowing in.
+- NRL Sim is the `nrl` git remote. Bring its work across **only when Knights will use
+  it** (Leon, 23 December 2026), never on a schedule. Take a single fix by cherry-pick.
+- **Draft:** take one full merge of `nrl/main` just before the cut-over (build order
+  step 2), when Knights starts using the club shell. After that, cherry-pick only.
 - Until the club shell is cut over, new Knights code goes in new folders. Existing NRL
   files are edited only where we have to, to keep those merges easy.
 - Only CI runs here. The deploy, Android and QA workflows were switched off on
@@ -208,3 +210,4 @@ buildings and gear.
 | 2026-12-17 | Start again as a fork of NRL Sim; archive the standalone prototype | Leon |
 | 2026-12-18 | Light fantasy: dragons, magic and odd creatures, for more creativity | Leon |
 | 2026-12-18 | Quests can be anything (searches, wars, weddings) and take knights away from tourneys | Leon |
+| 2026-12-23 | Bring NRL Sim work across only when Knights will use it, not on a schedule | Leon |
