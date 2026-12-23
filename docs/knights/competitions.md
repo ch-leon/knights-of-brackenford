@@ -46,14 +46,14 @@ To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of runni
 ## Adding a sport
 
 Each competition has a **shape** (who meets whom) and a **sport** (what happens when they do). A row in
-`tuning.ts` names its sport, and is a joust if it doesn't. The melee and archery join the calendar this way
-once each has rules of its own.
+`tuning.ts` names its sport, and is a joust if it doesn't. The [Popinjay](archery.md) joined this
+way, and the melee will once it has rules of its own.
 
 A sport is one entry in `sports.ts`, and comes in two kinds:
 
 - **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
 - **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
-  `contest` shape. The four odd ones are these. Riders may take turns: `play()` carries on until you have
+  `contest` shape. The four odd ones and the Popinjay are these. Riders may take turns: `play()` carries on until you have
   to choose again.
 
 It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
@@ -90,6 +90,13 @@ Changing your plan to suit each round is best in all four:
 | Hats | 24% | 20% | 16% | 4% | 17% | 14% |
 
 Rerun it with `CONTEST_SURVEY=2500 npx vite-node tests/knights/contestBots.ts`.
+
+## Archery
+
+**The Popinjay:** one knight against five others, open to any house. Fee 5, first prize 170 crowns and 10
+renown. Six archers take turns at one wooden parrot, and whoever knocks off its last feather wins. It uses
+Archery, then Piety, then a little Strength, and nobody gets hurt. [Its own page](archery.md) has the rules
+and the balance.
 
 ## Who you meet
 
@@ -212,6 +219,7 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 | Dragon Dash | 1%, −7, 1 | 5%, 13, 2 | 17%, 43, 4 | 37%, 83, 7 | 59%, 120, 10 |
 | Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 22%, 13, 9 | 45%, 22, 15 | 65%, 29, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
+| Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
