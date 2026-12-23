@@ -1,0 +1,82 @@
+// src/knights/tourney/tuning.ts — every number in the competitions, and what moving it does.
+//
+// A competition is one row in COMPETITION_NUMBERS and one in content.ts. To add another, add both: the
+// calendar, the entry rules, the draw and the prizes all read the row.
+import type { Order, Tier } from '../people';
+import type { CompetitionId } from './content';
+import type { Prize, Shape } from './types';
+
+export interface CompetitionNumbers {
+  shape: Shape;
+  /** Riders in all, yours included. For `bridge`, your knight and their challengers. */
+  riders: number;
+  /** Fewest and most knights you can enter. */
+  enter: readonly [fewest: number, most: number];
+  /** The rating (see `rating` in field.ts) the other riders gather around. Higher is harder. */
+  level: number;
+  /** Crowns for each knight you enter. */
+  fee: number;
+  /** Best first. Places with no prize pay nothing. */
+  prizes: readonly Prize[];
+  /** The house needs this much renown to be asked. */
+  renown?: number;
+  /** Only these classes. */
+  orders?: readonly Order[];
+  /** Only riders rated this or lower. */
+  noBetterThan?: number;
+}
+
+const prize = (place: number, what: string, crowns: number, renown: number): Prize => ({ place, for: what, crowns, renown });
+
+export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumbers>> = {
+  // The backbone: weeks 4 and 8, and the end of the season.
+  quarterday: { shape: 'knockout', riders: 8, enter: [1, 3], level: 50, fee: 15, prizes: [prize(1, 'Won it', 420, 16), prize(2, 'Lost the final', 190, 8), prize(4, 'Reached the semi-finals', 80, 3)] },
+  grand: { shape: 'knockout', riders: 8, enter: [1, 3], level: 62, fee: 60, prizes: [prize(1, 'Won it', 1000, 40), prize(2, 'Lost the final', 450, 18), prize(4, 'Reached the semi-finals', 190, 8)] },
+  // Knockouts for some.
+  novices: { shape: 'knockout', riders: 8, enter: [1, 3], level: 36, fee: 5, noBetterThan: 42, prizes: [prize(1, 'Won it', 130, 7), prize(2, 'Lost the final', 65, 3), prize(4, 'Reached the semi-finals', 30, 1)] },
+  heavies: { shape: 'knockout', riders: 8, enter: [1, 2], level: 52, fee: 15, orders: ['Crusader', 'Templar', 'Berserker'], prizes: [prize(1, 'Won it', 330, 12), prize(2, 'Lost the final', 150, 6), prize(4, 'Reached the semi-finals', 65, 2)] },
+  pigfair: { shape: 'knockout', riders: 4, enter: [1, 2], level: 41, fee: 5, prizes: [prize(1, 'Won it', 105, 3), prize(2, 'Lost the final', 45, 1)] },
+  // One joust, no waiting about.
+  grudge: { shape: 'duel', riders: 2, enter: [1, 1], level: 48, fee: 0, prizes: [prize(1, 'Had the last word', 0, 14)] },
+  stranger: { shape: 'duel', riders: 2, enter: [1, 1], level: 74, fee: 0, prizes: [prize(1, 'Beat the stranger', 90, 26), prize(2, 'Turned up, which counts', 0, 2)] },
+  goose: { shape: 'duel', riders: 2, enter: [1, 1], level: 43, fee: 0, prizes: [prize(1, 'Won the case', 70, 1), prize(2, 'Lost the goose', 15, 0)] },
+  // House against house. The house is paid once, however many rode.
+  neighbours: { shape: 'house', riders: 6, enter: [3, 3], level: 45, fee: 5, prizes: [prize(1, 'Beat them', 210, 14), prize(2, 'Lost to them', 30, 2)] },
+  banners: { shape: 'house', riders: 6, enter: [3, 3], level: 57, fee: 15, renown: 40, prizes: [prize(1, 'Beat them', 480, 30), prize(2, 'Lost to them', 70, 4)] },
+  // Everyone rides everyone: steadier than a knockout, and more riding for the fee.
+  cheese: { shape: 'table', riders: 4, enter: [1, 2], level: 46, fee: 10, prizes: [prize(1, 'Won it', 150, 5), prize(2, 'Came second', 85, 3), prize(3, 'Came third', 35, 1)] },
+  garden: { shape: 'table', riders: 4, enter: [1, 1], level: 52, fee: 0, renown: 20, orders: ['Paladin', 'Cleric', 'Commander'], prizes: [prize(1, 'Charmed the Duke', 100, 16), prize(2, 'Impressed the Duchess', 50, 9), prize(3, 'Was asked back', 20, 4)] },
+  // Hold the bridge: the challengers get better, and it ends at the first defeat.
+  bridge: { shape: 'bridge', riders: 6, enter: [1, 1], level: 46, fee: 0, prizes: [prize(1, 'Held off all five', 320, 24), prize(2, 'Held off four', 210, 15), prize(3, 'Held off three', 130, 9), prize(4, 'Held off two', 70, 5), prize(5, 'Held off one', 30, 2)] },
+  ogre: { shape: 'bridge', riders: 7, enter: [1, 1], level: 55, fee: 0, renown: 30, prizes: [prize(1, 'Held off all six', 800, 40), prize(2, 'Held off five', 520, 26), prize(3, 'Held off four', 330, 16), prize(4, 'Held off three', 200, 10), prize(5, 'Held off two', 105, 5), prize(6, 'Held off one', 45, 2)] },
+};
+
+export const TOURNEY_TUNING = {
+  /** Weeks in a season, and the weeks the backbone falls on. */
+  season: { weeks: 12, backbone: { 4: 'quarterday', 8: 'quarterday', 12: 'grand' } as Readonly<Record<number, CompetitionId>> },
+  /** Other competitions in an ordinary week, beside a Quarter-Day, and beside the Grand Tourney. */
+  offers: { ordinary: 2, beside: 1, grandWeek: 1 },
+  /** The same one doesn't come round again within this many weeks. */
+  rest: 3,
+  field: {
+    /** How far, in rating points, a rider's place in the queue can wander. Higher mixes the fields up more. */
+    wander: 7,
+    /** A wandering knight, hired to make up the numbers, is within this many points of the level. */
+    near: 5,
+  },
+  rivals: {
+    riders: 3,
+    /** Seven rival houses, weakest first. Which house gets which row is up to the dice. */
+    houses: [
+      ['prospect', 'prospect', 'solid'], ['prospect', 'prospect', 'solid'],
+      ['prospect', 'solid', 'solid'], ['prospect', 'solid', 'solid'],
+      ['solid', 'solid', 'star'], ['solid', 'solid', 'star'], ['solid', 'star', 'star'],
+    ] as readonly (readonly Tier[])[],
+    /** Points a rival gains in each stat every season, up to their own ceiling. */
+    growth: 2,
+  },
+  /** Experience for each joust: for riding it, for winning it, and for putting them on the ground. */
+  xp: { ridden: 10, won: 10, unhorsing: 5 },
+  /** The chance that a fall leaves a knight hurt, and for how many weeks. */
+  hurt: { chance: 0.3, weeks: [1, 2] as const },
+} as const;

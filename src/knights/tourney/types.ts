@@ -1,0 +1,67 @@
+// src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
+import type { HouseId } from '../../art/knights/palette';
+import type { StatId } from '../../art/knights/roster';
+import type { Call, WonBy } from '../../match/joust';
+import type { Order } from '../people';
+import type { CompetitionId } from './content';
+
+/** How a competition is run. Each one is a few lines in shapes.ts. */
+export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge'] as const;
+export type Shape = (typeof SHAPES)[number];
+
+/** All a competition needs to know about a rider, yours or anyone's. */
+export interface Entrant { id: string; name: string; house: HouseId; order: Order; stats: Readonly<Record<StatId, number>> }
+
+export interface Prize {
+  /** Paid to anyone who finishes here or better, unless a better prize got there first. */
+  place: number;
+  /** What it was for: "Won it", "Held off three". */
+  for: string;
+  crowns: number;
+  renown: number;
+}
+
+/** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
+export interface Offer { id: string; competition: CompetitionId; season: number; week: number; seed: number }
+
+export interface Bout {
+  /** "Semi-final", "Third challenger". */
+  label: string;
+  left: string;
+  right: string;
+  winner: string;
+  by: WonBy;
+  score: Readonly<{ left: number; right: number }>;
+  /** Who came off their horse, if anyone did. */
+  fallen: string | null;
+}
+
+/** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */
+export interface Competition {
+  offer: Offer;
+  /** Everyone riding, in the order of the draw. */
+  entrants: readonly Entrant[];
+  /** Which of them are yours. */
+  mine: readonly string[];
+  /** Finished jousts, in order. */
+  bouts: readonly Bout[];
+  /** Your calls so far in the joust being ridden now. */
+  calls: readonly Call[];
+}
+
+export interface Standing { id: string; place: number }
+export interface JoustRecord { ridden: number; won: number; unhorsings: number }
+
+/** What a finished competition hands the house, to be applied once. The entry fee was paid on the way in. */
+export interface CompetitionResult {
+  /** The offer's id: the same competition always has the same one. */
+  id: string;
+  week: number;
+  crowns: number;
+  renown: number;
+  xp: Readonly<Record<string, number>>;
+  hurts: readonly { knightId: string; weeks: number }[];
+  record: Readonly<Record<string, JoustRecord>>;
+  /** Your knights only, best first. */
+  finishes: readonly { knightId: string; place: number; for: string }[];
+}
