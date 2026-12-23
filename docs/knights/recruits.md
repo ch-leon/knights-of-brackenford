@@ -44,7 +44,7 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 
 ## Placeholders
 
-- **Most traits do something.** Fifteen work in the joust ([how](competitions.md#traits-in-the-joust)). The ones about training,
-  mending, quests, renown and wages work at home, with their numbers in `src/knights/people/habits.ts`. The rest are words
-  until something reads them.
+- **Some traits are still only words:** the ones about the melee, archery, mood and gear. Fifteen work in the
+  joust ([how](competitions.md#traits-in-the-joust)). The ones about training, mending, quests, renown and
+  wages work at home, and their numbers are in `src/knights/people/habits.ts`.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.

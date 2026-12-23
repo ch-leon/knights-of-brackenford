@@ -60,7 +60,7 @@ house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three t
 | Crowd Darling, Hates a Fuss | A quarter more, or less, renown for their share of the wins |
 
 The ones for quests are in [quests.md](quests.md). Each of the eight named knights has two, in `NAMED_TRAITS`. Traits
-about riding and fighting are still only words.
+for the saddle are in [competitions.md](competitions.md#traits-in-the-joust).
 
 **The village** has no purse and no stats of its own. What it earns goes in the house's, buildings are paid for out
 of it, and a point earned in the pell yard is on the knight who rides. One village day, a minute at 1×, is one week.
@@ -126,15 +126,15 @@ keep, a barracks, a field and a pell yard, and built more when it had four weeks
 
 | A house that | Weeks in debt | Knights after 1 / 3 / 6 seasons | Weeks of wages put by, after 1 / 3 / 6 |
 |---|---|---|---|
-| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 13 / 20 |
-| hires and builds anything it can afford that day | 15% | 10 / 12 / 12 | 0 / 11 / 15 |
-| hires carefully, and answers quests | 0% | 10 / 12 / 12 | 4 / 12 / 22 |
-| never hires | 0% | 4 / 4 / 4 | 6 / 28 / 50 |
+| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 15 / 22 |
+| hires and builds anything it can afford that day | 14% | 10 / 12 / 12 | 1 / 11 / 18 |
+| hires carefully, and answers quests | 0% | 10 / 12 / 12 | 4 / 13 / 24 |
+| never hires | 0% | 4 / 4 / 4 | 6 / 31 / 57 |
 
 - **The village helps, but you still have to ride.** Four knights in a small town earn about 26 crowns a week, and the
   keep adds 40, against 86 of wages. A house that never rides or builds is in debt within two seasons.
 - **From the fourth season there is too much money.** A full town adds roughly 100 crowns a week, and once it is built there is
-  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 20.
+  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 22.
 - **Quests don't make a house richer.** One that answers them ends up with about the same crowns, probably because a knight away
   isn't working in the village. It gets fields, patrons, finds and new knights for its trouble.
 - **"One good tourney run pays a full house for a month"** is true of winning the Grand Tourney (1,000

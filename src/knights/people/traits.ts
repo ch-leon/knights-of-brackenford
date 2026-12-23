@@ -1,8 +1,8 @@
 // src/knights/people/traits.ts — what makes a knight worth the bother, or more bother than worth.
 //
 // The wage ones work from here. The ones for training, mending, quests and renown work through habits.ts,
-// so if a line about one of those changes, its numbers should too. The rest are for the tourney and don't
-// do anything yet. Each line says what happens first, then earns its joke.
+// so if a line about one of those changes, its numbers should too. The ones for the saddle work the same way
+// through joustTraits.ts. The rest are for the melee, archery, mood and gear, and do nothing yet. Each line says what happens first, then earns its joke.
 import type { StatId } from '../../art/knights/roster';
 import type { Order } from './tuning';
 

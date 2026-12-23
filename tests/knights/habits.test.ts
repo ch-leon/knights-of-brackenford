@@ -6,7 +6,7 @@ import {
   applyResult, endWeek, fussedOver, hurt, knightIn, NAMED_AGE, NAMED_TRAITS, namedKnight, newHouse, openTown, overslept, passTime, questsStep, send, sendOnQuest, TRAINING, trainingRate, villageStep, whereabouts,
   type CompetitionResult, type HouseState,
 } from '../../src/knights/house';
-import { HABITS, trait, TRAITS } from '../../src/knights/people';
+import { HABITS, JOUST_TRAITS, trait, TRAITS } from '../../src/knights/people';
 import {
   bestFirst, chanceFor, fitOf, nextWeek, previewQuest, QUEST_IDS, QUESTS, questDef, reasonFor, rewardFor, sendQuest, startQuests, suitability, traitReasons, whereabouts as questWhereabouts,
   type QuestId, type QuestKnight, type QuestState,
@@ -60,19 +60,23 @@ describe('habits', () => {
 });
 
 describe('the eight named knights', () => {
-  it('have two traits each, that fit them, are about different things, and work at home', () => {
+  it('have two traits each, that fit them, are about different things, and do something', () => {
     for (const id of KNIGHT_IDS) {
       const k = namedKnight(id, 1), got = k.traits.map(trait);
       expect([k.traits, k.age]).toEqual([NAMED_TRAITS[id], NAMED_AGE[id]]);
       expect(got).toHaveLength(2);
       expect(got[0]!.about).not.toBe(got[1]!.about);
       expect(got.filter((t) => t.kind === 'bad').length).toBeLessThan(2);
+      expect(got.some((t) => t.id in HABITS)).toBe(true);
       for (const t of got) {
-        expect(HABITS).toHaveProperty(t.id);
+        expect(t.id in HABITS || JOUST_TRAITS.includes(t.id), t.id).toBe(true);
         if (t.needs?.stat) expect(k.stats[t.needs.stat[0]]).toBeGreaterThanOrEqual(t.needs.stat[1]);
         expect(k.age).toBeGreaterThanOrEqual(t.needs?.from ?? 0);
       }
     }
+    // A new player learns what traits do from the four they start with, so most of those show in a joust.
+    const first = newHouse({ seed: 1, name: 'Test', colours: 'lastlight-teal' }).knights;
+    expect(first.filter((k) => k.traits.some((t) => JOUST_TRAITS.includes(t))).length).toBeGreaterThanOrEqual(3);
     // No two alike, so eight cards read as eight people.
     expect(new Set(Object.values(NAMED_TRAITS).flat()).size).toBe(16);
   });

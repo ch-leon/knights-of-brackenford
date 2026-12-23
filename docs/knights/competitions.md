@@ -164,6 +164,9 @@ often the trait mattered in an even joust.
 | Wobbly Knees | From the last pass on, good hits scrape and their tell is always true | −5 | −5 | −3 | −5 | 26% |
 | Hay Fever | In weeks 1 to 3, one good hit a day only scrapes | −8 | −8 | −6 | −7 | 59% |
 
+- Five of the eight named knights have one: Torra an Iron Seat, Cael is a Slow Burner, Pip a Giant Killer, Bram a
+  Hothead and Osric has a Cool Head. Against the other seven, Pip now wins 38% of jousts, up from 27%, and
+  the rest win between 44% and 58%.
 - The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
   what has been spent from joust to joust.
 - `outlook()` counts traits, so the odds before you enter are honest.
