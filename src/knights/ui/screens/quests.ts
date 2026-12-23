@@ -4,7 +4,7 @@ import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/kn
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el } from '../../../ui/dom';
 import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen } from '../../game';
-import { knightIn, whereabouts, type HouseKnight } from '../../house';
+import { knightIn, weeksHurt, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
@@ -165,7 +165,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const names = nameList(n.party.map((k) => k.name)), still = n.party.filter((k) => whereabouts(game.house, k.id).at === 'hurt');
     return [heading(n.questId), el('div', { class: 'qs-tale' }, postcard(game, n.questId, n.success ? 'won' : 'lost', n.party), el('div', {},
       el('h2', { text: n.success ? `${names} did it` : `${names} came home hurt` }), el('p', { text: n.story }),
-      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? `Hurt for ${weeks(n.hurtWeeks)}` : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
+      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? `Hurt for ${weeks(weeksHurt(game.house.lastWeek?.lines ?? [], n.party.map((k) => k.id)) || n.hurtWeeks)}` : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
       ...(n.more ? [el('p', { class: 'qs-more', text: 'You haven\'t heard the last of this.' })] : [])))];
   }
 

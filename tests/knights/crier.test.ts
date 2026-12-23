@@ -88,14 +88,14 @@ describe('the editor', () => {
 
   it('says so when a fall hurt, and only then', () => {
     const hurts = (c: Competition): boolean => settle(c).hurts.length > 0, lost = (c: Competition): boolean => fell(c) && place(c) > 1;
-    expect(print({ house: house(), competitions: [find('grudge', (c) => lost(c) && hurts(c))] }).lead.under).toMatch(/Torra is in the infirmary for (a week|2 weeks)\.$/);
+    expect(print({ house: house({}, [{ what: 'hurt', knightId: 'torra', weeks: 1, text: 'x' }]), competitions: [find('grudge', (c) => lost(c) && hurts(c))] }).lead.under).toMatch(/Torra is in the infirmary for a week\.$/);
     expect(print({ house: house(), competitions: [find('grudge', (c) => lost(c) && !hurts(c))] }).lead.under).not.toContain('infirmary');
   });
 
   it('writes up quests, with the full account kept for a tap', () => {
     for (const id of Object.keys(QUESTS) as QuestId[]) {
       expect(print({ house: house(), quests: [quest(id, true)] }).lead).toMatchObject({ kind: 'questWon', line: `questWon.${QUESTS[id].kind}`, knightId: 'pip', report: 'What went on.' });
-      expect(print({ house: house(), quests: [quest(id, false)] }).lead.under).toMatch(/for 2 weeks\.$/);
+      expect(print({ house: house({}, [{ what: 'hurt', knightId: 'pip', weeks: 2, text: 'x' }]), quests: [quest(id, false)] }).lead.under).toMatch(/for 2 weeks\.$/);
     }
     expect(kinds({ house: house(), quests: [{ kind: 'arrived', questId: 'geese' }] })).toEqual(['quiet']);
   });
