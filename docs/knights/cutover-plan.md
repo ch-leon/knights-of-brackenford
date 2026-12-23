@@ -237,8 +237,8 @@ That is a good curve for a management game. Training clearly pays, and favourite
    loses to what they really do, so it pays to doubt a tell that doesn't suit a rider who
    bluffs a lot. The table above still holds.
    The rules are in `src/match/joust/tells.ts` and the numbers in `src/match/joust/tuning.ts`.
-2. **Nothing carries between rounds.** Cracked shields and tired horses reset for each joust.
-   Fine for the first version. Later, carrying some over makes the final tense.
+2. **Fixed: nothing carried between rounds.** Cracked shields and tired horses now ride into the
+   next joust, with time for one job in between ([the tent](competitions.md#the-tent-between-rounds)).
 3. **Horses and gear do nothing yet.** Traits do: a rider can now bring effects that bend the joust's
    rules, and a starting condition ([how](competitions.md#traits-in-the-joust)). Horses and gear can use the same way in.
 4. **Archery does nothing in a joust.** Say so on the knight's screen until archery exists.

@@ -175,7 +175,7 @@ rider who answers the tell.
   const tent = tentIn(game);
   if (tent) root.append(tentScreen({ tent, onJob: (job) => { save(game = doJob(game, job)); return tentIn(game); }, onRide: openTheJoust }));
   ```
-- The odds in the table further down hardly moved: at most one win in a hundred either way.
+- The odds in the table further down hardly moved: at most two wins in a hundred either way.
 
 ## Getting hurt
 
