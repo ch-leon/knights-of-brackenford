@@ -72,6 +72,14 @@ export function drawLance(b: Brush, c: Livery, length: number): void {
   b.poly(STEEL, (_x, y) => (y < -2 ? 4 : y < 1.5 ? 3 : 1), 3, -6, 5, -6.4, 11, -2, 11, 2, 5, 6.4, 3, 6); b.stamp();
 }
 
+/** What is left in the hand once the lance has shattered: the grip, the guard and a ragged end. */
+export function drawStump(b: Brush, c: Livery): void {
+  b.limb(WOOD, [-15, 0], [5, 0], 2, 1.7); b.stamp();
+  b.poly(c.cloth, (_x, y) => (y < -0.7 ? 3 : y < 1 ? 2 : 1), 6, -2.9, 13, -2.6, 13, 2.6, 6, 2.9);
+  b.poly(CREAM, (_x, y) => (y < 0 ? 3 : 2), 13, -2.6, 24, -3.6, 18, -0.8, 27, 0.4, 18, 1, 22, 3.2, 13, 2.6); b.stamp();
+  b.poly(STEEL, (_x, y) => (y < -2 ? 4 : y < 1.5 ? 3 : 1), 3, -6, 5, -6.4, 11, -2, 11, 2, 5, 6.4, 3, 6); b.stamp();
+}
+
 /** A swallow-tailed flag on the raised lance. `from` and `to` are frame points on the shaft. */
 export function drawPennon(b: Brush, c: Livery, x: number, y: number, sway: number): void {
   const s = sway * 2;

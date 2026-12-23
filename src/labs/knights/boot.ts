@@ -5,8 +5,9 @@
 import { beatAt, building, BUILDINGS, frameCount, GROUP_NAMES, HOUSES, PLACEMENTS } from '../../art/knights';
 import { BRAND } from '../../brand';
 import { FrameCache } from './canvas';
-import { button, choice, h, housePicker, knightCard, knightPicker, modePicker, statePicker } from './controls';
+import { button, choice, h, housePicker, knightCard, knightPicker, labLink, modePicker, reloadOnHop, statePicker } from './controls';
 import { RosterView } from './rosterView';
+import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from './route';
 import { KnightStage } from './stage';
 import { change, cycle, Playback, SHEETS, SPEEDS, stateFromHash, VIEWS, type Change, type LabState } from './state';
 import { KNIGHTS_LAB_CSS } from './style';
@@ -89,7 +90,7 @@ export function bootKnightsLab(): KnightsLab {
     // Dropping only the hash is not a navigation, so boot the game afresh.
     e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); location.reload();
   });
-  const root = h('main', { class: 'kl' }, h('header', { class: 'kl-top' }, h('h1', { text: 'Knights lab' }), views.node, back), knightsView, villageView, rosterView);
+  const root = h('main', { class: 'kl' }, h('header', { class: 'kl-top' }, h('h1', { text: 'Knights lab' }), views.node, labLink('Joust', JOUST_LAB_HASH, 'Go to the joust'), back), knightsView, villageView, rosterView);
   const style = h('style', { text: KNIGHTS_LAB_CSS });
   document.head.append(style); document.body.append(root);
 
@@ -145,10 +146,11 @@ export function bootKnightsLab(): KnightsLab {
     else if (e.key === ' ' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON') { e.preventDefault(); send({ set: 'playing', to: !s.playing }); }
   };
   window.addEventListener('resize', onResize); window.addEventListener('keydown', onKey);
+  const unhop = reloadOnHop(KNIGHTS_LAB_HASH);
   sync();
   raf = requestAnimationFrame(loop);
   return { root, state: () => s, send, stop: () => {
-    stopped = true; cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); root.remove(); style.remove();
+    stopped = true; cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); unhop(); root.remove(); style.remove();
   } };
 }
 

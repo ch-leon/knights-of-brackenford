@@ -21,6 +21,15 @@ export function button(label: Child, onTap: () => void, props: { class?: string;
 }
 export const picture = (src: string, alt = ''): HTMLImageElement => h('img', { attrs: { src, alt, draggable: 'false', decoding: 'async' } });
 
+/** A tab across to the other lab. Both labs watch for the address changing and start afresh. */
+export const labLink = (label: string, hash: string, spoken: string): HTMLAnchorElement => h('a', { class: 'kl-back kl-hop', text: label, attrs: { href: hash, 'aria-label': spoken } });
+/** Start again when the address names a different lab, whether by a link, the back button or by hand. */
+export function reloadOnHop(here: string): () => void {
+  const hop = (): void => { if (location.hash.split('?')[0] !== here) location.reload(); };
+  window.addEventListener('hashchange', hop);
+  return () => window.removeEventListener('hashchange', hop);
+}
+
 export interface Choice<T> { node: HTMLElement; show(value: T): void }
 
 /** A group of buttons with one pressed. `make` returns each button's face and its spoken name. */

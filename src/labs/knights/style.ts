@@ -34,6 +34,7 @@ export const KNIGHTS_LAB_CSS = `
 
 .kl-top { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--panel); min-width: 0; }
 .kl-top h1 { font-size: 24px; line-height: 1; white-space: nowrap; margin-right: auto; }
+.kl a.kl-hop { border-color: var(--gold); color: var(--gold); }
 .kl-tabs { display: flex; gap: 4px; }
 .kl-tabs button { min-width: 84px; }
 
@@ -43,9 +44,16 @@ export const KNIGHTS_LAB_CSS = `
 .kl-roster { grid-template-columns: 188px minmax(0, 1fr); }
 .kl-side {
   min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 6px 8px calc(6px + var(--b));
-  display: flex; flex-direction: column; gap: 6px; background: var(--panel); scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+  /* iPhone Safari hides the bar until a finger moves, so an edge with more past it is also shaded. The first two layers scroll with the content and cover the shade at either end. */
+  background:
+    linear-gradient(var(--panel) 40%, transparent) top / 100% 28px no-repeat local, linear-gradient(transparent, var(--panel) 60%) bottom / 100% 28px no-repeat local,
+    linear-gradient(rgb(8 11 22 / .6), transparent) top / 100% 12px no-repeat scroll, linear-gradient(transparent, rgb(8 11 22 / .6)) bottom / 100% 12px no-repeat scroll, var(--panel);
 }
-.kl-side::-webkit-scrollbar { display: none; }
+/* Elsewhere, a slim bar that stays in view. */
+.kl-side::-webkit-scrollbar { width: 5px; }
+.kl-side::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--line); }
+.kl-side::-webkit-scrollbar-track { background: transparent; }
 .kl-side > * { flex: none; }
 .kl-side h3 { font-size: 16px; line-height: 1; color: var(--soft); }
 .kl-grid { display: grid; gap: 4px; }
@@ -65,11 +73,11 @@ export const KNIGHTS_LAB_CSS = `
 .kl-who img { width: 48px; height: 48px; border-radius: 5px; grid-row: span 2; }
 .kl-who h2 { font-size: 21px; line-height: 1; overflow-wrap: anywhere; }
 .kl-who p { font-size: 12px; color: var(--soft); }
-.kl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 4px; }
-.kl-stat { display: flex; align-items: center; gap: 4px; font: 600 14px/1 "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 26px; }
-.kl-stat img { width: 24px; height: 24px; object-fit: contain; }
+.kl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px 2px; }
+.kl-stat { display: flex; align-items: center; gap: 3px; font: 600 14px/1 "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; min-height: 26px; }
+.kl-stat img { width: 22px; height: 22px; object-fit: contain; }
 .kl-gear { display: flex; gap: 4px; }
-.kl-gear span { width: 40px; height: 34px; border-radius: 5px; background: var(--ink); display: grid; place-items: center; }
+.kl-gear span { flex: 0 1 40px; min-width: 0; height: 34px; border-radius: 5px; background: var(--ink); display: grid; place-items: center; }
 .kl-gear img { max-width: 28px; max-height: 28px; }
 .kl-note { font-size: 12px; color: var(--soft); }
 
