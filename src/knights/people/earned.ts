@@ -38,6 +38,11 @@ export const EARNED_NAMES = [
   { id: 'apprentice', name: 'the Baker\'s Apprentice', deeds: ['lost:stranger'], times: 2, because: '{name} lost to the Masked Stranger twice, and came home both times smelling of fresh bread.' },
   { id: 'hat', name: 'of the Terrible Hat', deeds: ['lost:grudge'], times: 2, because: '{name} has defended that hat twice and lost twice. It is now officially a terrible hat.' },
   { id: 'pigs', name: 'of the Pigs', deeds: ['lost:pigfair'], times: 3, because: '{name} has been beaten at the Pig Fair three times. The pigs have started saving them a place.' },
+  { id: 'pie', name: 'the Bottomless', deeds: ['won:pies'], times: 1, because: '{name} won the Great Pie-Off. They have asked what is for supper.' },
+  { id: 'dragon-dash', name: 'the Barely Aboard', deeds: ['won:dragons'], times: 1, because: '{name} won the Dragon Dash, mostly while sitting on the dragon.' },
+  { id: 'verse', name: 'of the Ninth Verse', deeds: ['won:poetry'], times: 1, because: '{name} won the Poetry Slam. There were only meant to be four verses.' },
+  { id: 'hat-shoot', name: 'the Milliner\'s Friend', deeds: ['won:hats'], times: 2, because: '{name} has won the Hat Shoot twice. Every hat shop in the county has sent flowers.' },
+  { id: 'vegetables', name: 'of the Thrown Turnip', deeds: ['lost:poetry'], times: 2, because: '{name} has read their poems out loud twice. The second time, the crowd came with turnips.' },
   // ── Quests ───────────────────────────────────────────────────────────────
   { id: 'plus-one', name: 'the Dragon\'s Plus-One', deeds: ['did:dragonWedding'], times: 1, because: '{name} was such a good guest that the dragons have sent an invitation to the christening. It is still smoking.' },
   { id: 'napkin', name: 'of the Perfect Napkin', deeds: ['did:duchess'], times: 1, because: '{name} folded a napkin into a swan in front of four bishops. One of the bishops has kept it.' },
@@ -50,7 +55,7 @@ export const EARNED_NAMES = [
   { id: 'holes', name: 'of the Eleven Holes', deeds: ['failed:cheese'], times: 1, because: '{name} dug eleven holes looking for treasure. The village is thinking of planting trees in them.' },
   { id: 'scenic', name: 'the Scenic Route', deeds: ['failed-quest'], times: 5, because: '{name} has come home from five quests with nothing but a limp and some very nice views.' },
   // ── A life in the saddle, and out of it ──────────────────────────────────
-  { id: 'tiresome', name: 'the Tiresome', deeds: ['joust-won'], times: 40, because: '{name} has won forty jousts. The other riders have asked, quite politely, for a go.' },
+  { id: 'tiresome', name: 'the Tiresome', deeds: ['joust-won'], times: 30, because: '{name} has won thirty jousts. The other riders have asked, quite politely, for a go.' },
   { id: 'unseater', name: 'the Unseater', deeds: ['unhorsing'], times: 12, because: '{name} has put twelve riders on the ground. The ground has started to expect it.' },
   { id: 'good-sport', name: 'the Good Sport', deeds: ['joust-lost'], times: 25, because: '{name} has lost twenty-five jousts and shaken hands after every one. They have a lovely handshake now.' },
   { id: 'regular', name: 'of the Usual Bed', deeds: ['hurt'], times: 5, because: '{name} has been hurt five times. The infirmary has put their name on a bed, and on a mug.' },
