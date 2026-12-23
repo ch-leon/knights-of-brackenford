@@ -32,7 +32,7 @@ NRL Sim's own issues, sites and releases are not part of this project.
    what you tried and what you didn't. Screenshots go in the PR or the CI artifact, never
    in a commit (`CLAUDE.md`, **Screenshots**).
 5. **Play-test.** Knights has no live site. Give Leon the address to open after `npm run dev`
-   (such as `http://localhost:5173/#joustlab`) and one line on what to try. Bugs he finds
+   (such as `http://localhost:5173/#house`) and one line on what to try. Bugs he finds
    are batched into one fix-up PR.
 6. **Merge.** The rule written for NRL Sim is that the PM bot merges PRs that are green and
    checker-approved ("CHECKER VERDICT: APPROVE" from an independent checker) without waiting
