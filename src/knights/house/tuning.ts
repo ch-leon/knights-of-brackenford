@@ -42,3 +42,20 @@ export const WAGES = {
 export const NAMED_ROOM: Readonly<Record<KnightId, number>> = {
   torra: 14, cael: 10, pip: 34, iri: 14, hesper: 12, bram: 10, osric: 6, aldous: 8,
 };
+
+/** How old each named knight is when they join. Only a Mother Hen asks. */
+export const NAMED_AGE: Readonly<Record<KnightId, number>> = {
+  torra: 30, cael: 26, pip: 17, iri: 24, hesper: 35, bram: 28, osric: 47, aldous: 45,
+};
+
+/** Ids into people/traits.ts. Each works at home, and none changes a wage. */
+export const NAMED_TRAITS: Readonly<Record<KnightId, readonly string[]>> = {
+  torra: ['thick-skull', 'geese'],
+  cael: ['good-nose', 'heavy-sleeper'],
+  pip: ['takes-notes', 'no-direction'],
+  iri: ['crowd-darling', 'silver-tongue'],
+  hesper: ['perfectionist', 'no-fuss'],
+  bram: ['dragon-manners', 'foot-in-mouth'],
+  osric: ['healing-hands', 'homebody'],
+  aldous: ['mother-hen', 'old-campaigner'],
+};

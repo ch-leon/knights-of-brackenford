@@ -3,6 +3,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
 import type { Recruit } from '../people';
+import { hurtWeeksFor, renownHabit, sulkingHabit } from '../people/habits';
 import { diceFor } from '../quests/dice';
 import { hiredKnight, learn, namedKnight, raiseStat } from './knight';
 import { HOUSE, SEASON } from './tuning';
@@ -74,11 +75,14 @@ export function send(h: HouseState, ids: readonly string[], errand: Errand, week
   return { ok: true, house: { ...h, busy: { ...h.busy, ...Object.fromEntries(ids.map((k) => [k, { kind, id, title, freeFrom }])) } } };
 }
 
-/** The one rule for being hurt, whatever did it: they miss this many whole weeks after this one. A second knock never shortens the first. */
+/**
+ * The one rule for being hurt, whatever did it: they miss this many whole weeks after this one,
+ * give or take what their traits make of it. A second knock never shortens the first.
+ */
 export function hurt(h: HouseState, id: string, weeks: number, why: string): HouseState {
   const k = knightIn(h, id), turn = turnOf(h);
   if (!k || weeks <= 0) return h;
-  const fitFrom = Math.max(h.hurt[id] ?? 0, turn + 1 + weeks);
+  const fitFrom = Math.max(h.hurt[id] ?? 0, turn + 1 + hurtWeeksFor(weeks, k.traits));
   return note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) });
 }
 
@@ -132,7 +136,16 @@ export function applyResult(h: HouseState, r: CompetitionResult, title: string =
     const add = <T extends HouseKnight['record']>(to: T): T => ({ ...to, ridden: to.ridden + did.ridden, won: to.won + did.won, unhorsings: to.unhorsings + did.unhorsings });
     next = note({ ...swap(next, { ...k, record: add(k.record) }), tally: add(next.tally) }, { what: 'result', knightId: id, text: WORDS.jousts(k.name, did.ridden, did.won) });
   }
-  for (const [id, xp] of Object.entries(r.xp)) next = giveXp(next, id, xp, title, r.id);
+  const wins = Object.values(r.record).reduce((n, did) => n + did.won, 0);
+  for (const [id, did] of Object.entries(r.record)) {
+    // Their share of the renown, by how many of the wins were theirs.
+    const k = knightIn(next, id), more = k && wins ? Math.round(r.renown * (did.won / wins) * (renownHabit(k.traits) - 1)) : 0;
+    if (k && more) next = change(next, { renown: more }, more > 0 ? WORDS.cheered(k.name) : WORDS.slippedOff(k.name));
+  }
+  for (const [id, xp] of Object.entries(r.xp)) {
+    const did = r.record[id], lost = did !== undefined && did.won < did.ridden;
+    next = giveXp(next, id, lost ? Math.round(xp * sulkingHabit(knightIn(next, id)?.traits)) : xp, title, r.id);
+  }
   for (const { knightId, weeks } of r.hurts) next = hurt(next, knightId, weeks, title);
   return next;
 }

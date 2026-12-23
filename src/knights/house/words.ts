@@ -6,6 +6,10 @@ const weeks = (n: number): string => (n === 1 ? '1 week' : `${n} weeks`);
 export const WORDS = {
   stat: (name: string, stat: StatId, points: number, why: string): string => `${name}: ${STAT_NAMES[stat]} +${points} (${why})`,
   training: 'training',
+  overslept: (name: string): string => `${name} slept through training. The bell has asked for a transfer.`,
+  mending: (name: string): string => `${name} saw to the infirmary, and everyone in it is mending twice as fast.`,
+  cheered: (name: string): string => `The crowd took to ${name}`,
+  slippedOff: (name: string): string => `${name} won, then left by the kitchen door`,
   noTraining: 'Nobody trained. The knights are sitting on the fence until they are paid.',
   wages: (n: number): string => `Wages for ${n === 1 ? '1 knight' : `${n} knights`}`,
   backPay: 'Back pay. The knights are speaking to you again.',

@@ -1,5 +1,6 @@
 // src/knights/quests/quests.ts — offers, sending, being away, and coming home. Pure: every function
 // takes a state and gives back a new one, and nothing here knows how it is drawn or saved.
+import { extraCoins, extraWeeks, hurtWeeksFor } from '../people/habits';
 import { questDef, rewardFor } from './catalogue';
 import { QUEST_IDS, QUESTS, type QuestId } from './content';
 import { diceFor } from './dice';
@@ -72,7 +73,9 @@ export interface QuestPreview {
   weeksAway: readonly number[];
   backWeek: number;
   reward: readonly RewardItem[];
-  /** Weeks hurt if it fails. */
+  /** Weeks each is hurt if it fails, in party order. */
+  hurts: readonly { knightId: string; weeks: number }[];
+  /** The longest of those. */
   hurtWeeks: number;
 }
 
@@ -87,18 +90,23 @@ export function previewQuest(state: QuestState, house: readonly QuestKnight[], o
   if (busy) return refuse('busy', `${busy.name} is ${whereabouts(state, busy.id).at === 'hurt' ? 'still in the infirmary' : 'already away'}.`);
   if (chosen.length < fewest) return refuse('too-few', fewest === 1 ? 'Pick who goes.' : `This one needs at least ${fewest} knights.`);
   if (chosen.length > most) return refuse('too-many', most === 1 ? 'They only asked for one.' : `No more than ${most} on this one.`);
-  const party = bestFirst(offer.questId, chosen);
+  const party = bestFirst(offer.questId, chosen), weeks = def.weeks + extraWeeks(party);
+  const hurts = party.map((k) => ({ knightId: k.id, weeks: hurtWeeksFor(def.hurt, k.traits) }));
   return { ok: true, preview: {
     offer, party, chance: chanceFor(offer.questId, party), reasons: party.map((k) => ({ knightId: k.id, ...reasonFor(offer.questId, k) })),
-    weeksAway: Array.from({ length: def.weeks }, (_, i) => state.week + i), backWeek: state.week + def.weeks, reward: rewardFor(offer.questId), hurtWeeks: def.hurt,
+    weeksAway: Array.from({ length: weeks }, (_, i) => state.week + i), backWeek: state.week + weeks,
+    reward: rewardFor(offer.questId, extraCoins(party, def.kind, def.pay.coins)), hurts, hurtWeeks: Math.max(...hurts.map((k) => k.weeks)),
   } };
 }
 
 export function sendQuest(state: QuestState, house: readonly QuestKnight[], offerId: string, partyIds: readonly string[]): { ok: true; state: QuestState } | Refusal {
   const seen = previewQuest(state, house, offerId, partyIds);
   if (!seen.ok) return seen;
-  const { offer, party, chance, backWeek } = seen.preview;
-  const trip: Expedition = { offer, party: party.map(({ id, name }) => ({ id, name })), chance, leftWeek: state.week, backWeek };
+  const { offer, party, chance, backWeek, hurts } = seen.preview, { kind, pay, hurt } = questDef(offer.questId);
+  // Settled now, with everything else they were shown: only what differs from the quest's own numbers is written down.
+  const extra = extraCoins(party, kind, pay.coins);
+  const going = party.map(({ id, name }, i) => ({ id, name, ...(hurts[i]!.weeks === hurt ? {} : { hurtWeeks: hurts[i]!.weeks }) }));
+  const trip: Expedition = { offer, party: going, chance, ...(extra ? { extraCoins: extra } : {}), leftWeek: state.week, backWeek };
   return { ok: true, state: { ...state, offers: state.offers.filter((o) => o.id !== offer.id), out: [...state.out, trip] } };
 }
 
@@ -130,9 +138,9 @@ function bank(purse: Purse, reward: readonly RewardItem[]): Purse {
 function comeHome(state: QuestState, trip: Expedition): QuestState {
   const { questId } = trip.offer, def = questDef(questId), { restDone, restMissed } = QUEST_TUNING.board;
   const success = diceFor(state.seed, trip.offer.since, `fate:${questId}`).next() < trip.chance;
-  const reward = success ? rewardFor(questId) : [], hurtWeeks = success ? 0 : def.hurt;
+  const reward = success ? rewardFor(questId, trip.extraCoins) : [], hurtWeeks = success ? 0 : def.hurt;
   const hurt = { ...state.hurt };
-  if (!success) for (const k of trip.party) hurt[k.id] = state.week + hurtWeeks;
+  if (!success) for (const k of trip.party) hurt[k.id] = state.week + (k.hurtWeeks ?? hurtWeeks);
   const news: News = { kind: 'returned', questId, party: trip.party, success, chance: trip.chance, story: tellStory(questId, success, trip.party.map((k) => k.name)), reward, hurtWeeks };
   return rest({ ...state, out: state.out.filter((e) => e !== trip), hurt, purse: bank(state.purse, reward), news: [...state.news, news] }, questId, success ? restDone : restMissed);
 }

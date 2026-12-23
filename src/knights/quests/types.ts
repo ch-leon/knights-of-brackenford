@@ -8,7 +8,7 @@ export type QuestKind = (typeof QUEST_KINDS)[number];
 export type QuestSource = 'liege' | 'villager' | 'event';
 
 /** All the rules need to know about a knight. The house's own list is passed in, never kept here. */
-export interface QuestKnight { id: string; name: string; stats: Readonly<Record<StatId, number>> }
+export interface QuestKnight { id: string; name: string; stats: Readonly<Record<StatId, number>>; /** Ids into people/traits.ts. */ traits?: readonly string[] }
 
 /** How much a quest pays. Every field counts things; what the gear is called and who the patron is come from content.ts. */
 export interface Pay { coins: number; renown: number; gear: number; land: number; patron: number; knight: number }
@@ -32,8 +32,10 @@ export interface Offer { id: string; questId: QuestId; since: number; lastWeek: 
 export interface Expedition {
   offer: Offer;
   /** Best suited first: the first of them leads. */
-  party: readonly { id: string; name: string }[];
+  party: readonly { id: string; name: string; /** Weeks hurt if it fails, when their traits make it more or less than the quest's own. */ hurtWeeks?: number }[];
   chance: number;
+  /** Crowns on top of what the quest pays, for a party with a nose for it. */
+  extraCoins?: number;
   leftWeek: number;
   /** The first week they are home again. */
   backWeek: number;
@@ -48,7 +50,7 @@ export type News =
     kind: 'returned'; questId: QuestId; party: Expedition['party']; success: boolean; chance: number; story: string;
     /** Empty after a failure. */
     reward: readonly RewardItem[];
-    /** Weeks in the infirmary, 0 after a success. */
+    /** Weeks in the infirmary, 0 after a success. A knight in `party` with their own number goes by that. */
     hurtWeeks: number;
   }
   | { kind: 'tourney'; week: number; rode: readonly string[]; missed: readonly string[]; coins: number; renown: number };

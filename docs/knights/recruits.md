@@ -37,8 +37,8 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 
 ## Placeholders
 
-- **Trait effects are words only**, apart from the two that change a wage. The tourney, quests and
-  village have to read them.
+- **Riding and fighting traits are words only.** The ones about training, mending, quests, renown and wages work.
+  Their numbers are in `src/knights/people/habits.ts`.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.
 - **The isometric joust does not know hired faces yet.** `src/art/knights/iso/` draws a recruit without
   errors, but with their class's stock head: the front view skips `look.face`, and the back view has

@@ -4,5 +4,6 @@ export { boardAt, nextWeek, openBoard, type Candidate, type HiringBoard } from '
 export {
   alike, confusable, hiringFee, keyStats, makeHousehold, makeRecruit, makeUnlike, overallAs, weeklyWage, type Recruit, type RecruitOptions, type Stats,
 } from './recruit';
+export { HABITS, type Habit } from './habits';
 export { trait, TRAITS, type Trait } from './traits';
 export { BOARD, CLASSES, HOUSE_SIZE, ORDERS, TIERS, type Order, type Tier } from './tuning';
