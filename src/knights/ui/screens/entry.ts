@@ -42,7 +42,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     if (picked.includes('pip')) desk.tell('pip');
     if (desk.saveNow()) desk.go('contest');
   };
-  const ride = button(onHorse ? 'Ride' : sport === 'melee' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
+  const ride = button(onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
 
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
@@ -66,7 +66,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   }
 
   // Just the one of them fits under the notice, where nobody has to scroll to see it.
-  const alone = shape === 'duel', rivals = [el('h2', { class: 'kh-others-title', text: alone || shape === 'house' || shape === 'bridge' || sport === 'melee' ? 'Who are you up against?' : 'Who else is going?' }), others];
+  const alone = shape === 'duel', rivals = [el('h2', { class: 'kh-others-title', text: alone || shape === 'house' || shape === 'bridge' || sport === 'melee' || sport === 'castle' ? 'Who are you up against?' : 'Who else is going?' }), others];
   const only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizesFor(start, offer).map((p) => el('li', {}, el('span', { text: p.for }), el('span', { class: 'kh-pay' }, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [`${p.renown} renown`] : [])))));
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
@@ -80,6 +80,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   else if (offer.hosted) desk.tell('hostDay');
   else if (isBig(offer)) desk.tell('bigDay');
   else if (sport === 'melee') desk.tell('melee');
+  else if (sport === 'castle') desk.tell('castle');
   else if (shape === 'knockout') desk.tell('knockout');
   else if (shape === 'contest') desk.tell('odd');
 

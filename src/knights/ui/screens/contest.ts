@@ -9,9 +9,11 @@ import { afterBaths } from '../../keep';
 import type { RivalNews } from '../../rivals';
 import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
+import { JOB_INFO } from '../../siege';
+import { openSiege } from '../../siege/screen';
 import { openPopinjay } from '../../popinjay';
 import { competitionPostcard } from '../../postcard';
-import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
+import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, currentStorm, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
 import { face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
 import { talkCard } from '../rivalTalk';
@@ -52,7 +54,7 @@ const odd: Opener = ({ host, competition, rider, call, back, after }) => {
     contest: currentContest(c)!, figures, occasion: `Week ${c.offer.week}`, tools: { start: [back] },
     onCall: (move) => {
       const bout = call(move);
-      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' && bout.sport !== 'melee' ? bout.match : null;
+      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' && bout.sport !== 'melee' && bout.sport !== 'castle' ? bout.match : null;
     },
     endings: [{ label: 'Carry on', act: after }],
   });
@@ -73,8 +75,16 @@ const melee: Opener = ({ host, competition, rider, call, speed: at, onSpeed, bac
     endings: [{ label: 'Carry on', act: after }],
   });
 };
+const castle: Opener = ({ host, competition, rider, call, speed: at, onSpeed, back, after }) => {
+  const c = competition();
+  return openSiege(host, {
+    storm: currentStorm(c)!, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: textOf(c.offer).title, speed: at, onSpeed, tools: { start: [back] },
+    onCall: (order) => { const bout = call(order); return bout?.sport === 'castle' ? bout.match : null; },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
 /** One for each sport that isn't a joust and is `playable()` (src/knights/game/competitions.ts). */
-export const OPENERS: Partial<Record<SportId, Opener>> = { popinjay, melee, pies: odd, dragons: odd, poetry: odd, hats: odd };
+export const OPENERS: Partial<Record<SportId, Opener>> = { popinjay, melee, castle, pies: odd, dragons: odd, poetry: odd, hats: odd };
 
 export function open(desk: Desk<Game>): OpenScreen {
   const node = el('div', { class: 'kh-fill' });
@@ -182,8 +192,10 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 
-  /** What one of your four did in the melee. */
+  /** What one of yours did in the melee, or at the castle. */
   function fought(c: Competition, id: string): string | null {
+    const stormer = currentStorm(c)?.siege?.men.find((k) => k.who.id === id);
+    if (stormer?.camp === 'storm') return `${JOB_INFO[stormer.job].name}. Put ${plural(stormer.floored, 'rival')} out of it${stormer.tended ? `, got ${plural(stormer.tended, 'friend')} back up` : ''}, and ended ${stormer.wind > 0 ? 'on their feet' : 'sat on the grass'}.`;
     const man = currentMelee(c)?.melee?.men.find((k) => k.who.id === id);
     return man ? `Floored ${plural(man.floored, 'rival')}${man.tended ? `, picked up ${plural(man.tended, 'friend')}` : ''}, and ended ${man.wind > 0 ? 'on their feet' : 'on the floor'}.` : null;
   }

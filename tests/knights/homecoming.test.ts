@@ -50,7 +50,7 @@ describe('the procession', () => {
   it('is short, even with four riders and a cart', () => {
     expect(lengthOf(most)).toBeLessThan(12_000);
     expect(lengthOf({ ...most, knights: ['a'], cargo: 'goose' })).toBeLessThan(9_500);
-    for (const n of [1, 2, 4]) expect(lengthOf({ ...most, mood: 'lost', cargo: null, knights: most.knights.slice(0, n) })).toBeLessThan(13_000);
+    for (const n of [1, 2, 4, 5]) expect(lengthOf({ ...most, mood: 'lost', cargo: null, knights: [...most.knights, 'e'].slice(0, n) })).toBeLessThan(13_000);
   });
   it('never jumps, and everybody ends up indoors', () => {
     for (const h of [most, { ...most, mood: 'lost', cargo: null } as Homecoming]) {

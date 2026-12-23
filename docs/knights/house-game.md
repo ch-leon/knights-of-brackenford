@@ -80,7 +80,7 @@ it is in the football game's first load.
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
 - **[A tourney of your own](hosting.md),** once a season, is behind the keep from the second season.
 - **Not here yet:** gear. It has rules, but no screen in this game.
-- **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
+- **A melee or a castle is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
   back to one part way waits for you to press Play.
 
 ## One new thing a week

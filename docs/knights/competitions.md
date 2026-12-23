@@ -10,8 +10,8 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
 - The odd contests' screen: `src/knights/contest/screen/`. How to open it is in [contest-screen.md](contest-screen.md).
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts`, `contest.test.ts` and
-  `meleeCalendar.test.ts` in `tests/knights/`. The bots that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
+- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts`, `contest.test.ts`,
+  `meleeCalendar.test.ts` and `siegeCalendar.test.ts` in `tests/knights/`. The bots that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
 
 ## How a season works
 
@@ -55,7 +55,7 @@ A sport is one entry in `sports.ts`, and comes in two kinds:
 
 - **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
 - **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
-  `contest` shape. The four odd ones, the Popinjay and the melee are these. Riders may take turns: `play()`
+  `contest` shape. The four odd ones, the Popinjay, the melee and the castle are these. Riders may take turns: `play()`
   carries on until you have to choose again.
 
 A row marked `asHouse` is house against house: the rivals all come from one other house, and yours is paid
@@ -142,6 +142,18 @@ four knights to send. Fee 5 each. The winning house gets 320 crowns and 20 renow
 crowns and 3 renown for the laundry. You say where your four stand, then there is a call for each beat: a
 shout, or nothing. Each time a knight is floored there is a 10% chance of a week in the infirmary, so about
 one trip in three brings somebody home hurt. [Its own page](melee.md) has the rules and the balance.
+
+## The Wooden Castle
+
+**The Wooden Castle:** five of yours storm a castle made of planks, and five from one other house hold it. Open to
+any house with five knights to send, and built once a season at most. Fee 5 each. Taking it pays 420 crowns and 28
+renown, and leaving it standing pays 50 crowns and 4 renown. You give all five a job, then there is a call for each
+beat: a shout, or nothing. Each time a knight is put out of it there is an 8% chance of a week in the infirmary.
+It is a day out for Archers and Berserkers. [Its own page](siege.md) has the rules and the balance. All draft.
+
+`yearly: true` on a row in `tuning.ts` is what keeps it to once a season. It turns up in about 97 seasons in 100.
+A season has the same number of competitions as before, so the others give way a little: the melee now misses 4
+seasons in 100, and a season has about 16 jousts where it had 17.
 
 ## Who you meet
 
@@ -475,6 +487,7 @@ joust reads, or for the others the average of the stats they use. The eight name
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 | Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
 | Muddy Melee (four knights) | 4%, 32, 4 | 10%, 47, 5 | 26%, 93, 8 | 52%, 166, 12 | 78%, 239, 16 |
+| Wooden Castle (five knights) | 1%, 27, 4 | 7%, 52, 6 | 35%, 153, 12 | 69%, 280, 21 | 91%, 362, 26 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
@@ -507,6 +520,10 @@ four odd ones:
 | Archer | 75% | The Hat Shoot |
 | Berserker | 73% | The Great Pie-Off |
 | Cleric | 72% | The Poetry Slam |
+
+The Wooden Castle was added after that table. On its own, over 150 castles a class, Berserkers win 35% more often than
+the average class and Archers 15% more, so both now have two. Clerics win 22% less often when all five are Clerics,
+but one Cleric in a mixed five is the best swap there is ([siege.md](siege.md)).
 
 **The rule:** every class has a competition it is good at. `reportCard.test.ts` fails if one doesn't. Clerics had
 none until the Poetry Slam's daft move was changed from Melee to Piety, which took them from 18% of first places
