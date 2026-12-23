@@ -3,7 +3,7 @@
 // The figure faces right in three-quarter view. x runs right, y runs down, and (0, 0) is the
 // ground beneath them. Hands are measured from their own shoulder, angles are degrees clockwise.
 import type { Vec } from './brush';
-import { CLIPS, wrapFrame, type State } from './clips';
+import { CLIPS, wrapFrame, type Fidget, type State } from './clips';
 
 export interface Foot { x: number; y: number; toe: number }
 export type Held = 'weapon' | 'lance' | 'banner' | 'none';
@@ -121,5 +121,18 @@ export function poseAt(state: State, frame: number, mounted: boolean): Pose {
       const half = CLIPS.lanceCharge.travel.foot * 2;
       return { ...base, hip: [0, [1, 1, -1, -2, 1, 1, -1, -2][k]], nearFoot: stride(p, half, 8), farFoot: stride(p + 0.5, half, 8) };
     }
+  }
+}
+
+const POINT = [-34, -26, -20, -16, -16, -20, -28, -34], JIG = [0, -1, 0, -1, 0, 0, -1, 0];
+/** Change a mounted idle to show what the rider is up to. Reduced motion holds frame 3, so each says the most there. */
+export function fidget(pose: Pose, what: Fidget, frame: number): Pose {
+  const f = wrapFrame('idle', frame);
+  switch (what) {
+    // Up in the stirrups with the lance down at eye level, picking a spot.
+    case 'lance': return { ...pose, hip: [2, -6], sink: 0, lean: 7, near: [3, 3], aim: POINT[f]!, head: [2, 0], nod: 2, blink: false };
+    // Down in the saddle, chin in, everything tucked behind the shield arm.
+    case 'seat': return { ...pose, hip: [-3, 1], sink: 4 + BREATH[f]!, lean: 20, near: [4, 5], aim: -96, far: [9, -3], head: [2, 4], nod: 8, sway: pose.sway * 0.4 };
+    case 'horse': return { ...pose, hip: [0, JIG[f]!], lean: 4, aim: -78 + DRIFT[f]! * 5, sway: DRIFT[f]! * 1.6 };
   }
 }

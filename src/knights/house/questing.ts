@@ -1,0 +1,34 @@
+// src/knights/house/questing.ts — where the quest rules meet the house. The quests keep their own board and
+// a list of gear, land and patrons won. The house decides who is free, holds the crowns and heals the hurt.
+import { nextWeek, previewQuest, questDef, sendQuest, type QuestState } from '../quests';
+import { change, hurt, note, send } from './house';
+import type { HouseState } from './types';
+import type { HasHouse, WeekStep } from './week';
+
+export interface HasQuests extends HasHouse { quests: QuestState }
+
+/** Send knights on a quest. They must be free by the house's reckoning as well as the quest's. */
+export function sendOnQuest<G extends HasQuests>(game: G, offerId: string, ids: readonly string[]): { ok: true; game: G } | { ok: false; message: string } {
+  const { house, quests } = game, seen = previewQuest(quests, house.knights, offerId, ids);
+  if (!seen.ok) return seen;
+  const { questId } = seen.preview.offer;
+  const away = send(house, ids, { kind: 'quest', id: offerId, title: questDef(questId).title }, seen.preview.weeksAway.length);
+  if (!away.ok) return away;
+  const gone = sendQuest(quests, house.knights, offerId, ids);
+  return gone.ok ? { ok: true, game: { ...game, house: away.house, quests: gone.state } } : gone;
+}
+
+/** Turn the quests' week, then pay the house what came home, or put them to bed. */
+export function questsStep<G extends HasQuests>(): WeekStep<G> {
+  return { id: 'quests', when: 'quests', run: (game) => {
+    const quests = nextWeek(game.quests);
+    let house: HouseState = game.house;
+    for (const n of quests.news) {
+      if (n.kind !== 'returned') continue;
+      const paid = (what: 'coins' | 'renown'): number => n.reward.reduce((sum, r) => sum + (r.kind === what ? r.amount : 0), 0);
+      house = n.success ? change(house, { crowns: paid('coins'), renown: paid('renown') }, n.story, 'news') : note(house, { what: 'news', text: n.story });
+      for (const k of n.party) house = hurt(house, k.id, n.hurtWeeks, questDef(n.questId).title);
+    }
+    return { ...game, house, quests };
+  } };
+}
