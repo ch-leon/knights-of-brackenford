@@ -7,6 +7,7 @@ export const JOUST_LAB_HASH = '#joustlab';
 export const QUEST_LAB_HASH = '#questlab';
 export const RECRUIT_LAB_HASH = '#recruitlab';
 export const CONTEST_LAB_HASH = '#contestlab';
+export const LIEGE_LAB_HASH = '#liegelab';
 
 const requested = (hash: string, lab: string): boolean => !releaseBuild() && (hash === lab || hash.startsWith(`${lab}?`));
 
@@ -33,4 +34,9 @@ export function recruitLabRequested(hash: string): boolean {
 /** `#contestlab`, with or without options (`#contestlab?contest=dragons&knight=iri&seed=12`). Never in a release build. */
 export function contestLabRequested(hash: string): boolean {
   return requested(hash, CONTEST_LAB_HASH);
+}
+
+/** `#liegelab`, with or without a seed (`#liegelab?seed=12`). Never in a release build. */
+export function liegeLabRequested(hash: string): boolean {
+  return requested(hash, LIEGE_LAB_HASH);
 }
