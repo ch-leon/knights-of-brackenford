@@ -10,7 +10,15 @@ export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge'] as const;
 export type Shape = (typeof SHAPES)[number];
 
 /** All a competition needs to know about a rider, yours or anyone's. */
-export interface Entrant { id: string; name: string; house: HouseId; order: Order; stats: Readonly<Record<StatId, number>> }
+export interface Entrant {
+  id: string;
+  name: string;
+  house: HouseId;
+  order: Order;
+  stats: Readonly<Record<StatId, number>>;
+  /** Ids into people/traits.ts. The joust reads the ones in people/joustTraits.ts. */
+  traits?: readonly string[];
+}
 
 export interface Prize {
   /** Paid to anyone who finishes here or better, unless a better prize got there first. */
@@ -34,6 +42,8 @@ export interface Bout {
   score: Readonly<{ left: number; right: number }>;
   /** Who came off their horse, if anyone did. */
   fallen: string | null;
+  /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
+  used?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */
