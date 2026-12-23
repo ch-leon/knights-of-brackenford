@@ -1,4 +1,5 @@
 // src/knights/village — the village's rules: no drawing, no saves, no DOM.
+export * from './about';
 export * from './bonuses';
 export * from './build';
 export * from './land';

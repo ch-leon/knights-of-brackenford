@@ -7,8 +7,9 @@ import { other, SIDES, type Side } from '../../match/joust';
 import { FrameCache } from './canvas';
 import { css } from './backdrop';
 import { ISO_LANE, IsoYard } from './isoYard';
+import type { Landing } from './fields';
 import type { Particles } from './particles';
-import { cameraAt, START, waitingCamera, type Camera, type Framing, type RiderAt, type Script } from './script';
+import { cameraAt, riderAt, START, waitingCamera, type Camera, type Framing, type RiderAt, type Script } from './script';
 import { drawBurst, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
 
 /**
@@ -23,8 +24,14 @@ const SLOPE = GROUND.y / GROUND.x;
 /** The film's place along the lane, on the ground in world pixels. `across` is toward the viewer. */
 export const isoSpot = (along: number, across = 0): { x: number; y: number } => ({ x: (along - across) * GROUND.x, y: (along + across) * GROUND.y });
 
-/** Where on the ground a fallen rider or their helmet is, on their own side of the barrier. */
-export const restingSpot = (side: Side, along: number, across: number): { x: number; y: number } => isoSpot(along, ISO_LANE[side] * across);
+/**
+ * Where on the ground a fallen rider or their helmet is: out from their lane to wherever this field
+ * catches them. `gone` is how far through the air they are, from 0 in the saddle to 1 on the ground.
+ */
+export function restingSpot(side: Side, along: number, { across, drop }: Landing, gone: number): { x: number; y: number } {
+  const at = isoSpot(along, ISO_LANE[side] + (across[side] - ISO_LANE[side]) * gone);
+  return { x: at.x, y: at.y + drop * gone ** 2 };
+}
 
 /**
  * Look at a place along the lane. Toward the ends the picture leans in to the middle, so a raised
@@ -59,13 +66,25 @@ export class IsoView implements JoustView {
     return bareheaded(figure) === figure ? null : this.frames.get(`helmet-${side}-${step}`, () => helmetFrame(figure, this.cast.houses[side], step, side === 'right'));
   }
 
-  shoot(s: Script, t: number): Shot { return shot(cameraAt(s, t, ISO_FRAMING)); }
+  aftermath(fallen: Side): (() => void)[] { return this.yard.ahead(fallen); }
+
+  shoot(s: Script, t: number): Shot {
+    const at = shot(cameraAt(s, t, ISO_FRAMING)), { fallen } = s.pass, { drop, across } = this.yard.landing;
+    if (!drop || fallen !== 'left') return at;
+    // Someone who has gone off our side of a bridge is lower than anyone else gets. Follow them down,
+    // or under reduced motion start there and stay.
+    const gone = s.still ? 1 : riderAt(s, 'left', t).fall?.gone ?? 0;
+    return { ...at, y: at.y + (drop + (across.left - ISO_LANE.left) * GROUND.y) * gone ** 2 };
+  }
   shootWaiting(t: number, opening: boolean, still: boolean): Shot { return shot(waitingCamera(t, opening, still, ISO_FRAMING)); }
 
   kickUp(bits: Particles, side: Side, r: RiderAt, landing: boolean): void {
     const force = Math.min(1.25, r.speed / 0.14), dir = side === 'left' ? 1 : -1;
     if (force > 0.18) { const at = isoSpot(r.x - 20 * dir, ISO_LANE[side]); bits.dust(at.x, at.y, dir, force); }
-    if (r.fall && landing) { const at = restingSpot(side, r.fall.x, 1.5); bits.dust(at.x, at.y, dir, 1.3); }
+    if (r.fall && landing) {
+      const at = restingSpot(side, r.fall.x, this.yard.landing, 1), { splash } = this.yard.landing;
+      if (splash) bits.splinters(at.x, at.y - 4, dir, splash, 6, at.y + 4); else bits.dust(at.x, at.y, dir, 1.3);
+    }
   }
 
   impact(bits: Particles, s: Script): void {
@@ -85,7 +104,8 @@ export class IsoView implements JoustView {
   }
 
   paint({ ctx, w, h, ox, oy }: Plate, { riders: { left, right }, beat, bits, burst }: Moment): void {
-    this.yard.behind(ctx, w, h, ox, oy, beat);
+    const mood = { beat, fell: SIDES.find((s) => (s === 'left' ? left : right).fall?.landed) ?? null };
+    this.yard.behind(ctx, w, h, ox, oy, mood);
     this.mount(ctx, 'right', right, ox, oy);
     if (right.fall) this.body(ctx, 'right', right.fall, ox, oy);
     bits.draw(ctx, ox, oy, ['dust'], [-Infinity, 0], SLOPE);
@@ -93,7 +113,7 @@ export class IsoView implements JoustView {
     bits.draw(ctx, ox, oy, ['dust'], [0, Infinity], SLOPE);
     this.mount(ctx, 'left', left, ox, oy);
     if (left.fall) this.body(ctx, 'left', left.fall, ox, oy);
-    this.yard.front(ctx, ox, oy, beat);
+    this.yard.front(ctx, ox, oy, mood);
     bits.draw(ctx, ox, oy, ['splinter', 'spark', 'confetti']);
     if (burst) { const at = isoSpot(burst.at); drawBurst(ctx, ox + Math.round(at.x), oy + Math.round(at.y) - 46, burst.size); }
   }
@@ -107,14 +127,28 @@ export class IsoView implements JoustView {
 
   private body(ctx: CanvasRenderingContext2D, side: Side, f: NonNullable<RiderAt['fall']>, ox: number, oy: number): void {
     // Away from the barrier on either side, so nothing stands between them and us.
-    const at = restingSpot(side, f.x, 1.6), x = Math.round(ox + at.x), y = Math.round(oy + at.y);
-    this.shadow(ctx, x, y, f.landed ? 22 : 13, f.landed ? 8 : 5);
-    ctx.drawImage(this.faller(side, f.frame), x - ISO_FALL_SIZE.x, y - Math.round(f.height) - ISO_FALL_SIZE.y + 4);
+    const { landing } = this.yard, at = restingSpot(side, f.x, landing, f.gone), x = Math.round(ox + at.x), y = Math.round(oy + at.y), afloat = landing.wet && f.landed;
+    if (afloat) this.float(ctx, this.faller(side, f.frame), x, y, f.frame);
+    else {
+      this.shadow(ctx, x, y, f.landed ? 22 : 13, f.landed ? 8 : 5);
+      ctx.drawImage(this.faller(side, f.frame), x - ISO_FALL_SIZE.x, y - Math.round(f.height) - ISO_FALL_SIZE.y + 4);
+    }
     const loose = this.helmet(side, f.helmet.turn);
     if (!loose) return;
-    const to = restingSpot(side, f.helmet.x, 1.6), hx = Math.round(ox + to.x), hy = Math.round(oy + to.y);
-    this.shadow(ctx, hx, hy, 9, 3);
-    ctx.drawImage(loose, hx - HELMET_SIZE.x, hy - Math.round(f.helmet.height) - HELMET_SIZE.y);
+    const to = restingSpot(side, f.helmet.x, landing, f.gone), hx = Math.round(ox + to.x), hy = Math.round(oy + to.y);
+    if (afloat) this.ripple(ctx, hx, hy, 11 + (f.frame % 2) * 2); else this.shadow(ctx, hx, hy, 9, 3);
+    ctx.drawImage(loose, hx - HELMET_SIZE.x, hy - Math.round(f.helmet.height) - HELMET_SIZE.y + (afloat ? 4 + (f.frame % 2) : 0));
+  }
+
+  /** Up to the middle in water, with the ripples still going out. */
+  private float(ctx: CanvasRenderingContext2D, art: HTMLCanvasElement, x: number, y: number, frame: number): void {
+    const bob = frame % 2, line = ISO_FALL_SIZE.y - 1;
+    this.ripple(ctx, x, y, 24 + bob * 3); this.ripple(ctx, x, y, 34 - bob * 2);
+    ctx.drawImage(art, 0, 0, art.width, line, x - ISO_FALL_SIZE.x, y - line + bob, art.width, line);
+  }
+  private ripple(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+    ctx.fillStyle = 'rgba(232, 248, 252, 0.75)';
+    for (let dx = -r; dx < r; dx++) { const dy = Math.round((r / 2.4) * Math.sqrt(1 - ((dx + 0.5) / r) ** 2)); ctx.fillRect(x + dx, y - dy, 1, 1); ctx.fillRect(x + dx, y + dy, 1, 1); }
   }
 
   /** A shadow lying along the lane. */

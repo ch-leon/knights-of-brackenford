@@ -1,6 +1,7 @@
 // src/knights/joust/view.ts — what a camera angle has to bring. scene.ts owns the film and its
 // clock; a view only turns a moment of that film into pixels, so any view can take over mid-pass.
 import { isHouseId, type Fidget, type Figure, type HouseId, type State } from '../../art/knights';
+import type { CompetitionId } from '../tourney/content';
 import type { JoustMatch, Side } from '../../match/joust';
 import { css } from './backdrop';
 import { GOLD } from '../../art/knights/palette';
@@ -12,16 +13,16 @@ export const VIEWS = ['side', 'iso'] as const;
 export const DEFAULT_VIEW = 'iso';
 export type ViewId = (typeof VIEWS)[number];
 
-/** Who is on each side as the painter needs them: a look and a horse, and the colours they ride in. */
-export interface Cast { figures: Readonly<Record<Side, Figure>>; houses: Readonly<Record<Side, HouseId>> }
+/** Who is on each side as the painter needs them: a look and a horse, and the colours they ride in. And whose field it is. */
+export interface Cast { figures: Readonly<Record<Side, Figure>>; houses: Readonly<Record<Side, HouseId>>; field: CompetitionId }
 /** Anyone can ride: the match brings the colours and `figures` brings the looks. */
-export function castOf({ riders }: JoustMatch, figures: Cast['figures']): Cast {
+export function castOf({ riders }: JoustMatch, figures: Cast['figures'], field: CompetitionId = 'quarterday'): Cast {
   const house = (side: Side): HouseId => {
     const { name, house: id } = riders[side];
     if (!isHouseId(id)) throw new Error(`${name} rides in no known colours: ${id}`);
     return id;
   };
-  return { figures, houses: { left: house('left'), right: house('right') } };
+  return { figures, field, houses: { left: house('left'), right: house('right') } };
 }
 /** How the lance and the rider are after the hit, or what they give away before it. */
 export interface Worn { snapped?: boolean; jolted?: boolean; fidget?: Fidget }
@@ -45,6 +46,8 @@ export interface JoustView {
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement;
   riderless(side: Side, state: State, frame: number): HTMLCanvasElement;
   faller(side: Side, frame: number): HTMLCanvasElement;
+  /** Anything the yard needs painted for a fall on this side, a piece at a time. */
+  aftermath?(fallen: Side): (() => void)[];
   shoot(s: Script, t: number): Shot;
   shootWaiting(t: number, opening: boolean, still: boolean): Shot;
   /** Dust off the hooves, and off a rider who has just landed. */

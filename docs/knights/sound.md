@@ -1,8 +1,8 @@
 # Sound
 
-**On in `#joustlab`.** The house game gets it when it opens the [joust screen](joust-screen.md) (step A6 in
-the [cut-over plan](cutover-plan.md)). The levels were set from measurements, not by ear, so expect to tune
-them once they are heard on a phone.
+**In the house game.** Every joust at `#house` plays with sound, and Settings has an on and off switch.
+`#joustlab` plays the same sound and shares the switch. The levels were set from
+measurements, not by ear, so expect to tune them once they are heard on a phone.
 
 Everything is generated in code from tones and noise. There are no audio files to license or download.
 
@@ -29,13 +29,12 @@ The village has a smithy, a hen and coins, ready for a screen to use.
 ## Connecting a screen
 
 ```ts
-const { audio, close } = openKnightsAudio(() => settings); // { muted, volume }
-const screen = openJoust(host, { ...options, audio });     // the screen does the rest
-screen.close(); close();                                   // on the way out
-audio.playSfx('smithy');                                   // a one-off, anywhere
+const screen = openJoust(host, { ...options, audio: houseAudio() }); // the screen does the rest
+houseAudio().playSfx('smithy');                                      // a one-off, anywhere
 ```
 
-Call `audio.applyMasterGain()` after the volume or mute setting changes.
+`houseAudio()` in `src/knights/ui/settings.ts` is the one lot of sound, and `changeSettings({ muted })` is
+the one switch. Don't open a second.
 
 A phone speaker plays almost nothing below about 300 Hz, so every sound needs a middle or top of its own.
 A test checks it.
