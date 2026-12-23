@@ -42,6 +42,8 @@ export interface ScreenDef<G> {
   place: 'home' | 'inside';
   /** A building whose panel in the village has a button to it. */
   at?: BuildingId;
+  /** Its row in the post bag, for an `inside` screen that is somebody writing to you. Null while they have nothing to say. */
+  post?(game: G): { from: string; note: string; waiting: boolean } | null;
   /** Leave its button out until this is true. */
   when?(game: G): boolean;
   /** Its file, fetched the first time it is opened, so the rules never load any drawing code. */

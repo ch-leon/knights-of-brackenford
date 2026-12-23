@@ -1,14 +1,14 @@
 // src/knights/ui/screens/calendar.ts — the season on one sheet: what is on this week, big enough to tap, and everything after it.
 import { el } from '../../../ui/dom';
-import { canEnter, finishedIn, onThisWeek, type Desk, type Game, type OpenScreen } from '../../game';
+import { canEnter, feeFor, finishedIn, onThisWeek, prizesFor, type Desk, type Game, type OpenScreen } from '../../game';
 import { SEASON } from '../../house';
-import { COMPETITION_NUMBERS, COMPETITIONS, type Offer } from '../../tourney';
+import { COMPETITIONS, type Offer } from '../../tourney';
 import { crowns } from '../faces';
 import { button, screen, toned } from '../parts';
 import { howItWent, isBig, shapeOf, whoFor } from '../words';
 
 export function offerCard(desk: Desk<Game>, offer: Offer): HTMLElement {
-  const game = desk.game(), { title, pitch } = COMPETITIONS[offer.competition], { fee, prizes } = COMPETITION_NUMBERS[offer.competition];
+  const game = desk.game(), { title, pitch } = COMPETITIONS[offer.competition], fee = feeFor(game, offer), prizes = prizesFor(game, offer);
   const over = finishedIn(game, offer.id), { running } = game.competitions, mine = running?.offer.id === offer.id;
   const go = mine ? button('Carry on', () => desk.go('contest')) : button('Look closer', () => desk.go('entry', offer.id), { note: canEnter(game, offer) ? '' : 'Nobody can enter just now' });
   return el('article', { class: `kn-card kn-paper kh-offer${isBig(offer) ? ' is-big' : ''}` },

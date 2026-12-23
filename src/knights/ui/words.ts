@@ -19,8 +19,7 @@ export function whoFor(id: CompetitionId): string | null {
   const all = [...(orders ? [`${list(orders.map((o) => `${o}s`))} only`] : []), ...(noBetterThan === undefined ? [] : [`Riders rated ${noBetterThan} or less`]), ...(renown ? [`Houses with ${renown} renown`] : [])];
   return all.length ? `${all.join('. ')}.` : null;
 }
-export function howMany(id: CompetitionId): string {
-  const [few, most] = COMPETITION_NUMBERS[id].enter;
+export function howMany(id: CompetitionId, [few, most]: readonly [number, number] = COMPETITION_NUMBERS[id].enter): string {
   return few === most ? `Send ${plural(few, 'knight')}` : `Send ${few} to ${most} knights`;
 }
 /** The main events: the ones worth ringing on a calendar. */
