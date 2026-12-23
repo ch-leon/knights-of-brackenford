@@ -54,6 +54,7 @@ export class StubNode {
   removeEventListener(ev: string, fn: () => void): void { this.listeners[ev] = (this.listeners[ev] ?? []).filter((f) => f !== fn); }
   click(): void { if (!this.disabled) for (const fn of this.listeners.click ?? []) fn({target:this}); }
   focus(): void {}
+  contains(n: StubNode | null): boolean { return n === this || (!!n && this.all().includes(n)); }
   scrollIntoView(): void {}
 
   appendChild(c: StubNode): StubNode {

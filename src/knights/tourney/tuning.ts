@@ -57,6 +57,8 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   dragons: { shape: 'contest', sport: 'dragons', riders: 5, enter: [1, 1], level: 50, fee: 15, prizes: [prize(1, 'First over the line', 190, 14), prize(2, 'Second over the line', 90, 7), prize(3, 'Third over the line', 40, 3)] },
   poetry: { shape: 'contest', sport: 'poetry', riders: 5, enter: [1, 1], level: 48, fee: 0, prizes: [prize(1, 'Brought the tent down', 40, 25), prize(2, 'Got an encore', 20, 13), prize(3, 'Was politely clapped', 0, 5)] },
   hats: { shape: 'contest', sport: 'hats', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Took the most hats', 170, 7), prize(2, 'Took plenty of hats', 80, 3), prize(3, 'Took some hats', 30, 1)] },
+  // Archery: everybody shoots at the same parrot, so it is safe, quick and close.
+  popinjay: { shape: 'contest', sport: 'popinjay', riders: 6, enter: [1, 1], level: 48, fee: 5, prizes: [prize(1, 'Brought the parrot down', 170, 10), prize(2, 'Took the most feathers after that', 75, 5), prize(3, 'Took a few feathers', 30, 2)] },
 };
 
 export const TOURNEY_TUNING = {

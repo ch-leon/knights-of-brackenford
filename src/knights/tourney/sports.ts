@@ -4,6 +4,7 @@
 // To add one, write its rules in a folder of their own, describe them here, and name it in a row of
 // tuning.ts. The calendar, the entry desk, the draw, the prizes and reloading then work as they are.
 import { CALLS, ridePass, startJoust, type Call, type Jouster, type JoustMatch } from '../../match/joust';
+import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
 import type { Entrant, Standing } from './types';
 
@@ -89,7 +90,20 @@ const odd = (id: ContestId): FieldSport<Contest, Move> => ({
   result: (c) => (contestOver(c) ? { places: ranking(c), did: { [c.riders[0]!.id]: { turns: myTurns(c).length, mishaps: mishapsOf(c, c.riders[0]!.id) } }, hurt: CONTEST_NUMBERS[id].hurt } : null),
 });
 
-export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats') };
+/** Archers take turns in an order of their own, so this remembers which of them is yours. */
+interface MyPopinjay { me: string; game: Popinjay }
+const myShots = ({ me, game }: MyPopinjay): Popinjay['shots'] => game.shots.filter((s) => s.archer === me);
+const popinjay: FieldSport<MyPopinjay, Stand> = {
+  kind: 'field', noun: 'arrow', calls: STANDS,
+  rating: ({ stats }) => marksmanship(stats),
+  start: (seed, riders) => ({ me: riders[0]!.id, game: skipTo(startPopinjay({ seed, archers: riders.map(asArcher) }), riders[0]!.id) }),
+  play: ({ me, game }, stand) => ({ me, game: skipTo(shoot(game, stand), me) }),
+  callsOf: (m) => myShots(m).map((s) => s.stand),
+  // Nobody was ever hurt by missing a wooden parrot.
+  result: (m) => m.game.verdict && { places: m.game.verdict.places, did: { [m.me]: { turns: myShots(m).length, mishaps: 0 } }, hurt: 0 },
+};
+
+export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats'), popinjay };
 export type SportId = keyof typeof SPORTS;
 export const SPORT_IDS = Object.keys(SPORTS) as SportId[];
 
