@@ -12,3 +12,4 @@ export * from './village';
 export { portraitArt } from './people/portrait';
 export { PORTRAIT_SIZE } from './people/easel';
 export type { Face } from './people/face';
+export { hatOf, wearing, type Hat } from './people/trophy';

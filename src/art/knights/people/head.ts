@@ -3,9 +3,9 @@
 // three-quarter view.
 import type { Brush, Vec } from '../brush';
 import { drawHead, type Mood } from '../heads';
-import { CREAM, FUR, GOLD, IRON, SILVER, type Livery, type Ramp } from '../palette';
+import { CREAM, FUR, GOLD, IRON, livery, SILVER, type Livery, type Ramp } from '../palette';
 import type { Metal } from '../roster';
-import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, SKIN_TONES, type Face, type Headgear } from './face';
+import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, hatPaint, IRIS_TONES, METAL_TONES, SHAVEN, SKIN_TONES, type Face, type Headgear } from './face';
 
 interface Paint { b: Brush; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery; m: Mood }
 
@@ -227,14 +227,14 @@ const HATS: Partial<Record<Headgear, (p: Paint) => void>> = {
 
 /** Draw a hired knight's head, its middle at (0, 0) of the current frame. */
 export function drawFace(b: Brush, face: Face, metal: Metal, c: Livery, m: Mood): void {
-  if (CLOSED.has(face.headgear)) { drawHead(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', c, m); return; }
+  if (CLOSED.has(face.headgear)) { drawHead(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', face.hatHouse ? livery(face.hatHouse) : c, m); return; }
   const p: Paint = { b, face, skin: SKIN_TONES[face.skin], hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m };
-  const shows = HAIR_UNDER[face.headgear];
+  const shows = HAIR_UNDER[face.headgear], hat = { ...p, ...hatPaint(face, p) };
   if (shows !== 'none') backHair(p);
-  BEHIND[face.headgear]?.(p);
+  BEHIND[face.headgear]?.(hat);
   skull(p, shows === 'none');
   if (shows === 'all' || (shows === 'below' && HANGS.has(face.hair))) topHair(p);
   features(p); mouthAndBeard(p);
-  HATS[face.headgear]?.(p);
+  HATS[face.headgear]?.(hat);
   b.stamp(null);
 }

@@ -111,6 +111,25 @@ who start at that quality.
 
 Rerun it with `RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts`.
 
+## Riding for their hat
+
+Rules in `src/knights/rivals/hats.ts`, words in `hatWords.ts`, tests in `tests/knights/hats.test.ts`. The numbers are drafts.
+
+Before some jousts, a rival with a feud dares your knight. Say yes, and the winner wears the loser's hat until it
+is won back. **Only hats can be staked,** never crowns, horses or anything else, and saying no costs nothing.
+
+- **Who dares:** a rival at feud level 1, 2 or 3 does it 35%, 60% or 85% of the time. Both riders must be wearing a hat
+  of their own, so nobody ever has two trophies. Wandering knights and the Masked Stranger never dare.
+- **Winning it back:** there is no asking the second time. A won hat is on the line whenever its wearer rides against
+  the house it came from. Any of your knights can bring yours home, and any rider of theirs can take theirs back.
+- **Between seasons** hats stay where they are. If a knight leaves your house, any hat they won goes back.
+- **How it looks:** a won hat keeps its old house's colours. Whoever lost theirs goes bareheaded. The named knights have
+  faces for this in `src/art/knights/people/trophy.ts`.
+
+A house that rides all it can with its four starting knights, and always says yes, gets about 9 dares in five seasons.
+It wins 6 and loses 3, and ends each season with one to three hats on the wrong heads. Rerun it with
+`HAT_SURVEY=30 npx vite-node tests/knights/hatBots.ts`.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -160,6 +179,9 @@ matter (the cut-over plan's A4).
 - **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
   the words before a joust.
+- **Hats** are the `hats` section (`src/knights/game/hats.ts`). Before the first pass, a screen shows `hatTalk()` and, for a
+  dare, calls `takeDare()` on a yes. The hats then change heads by themselves. Draw knights and rivals through `asSeen()`;
+  `riderIn()` already does. A named knight then has a `look.face` for `portraitArt()`, so use that and not their painted portrait.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
   pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for

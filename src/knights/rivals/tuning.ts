@@ -10,4 +10,6 @@ export const RIVALS_TUNING = {
   keeps: 0.5,
   /** Extra renown for settling a feud, by the level it had reached. A Matter of Honour pays 14 on its own. */
   settling: [0, 4, 8, 14] as const,
+  /** How often a rival with a hat dares yours to ride for it, by feud level. Higher puts more hats on the wrong heads. */
+  dares: [0, 0.35, 0.6, 0.85] as const,
 } as const;
