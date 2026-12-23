@@ -1,28 +1,11 @@
 // src/knights/tourney/field.ts — who else turns up: the seven rival houses, who they send, and the draw.
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
-import type { Jouster } from '../../match/joust';
-import { CONTEST_NUMBERS, MOVES } from '../contest';
 import { confusable, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
 import { branch } from '../people/roll';
+import { suitability } from './sports';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
-
-/** A rider as the joust knows them. Archery stays at home. */
-export const asJouster = ({ id, name, house, stats: s }: Entrant): Jouster =>
-  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } });
-
-/** How good a jouster is, in one number: the average of the five stats the joust reads. */
-export function rating({ stats: s }: Pick<Entrant, 'stats'>): number {
-  return Math.round((s.strength + s.speed + s.defense + s.melee + s.piety) / 5);
-}
-
-/** How good a rider is at this one. In an odd contest, that is the average of the stats its three moves use. */
-export function suitability({ contest }: Pick<CompetitionNumbers, 'contest'>, rider: Pick<Entrant, 'stats'>): number {
-  if (!contest) return rating(rider);
-  const { moves } = CONTEST_NUMBERS[contest];
-  return Math.round(MOVES.reduce((n, m) => n + rider.stats[moves[m].stat], 0) / MOVES.length);
-}
 
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
 export interface Rival extends Recruit { house: HouseId }
@@ -50,7 +33,7 @@ export function rivalHouses(seed: number, season: number, yours: HouseId): Rival
 /** Why a rider can't enter, or null if they can. Rivals keep to the same rules. */
 export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' | 'order' | 'stats'>): string | null {
   if (numbers.orders && !numbers.orders.includes(rider.order)) return `${rider.name} is the wrong class for this one`;
-  if (numbers.noBetterThan !== undefined && rating(rider) > numbers.noBetterThan) return `${rider.name} is too good for this one`;
+  if (numbers.noBetterThan !== undefined && suitability(numbers, rider) > numbers.noBetterThan) return `${rider.name} is too good for this one`;
   return null;
 }
 
@@ -72,7 +55,7 @@ function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
 export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: number, yours: HouseId): Entrant[] {
   const numbers = COMPETITION_NUMBERS[offer.competition], { level, shape } = numbers, rng = branch(offer.seed, 'field');
   if (shape === 'house') {
-    const strength = (h: RivalHouse): number => h.riders.reduce((n, r) => n + rating(r), 0) / h.riders.length;
+    const strength = (h: RivalHouse): number => h.riders.reduce((n, r) => n + suitability(numbers, r), 0) / h.riders.length;
     const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
     return near.riders.slice(0, places).map(entrant);
   }
@@ -84,8 +67,8 @@ export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: nu
 
 /** Everyone in their places. Your own knights are kept apart for as long as the draw allows. */
 export function drawFor(offer: Offer, mine: readonly Entrant[], others: readonly Entrant[]): Entrant[] {
-  const { shape, riders } = COMPETITION_NUMBERS[offer.competition], yours = mine.map(entrant);
-  if (shape === 'bridge') return [...yours, ...[...others].sort((a, b) => rating(a) - rating(b))];
+  const numbers = COMPETITION_NUMBERS[offer.competition], { shape, riders } = numbers, yours = mine.map(entrant);
+  if (shape === 'bridge') return [...yours, ...[...others].sort((a, b) => suitability(numbers, a) - suitability(numbers, b))];
   if (shape !== 'knockout') return [...yours, ...others];
   const rest = branch(offer.seed, 'draw').shuffle(others), apart = riders === 8 ? [0, 4, 2, 6] : [0, 2];
   return Array.from({ length: riders }, (_, i) => { const at = apart.indexOf(i); return at >= 0 && at < yours.length ? yours[at]! : rest.shift()!; });
