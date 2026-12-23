@@ -33,6 +33,7 @@ several usually work at once.
 | `src/knights/neighbours/` | The lords and ladies of the rival houses, and their letters |
 | `src/knights/liege/` | Your liege, his decrees and his favour |
 | `src/knights/bonds/` | Friends and rivals among your own knights |
+| `src/knights/feast/` | The feast: who sits beside whom, and what comes of it |
 | `src/knights/save/` | The house save (A3) |
 | `src/knights/joust/` | The joust as a game screen (A5) |
 | `src/knights/ui/` | House screens and the parts they share (A6) |

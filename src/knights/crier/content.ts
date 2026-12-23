@@ -19,7 +19,7 @@ const RIDER = ['name', 'event', 'house'], RIDERS = [...RIDER, 'rival'], QUEST = 
 export const TOKENS: Readonly<Record<StoryKind, readonly string[]>> = {
   win: RIDER, runnerUp: RIDER, loss: RIDER, held: [...RIDER, 'count'], fall: RIDERS, unhorsing: RIDERS, ownSide: RIDERS,
   houseWin: ['event', 'house'], houseLoss: ['event', 'house'], questWon: QUEST, questLost: QUEST,
-  unpaid: ['house', 'owed'], joined: NOTE, left: NOTE, raise: ['name', 'house', 'note'], fit: ['name', 'house'], quiet: ['house'],
+  unpaid: ['house', 'owed'], feast: NOTE, joined: NOTE, left: NOTE, raise: ['name', 'house', 'note'], fit: ['name', 'house'], quiet: ['house'],
 };
 
 export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, CrierLine>>>> = {
@@ -115,6 +115,12 @@ export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, Crier
     fence: { head: 'Knights not paid', under: '{house} owes {owed} crowns. The fence is full of people sitting on it.' },
     purse: { head: 'Moth found in purse', under: 'It had the place nearly to itself. {house} owes its knights {owed} crowns.' },
     steward: { head: 'Steward hides behind door', under: 'The knights of {house} are on the other side of it, asking about {owed} crowns.' },
+  },
+  feast: {
+    mop: { head: 'Feast held, mop sent for', under: '{note}. The mop has declined to comment.' },
+    invite: { head: 'Crier not invited to feast', under: '{note}. The Crier watched through the window, and has views on the ham.' },
+    late: { head: 'Noise explained', under: '{house} held a feast. {note}. The rest of the village went home tired.' },
+    bones: { head: 'Dogs report excellent week', under: '{house} held a feast. {note}. So did the dogs.' },
   },
   joined: {
     bed: { head: 'New knight at {house}', under: '{note}. They have already asked about breakfast.' },

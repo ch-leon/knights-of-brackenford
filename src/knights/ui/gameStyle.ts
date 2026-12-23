@@ -23,7 +23,7 @@ export const GAME_CSS = `
 .kh .kh-corner { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); display: flex; gap: 8px; }
 .kh .kh-corner .kn-mark { display: none; }
 .kh .kn-btn.is-waiting::after { content: ""; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border: 2px solid var(--kn-ink); border-radius: 50%; background: var(--kn-gold); }
-.kh .kh-board-notice { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); width: 212px; display: grid; gap: 8px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
+.kh .kh-board-notice { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); width: 212px; max-height: calc(100% - 144px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; display: grid; gap: 8px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
 .kh .is-open :is(.kh-corner, .kh-board-notice) { display: none; } .kh .is-open .kn-thumbs > div:last-child { display: none; }
 .kh .is-placing :is(.kh-board-notice, .kn-thumbs) { display: none; }
 

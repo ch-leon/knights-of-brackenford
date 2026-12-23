@@ -108,5 +108,16 @@ export function afterWeek<K extends Bonded>(before: readonly K[], home: readonly
   const next = starts(knights, taker ? pair : [pair[1], pair[0]], 'notSpeaking', 'pie', turn, dice);
   return { ...next, lines: [...lines, ...next.lines] };
 }
+/** What a feast did, by knight id. Who sat where, and what comes of it, is src/knights/feast/'s business. */
+export interface AtTable { mended: readonly (readonly [string, string])[]; friends: readonly [string, string] | null; quarrel: readonly [string, string] | null }
+export function atTheTable<K extends Bonded>(knights: readonly K[], { mended, friends, quarrel }: AtTable, turn: number, dice: Rng): Changed<K> {
+  const all: [readonly [string, string], Feeling, Cause][] = [...mended.map((p): [typeof p, Feeling, Cause] => [p, 'friends', 'pudding']), ...(friends ? [[friends, 'friends', 'feast'] as [typeof friends, Feeling, Cause]] : []), ...(quarrel ? [[quarrel, 'notSpeaking', 'bun'] as [typeof quarrel, Feeling, Cause]] : [])];
+  return all.reduce<Changed<K>>((c, [[one, two], feeling, over]) => {
+    const a = c.knights.find((k) => k.id === one), b = c.knights.find((k) => k.id === two);
+    if (!a || !b) return c;
+    const next = starts(c.knights, [a, b], feeling, over, turn, dice);
+    return { ...next, lines: [...c.lines, ...next.lines] };
+  }, nothing(knights));
+}
 /** Somebody has left the house, and takes their half of it with them. */
 export const forget = <K extends Bonded>(knights: readonly K[], id: string): K[] => knights.map((k) => (k.bond?.with === id ? untied(k) : k));

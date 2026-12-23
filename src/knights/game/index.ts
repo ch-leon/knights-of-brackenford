@@ -3,6 +3,7 @@ export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, we
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export { askDuty } from './duties';
+export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
 export * from './game';
 export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing, mail, reply, type Mail } from './quests';

@@ -22,3 +22,4 @@ export function villageTextures(house: HouseId, season: Season = 'summer'): { ke
 }
 export { SHOWGROUND, showgroundArt, type Showground } from './showground';
 export { emptyRoomArt, ROOM_ART, roomArt } from './rooms';
+export { FEAST_ART, feastArt } from './feast';
