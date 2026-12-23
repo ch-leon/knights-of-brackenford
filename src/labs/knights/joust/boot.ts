@@ -1,10 +1,11 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: the joust screen with nobody's house at stake.
 //
 // Saves nothing. The address carries the bout, so a good one can be sent to someone:
-// #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), and &view=side for the side-on camera.
-// &words=1 prints the rival's tells as well as showing them.
+// #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=side for the side-on camera
+// and &field=pigfair for the field of any competition. &words=1 prints the rival's tells as well as showing them.
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
+import { COMPETITION_IDS, COMPETITIONS } from '../../../knights/tourney/content';
 import { makeRecruit } from '../../../knights/people';
 import { ridePass, SIDES, type JoustMatch, type Side } from '../../../match/joust';
 import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../controls';
@@ -19,8 +20,8 @@ export interface JoustLab { root: HTMLElement; match(): JoustMatch; phase(): Pha
 export function bootJoustLab(): JoustLab {
   document.title = 'Joust lab · Knights of Brackenford';
   const start = boutFromHash(location.hash, nextSeed(Date.now() % 99999));
-  let bout: Bout = start.bout, draft = bout, speed: Speed = start.speed, view: ViewId = start.view, words = start.words;
-  const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed, view, words));
+  let bout: Bout = start.bout, draft = bout, speed: Speed = start.speed, view: ViewId = start.view, field = start.field, words = start.words;
+  const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed, view, field, words));
   const looks = (b: Bout) => ({ left: personOf(b.left)!, right: personOf(b.right)! });
   const occasion = (b: Bout): string => `Seed ${b.seed}`;
 
@@ -43,9 +44,11 @@ export function bootJoustLab(): JoustLab {
   const anyone = { left: stranger('left'), right: stranger('right') };
   const about = { left: h('p', { class: 'jl-about' }), right: h('p', { class: 'jl-about' }) }, seedText = h('span', { class: 'jl-seed' });
   const wordsButton = button('Tells in words', () => { words = !words; screen.words(words); wordsButton.setAttribute('aria-pressed', String(words)); share(); }, { attrs: { 'aria-pressed': String(words) } });
+  // Where they ride: every competition by name.
+  const fieldPick = h('select', { class: 'jl-field', attrs: { 'aria-label': 'Field' } }, ...COMPETITION_IDS.map((id) => h('option', { text: COMPETITIONS[id].title, attrs: { value: id } })));
   const panel = h('section', { class: 'jl-panel', attrs: { id: 'jl-panel', role: 'dialog', 'aria-label': 'Choose the riders', tabindex: '-1' } },
     h('div', { class: 'jl-corner' }, h('h2', { text: 'Your rider' }), pick.left.node, anyone.left.node, about.left), h('div', { class: 'jl-corner' }, h('h2', { text: 'Rival' }), pick.right.node, anyone.right.node, about.right),
-    h('div', { class: 'jl-panel-foot' }, seedText, wordsButton, button('New seed', () => { draft = { ...draft, seed: nextSeed(draft.seed) }; showDraft(); }), button('Close', () => showPanel(false)), button('Ride', () => { showPanel(false); rebook(draft); }, { class: 'jl-go' })));
+    h('div', { class: 'jl-panel-foot' }, seedText, wordsButton, button('New seed', () => { draft = { ...draft, seed: nextSeed(draft.seed) }; showDraft(); }), fieldPick, button('Close', () => showPanel(false)), button('Ride', () => { field = COMPETITION_IDS.find((id) => id === fieldPick.value) ?? field; showPanel(false); rebook(draft); }, { class: 'jl-go' })));
   panel.hidden = true;
   function showDraft(): void {
     for (const side of SIDES) {
@@ -55,7 +58,7 @@ export function bootJoustLab(): JoustLab {
     seedText.textContent = `Seed ${draft.seed}`;
   }
   function showPanel(open: boolean): void {
-    if (open) { draft = bout; showDraft(); }
+    if (open) { draft = bout; fieldPick.value = field; showDraft(); }
     const had = panel.contains(document.activeElement);
     panel.hidden = !open; ridersButton.setAttribute('aria-expanded', String(open)); ridersButton.setAttribute('aria-pressed', String(open)); screen.pause(open);
     if (open) panel.focus({ preventScroll: true }); else if (had) ridersButton.focus({ preventScroll: true });
@@ -66,7 +69,7 @@ export function bootJoustLab(): JoustLab {
   const style = h('style', { text: KNIGHTS_LAB_CSS + JOUST_LAB_CSS });
   document.head.append(style);
   const screen = openJoust(document.body, {
-    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), view, speed, words,
+    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), field, view, speed, words,
     onCall: (left, joust) => ridePass(joust, { left }),
     onSpeed: (to) => { speed = to; share(); },
     endings: [{ label: 'New seed', act: () => rebook({ ...bout, seed: nextSeed(bout.seed) }) }, { label: 'Rematch', act: () => rebook(bout) }],
@@ -74,7 +77,7 @@ export function bootJoustLab(): JoustLab {
   });
   screen.root.classList.add('kl'); screen.root.append(panel);
   function rebook(to: Bout): void {
-    if (screen.load(matchFor(to), looks(to), occasion(to))) { bout = to; share(); }
+    if (screen.load(matchFor(to), looks(to), occasion(to), field)) { bout = to; share(); }
   }
 
   const onKey = (e: KeyboardEvent): void => { if (e.key === 'Escape' && !panel.hidden) showPanel(false); };

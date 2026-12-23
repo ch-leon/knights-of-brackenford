@@ -4,6 +4,7 @@ import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
 import { other, SIDES, type Side } from '../../match/joust';
 import { FrameCache } from './canvas';
 import { Backdrop, css, LANE } from './backdrop';
+import { fieldOf } from './fields';
 import type { Particles } from './particles';
 import { cameraAt, facing, waitingCamera, type RiderAt, type Script } from './script';
 import { drawBurst, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
@@ -14,7 +15,7 @@ export class SideView implements JoustView {
   private readonly yard = new Backdrop();
   private cast!: Cast;
 
-  dress(cast: Cast): void { if (cast !== this.cast) this.frames.clear(); this.cast = cast; this.yard.dress(cast.houses.left, cast.houses.right); }
+  dress(cast: Cast): void { if (cast !== this.cast) this.frames.clear(); this.cast = cast; this.yard.dress(cast.houses.left, cast.houses.right, fieldOf(cast.field).side); }
 
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement {
     return this.frames.get(riderKey(side, state, frame, worn), () => figureFrame(this.cast.figures[side], { house: this.cast.houses[side], state, frame, mode: 'mounted', ...worn }));
@@ -38,7 +39,10 @@ export class SideView implements JoustView {
   kickUp(bits: Particles, side: Side, r: RiderAt, landing: boolean): void {
     const force = Math.min(1.25, r.speed / 0.14);
     if (force > 0.18) bits.dust(r.x - 20 * facing(side), LANE[side], facing(side), force);
-    if (r.fall && landing) bits.dust(r.fall.x, LANE[side] + (side === 'left' ? 6 : -6), facing(side), 1.3);
+    if (r.fall && landing) {
+      const { splash } = fieldOf(this.cast.field).landing, y = LANE[side] + (side === 'left' ? 6 : -6);
+      if (splash) bits.splinters(r.fall.x, y - 4, facing(side), splash, 6, y + 4); else bits.dust(r.fall.x, y, facing(side), 1.3);
+    }
   }
 
   impact(bits: Particles, s: Script): void {

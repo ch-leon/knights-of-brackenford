@@ -103,7 +103,7 @@ export interface RiderAt {
   /** Art pixels a millisecond, for the dust. */
   speed: number;
   /** Set once they have left the saddle. `height` is the middle of the body above the ground. */
-  fall: { x: number; height: number; frame: number; landed: boolean; helmet: HelmetAt } | null;
+  fall: { x: number; height: number; frame: number; landed: boolean; /** How far through the air, from 0 in the saddle to 1 on the ground. */ gone: number; helmet: HelmetAt } | null;
   /** What they are giving away while they wait, and their nervous habit. */
   fidget?: Fidget;
   nerves?: Nerves;
@@ -137,13 +137,13 @@ function fallAt(x: number, dir: 1 | -1, since: number): NonNullable<RiderAt['fal
   const back = (d: number): number => x - d * dir, lying = 13, far = THROWN + SLID, helmet = helmetAt(x, dir, since);
   if (since < AIR) {
     const p = since / AIR;
-    return { x: back(THROWN * p), height: mix(52, lying, p) + 18 * 4 * p * (1 - p), frame: Math.min(3, Math.floor(p * 4)), landed: false, helmet };
+    return { x: back(THROWN * p), height: mix(52, lying, p) + 18 * 4 * p * (1 - p), frame: Math.min(3, Math.floor(p * 4)), landed: false, gone: p, helmet };
   }
   if (since < AIR + BOUNCE) {
     const p = (since - AIR) / BOUNCE;
-    return { x: back(THROWN + SLID * p), height: lying + 7 * 4 * p * (1 - p), frame: p < 0.25 ? 4 : 5, landed: true, helmet };
+    return { x: back(THROWN + SLID * p), height: lying + 7 * 4 * p * (1 - p), frame: p < 0.25 ? 4 : 5, landed: true, gone: 1, helmet };
   }
-  return { x: back(far), height: lying, frame: 6 + (Math.floor((since - AIR - BOUNCE) / 130) % (FALL_FRAMES - 6)), landed: true, helmet };
+  return { x: back(far), height: lying, frame: 6 + (Math.floor((since - AIR - BOUNCE) / 130) % (FALL_FRAMES - 6)), landed: true, gone: 1, helmet };
 }
 
 /** Each leg of a loose helmet's trip: how long, how far back, how high it hops and how far round it goes. */

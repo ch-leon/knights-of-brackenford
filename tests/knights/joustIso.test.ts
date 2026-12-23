@@ -35,8 +35,8 @@ describe('the Side / Iso switch', () => {
   it('is kept in the address without changing the bout, and is left out for the usual view', () => {
     expect(hashFor(bout, 1, 'iso')).toBe('#joustlab?left=torra&right=bram&seed=2');
     expect(hashFor(bout, 1, 'side')).toBe('#joustlab?left=torra&right=bram&seed=2&view=side');
-    for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view, words: false });
-    expect(boutFromHash(hashFor(bout, 1, 'iso', true), 9).words).toBe(true);
+    for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view, field: 'quarterday', words: false });
+    expect(boutFromHash(hashFor(bout, 1, 'iso', 'quarterday', true), 9).words).toBe(true);
   });
 });
 
