@@ -1,9 +1,11 @@
 // The joust as a game screen (src/knights/joust): who it takes, what it reports, and picking up part way.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KNIGHTS, type Figure } from '../../src/art/knights';
+import { enterCompetition, newGame, onThisWeek, type Desk, type Game } from '../../src/knights/game';
 import { openJoust, type JoustAudio, type JoustScreen, type JoustScreenOptions } from '../../src/knights/joust';
 import { joustEffects, makeRecruit, moveEffects } from '../../src/knights/people';
 import { currentJoust, enter, makeCall, rivalHouses, type Competition, type Offer } from '../../src/knights/tourney';
+import { open as openContest } from '../../src/knights/ui/screens/contest';
 import { matchFor } from '../../src/labs/knights/joust/state';
 import { jouster, ridePass, startJoust, tellOf, withAsk, type Call, type JoustMatch } from '../../src/match/joust';
 import { StubNode, stubDocument } from '../ui/stubDom';
@@ -113,6 +115,21 @@ describe('a signature move', () => {
     const s = show({ joust: armed(), onCall: (left, m) => ridePass(m, { left }) });
     run(100); button(s).click();
     expect(() => call(s, 'high')).toThrow(/onCall/);
+  });
+
+  it('is spent in the house game too', () => {
+    const fresh = newGame({ seed: 7, name: 'House Test', colours: 'lastlight-teal' });
+    const house = { ...fresh.house, knights: fresh.house.knights.map((k) => ({ ...k, move: 'long-goodbye' })) };
+    const into = enterCompetition({ ...fresh, house }, onThisWeek(fresh)[0]!.id, ['torra']);
+    if (!into.ok) throw new Error(into.message);
+    let game: Game = into.game;
+    const desk = { game: () => game, set: (g) => { game = g; }, keep: (g) => { game = g; }, saveNow: () => true, tell: () => {}, home: () => {} } as Partial<Desk<Game>> as Desk<Game>;
+    const contest = openContest(desk), at = contest.node as unknown as StubNode;
+    run(100);
+    at.querySelector('.jl-move')!.click();
+    at.querySelector('[data-call="high"]')!.click();
+    expect(currentJoust(game.competitions.running!)?.passes[0]!.asked?.left).toBe('long-goodbye');
+    contest.close?.();
   });
 });
 
