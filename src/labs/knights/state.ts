@@ -79,9 +79,4 @@ export class Playback {
   }
 }
 
-/** The one before or after in a list, going round. */
-export function cycle<T>(all: readonly T[], at: T, by: 1 | -1): T {
-  return all[(all.indexOf(at) + by + all.length) % all.length];
-}
-
 export { HOUSE_IDS, KNIGHT_IDS };

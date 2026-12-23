@@ -40,7 +40,6 @@ export const KNIGHTS_LAB_CSS = `
 
 .kl-view { min-height: 0; min-width: 0; display: grid; }
 .kl-knights { grid-template-columns: 172px minmax(0, 1fr) 172px; }
-.kl-village, .kl-roster { grid-template-columns: minmax(0, 1fr) 196px; }
 .kl-roster { grid-template-columns: 188px minmax(0, 1fr); }
 .kl-side {
   min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 6px 8px calc(6px + var(--b));
@@ -84,8 +83,6 @@ export const KNIGHTS_LAB_CSS = `
 .kl-centre { min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) 44px; padding-bottom: var(--b); }
 .kl-box { min-width: 0; min-height: 0; overflow: hidden; display: grid; place-items: center; background: #0e1322; }
 .kl-box canvas { display: block; }
-.kl-village .kl-box { padding-bottom: 0; }
-.kl-village canvas { touch-action: none; cursor: grab; }
 /* Compact enough that the row still fits between the side columns on a notched iPhone in landscape (viewport-fit=cover). */
 .kl-transport { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 4px 3px; background: var(--panel); }
 .kl-transport button { padding: 0 4px; }
@@ -112,12 +109,11 @@ export const KNIGHTS_LAB_CSS = `
 /* Safari with its bars showing leaves about 340px: drop the headings before anything has to scroll. */
 @media (orientation: landscape) and (max-height: 372px) { .kl-side { gap: 5px; } .kl-side h3 { display: none; } }
 /* Bigger windows: let the columns breathe. */
-@media (min-width: 1000px) and (min-height: 560px) { .kl-knights { grid-template-columns: 232px minmax(0, 1fr) 232px; } .kl-roster { grid-template-columns: 232px minmax(0, 1fr); } .kl-village { grid-template-columns: minmax(0, 1fr) 240px; } }
+@media (min-width: 1000px) and (min-height: 560px) { .kl-knights { grid-template-columns: 232px minmax(0, 1fr) 232px; } .kl-roster { grid-template-columns: 232px minmax(0, 1fr); } }
 /* Upright: the stage on top, everything else scrolls under it. */
 @media (orientation: portrait) {
   .kl-top h1 { display: none; } .kl-tabs { margin-right: auto; } .kl-tabs button { min-width: 72px; }
   .kl-knights { grid-template: 46% auto auto / minmax(0, 1fr); overflow: hidden auto; } .kl-knights .kl-centre { order: -1; padding-bottom: 0; } .kl-knights .kl-side { overflow: visible; }
-  .kl-village { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } .kl-village .kl-side { max-height: 45dvh; }
   .kl-roster { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); } .kl-roster .kl-side { max-height: 40dvh; }
 }
 @media (prefers-reduced-motion: reduce) { .kl button, .kl a.kl-back { transition: none; } }

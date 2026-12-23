@@ -7,7 +7,7 @@ export const JOUST_LAB_CSS = `
 .kl.jl button, .kl.jl a.kl-back { min-height: 44px; min-width: 44px; }
 
 .jl-top {
-  position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) 100px minmax(0, 1fr) 44px auto; gap: 5px; align-items: stretch;
+  position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: auto minmax(0, 1fr) 100px minmax(0, 1fr) auto 44px auto; gap: 5px; align-items: stretch;
   padding: calc(var(--t) + 4px) max(8px, var(--r)) 4px max(8px, var(--l)); background: var(--ink);
 }
 .jl-plate { min-width: 0; height: 44px; display: flex; align-items: center; gap: 6px; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: inset 5px 0 0 var(--cloth), inset 7px 0 0 var(--trim); padding-left: 10px; }
@@ -32,6 +32,11 @@ export const JOUST_LAB_CSS = `
 .jl-badge { font: 400 21px/20px "Jersey 10", "Inter", sans-serif; white-space: nowrap; }
 .jl-badge.is-hot { color: var(--gold); }
 .jl-sub { font-size: 11px; line-height: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+
+.kl.jl button.jl-view { padding: 0 5px; }
+.jl-views { display: flex; }
+.jl-views i { padding: 6px 7px; border-radius: 5px; font-style: normal; color: var(--soft); }
+.jl-views i.is-on { background: var(--gold); color: #2a1c10; }
 
 .jl-caller {
   position: absolute; top: calc(var(--t) + 52px); left: 50%; transform: translateX(-50%); max-width: calc(100% - max(16px, var(--l) + var(--r) + 16px)); padding: 3px 16px 4px;
@@ -75,10 +80,11 @@ export const JOUST_LAB_CSS = `
 .jl-panel-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
 .jl-seed { margin-right: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
 
-@media (max-width: 760px) { .jl-top { grid-template-columns: auto minmax(0, 1fr) 96px minmax(0, 1fr) 44px auto; gap: 4px; } .jl-house { display: none; } }
+@media (max-width: 760px) { .jl-top { grid-template-columns: auto minmax(0, 1fr) 96px minmax(0, 1fr) auto 44px auto; gap: 4px; } .jl-house { display: none; } }
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
-  .jl-top { grid-template-columns: auto 1fr 48px auto; } .jl-mid { grid-column: 2; grid-row: 1; } .jl-plate { grid-column: span 2; grid-row: 2; }
+  .jl-top { grid-template-columns: auto minmax(0, 1fr) auto 44px auto; } .jl-mid { grid-column: 2; grid-row: 1; } .jl-plate { grid-column: span 2; grid-row: 2; } .jl-mid + .jl-plate { grid-column: span 3; }
+  .kl.jl button.jl-view { padding: 0 3px; } .jl-views i { padding: 6px 5px; }
   .jl-caller { top: calc(var(--t) + 102px); white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }
   .jl-dock { min-height: calc(250px + var(--b)); align-content: center; } .jl-panel { grid-template-columns: minmax(0, 1fr); top: calc(var(--t) + 106px); max-height: calc(100% - var(--t) - var(--b) - 112px); }
