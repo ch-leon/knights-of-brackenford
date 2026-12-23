@@ -307,7 +307,7 @@ One PR each. Copy the file from `nrl/main`, cut the rugby, connect it to the hou
 | D4 | Liege lord and season goals | D3 |
 | D5 | Patrons, renown and feast days | D6 |
 | D6 | Household officers and event cards | D5 |
-| D7 | Tutorial, guide and sound | On its own, last |
+| D7 | Tutorial, guide and the rest of the [sound](sound.md) (the joust's is built early) | On its own, last |
 
 Each system gets its own folder in `src/knights/`. A6 should set up one list where systems
 register their week step, save section and screen. That list is the only file a pair shares,
