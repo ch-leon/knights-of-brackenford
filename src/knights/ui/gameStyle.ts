@@ -41,6 +41,9 @@ export const GAME_CSS = `
 .kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
 .kh :is(.kh-say, .kh-steward) { opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s 160ms; }
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+/* Clear of the building being placed, and of the rival who is giving something away */
+.kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
+.kh:has(.jl) .kh-steward { left: var(--kn-side-l); max-width: 50%; transform: none; }
 .kh .kh-trouble { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); border-bottom: 2px solid var(--kn-bad); }
 
 /* The title */
@@ -61,6 +64,7 @@ export const GAME_CSS = `
 .kh .kh-pick { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 5px 10px 5px 5px; text-align: left; } .kh .kh-pick-words { display: grid; justify-items: start; min-width: 0; } .kh .kh-pick .kh-odds { color: inherit; font-weight: 600; }
 .kh .kh-pick[aria-pressed="true"] small { color: inherit; }
 .kh .kh-prizes { margin-top: 8px; display: grid; gap: 4px; } .kh .kh-prizes li { display: flex; justify-content: space-between; gap: 10px; }
+.kh .kh-pay { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; }
 .kh .kh-notice { display: grid; gap: 6px; } .kh .kh-total { align-self: center; }
 .kh .kh-who { display: flex; align-items: center; gap: 12px; min-width: 0; } .kh .kh-who > div { min-width: 0; display: grid; gap: 3px; }
 .kh .kh-knight { display: grid; gap: 10px; } .kh .kh-knight > .kh-row:last-child .kn-careful { margin-left: auto; }

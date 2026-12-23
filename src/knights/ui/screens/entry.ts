@@ -49,7 +49,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     total.replaceChildren(howMany(offer!.competition), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));
   }
 
-  const only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizes.map((p) => el('li', {}, el('span', { text: p.for }), el('span', {}, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [` ${p.renown} renown`] : [])))));
+  const only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizes.map((p) => el('li', {}, el('span', { text: p.for }), el('span', { class: 'kh-pay' }, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [`${p.renown} renown`] : [])))));
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },

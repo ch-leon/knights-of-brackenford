@@ -29,7 +29,7 @@ export function openTitle(host: HTMLElement, play: (house: OpenHouse, game: Game
   const show = newGame({ seed: 1, name: 'Nobody', colours: start }), town = townPicture(villageOf(show), start, (id) => knightIn(show.house, id), '');
   const page = el('div', { class: 'kh-over' }), root = el('main', { class: 'kn kh kh-title' }, town.node, page);
   let raf = 0, gone = false, busy = false, real = 0, last = performance.now(), sure: Slot | null = null, problem = '';
-  const loop = (now: number): void => { if (gone) return; raf = requestAnimationFrame(loop); real += Math.min(250, now - last); last = now; town.draw(real, real); };
+  const loop = (now: number): void => { if (gone) return; raf = requestAnimationFrame(loop); real += Math.min(250, Math.max(0, now - last)); last = now; town.draw(real, real); };
   const leave = (): void => { gone = true; cancelAnimationFrame(raf); root.remove(); };
 
   /** One thing at a time: opening and deleting both wait for the browser's lock. */

@@ -90,7 +90,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       drawn = now; heading.textContent = nameOf(p.id);
       const bonuses = bonusesOf(v.buildings).get(p.uid)!, wants = friendsOf(p.id).filter((f) => !bonuses.some((b) => b.name === f.name));
       body.replaceChildren(el('p', { text: building(p.id).blurb }),
-        ...(TRADES[p.id].places ? [el('p', { text: `Each visit: ${gainWords(o.gives).join(', ')}.` }), el('p', { class: 'kn-soft', text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [el('p', { text: `Pays ${VILLAGE.dawnCoins} crowns every week.` })] : []),
+        ...(TRADES[p.id].places ? [el('p', { text: `Each visit: ${gainWords(o.gives).join(', ')}.` }), el('p', { class: 'kn-soft', text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [el('p', { text: `Pays ${VILLAGE.dawnCoins} crowns as each week ends.` })] : []),
         ...(bonuses.length ? [el('h3', { text: 'Helped by' }), el('ul', {}, ...bonuses.map((b) => el('li', {}, toned('good', `${b.name}: ${effectWords(b.effect)}`))))] : []),
         ...(wants.length ? [el('h3', { text: 'Put it next to' }), el('ul', {}, ...wants.map((f) => el('li', { text: `${f.who[0]!.toUpperCase()}${f.who.slice(1)}: ${f.effect}` })))] : []));
       foot.replaceChildren(...(p.id === 'keep' ? [] : [button('Move', () => begin(p.id, { x: p.gx, y: p.gy }, openSpots(villageOf(desk.game()), p.id, p.uid), p.uid)).node,
