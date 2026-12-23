@@ -44,8 +44,8 @@ it is in the football game's first load.
 - **The first day unfolds:** Build comes first, on a sparring ring already in its best place. The notice and Next week
   come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
-- **Closing the game anywhere is safe,** in the middle of a joust or an odd contest included: each call is saved before
-  it is shown.
+- **Closing the game anywhere is safe,** in the middle of a joust or any other contest included: each call is saved
+  before it is shown.
 - **Not here yet:** hiring, quests and gear. Those have rules, but no screen in this game.
 
 ## The rules this step added

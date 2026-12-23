@@ -136,7 +136,7 @@ Close the game and it is all there when you return.
 | Save | Automatic, three slots |
 
 **Existing systems it needs:** the "Keep" rows in section 1 (not analytics), the joust rules
-in `src/match/joust/`, the joust view in `src/labs/knights/joust/`, and the knight and village
+in `src/match/joust/`, the joust view in `src/knights/joust/`, and the knight and village
 art in `src/art/knights/`. I followed their imports: none of them load the rugby knot.
 
 **What waits:** everything marked "No" above. The first four to add after it, in order:
@@ -264,7 +264,7 @@ Every step leaves the rugby game or the house game running. Only PRs marked **se
 | A2 | Competition rules: many types from one set of data, the season's calendar, entry rules, prizes, hurts, resume | `src/knights/tourney/` (new) | **Together** |
 | A3 | House save, version 1, with its own `brackenford-` keys | `src/knights/save/` (new) | **Together** |
 | A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | Done |
-| A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | Done |
+| A5 | Joust view as a game screen, isometric (Leon, 23 December 2026): takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | Done |
 | A6 | Screens: new house, village, knights, bracket, result, week summary. Adds the `#house` route. How to add a screen: [house-game.md](house-game.md) | `src/knights/ui/` (new), `src/main.ts` | Done |
 
 **A6 is the first playable build. Leon plays it before stage B.**

@@ -6,7 +6,8 @@ import { callIn, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, to
 import { openContest } from '../../contest/screen';
 import { knightIn } from '../../house';
 import { openJoust, type Speed } from '../../joust';
-import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
+import { openPopinjay } from '../../popinjay';
+import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
 import { crowns, face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
@@ -42,13 +43,21 @@ const odd: Opener = ({ host, competition, rider, call, back, after }) => {
     contest: currentContest(c)!, figures, occasion: `Week ${c.offer.week}`, tools: { start: [back] },
     onCall: (move) => {
       const bout = call(move);
-      return bout && bout.sport !== 'joust' ? bout.match : null;
+      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' ? bout.match : null;
     },
     endings: [{ label: 'Carry on', act: after }],
   });
 };
+const popinjay: Opener = ({ host, competition, rider, call, speed: at, onSpeed, back, after }) => {
+  const c = competition(), { me, game } = currentPopinjay(c)!;
+  return openPopinjay(host, {
+    game, me, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: `Week ${c.offer.week}`, speed: at, onSpeed, tools: { start: [back] },
+    onCall: (stand) => { const bout = call(stand); return bout?.sport === 'popinjay' ? bout.match.game : null; },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
 /** One for each sport that isn't a joust and is `playable()` (src/knights/game/competitions.ts). */
-export const OPENERS: Partial<Record<SportId, Opener>> = { pies: odd, dragons: odd, poetry: odd, hats: odd };
+export const OPENERS: Partial<Record<SportId, Opener>> = { popinjay, pies: odd, dragons: odd, poetry: odd, hats: odd };
 
 export function open(desk: Desk<Game>): OpenScreen {
   const node = el('div', { class: 'kh-fill' });
