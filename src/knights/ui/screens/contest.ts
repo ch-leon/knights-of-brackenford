@@ -3,9 +3,10 @@
 import { el } from '../../../ui/dom';
 import { tellOf } from '../../../match/joust';
 import { callIn, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { openContest } from '../../contest/screen';
 import { knightIn } from '../../house';
 import { openJoust, type Speed } from '../../joust';
-import { COMPETITION_NUMBERS, COMPETITIONS, currentJoust, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
+import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
 import { crowns, face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
@@ -34,8 +35,20 @@ export interface Floor {
 }
 /** Opens a sport's screen part way or fresh, but never once it is over. */
 export type Opener = (floor: Floor) => { close(): void };
+/** Pies, dragons, poetry and hats share a screen: everybody at once, a move each round. */
+const odd: Opener = ({ host, competition, rider, call, back, after }) => {
+  const c = competition(), figures = Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)]));
+  return openContest(host, {
+    contest: currentContest(c)!, figures, occasion: `Week ${c.offer.week}`, tools: { start: [back] },
+    onCall: (move) => {
+      const bout = call(move);
+      return bout && bout.sport !== 'joust' ? bout.match : null;
+    },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
 /** One for each sport that isn't a joust and is `playable()` (src/knights/game/competitions.ts). */
-export const OPENERS: Partial<Record<SportId, Opener>> = {};
+export const OPENERS: Partial<Record<SportId, Opener>> = { pies: odd, dragons: odd, poetry: odd, hats: odd };
 
 export function open(desk: Desk<Game>): OpenScreen {
   const node = el('div', { class: 'kh-fill' });
