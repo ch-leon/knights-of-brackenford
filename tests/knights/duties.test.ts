@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { STAT_IDS } from '../../src/art/knights/roster';
 import { askDuty, CHECKS, gameFrom, newGame, nextWeek, saveOf, type Game } from '../../src/knights/game';
-import { DUTIES, DUTY_IDS, hurt, infirmary, knightIn, letGo, noDuties, send, TRAINING, whereabouts, type Duty, type HouseState } from '../../src/knights/house';
+import { DUTIES, DUTY_IDS, hurt, infirmary, knightIn, letGo, noDuties, send, TRAINING, turnOf, whereabouts, type Duty, type HouseState } from '../../src/knights/house';
 
 const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
 /** This knight is in bed for the whole of this week and the next `weeks - 1`. */
 const inBed = (g: Game, id: string, weeks = 2): Game => {
-  const next = nextWeek({ ...g, house: hurt(g.house, id, weeks, 'a goose') });
+  // Set by hand: hurt() may one day heal some knights sooner than others.
+  const next = nextWeek({ ...g, house: { ...g.house, hurt: { ...g.house.hurt, [id]: turnOf(g.house) + 1 + weeks } } });
   expect(whereabouts(next.house, id)).toEqual({ at: 'hurt', weeks });
   return next;
 };

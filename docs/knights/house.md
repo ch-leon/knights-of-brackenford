@@ -87,13 +87,13 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 - **Screens (A6):** keep one game object with a `house` on it, plus whatever else there is. Use `send()` before
   a competition so nobody is in two places, `spend()` for the fee, `applyResult()` when it is over, and `endWeek()`
   for the button. `house.lastWeek` is the summary.
+- **Light duties:** `infirmary()` lists each hurt knight, their weeks left, their job and who they could coach. `askDuty()` in
+  `src/knights/game/` sets the job, or clears it with `null`.
 - **Village:** it keeps a purse and stats of its own. In the main game those have to be the house's: use
   `change()` for crowns and `giveStat()` for training. A visit gives a whole point every few seconds, which is far more
   than a week's training here, so that needs slowing down.
 - **Quests:** `sendOnQuest()` and `questsStep()` connect them. Crowns, renown and hurts come to the house. Gear, land
   and patrons stay on the quests' own list until something uses them.
-- **Light duties:** `infirmary()` lists each hurt knight, their weeks left, their job and who they could coach. `askDuty()` in
-  `src/knights/game/` sets the job, or clears it with `null`.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
 - **Traits do nothing yet,** apart from the two that change a wage.
 
