@@ -97,7 +97,7 @@ mostly won before the fight, and their units are controlled indirectly.
 |---|---|---|
 | Club | The house | The banner, colours and heraldry you choose at the start |
 | Grounds | The village around your keep | Becomes the Kairosoft town (section 8) |
-| Squad (cap 30) | Your knights and squires | A smaller house? See Open question 3 |
+| Squad (cap 30) | Your knights and squires | About 12 to start with (section 7) |
 | Positions (9 in 4 groups) | Order classes (Paladin, Squire, Archer, Templar, Crusader, Berserker, Cleric, Commander) | From the chibi sheet |
 | Six stats | Speed, Strength, Defense, Melee, Archery, Piety | From the chibi sheet |
 | Traits | Knightly traits ("Iron Seat", "Hothead") | The pop-ups stay |
@@ -115,9 +115,11 @@ mostly won before the fight, and their units are controlled indirectly.
 
 ## 7. Knights
 
+**Decided** (23 December 2026): a house has **about 12 knights** as its starting point,
+not NRL Sim's 30, so each one matters.
+
 **Open.** To write together:
 
-- How many knights does a house have: NRL's 30, or nearer Kairosoft's 10 to 20? (Leon, 18 December: not sure yet.)
 - Does every class see all six stats, or (as in NRL Sim) only the four that matter for its role?
 - Do knights change class as they level, like Dungeon Village 2's jobs?
 - Do horses matter? Are they gear, or a second character with stats?
@@ -144,6 +146,9 @@ mostly won before the fight, and their units are controlled indirectly.
 lost, a war, a wedding. A knight on a quest is away, so they miss tourneys while
 they are gone, as NRL Sim's missions take players out of matches.
 
+**Decided** (23 December 2026): a knight who fails a quest comes home **hurt and
+empty-handed**.
+
 **Draft: quest kinds.** Each picks the knights it suits and pays in its own way.
 
 - **Searches and finds:** a relic, a lost heir, a runaway griffin. These suit
@@ -158,7 +163,6 @@ they are gone, as NRL Sim's missions take players out of matches.
 **Open.** To write together:
 
 - Who offers quests: the liege, villagers, a quest board, events?
-- Can a knight fail a quest, and what does that cost?
 - Do villagers live there too, or only your household?
 - Does the village grow in land (Ninja Village's land deeds) as well as in buildings?
 
@@ -211,3 +215,5 @@ buildings and gear.
 | 2026-12-18 | Light fantasy: dragons, magic and odd creatures, for more creativity | Leon |
 | 2026-12-18 | Quests can be anything (searches, wars, weddings) and take knights away from tourneys | Leon |
 | 2026-12-23 | Bring NRL Sim work across only when Knights will use it, not on a schedule | Leon |
+| 2026-12-23 | A house has about 12 knights to start with | Leon |
+| 2026-12-23 | A failed quest sends the knight home hurt and empty-handed | Leon |
