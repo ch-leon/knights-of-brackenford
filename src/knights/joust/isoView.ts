@@ -1,15 +1,15 @@
-// src/labs/knights/joust/isoView.ts — the joust in the village's projection. The lane falls from the
+// src/knights/joust/isoView.ts — the joust in the village's projection. The lane falls from the
 // top left to the bottom right: the player's rider comes toward us, the rival goes away.
-import { KNIGHTS, livery, type State } from '../../../art/knights';
-import { GROUND, ISO_FALL_SIZE, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKey, isoKnightFrame, type Heading } from '../../../art/knights/iso';
-import { CREAM, GOLD, WOOD } from '../../../art/knights/palette';
-import { other, SIDES, type Side } from '../../../match/joust';
-import { FrameCache } from '../canvas';
+import { livery, type State } from '../../art/knights';
+import { GROUND, ISO_FALL_SIZE, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKnightFrame, type Heading } from '../../art/knights/iso';
+import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
+import { other, SIDES, type Side } from '../../match/joust';
+import { FrameCache } from './canvas';
 import { css } from './backdrop';
 import { ISO_LANE, IsoYard } from './isoYard';
 import type { Particles } from './particles';
 import { cameraAt, START, waitingCamera, type Camera, type Framing, type RiderAt, type Script } from './script';
-import { drawBurst, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
+import { drawBurst, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
 
 /**
  * The lane drops as it goes, so there is less to see ahead of a rider and more above them. With lances
@@ -36,21 +36,19 @@ export class IsoView implements JoustView {
   readonly id = 'iso';
   private readonly frames = new FrameCache(360);
   private readonly yard = new IsoYard();
-  private cast: Cast = { knights: { left: 'torra', right: 'bram' }, houses: { left: 'lastlight-teal', right: 'dragon' } };
+  private cast!: Cast;
 
-  dress(cast: Cast): void { this.cast = cast; this.yard.dress(cast); }
+  dress(cast: Cast): void { if (cast !== this.cast) this.frames.clear(); this.cast = cast; this.yard.dress(cast); }
 
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement {
-    const spec = { knight: this.cast.knights[side], house: this.cast.houses[side], heading: HEADING[side], state, frame, ...worn };
-    return this.frames.get(isoKey(spec), () => isoKnightFrame(spec));
+    return this.frames.get(riderKey(side, state, frame, worn), () => isoKnightFrame({ knight: this.cast.figures[side], house: this.cast.houses[side], heading: HEADING[side], state, frame, ...worn }));
   }
   riderless(side: Side, state: State, frame: number): HTMLCanvasElement {
-    const knight = this.cast.knights[side], { mount, look } = KNIGHTS[knight], house = this.cast.houses[side];
-    return this.frames.get(`iso-horse-${knight}-${house}-${side}-${state}-${frame}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem));
+    const { mount, look } = this.cast.figures[side], house = this.cast.houses[side];
+    return this.frames.get(`horse-${side}-${state}-${frame}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
-    const knight = this.cast.knights[side], house = this.cast.houses[side];
-    return this.frames.get(`iso-fall-${knight}-${house}-${side}-${frame}`, () => isoFallFrame(knight, house, HEADING[side], frame));
+    return this.frames.get(`fall-${side}-${frame}`, () => isoFallFrame(this.cast.figures[side], this.cast.houses[side], HEADING[side], frame));
   }
 
   shoot(s: Script, t: number): Shot { return shot(cameraAt(s, t, ISO_FRAMING)); }

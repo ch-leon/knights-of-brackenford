@@ -23,11 +23,12 @@ export function open(desk: Desk<Game>): OpenScreen {
   const node = el('div', { attrs: { style: 'display:contents' } });
 
   function say(answer: Answer): void {
-    const said = answerLiege(desk.game(), answer);
+    const old = desk.game(), said = answerLiege(old, answer);
     if (!said.ok) { desk.say(said.message); return; }
     desk.set(said.game);
+    // Not saved, not said.
+    if (!desk.saveNow()) { desk.set(old); return; }
     desk.say(answer === 'obey' ? 'You will obey. He is thrilled.' : 'You never heard a thing.');
-    draw();
   }
 
   function mood(game: Game): HTMLElement {
@@ -39,7 +40,7 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function draw(): void {
-    const game = desk.game(), decree = decreeNow(game), back = { name: 'Back to the village', go: () => desk.home() }, status = [`${game.house.crowns} crowns`];
+    const game = desk.game(), decree = decreeNow(game), back = { name: 'Back to the post', go: () => desk.go('letters') }, status = [`${game.house.crowns} crowns`];
     if (!decree) {
       node.replaceChildren(screen({ title: 'Your liege', back, status, body: [el('p', { text: 'You have a liege. He has not said anything yet. Enjoy it.' })] }));
       return;

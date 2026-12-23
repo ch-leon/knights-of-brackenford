@@ -2,8 +2,8 @@
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
-import { applyResult, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
-import { enterUnder, feeUnder, fewestUnder, outlookUnder, refusalUnder, resultUnder } from '../liege';
+import { applyResult, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import {
@@ -55,6 +55,9 @@ export const finishedIn = (game: Game, offerId: string): Finished | undefined =>
 
 /** What each knight costs to enter this week, his lordship's ideas included. Show this, not the number in the tuning file. */
 export const feeFor = (game: Game, offer: Offer): number => feeUnder(game.liege, offer);
+/** What it pays this season, and the fewest and most knights it takes, with the same warning. */
+export const prizesFor = (game: Game, offer: Offer): ReturnType<typeof prizesUnder> => prizesUnder(game.liege, offer);
+export const seatsFor = (game: Game, offer: Offer): readonly [fewest: number, most: number] => seatsUnder(game.liege, offer);
 
 /** Whether anybody at home could enter it, which is what a red dot means. */
 export function canEnter(game: Game, offer: Offer): boolean {
@@ -165,4 +168,9 @@ export const competitions: System<Game, 'competitions'> = {
   // Walk out halfway through and your knights finish it without you.
   steps: [{ id: 'competitions', when: 'competitions', run: (game) => (game.competitions.running ? finish(carryOn(game, rideOut(running(game)))).game : game) }],
   morning: (game) => (game.competitions.season === game.house.season ? with_(game, game.house, { ridden: [] }) : with_(game, game.house, freshSeason(game.house))),
+  screens: [
+    { id: 'calendar', label: 'Calendar', place: 'home', when: (game) => turnOf(game.house) > 1, load: () => import('../ui/screens/calendar') },
+    { id: 'entry', label: 'Enter', place: 'inside', load: () => import('../ui/screens/entry') },
+    { id: 'contest', label: 'Competition', place: 'inside', load: () => import('../ui/screens/contest') },
+  ],
 };

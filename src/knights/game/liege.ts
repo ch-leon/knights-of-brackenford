@@ -1,6 +1,6 @@
 // src/knights/game/liege.ts — the liege in the game: this season's decree, his favour, and a screen for the
 // answer. What a decree does to a competition is in competitions.ts, which asks him at every step.
-import { answerDecree, checkLiege, isOut, liegeSteps, startLiege, type Answer, type Standing } from '../liege';
+import { answerDecree, checkLiege, DECREES, isOut, liegeSteps, startLiege, type Answer, type Standing } from '../liege';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -15,5 +15,8 @@ export const liege: System<Game, 'liege'> = {
   fresh: (house) => startLiege(house),
   check: checkLiege,
   steps: liegeSteps<Game>(),
-  screens: [{ id: 'liege', label: 'Liege', place: 'home', when: (game) => decreeNow(game) !== null, load: () => import('../ui/screens/liege') }],
+  screens: [{
+    id: 'liege', label: 'Liege', place: 'inside', load: () => import('../ui/screens/liege'),
+    post: (game) => { const decree = decreeNow(game); return decree && { from: 'Your liege', note: DECREES[decree.id].title, waiting: mustAnswer(game) }; },
+  }],
 };

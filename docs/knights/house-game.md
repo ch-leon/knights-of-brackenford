@@ -20,8 +20,34 @@ A game is one plain object: the house, plus one field for each system that has j
 | `morning(game)` | Once the new week has begun. The last system in the list goes first |
 | `screens` | Its screens. `home` ones get a button beside the village. Each file loads when first opened |
 
-Everything is pure: take a game, give back a new one. Add new fields so that an older save can miss
+Everything but a screen is pure: take a game, give back a new one. Add new fields so that an older save can miss
 them, or raise `SAVE_VERSION` ([save.md](save.md)).
+
+## Adding a screen
+
+A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)` and gives back `{ node, changed?, close? }`.
+`settings.ts` is the smallest, `knights.ts` is a list with details. List it under your system's `screens`.
+
+- **`place: 'home'`** gives it a button in the village's bottom left corner. There is room for about five at 844 wide.
+  Use `when` to keep it away until it is needed.
+- **`at: 'keep'`** gives it a button when that building is tapped, which takes no room in the corner.
+- **`post`** gives an `inside` screen a row in the post bag, for somebody writing to you. The Post button is the letters
+  screen's, and one button serves everybody who writes.
+- **Build it from `screen()`, `button()` and `picker()`** in `src/knights/ui/`. One gold button at most, in the bottom right.
+- **The desk** is everything round it. `desk.set(game)` saves by itself. Call `desk.saveNow()` before showing the outcome of
+  a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
+- **The village is always underneath,** and stops while another screen is up.
+
+## Playing it
+
+Open `#house`. Three slots, each with its own save. The file for each screen loads when it is first opened, and none of
+it is in the football game's first load.
+
+- **The first day unfolds:** Build comes first, on a sparring ring already in its best place. The notice and Next week
+  come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
+- **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
+- **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
+- **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
 
 ## The rules this step added
 

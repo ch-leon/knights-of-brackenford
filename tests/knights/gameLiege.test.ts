@@ -1,7 +1,7 @@
 // The liege in the house game: when he turns up, what his decree does to a competition, and his part of the save.
 import { describe, expect, it } from 'vitest';
 import {
-  answerLiege, canEnter, chances, CHECKS, decreeNow, enterCompetition, feeFor, finish, gameFrom, isOver, leaveThemToIt, mustAnswer, newGame, nextWeek, onThisWeek, saveOf, SCREENS, whyNotEnter, type Game,
+  answerLiege, canEnter, chances, CHECKS, decreeNow, enterCompetition, feeFor, finish, gameFrom, isOver, leaveThemToIt, mustAnswer, newGame, nextWeek, onThisWeek, prizesFor, saveOf, seatsFor, SCREENS, whyNotEnter, type Game,
 } from '../../src/knights/game';
 import { checkLiege, DECREES, FAVOUR, startLiege, type Answer, type DecreeId } from '../../src/knights/liege';
 import { COMPETITION_NUMBERS } from '../../src/knights/tourney';
@@ -29,10 +29,10 @@ describe('the first decree', () => {
     let g = start();
     const screen = SCREENS.find((s) => s.id === 'liege')!;
     for (let week = 1; week < FAVOUR.firstWeek; week++) {
-      expect(decreeNow(g)).toBeNull(); expect(mustAnswer(g)).toBe(false); expect(screen.when!(g)).toBe(false); expect(answerLiege(g, 'obey').ok).toBe(false);
+      expect(decreeNow(g)).toBeNull(); expect(mustAnswer(g)).toBe(false); expect(screen.post!(g)).toBeNull(); expect(answerLiege(g, 'obey').ok).toBe(false);
       g = nextWeek(g);
     }
-    expect(mustAnswer(g)).toBe(true); expect(screen.when!(g)).toBe(true);
+    expect(mustAnswer(g)).toBe(true); expect(screen.post!(g)).toEqual({ from: 'Your liege', note: DECREES[decreeNow(g)!.id].title, waiting: true });
     expect(g.house.lastWeek!.lines.filter((l) => l.text.includes(DECREES[decreeNow(g)!.id].law))).toHaveLength(1);
     expect(nextWeek(g).liege.decree.answer).toBe('ignore');
   });
@@ -66,6 +66,13 @@ describe('a decree in a competition', () => {
       paid += full.result.crowns;
     }
     expect(paid).toBeGreaterThan(0);
+  });
+  it('shows the prizes and the places as they will be', () => {
+    const at = (id: DecreeId, competition: 'quarterday' | 'neighbours'): [Game, ReturnType<typeof onThisWeek>[number]] => { const g = under(id); return [g, { ...onThisWeek(g)[0]!, competition }]; };
+    const { prizes, enter } = COMPETITION_NUMBERS.quarterday;
+    expect(prizesFor(...at('modesty', 'quarterday')).map((p) => p.crowns)).toEqual(prizes.map((p) => Math.round(p.crowns * 0.8)));
+    expect(seatsFor(...at('hats', 'quarterday'))).toEqual(enter); expect(seatsFor(...at('solo', 'quarterday'))).toEqual([1, 1]);
+    expect(seatsFor(...at('solo', 'neighbours'))).toEqual(COMPETITION_NUMBERS.neighbours.enter);
   });
   it('closes team events under the Law of One', () => {
     const g = under('solo'), team = { ...onThisWeek(g)[0]!, competition: 'neighbours' as const, id: 'team' };

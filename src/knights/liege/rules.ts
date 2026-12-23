@@ -42,6 +42,16 @@ export function fewestUnder(liege: LiegeState, offer: Offer): number | null {
   const { most } = rulesNow(liege), [fewest] = COMPETITION_NUMBERS[offer.competition].enter;
   return most && fewest > most ? null : fewest;
 }
+/** The fewest and most knights to show on the way in. A team event keeps its own numbers, as he has closed it anyway. */
+export function seatsUnder(liege: LiegeState, offer: Offer): readonly [fewest: number, most: number] {
+  const { most } = rulesNow(liege), [few, many] = COMPETITION_NUMBERS[offer.competition].enter;
+  return most && few <= most ? [few, Math.min(many, most)] : [few, many];
+}
+/** The prizes as they will be paid. */
+export function prizesUnder(liege: LiegeState, offer: Offer): (typeof COMPETITION_NUMBERS)[Offer['competition']]['prizes'][number][] {
+  const r = rulesNow(liege);
+  return COMPETITION_NUMBERS[offer.competition].prizes.map((p) => ({ ...p, crowns: Math.round(p.crowns * r.crowns), renown: Math.round(p.renown * r.renown) }));
+}
 
 type Hopeful = Pick<Entrant, 'id' | 'name' | 'order' | 'stats'>;
 /** tourney's refusal(), with the decree on top. */

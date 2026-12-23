@@ -1,0 +1,157 @@
+// The joust as a game screen (src/knights/joust): who it takes, what it reports, and picking up part way.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { KNIGHTS, type Figure } from '../../src/art/knights';
+import { openJoust, type JoustAudio, type JoustScreen, type JoustScreenOptions } from '../../src/knights/joust';
+import { makeRecruit } from '../../src/knights/people';
+import { currentJoust, enter, makeCall, rivalHouses, type Competition, type Offer } from '../../src/knights/tourney';
+import { matchFor } from '../../src/labs/knights/joust/state';
+import { jouster, ridePass, startJoust, tellOf, type Call, type JoustMatch } from '../../src/match/joust';
+import { StubNode, stubDocument } from '../ui/stubDom';
+
+const named = { left: KNIGHTS.torra, right: KNIGHTS.bram };
+const bout = (seed = 2): JoustMatch => matchFor({ left: 'torra', right: 'bram', seed });
+const ctx = new Proxy({}, { get: (_t, k) => (k === 'createImageData' ? (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }) : () => undefined), set: () => true });
+
+let frames: ((now: number) => void)[] = [], now = 0, open: JoustScreen[] = [];
+const keys: Record<string, ((e: unknown) => void)[]> = {};
+beforeEach(() => {
+  stubDocument(); frames = []; now = 0; open = [];
+  for (const k of Object.keys(keys)) delete keys[k];
+  vi.spyOn(StubNode.prototype, 'getContext').mockReturnValue(ctx as never);
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('Image', class {});
+  vi.stubGlobal('window', {
+    devicePixelRatio: 1, addEventListener: (k: string, f: (e: unknown) => void) => { (keys[k] ??= []).push(f); },
+    removeEventListener: (k: string, f: (e: unknown) => void) => { keys[k] = (keys[k] ?? []).filter((x) => x !== f); },
+  });
+  vi.stubGlobal('requestAnimationFrame', (f: (n: number) => void) => frames.push(f));
+  vi.stubGlobal('cancelAnimationFrame', () => { frames = []; });
+});
+afterEach(() => { for (const s of open) s.close(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+const show = (o: Partial<JoustScreenOptions> = {}): JoustScreen => {
+  const s = openJoust(document.body, { joust: bout(), figures: named, onCall: (left, m) => ridePass(m, { left }), endings: [{ label: 'Continue', act: () => {} }], ...o });
+  open.push(s);
+  return s;
+};
+const node = (s: JoustScreen): StubNode => s.root as unknown as StubNode;
+const call = (s: JoustScreen, c: Call): void => node(s).querySelector(`[data-call="${c}"]`)!.click();
+const press = (s: JoustScreen, label: string): void => node(s).all().find((n) => n.tagName === 'BUTTON' && n.textContent === label && !n.hidden)!.click();
+/** Let the clock run for `ms`, a tenth of a second at a time. */
+const run = (ms: number): void => { for (const end = now + ms; now < end;) { now += 100; frames.splice(0).forEach((f) => f(now)); } };
+const said = (s: JoustScreen): string => node(s).querySelector('.jl-caller')!.textContent;
+
+describe('who can ride', () => {
+  it('takes two strangers it has never heard of, in the colours they came in', () => {
+    const a = makeRecruit(11), b = makeRecruit(12), as = (r: typeof a, house: string) => ({ ...jouster('torra'), id: r.id, name: r.name, house });
+    const s = show({ joust: startJoust({ seed: 5, left: as(a, 'emerald'), right: as(b, 'dragon') }), figures: { left: a, right: b }, occasion: 'Semi-final' });
+    run(100);
+    expect(said(s)).toBe(`${a.name} of Emerald Order against ${b.name}.`);
+    expect(node(s).words()).toContain('Semi-final');
+    // Painted from their looks, so there is no borrowed portrait of one of the eight.
+    expect(node(s).all().some((n) => n.tagName === 'IMG')).toBe(false);
+  });
+
+  it('refuses colours that do not exist, and a joust that is already over, and leaves nothing behind', () => {
+    const odd = startJoust({ seed: 1, left: jouster('torra'), right: { ...jouster('bram'), house: 'beige' } });
+    expect(() => show({ joust: odd })).toThrow(/beige/);
+    let over = bout(); while (!over.verdict) over = ridePass(over);
+    expect(() => show({ joust: over })).toThrow(/over/);
+    expect((document.body as unknown as StubNode).childNodes).toHaveLength(0);
+    expect((document.head as unknown as StubNode).childNodes).toHaveLength(0);
+  });
+});
+
+describe('reporting each call', () => {
+  it('asks once per pass, before anything plays, with the joust as it stood', () => {
+    const calls: [Call, number][] = [], order: string[] = [];
+    const audio: JoustAudio = { play: () => order.push('play'), ready: () => order.push('ready'), tick: () => {}, leave: () => order.push('leave') };
+    const s = show({ joust: bout(3), audio, onCall: (c, m) => { calls.push([c, m.passes.length]); order.push('call'); return ridePass(m, { left: c }); } });
+    call(s, 'brace'); call(s, 'spur');
+    expect(calls).toEqual([['brace', 0]]);
+    expect(s.phase()).toBe('ride'); expect(s.joust().passes).toHaveLength(1);
+    expect(order).toEqual(['ready', 'call', 'play']);
+  });
+
+  it('stays on the call when it could not be saved, and lets the player try again', () => {
+    const full = vi.fn(() => { throw new Error('disk full'); }) as unknown as JoustScreenOptions['onCall'];
+    const s = show({ onCall: full });
+    expect(() => call(s, 'high')).toThrow('disk full');
+    expect(s.phase()).toBe('call'); expect(s.joust().passes).toHaveLength(0);
+    let ok = false;
+    const again = show({ onCall: (left, m) => (ok ? ridePass(m, { left }) : null) });
+    call(again, 'high'); expect(again.phase()).toBe('call');
+    ok = true; call(again, 'high'); expect(again.phase()).toBe('ride');
+  });
+
+  it('will not show a pass other than the one called', () => {
+    for (const wrong of [(m: JoustMatch) => m, (m: JoustMatch) => ridePass(m, { left: 'spur' }), () => ridePass(bout(9), { left: 'high' })]) {
+      const s = show({ onCall: (_c, m) => wrong(m) });
+      expect(() => call(s, 'high')).toThrow(/onCall/); expect(s.phase()).toBe('call');
+    }
+  });
+
+  it('takes 1, 2 and 3 on a keyboard, and nothing while paused', () => {
+    const onCall = vi.fn((c: Call, m: JoustMatch) => ridePass(m, { left: c })), s = show({ onCall });
+    s.pause(true);
+    for (const f of keys.keydown!) f({ key: '3' });
+    expect(onCall).not.toHaveBeenCalled();
+    s.pause(false);
+    for (const f of keys.keydown!) f({ key: '3' });
+    expect(onCall.mock.calls[0]![0]).toBe('spur');
+  });
+});
+
+describe('a joust from start to finish', () => {
+  it('rides a real competition\'s joust to the verdict, saving before each pass', () => {
+    const { id, name, order, stats, ...figure } = makeRecruit(77), rivals = rivalHouses(4, 1, 'emerald');
+    const offer: Offer = { id: 'test', competition: 'goose', season: 1, week: 1, seed: 6 };
+    const entry = enter(offer, { house: 'emerald', crowns: 999, renown: 999 }, [{ id, name, order, stats, house: 'emerald' }], rivals);
+    if (!entry.ok) throw new Error(entry.message);
+    let saved: Competition = entry.competition;
+    const looks = Object.fromEntries(rivals.flatMap((h) => h.riders).map((r) => [r.id, r as Figure]));
+    const joust = currentJoust(saved)!, done = vi.fn();
+    const s = show({
+      joust, figures: { left: figure, right: looks[joust.riders.right.id] ?? KNIGHTS.bram },
+      onCall: (c) => { const next = makeCall(saved, c); saved = next.competition; return next.joust; }, endings: [{ label: 'Continue', act: done }],
+    });
+    for (let i = 0; i < 12 && !s.joust().verdict; i++) {
+      call(s, 'high'); run(6500);
+      expect(s.phase()).toBe('after');
+      if (!s.joust().verdict) { press(s, s.joust().passes.length >= 3 ? 'Sudden death' : 'Next pass'); run(700); expect(s.phase()).toBe('call'); expect(said(s)).toBe(tellOf(s.joust(), 'right')!.line); }
+    }
+    expect(said(s)).toBe(s.joust().verdict!.text);
+    expect(saved.bouts).toHaveLength(1); expect(saved.bouts[0]!.score).toEqual(s.joust().score);
+    press(s, 'Continue');
+    expect(done).toHaveBeenCalledWith(s.joust());
+  });
+
+  it('picks up part way: the right pass, the right score, the same tell', () => {
+    let m = bout(4); m = ridePass(m, { left: 'brace' });
+    expect(m.verdict).toBeNull();
+    const s = show({ joust: m });
+    run(100);
+    expect(node(s).words()).toContain('Pass 2 of 3'); expect(said(s)).toBe(tellOf(m, 'right')!.line);
+    expect(node(s).querySelectorAll('.jl-score').map((n) => n.textContent)).toEqual([String(m.score.left), String(m.score.right)]);
+  });
+
+  it('keeps sound in step: the same film again on a replay, and silence while paused', () => {
+    const play = vi.fn(), tick = vi.fn(), leave = vi.fn();
+    const s = show({ joust: bout(3), speed: 2, audio: { play, tick, ready: () => {}, leave } });
+    call(s, 'brace'); run(3400);
+    expect(tick.mock.lastCall![1]).toBe(2);
+    press(s, 'Replay'); run(400);
+    expect(play).toHaveBeenCalledTimes(2); expect(play.mock.calls[1]).toEqual(play.mock.calls[0]);
+    tick.mockClear(); s.pause(true); run(500); expect(tick).not.toHaveBeenCalled();
+    s.close(); s.close(); expect(leave).toHaveBeenCalledTimes(1);
+  });
+
+  it('brings on the next joust behind the curtain, and clears up when it closes', () => {
+    const s = show();
+    expect(s.load(bout(8), named, 'Final')).toBe(true); expect(s.load(bout(9), named)).toBe(false);
+    run(700);
+    expect(s.joust().seed).toBe(8); expect(node(s).words()).toContain('Final');
+    s.close();
+    expect((document.body as unknown as StubNode).childNodes).toHaveLength(0); expect(keys.keydown).toHaveLength(0);
+  });
+});
