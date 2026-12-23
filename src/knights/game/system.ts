@@ -42,14 +42,14 @@ export interface ScreenDef<G> {
   place: 'home' | 'inside';
   /** A building whose panel in the village has a button to it. */
   at?: BuildingId;
-  /** Its row in the post bag, for an `inside` screen that is somebody writing to you. Null while they have nothing to say. */
-  post?(game: G): { from: string; note: string; waiting: boolean } | null;
   /** Leave its button out until this is true. */
   when?(game: G): boolean;
   /** Something waiting for the player there, in a few words: a button in the village's notice, or null for nothing. */
   notice?(game: G): string | null;
   /** Something here wants an answer: its button beside the village gets a dot. */
   waiting?(game: G): boolean;
+  /** For an `inside` screen that is a letter of sorts: a row at the top of the Post page, which opens it. Null while there is nothing. */
+  post?(game: G): { from: string; note: string; waiting: boolean } | null;
   /** Its file, fetched the first time it is opened, so the rules never load any drawing code. */
   load(): Promise<{ open(desk: Desk<G>, about?: string): OpenScreen }>;
 }
