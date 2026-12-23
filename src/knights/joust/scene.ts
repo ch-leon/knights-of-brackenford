@@ -1,16 +1,16 @@
-// src/labs/knights/joust/scene.ts — runs the film and puts it on one canvas, through whichever view
+// src/knights/joust/scene.ts — runs the film and puts it on one canvas, through whichever view
 // is chosen: side-on (sideView.ts) or isometric (isoView.ts).
 //
 // The world is drawn at one pixel per art pixel, then enlarged in a single step, so the camera can
 // push in and pull out without ever drawing an art pixel twice.
-import { frameCount, livery, type Fidget, type HouseId, type KnightId, type State } from '../../../art/knights';
-import { SIDES, type JoustMatch, type Side } from '../../../match/joust';
+import { frameCount, livery, type Fidget, type State } from '../../art/knights';
+import { SIDES, type JoustMatch, type Side } from '../../match/joust';
 import { css } from './backdrop';
 import { IsoView } from './isoView';
 import { Particles } from './particles';
 import { motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
 import { SideView } from './sideView';
-import { DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
+import { castOf, DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
 
 const WIPE = 230;
 /** However tall the window, keep this much width in shot for each pixel of height asked for. */
@@ -22,7 +22,7 @@ export class JoustScene {
   private view: JoustView;
   private readonly bits = new Particles();
   private readonly world = document.createElement('canvas');
-  private cast: Cast = { knights: { left: 'torra', right: 'bram' }, houses: { left: 'lastlight-teal', right: 'dragon' } };
+  private cast: Cast | null = null;
   private queue: (() => void)[] = [];
   private script: Script | null = null;
   private t = 0;
@@ -56,13 +56,15 @@ export class JoustScene {
   }
 
   /** Dress the yard and both riders for a match. */
-  dress(m: JoustMatch): void {
-    const { left, right } = m.riders;
-    this.cast = { knights: { left: left.id as KnightId, right: right.id as KnightId }, houses: { left: left.house as HouseId, right: right.house as HouseId } };
+  dress(m: JoustMatch, figures: Cast['figures']): void {
+    const cast = castOf(m, figures), was = this.cast;
+    // The same two again: keep their pictures.
+    if (!was || SIDES.some((s) => was.figures[s] !== cast.figures[s] || was.houses[s] !== cast.houses[s])) this.cast = cast;
     this.costume();
   }
 
   private costume(): void {
+    if (!this.cast) return;
     this.view.dress(this.cast);
     this.queue = [];
     // Paint the frames the match will need a few at a time while the player is choosing.
@@ -137,7 +139,7 @@ export class JoustScene {
 
   draw(): void {
     const out = this.canvas.getContext('2d'), ctx = this.world.getContext('2d');
-    if (!out || !ctx) return;
+    if (!out || !ctx || !this.cast) return;
     const s = this.script, cam = s ? this.view.shoot(s, this.t) : this.view.shootWaiting(this.t, this.opening, this.still), shake = s ? shakeAt(s, this.t) : { x: 0, y: 0 };
     const zoom = Math.min(Math.max(80, this.foot - this.top) / cam.tall, this.w / (cam.tall * SHAPE));
     // Two spare pixels, so the part-pixel left over from the camera can slide at full resolution.
@@ -160,7 +162,7 @@ export class JoustScene {
   }
 
   private sweep(out: CanvasRenderingContext2D): void {
-    if (!this.wipe) return;
+    if (!this.wipe || !this.cast) return;
     const { width: w, height: h } = this.canvas, p = Math.min(2, this.wipe.at / WIPE), ease = (v: number): number => 1 - (1 - v) ** 3;
     const lead = p <= 1 ? ease(p) : 1, tail = p <= 1 ? 0 : 1 - ease(2 - p), slant = h * 0.35, reach = w + slant * 2 + 40;
     const c = livery(this.cast.houses.left), edge = (v: number): number => v * reach - slant;

@@ -6,7 +6,7 @@ import {
 } from '../../src/match/joust';
 import { FALL_FRAMES, fallFrame, KNIGHT_IDS, knightFrame, spriteKey } from '../../src/art/knights';
 import { joustLabRequested } from '../../src/labs/knights/route';
-import { cameraAt, clipFrame, riderAt, scriptFor, shakeAt, START } from '../../src/labs/knights/joust/script';
+import { cameraAt, clipFrame, riderAt, scriptFor, shakeAt, START } from '../../src/knights/joust/script';
 import { boutFromHash, hashFor, seat } from '../../src/labs/knights/joust/state';
 
 const setup = (seed: number): JoustSetup => ({ seed, left: jouster('torra'), right: jouster('bram') });

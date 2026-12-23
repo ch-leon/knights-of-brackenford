@@ -1,9 +1,9 @@
-// src/labs/knights/joust/backdrop.ts — the tiltyard, painted once per matchup: stands full of
+// src/knights/joust/backdrop.ts — the tiltyard, painted once per matchup: stands full of
 // supporters in both houses' colours, banners, the two lanes, and the barrier between them.
-import { assetUrl, livery, type HouseId } from '../../../art/knights';
-import { CREAM, GOLD, luma, SKIN, TAN, WOOD } from '../../../art/knights/palette';
-import { makeRng } from '../../../utils/rng';
-import { loadImage } from '../canvas';
+import { assetUrl, livery, type HouseId } from '../../art/knights';
+import { CREAM, GOLD, luma, SKIN, TAN, WOOD } from '../../art/knights/palette';
+import { makeRng } from '../../utils/rng';
+import { loadImage } from './canvas';
 
 /** World pixels each side of the middle that have scenery, and the barrier's reach. */
 export const YARD = 620;
