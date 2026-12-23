@@ -125,7 +125,7 @@ export class JoustScene {
       if (!this.struck && this.t >= s.contact) { this.struck = true; this.view.impact(this.bits, s); }
       this.hooves += moved;
       while (this.hooves >= 34) { this.hooves -= 34; for (const side of SIDES) this.kickUp(s, side); }
-      if (s.winner && this.t > s.contact + 1500) {
+      if (s.winner && motionTime(s, this.t) > s.contact + 1300) {
         this.party += moved;
         while (this.party >= 45) { this.party -= 45; this.view.party(this.bits, s, this.t, s.winner); }
       }

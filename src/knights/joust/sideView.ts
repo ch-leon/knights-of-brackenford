@@ -1,5 +1,5 @@
 // src/knights/joust/sideView.ts — the joust side-on, from the stands across the lists.
-import { FALL_SIZE, fallFrame, figureFrame, horseFrame, livery, SIZES, type State } from '../../art/knights';
+import { bareheaded, FALL_SIZE, fallFrame, figureFrame, HELMET_SIZE, helmetFrame, helmetTurn, horseFrame, livery, SIZES, type State } from '../../art/knights';
 import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
 import { other, SIDES, type Side } from '../../match/joust';
 import { FrameCache } from './canvas';
@@ -24,7 +24,12 @@ export class SideView implements JoustView {
     return this.frames.get(`horse-${side}-${state}-${frame}`, () => horseFrame(mount.coat, state, frame, house, look.emblem));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
-    return this.frames.get(`fall-${side}-${frame}`, () => fallFrame(this.cast.figures[side], this.cast.houses[side], frame));
+    return this.frames.get(`fall-${side}-${frame}`, () => fallFrame(bareheaded(this.cast.figures[side]), this.cast.houses[side], frame));
+  }
+
+  helmet(side: Side, turn: number): HTMLCanvasElement | null {
+    const figure = this.cast.figures[side], step = helmetTurn(turn);
+    return bareheaded(figure) === figure ? null : this.frames.get(`helmet-${side}-${step}`, () => helmetFrame(figure, this.cast.houses[side], step, side === 'right'));
   }
 
   shoot(s: Script, t: number): Shot { return { ...cameraAt(s, t), y: 0 }; }
@@ -77,6 +82,11 @@ export class SideView implements JoustView {
     const x = Math.round(ox + f.x), y = foot + LANE[side] + (side === 'left' ? 6 : -9);
     this.shadow(ctx, x, y, f.landed ? 26 : 15);
     this.stamp(ctx, this.faller(side, f.frame), x, y - Math.round(f.height), FALL_SIZE.x, FALL_SIZE.y, facing(side));
+    const loose = this.helmet(side, f.helmet.turn);
+    if (!loose) return;
+    const hx = Math.round(ox + f.helmet.x);
+    this.shadow(ctx, hx, y, 9);
+    ctx.drawImage(loose, hx - HELMET_SIZE.x, y - Math.round(f.helmet.height) - HELMET_SIZE.y);
   }
 
   private shadow(ctx: CanvasRenderingContext2D, x: number, y: number, half: number): void {
