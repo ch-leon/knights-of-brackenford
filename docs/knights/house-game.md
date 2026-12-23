@@ -46,6 +46,8 @@ it is in the football game's first load.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
 - **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
 - **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
+- **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
+  back to one part way waits for you to press Play.
 
 ## The rules this step added
 

@@ -17,6 +17,7 @@ export const LINES = {
   wages: "Wages. They want them every week. I've asked.",
   calendar: 'Two things on, four knights. You do the sums.',
   knockout: "Win and you go again. That's the catch.",
+  melee: 'Everybody in, on foot. Guard the flag, mind your toes.',
   knights: 'They get better if you leave them at home. So would I.',
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',

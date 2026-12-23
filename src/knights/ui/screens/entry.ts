@@ -19,7 +19,7 @@ export function firstPick(game: Game, offer: Offer): string[] {
 export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const start = desk.game(), offer = offerIn(start, about);
   if (!offer || finishedIn(start, offer.id)) throw new Error(`Nothing to enter called ${about}`);
-  const { house } = start, { title, pitch } = COMPETITIONS[offer.competition], { enter: [, most], fee, prizes } = COMPETITION_NUMBERS[offer.competition];
+  const { house } = start, { title, pitch } = COMPETITIONS[offer.competition], { enter: [, most], fee, prizes, sport } = COMPETITION_NUMBERS[offer.competition];
   let picked = firstPick(start, offer), closed = false;
 
   const enter = (): void => {
@@ -29,7 +29,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     if (picked.includes('pip')) desk.tell('pip');
     if (desk.saveNow()) desk.go('contest');
   };
-  const ride = button('Ride', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } });
+  const ride = button(sport === 'melee' ? 'March out' : 'Ride', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } });
 
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
@@ -54,11 +54,11 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
       el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), purse),
-      el('div', {}, el('h2', { text: 'Who rides?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
+      el('div', {}, el('h2', { text: sport === 'melee' ? 'Who fights?' : 'Who rides?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
     left: [total], right: [ride.node],
   });
   show();
-  desk.tell(turnOf(house) === 1 ? 'rider' : isBig(offer) ? 'bigDay' : 'knockout');
+  desk.tell(turnOf(house) === 1 ? 'rider' : isBig(offer) ? 'bigDay' : sport === 'melee' ? 'melee' : 'knockout');
 
   // The odds take a moment, so they are worked out one knight at a time after the page is up.
   const waiting = cards.filter((c) => !c.why), numbers = COMPETITION_NUMBERS[offer.competition];
