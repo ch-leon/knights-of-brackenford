@@ -42,11 +42,16 @@ describe('Knights code the rest of the game loads', () => {
     expect(fullCheckReasons(['src/knights/quests/index.ts'], found)).toEqual([]);
   });
 
-  it('exempts only main.ts opening a lab boot on demand', () => {
+  it('exempts only main.ts opening a lab boot or the house game on demand', () => {
     const boot: [string, string] = ['src/labs/knights/joust/boot.ts', ''];
     expect(sharedKnights(new Map([['src/main.ts', "(await import('./labs/knights/joust/boot')).go();"], boot])).size).toBe(0);
     expect(sharedKnights(new Map([['src/main.ts', "import { go } from './labs/knights/joust/boot';"], boot])).size).toBe(1);
     expect(sharedKnights(new Map([['src/scenes/A.ts', "import('../labs/knights/joust/boot')"], boot])).size).toBe(1);
+
+    const house: [string, string] = ['src/knights/ui/boot.ts', ''];
+    expect(sharedKnights(new Map([['src/main.ts', "(await import('./knights/ui/boot')).bootHouse();"], house])).size).toBe(0);
+    expect(sharedKnights(new Map([['src/main.ts', "import { bootHouse } from './knights/ui/boot';"], house])).size).toBe(1);
+    expect(sharedKnights(new Map([['src/main.ts', "import('./knights/ui/shell')"], ['src/knights/ui/shell.ts', '']])).size).toBe(1);
   });
 });
 

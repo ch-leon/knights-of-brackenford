@@ -35,7 +35,7 @@ describe('the Side / Iso switch', () => {
   it('is kept in the address without changing the bout, and is left out for the usual view', () => {
     expect(hashFor(bout, 1, 'iso')).toBe('#joustlab?left=torra&right=bram&seed=2');
     expect(hashFor(bout, 1, 'side')).toBe('#joustlab?left=torra&right=bram&seed=2&view=side');
-    for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view });
+    for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view, field: 'quarterday' });
   });
 });
 
@@ -57,8 +57,8 @@ describe('one film, two cameras', () => {
   it('puts both riders at the same place, pose and moment in either view', () => {
     const side = watch(SideView), iso = watch(IsoView), a = open('side'), b = open('iso');
     expect(a.film).toEqual(b.film);
-    for (let t = 0; t < 6000; t += 100) for (const s of [a, b]) { s.tick(100, 16); s.draw(); }
-    expect(side).toHaveLength(60);
+    for (let t = 0; t < 7000; t += 100) for (const s of [a, b]) { s.tick(100, 16); s.draw(); }
+    expect(side).toHaveLength(70);
     expect(iso).toEqual(side);
     expect(iso.some((m) => m.riders.right.fall) && iso.some((m) => m.riders.left.state === 'cheer') && iso.some((m) => m.burst)).toBe(true);
   });
