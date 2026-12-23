@@ -11,8 +11,11 @@ export interface Placed { uid: number; id: BuildingId; gx: number; gy: number }
 
 export type Stats = Record<StatId, number>;
 
-/** What one visit hands over. Rest is energy, out of 100. */
-export interface Gains { stats?: Partial<Stats>; coins?: number; rest?: number }
+/**
+ * What one visit hands over. Rest is energy, out of 100. Buildings give lessons, and enough lessons in one
+ * stat make a point of it, so `stats` only appears on a visit that finished one.
+ */
+export interface Gains { lessons?: Partial<Stats>; stats?: Partial<Stats>; coins?: number; rest?: number }
 
 /** What a neighbour changes about a building. */
 export interface Effect extends Gains {
@@ -36,6 +39,14 @@ export interface Resident {
   /** Tile coordinates; a whole number is the middle of that tile. */
   x: number; y: number;
   stats: Stats;
+  /** As far as each stat can go. Without it they all stop at VILLAGE.statCap. */
+  ceilings?: Stats;
+  /** Lessons towards the next point in each stat. */
+  practice: Partial<Stats>;
+  /** Lessons taken since dawn. */
+  lessons: number;
+  /** How much of each lesson sinks in: 1 if not given, and 0 for someone who won't train at all. */
+  pace?: number;
   energy: number;
   doing: Doing;
   /** The building they used last, so they don't walk straight back in. */

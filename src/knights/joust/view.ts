@@ -8,6 +8,8 @@ import type { Particles } from './particles';
 import type { RiderAt, Script } from './script';
 
 export const VIEWS = ['side', 'iso'] as const;
+/** Leon picked isometric for the game (23 December 2026). Side-on stays in the lab to compare against. */
+export const DEFAULT_VIEW = 'iso';
 export type ViewId = (typeof VIEWS)[number];
 
 /** Who is on each side as the painter needs them: a look and a horse, and the colours they ride in. */
