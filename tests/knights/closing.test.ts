@@ -10,6 +10,7 @@ import { StubNode, stubDocument } from '../ui/stubDom';
 vi.mock('../../src/knights/ui/town', () => ({ townPicture: () => ({ node: new StubNode('div'), draw: () => {}, stage: {
   setHouse: () => {}, setWeek: () => {}, setTime: () => {}, follow: () => {}, cover: () => {}, reveal: () => {}, pop: () => {}, portrait: () => null, centreTile: () => ({ x: 5, y: 5 }), cast: { cheer: () => {} }, ghost: null, selected: null,
 } }) }));
+vi.mock('../../src/knights/ui/homecoming', () => ({ homecomings: () => ({ node: new StubNode('div'), look: () => {}, frame: () => {}, stop: () => {} }) }));
 vi.mock('../../src/knights/ui/settings', () => ({ settings: () => ({ textSize: 'normal', muted: true }), changeSettings: () => {}, houseAudio: () => undefined, wordyTells: () => false }));
 vi.mock('../../src/knights/ui/faces', () => ({ face: () => new StubNode('span'), statIcon: () => new StubNode('span'), crowns: (n: number) => new StubNode('span', String(n)) }));
 
