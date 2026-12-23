@@ -61,7 +61,12 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
 
 export const TOURNEY_TUNING = {
   /** Weeks in a season, and the weeks the backbone falls on. */
-  season: { weeks: 12, backbone: { 4: 'quarterday', 8: 'quarterday', 12: 'grand' } as Readonly<Record<number, CompetitionId>> },
+  season: {
+    weeks: 12,
+    backbone: { 4: 'quarterday', 8: 'quarterday', 12: 'grand' } as Readonly<Record<number, CompetitionId>>,
+    /** A new house's first weeks always open with these: one joust for a goose, then a small bracket (first-ten-minutes.md). */
+    opening: { 1: 'goose', 2: 'pigfair' } as Readonly<Record<number, CompetitionId>>,
+  },
   /** Other competitions in an ordinary week, beside a Quarter-Day, and beside the Grand Tourney. */
   offers: { ordinary: 2, beside: 1, grandWeek: 1 },
   /** The same one doesn't come round again within this many weeks. */
