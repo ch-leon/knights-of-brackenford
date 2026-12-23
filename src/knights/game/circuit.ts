@@ -4,7 +4,7 @@ import { HOUSES } from '../../art/knights/palette';
 import { note, type HouseState, type Line } from '../house';
 import { ordinal } from '../../utils/ordinal';
 import { finishWeek, invite, newCircuit, placings, pointsShort, TOURNEY_TUNING, type Circuit, type Competition } from '../tourney';
-import { onThisWeek, raceIn, rivalsOf } from './competitions';
+import { onThisWeek, raceIn, ridersNow } from './competitions';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -38,7 +38,7 @@ function champion(c: Competition): Line[] {
 }
 
 function addUp(game: Game): Game {
-  const { house, competitions: { ridden } } = game, offers = onThisWeek(game), rivals = rivalsOf(house), grand = offers.some((o) => o.competition === 'grand');
+  const { house, competitions: { ridden } } = game, offers = onThisWeek(game), rivals = ridersNow(game), grand = offers.some((o) => o.competition === 'grand');
   const { circuit, missed } = finishWeek(game.circuit, { seed: house.seed, number: house.week, offers, ridden, rivals: grand ? invite(rivals, raceIn(game), []) : rivals, yours: house.colours });
   const after = { ...game, circuit }, lines = [...standingNews(game, after), ...missed.flatMap(champion)];
   return lines.length ? { ...after, house: note(house, ...lines) } : after;

@@ -215,8 +215,8 @@ often the trait mattered in an even joust.
 
 ### Bending the joust's rules from anywhere else
 
-`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
-between rounds and signature moves later. The joust never asks where an effect came from.
+`src/match/joust/effects.ts` is the one way in, for traits and signature moves now, and for horses, twists of
+the day and the tent between rounds later. The joust never asks where an effect came from.
 
 - **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
   can be used, and its rules. `asJouster()` in `src/knights/tourney/sports.ts` puts a rider's list together,
@@ -240,6 +240,40 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `lean` | Which call they are likely to make when left to themselves. Never pops up |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
+**Something the rider asks for** has `asked` on its effect and is off until then. A call carries it as plain
+text, `high+long-goodbye`, so a list of calls is still all a save needs. `askable(match, side)` says what
+the button can offer and with which calls. Asking spends it even if nothing comes of it, and the pop-up
+then has `flop`. Riders nobody is calling for ask when `asked` holds, which throws no die.
+
+## Signature moves
+
+A knight who keeps winning the same way earns a move with a name. It bends one thing for one pass, once a
+competition, and you choose when. Rivals have them too. Every joust won counts towards exactly one move.
+
+Each cell is wins in a hundred more than the same rider without the move, measured as for the traits above.
+"Reads" also spends the move at the first chance. "Worked" is how often it was used and changed something,
+in even jousts.
+
+| Move | Earned by | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Worked |
+|---|---|---|---:|---:|---:|---:|---:|
+| The Long Goodbye | 5 falls from Aim high | With Aim high, any solid hit is a fall | +10 | +8 | +11 | +6 | 25% |
+| The Runaway Wardrobe | 3 falls from Spur on | With Spur on, a scrape or a broken lance cracks the shield | +7 | +6 | +7 | +4 | 35% |
+| Closed for Lunch | 2 falls from Set shield | With Set shield, the rival can do no better than a scrape | +5 | +5 | +5 | +3 | 25% |
+| The Unwanted Encore | 3 wins in sudden death or by the judges | From the last pass on, out-calling the rival is worth three times as much | +4 | +9 | +4 | +2 | 19% |
+| The Second Breakfast | 2 wins on points from behind | When behind, a broken lance scores four | +4 | +4 | +4 | +3 | 13% |
+| The Tin Opener | 2 wins on points with two cracked shields | A scrape cracks the shield instead | +7 | +6 | +8 | +4 | 28% |
+| Nobody Home | 4 wins on points with the rival on one or none | A lance that would break on them misses instead | +7 | +6 | +7 | +5 | 30% |
+| The Sensible Option | 10 other wins on points | A miss breaks the lance anyway | +6 | +5 | +6 | +4 | 26% |
+
+- The rows are in `src/knights/people/moves.ts`. The first move takes about 12 wins, whoever the knight is.
+- The best three or four rivals have a move from the first day, each a different one. The rest earn theirs: in
+  twelve careers where a house of three entered all it could, 4 to 6 of the 21 had one after the first season and 8 to
+  15 after the fifth.
+- `makeCall(competition, call, move)` spends it. `CompetitionResult.ways` says how everybody won. The
+  house adds up your knights' in `applyResult`, gives them the move and puts it in the week's news. The game
+  adds up the rivals' in `rivalWays`, and `withMoves` hands theirs out.
+- The joust screen has a button for it. A knight you leave to ride alone uses theirs without being told.
 
 ## The tent between rounds
 
@@ -513,6 +547,7 @@ there to 41%.
 - Do the odd contests' scenes suit them? Pies are eaten at a table, dragons are ridden, poems have a stage and hats have scarecrows. They are drafts.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
+- A knight keeps the first signature move they earn. Should a later one be able to replace it?
 - Are twists on a third of jousts the right amount, and may the Grand Tourney have one? It can now.
 - Is seven places and a local hero the right split, and should the hero be your choice or the best of yours?
 - Should beating a rival in a big final settle a feud too, or only A Matter of Honour?

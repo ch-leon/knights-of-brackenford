@@ -1,7 +1,7 @@
 // src/knights/tourney/field.ts — who else turns up: the seven rival houses, who they send, and the draw.
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
-import { confusable, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
+import { confusable, makeRecruit, makeUnlike, moveEarned, ORDERS, overallAs, SIGNATURE_MOVES, type Order, type Recruit, type Stats, type Ways } from '../people';
 import { branch } from '../people/roll';
 import { COMPETITIONS } from './content';
 import { numbersOf } from './offer';
@@ -13,6 +13,8 @@ import type { Entrant, Offer } from './types';
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
 export interface Rival extends Recruit {
   house: HouseId;
+  /** The id of their signature move, if they have one. */
+  move?: string;
   /** The riding style of their house. */
   style: StyleId;
   /** They are the one you have a Matter of Honour with. See `callOut` in src/knights/rivals. */
@@ -26,21 +28,27 @@ export const isRival = ({ id }: Pick<Entrant, 'id'>): boolean => id.startsWith('
 
 /**
  * The seven houses you meet all career. The same seed always gives the same people, a little better every
- * season. None of them wears your colours, and each house has a riding style of its own.
+ * season. None of them wears your colours, and each house has a riding style of its own. The best riders
+ * already have a signature move, each a different one; `withMoves` adds the ones the others earn.
  */
 export function rivalHouses(seed: number, season: number, yours: HouseId): RivalHouse[] {
   const rng = branch(seed, 'rivals'), all: Recruit[] = [], strengths = rng.shuffle(T.rivals.houses);
-  const others = rng.shuffle(HOUSE_IDS).filter((h) => h !== yours), styles = dealStyles(seed);
+  const others = rng.shuffle(HOUSE_IDS).filter((h) => h !== yours), styles = dealStyles(seed), famous = branch(seed, 'moves').shuffle(SIGNATURE_MOVES).map((m) => m.id);
   return strengths.map((tiers, i) => {
     const house = others[i]!, style = styles[i]!;
     const riders = tiers.map((tier, n): Rival => {
       const made = makeUnlike(rng, all, confusable, { tier });
       all.push(made);
       const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(made.ceilings[s], made.stats[s] + T.rivals.growth * (season - 1))])) as unknown as Stats;
-      return { ...made, id: `rival-${i}-${n}`, house, style, stats, overall: overallAs(stats, made.order) };
+      return { ...made, id: `rival-${i}-${n}`, house, style, stats, overall: overallAs(stats, made.order), ...(tier === 'star' ? { move: famous.pop()! } : {}) };
     });
     return { house, riders };
   });
+}
+
+/** The rivals with the moves their wins have earned. `ways` is by rider: every `CompetitionResult.ways` so far, added up. One who already has a move keeps it. */
+export function withMoves(houses: readonly RivalHouse[], ways: Readonly<Record<string, Ways>>): RivalHouse[] {
+  return houses.map((h) => ({ ...h, riders: h.riders.map((r) => { const move = r.move ?? moveEarned(ways[r.id] ?? {}); return move ? { ...r, move } : r; }) }));
 }
 
 /** Why a rider can't enter, or null if they can. Rivals keep to the same rules. */
@@ -50,7 +58,8 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats, traits, style }: Entrant): Entrant => ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(style ? { style } : {}) });
+const entrant = ({ id, name, house, order, stats, traits, move, style }: Entrant): Entrant =>
+  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}) });
 
 /** Whoever is under the mask. See src/knights/rivals/stranger.ts. */
 export const isStranger = ({ id }: Pick<Entrant, 'id'>): boolean => id === 'stranger';
