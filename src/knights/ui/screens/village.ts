@@ -1,7 +1,7 @@
 // src/knights/ui/screens/village.ts — the village: where the game is played from. Building, who is about, what
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } from '../../../art/knights';
-import { el } from '../../../ui/dom';
+import { el, hintScroll } from '../../../ui/dom';
 import { asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { textOf } from '../../tourney';
@@ -44,6 +44,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   const build = button('Build', () => (firstBuild() ? begin('sparringRing', suggestSpot(villageOf(desk.game()), 'sparringRing', RING, openSpots(villageOf(desk.game()), 'sparringRing')) ?? RING) : show(panel?.kind === 'build' ? null : { kind: 'build' })));
   const next = button('Next week', () => desk.nextWeek(), { kind: 'main' });
   const notice = el('aside', { class: 'kn-card kn-paper kh-board-notice', attrs: { 'aria-label': 'On this week' } });
+  hintScroll(notice);
   const corners = [
     el('div', { class: 'kh-purse' }, purse, week, el('span', { class: 'kh-sun', attrs: { 'aria-hidden': 'true' } }, sun)),
     el('div', { class: 'kh-corner' }, speeds.node, iconButton('⚙', 'Settings', () => desk.go('settings'))), notice, thumbs(homes.map((h) => h.node), [build.node, next.node], true),
