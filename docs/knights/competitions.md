@@ -9,7 +9,7 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
   contests' own games are in `src/knights/contest/`, set out the same way.
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
+- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
   that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
 
 ## How a season works
@@ -38,7 +38,25 @@ beside the main event. A knight can only be in one place, so who goes where is t
 | The Ogre's Toll Bridge | One knight against six, until they lose | 1, house renown 30 | Free | 800 crowns, 40 renown |
 
 To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of running one is a few lines in
-`shapes.ts`. The melee and archery will join the same calendar once each has rules of its own.
+`shapes.ts`.
+
+## Adding a sport
+
+Each competition has a **shape** (who meets whom) and a **sport** (what happens when they do). A row in
+`tuning.ts` names its sport, and is a joust if it doesn't. The melee and archery join the calendar this way
+once each has rules of its own.
+
+A sport is one entry in `sports.ts`, and comes in two kinds:
+
+- **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
+- **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
+  `contest` shape. The four odd ones are these. Riders may take turns: `play()` carries on until you have
+  to choose again.
+
+It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
+might be hurt. The entry desk, the field, the draw, the prizes, the odds and reloading need no changes.
+Only jousts count towards a knight's jousting record. `tests/knights/sports.test.ts` runs a made-up sport of
+each kind through every shape.
 
 ## The four odd ones
 
@@ -161,11 +179,13 @@ matter (the cut-over plan's A4).
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
   the words before a joust.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
-  pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
+  pass: a reload replays the same pass. Every sport works this way: `calls` is all that is kept of an
+  unfinished bout.
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for
-  honest odds before you do, `nextJoust()` and `makeCall()` to ride, and
-  `currentContest()` and `makeMove()` for the odd ones. `nextJoust()` is null in an odd contest, so ask
-  `isOver()` whether it has finished.
+  honest odds before you do, then the same four for every sport: `skipToMine()`, `currentBout()`, `playCall()`
+  and `isOver()`. `currentBout().sport` says which view to show, and `sportOf()` lists the calls.
+  `nextJoust()` names the next bout of two and is null in a `contest`. `makeCall()` and `makeMove()` are
+  `playCall()` for a joust and an odd contest, with their own types.
 
 ## Open, for Leon
 
