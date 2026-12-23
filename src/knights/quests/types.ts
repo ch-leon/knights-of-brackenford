@@ -31,7 +31,10 @@ export type RewardItem =
 /** A quest on the board. It can be answered up to and including `lastWeek`. */
 export interface Offer { id: string; questId: QuestId; since: number; lastWeek: number }
 
-/** Knights who are out. `chance` is the one shown when they left, and the one rolled. */
+/** What you told them halfway (road.ts). */
+export type RoadAnswer = 'push' | 'safe';
+
+/** Knights who are out. `chance` is the one last shown, when they left or when you answered their letter, and the one rolled. */
 export interface Expedition {
   offer: Offer;
   /** Best suited first: the first of them leads. */
@@ -40,6 +43,9 @@ export interface Expedition {
   leftWeek: number;
   /** The first week they are home again. */
   backWeek: number;
+  answer?: RoadAnswer;
+  /** Called home: no ending, no pay and no hurts. */
+  called?: boolean;
 }
 
 /** Everything the quests have brought in so far. The main game will pay these into its own books. */
@@ -64,6 +70,7 @@ export type News =
     /** The story isn't over: another part will turn up. */
     more?: boolean;
   }
+  | { kind: 'recalled'; questId: QuestId; party: Expedition['party'] }
   | { kind: 'tourney'; week: number; rode: readonly string[]; missed: readonly string[]; coins: number; renown: number };
 
 export interface QuestState {

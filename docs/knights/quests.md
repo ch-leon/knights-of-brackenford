@@ -43,6 +43,21 @@ what happened to them, and goes to the front of the queue 4 weeks later, once ev
 - A story that is over rests for 30 weeks. Then it can start again, with a new pitch for its first part.
 - Later parts pay the same kinds of thing as the rest of their kind, and the last ones pay a little more.
 
+## Letters from the road
+
+Halfway through a quest of three weeks or more, whoever went writes home with a choice. The words are in `letters.ts`.
+
+| Answer | Chance | Crowns and renown |
+|---|---|---|
+| Push on | Down 8 to 20 points, by kind | Half as much again |
+| Play it safe | Up 10 to 20 points | 40% to 70% of them |
+| Say nothing | As it was | As they were |
+| Call them home | None | None. Back next week, and nobody is hurt |
+
+The new chance and pay are on the button before you press it. Gear, land, patrons and new knights don't change. Pushing on
+suits a party that was likely to win, and playing it safe one that wasn't. Being called home isn't an ending: a story
+stays where it was, and the quest can come back after 6 weeks.
+
 ## The four kinds
 
 Each pays something the others don't. To change a kind, change its row in `tuning.ts`.
@@ -99,6 +114,5 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
 - Should ignoring a story ever end it, or change it? Now it waits for you for ever.
-- Can you call a knight home early? Now you can't.
 - What are land, patrons and gear worth? They only add up in the lab. The [house](house.md#what-quests-bring-home) has a first
   answer for each, and decides who a new knight is.
