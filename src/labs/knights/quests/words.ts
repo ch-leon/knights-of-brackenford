@@ -24,3 +24,9 @@ export function boardNews(news: readonly News[]): string {
   const fresh = titles('arrived'), gone = titles('lapsed');
   return [fresh.length ? `New: ${fresh.join(' · ')}.` : '', gone.length ? `Too late for: ${gone.join(' · ')}.` : ''].filter(Boolean).join(' ') || 'Nothing new on the board this week.';
 }
+
+/** "Hurt for 3 weeks", or a line each when their traits make it differ. */
+export function hurtLines(party: readonly { name: string; hurtWeeks?: number }[], usual: number): string[] {
+  const each = party.map((k) => k.hurtWeeks ?? usual);
+  return new Set(each).size === 1 ? [`Hurt for ${weeks(each[0]!)}`] : party.map((k, i) => `${k.name} hurt for ${weeks(each[i]!)}`);
+}

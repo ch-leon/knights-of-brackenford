@@ -38,8 +38,9 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 
 ## Placeholders
 
-- **Only some traits do anything.** Fifteen work in the joust ([how](competitions.md#traits-in-the-joust)) and two change a wage.
-  The rest are words until something reads them.
+- **Some traits are still only words:** the ones about the melee, archery, mood and gear. Fifteen work in the
+  joust ([how](competitions.md#traits-in-the-joust)). The ones about training, mending, quests, renown and
+  wages work at home, and their numbers are in `src/knights/people/habits.ts`.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.
 - **The isometric joust does not know hired faces yet.** `src/art/knights/iso/` draws a recruit without
   errors, but with their class's stock head: the front view skips `look.face`, and the back view has

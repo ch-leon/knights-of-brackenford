@@ -1,0 +1,61 @@
+// src/knights/house/tuning.ts — every number in the house rules, and what moving it does.
+//
+// Wages themselves come from src/knights/people/tuning.ts (PAY), and prizes from src/knights/tourney/tuning.ts.
+// A full house of twelve hired at random costs about 260 crowns a week, so about 1,000 a month, which is what
+// winning the Grand Tourney pays. tests/knights/houseBots.ts plays whole seasons to check that it adds up.
+import type { KnightId } from '../../art/knights/roster';
+import { HOUSE_SIZE } from '../people';
+
+export const HOUSE = {
+  /** The most knights a house can hold. */
+  most: HOUSE_SIZE,
+  /** You can't send your last knight away. */
+  fewest: 1,
+  /** Who is there when you open the door: a heavy, an archer, a beginner and somebody sensible. */
+  starters: ['torra', 'cael', 'pip', 'aldous'] as readonly KnightId[],
+  /** Four weeks of the starters' wages (86 a week) and a little over, so the first tourney comes before the money runs out. */
+  crowns: 400,
+  renown: 0,
+} as const;
+
+export const SEASON = { weeks: 12 } as const;
+
+export const TRAINING = {
+  /** Experience for a week at home with nothing else on. A joust pays about 10, and 10 more for winning it. */
+  week: 20,
+  /** Experience for one point in one stat. Which stat is a dice roll that leans towards what the class needs. */
+  perPoint: 10,
+} as const;
+
+export const WAGES = {
+  /** Wages never take the last of the purse: this much always stays, which is one knight's entry to the dearest competition. Without it, a broke house can't ride its way out. */
+  leave: 60,
+  /** At a season's end a knight's wage goes up by this share of the gap to what a stranger as good would ask. Bringing your own knights on is cheaper than hiring. */
+  raise: 0.35,
+  /** Unpaid wages are owed, but never more than this many weeks of them. The rest is forgiven. */
+  mostOwedWeeks: 2,
+  /** Renown lost in each week that wages go unpaid. It never drops below nothing. */
+  renownLost: 2,
+} as const;
+
+/** How far each stat of a named knight can still grow. The hired ones roll their own. Only Pip is a beginner. */
+export const NAMED_ROOM: Readonly<Record<KnightId, number>> = {
+  torra: 14, cael: 10, pip: 34, iri: 14, hesper: 12, bram: 10, osric: 6, aldous: 8,
+};
+
+/** How old each named knight is when they join. Only a Mother Hen asks. */
+export const NAMED_AGE: Readonly<Record<KnightId, number>> = {
+  torra: 30, cael: 26, pip: 17, iri: 24, hesper: 35, bram: 28, osric: 47, aldous: 45,
+};
+
+/** Ids into people/traits.ts. Each works at home, and none changes a wage. */
+export const NAMED_TRAITS: Readonly<Record<KnightId, readonly string[]>> = {
+  torra: ['thick-skull', 'geese'],
+  cael: ['good-nose', 'heavy-sleeper'],
+  pip: ['takes-notes', 'no-direction'],
+  iri: ['crowd-darling', 'silver-tongue'],
+  hesper: ['perfectionist', 'no-fuss'],
+  bram: ['dragon-manners', 'foot-in-mouth'],
+  osric: ['healing-hands', 'homebody'],
+  aldous: ['mother-hen', 'old-campaigner'],
+};
