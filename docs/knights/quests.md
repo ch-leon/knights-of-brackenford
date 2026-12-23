@@ -43,8 +43,8 @@ Each kind has one scene that suits any quest of that kind: a misty moor, two cam
 wedding in a great hall, and something large in the woods. A quest worth its own picture gets a new scene and
 a row in `OWN` in `index.ts`. Until then it uses its kind's, and so does any quest added later.
 
-Twelve have their own so far: every monster, the griffin, the well, the Goose War, the trolls, the skeletons,
-the dragon wedding and the ghost. The creatures are in `beasts.ts`, each drawn once and reusable.
+All 24 quests have their own now. The creatures are in `beasts.ts`, and everybody else (villagers, monks, a duke, a
+baron, several aunts) is in `folk.ts`: pick a gown, a hat, a face and what their arms are doing.
 
 The screens in the main game only need `postcardArt()` for the picture and `postcardAlt()` for the words a
 screen reader says.
