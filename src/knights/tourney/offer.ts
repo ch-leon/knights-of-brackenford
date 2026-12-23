@@ -9,7 +9,7 @@ type Which = Pick<Offer, 'competition' | 'hosted'>;
 
 export function numbersOf({ competition, hosted }: Which): CompetitionNumbers {
   const row = COMPETITION_NUMBERS[competition];
-  // Your own knights ride free. They live here.
-  return hosted ? { ...row, level: hosted.level, prizes: hosted.prizes, fee: 0 } : row;
+  // One of yours at most, or people talk. They ride free: they live here.
+  return hosted ? { ...row, enter: [1, 1], level: hosted.level, prizes: hosted.prizes, fee: 0 } : row;
 }
 export const textOf = ({ competition, hosted }: Which): CompetitionText => hosted ?? COMPETITIONS[competition];

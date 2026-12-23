@@ -18,6 +18,7 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
 Twelve weeks, all announced on the first day so you can plan. Weeks 4 and 8 have a Quarter-Day Tourney
 and week 12 has the Grand Tourney. An ordinary week has two other competitions and a big week has one
 beside the main event. A knight can only be in one place, so who goes where is the puzzle.
+Once a season the house can add [a tourney of its own](hosting.md).
 
 ## The fourteen jousts
 

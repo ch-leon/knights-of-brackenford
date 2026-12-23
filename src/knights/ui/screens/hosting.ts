@@ -17,6 +17,7 @@ export const HOSTING_CSS = `
 .kn .ht { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 14px; align-items: start; }
 .kn .ht-side { position: sticky; top: 0; display: grid; gap: 8px; }
 .kn .ht canvas { display: block; width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.kn .ht-plan canvas { width: auto; height: 124px; margin: 0 auto; } .kn .ht-plan .ht-sums { row-gap: 2px; }
 .kn .ht-choices { display: grid; gap: 14px; } .kn .ht-choices section { display: grid; gap: 6px; }
 .kn .ht .kn-picker { display: flex; flex-wrap: wrap; gap: 8px; }
 .kn .ht-sums { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; } .kn .ht-sums dd { margin: 0; text-align: right; }
@@ -84,7 +85,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     }
     node.replaceChildren(screen({
       title: 'Host a tourney', back, status: [crowns(house.crowns), el('span', { text: `For week ${day}` })],
-      body: [el('div', { class: 'ht' }, el('div', { class: 'ht-side' }, view, figures, el('p', { class: 'kn-soft', text: `${FAME[hosting.fame]}. Your knights can enter, and what they win stays in the house.` })), choices), ...past(game)],
+      body: [el('div', { class: 'ht' }, el('div', { class: 'ht-side ht-plan' }, view, figures, el('p', { class: 'kn-soft', text: `${FAME[hosting.fame]}. One of your knights can enter, and what they win stays in the house.` })), choices), ...past(game)],
       right: [send.node],
     }));
     draw(); desk.tell('host');
@@ -100,16 +101,16 @@ export function open(desk: Desk<Game>): OpenScreen {
   function waiting(): void {
     const game = desk.game(), booked = game.hosting.booked!, offer = offerIn(game, booked.offerId)!, { running } = game.competitions, riding = running?.offer.id === offer.id;
     const f = forecast(booked, game.house.renown, game.hosting.fame), today = booked.week === game.house.week;
-    const enter = button(riding ? 'Carry on' : 'Choose who rides', () => (riding ? desk.go('contest') : desk.go('entry', offer.id)), { kind: 'main' });
+    const enter = button(riding ? 'Carry on' : 'Choose who goes', () => (riding ? desk.go('contest') : desk.go('entry', offer.id)), { kind: 'main' });
     if (!riding) enter.block(running ? 'Finish the one you are in first' : canEnter(game, offer) ? null : 'Nobody can enter just now');
-    const without = button('Hold it without us', () => { const done = holdTourney(desk.game()); if (!done) return; desk.set(done.game); desk.saveNow(); show(); });
+    const without = button('Hold it without one', () => { const done = holdTourney(desk.game()); if (!done) return; desk.set(done.game); desk.saveNow(); show(); });
     node.replaceChildren(screen({
       title: textOf(offer).title, back, status: [el('span', { text: today ? 'Today' : `Week ${booked.week}` })],
       body: [el('div', { class: 'ht' }, picture(game, today ? f.crowd : 0, booked.extra), el('div', { class: 'ht-count' },
         el('h2', { text: today ? 'They are at the gate' : `Everything is ready for week ${booked.week}` }), el('p', { text: textOf(offer).pitch }),
         ...(offer.twist ? [el('p', { text: TWISTS[offer.twist].rule })] : []),
         sums(['Coming', `about ${f.crowd}`], ['First prize', crowns(offer.hosted!.prizes[0]!.crowns)], ['To look at', EXTRA_TEXT[booked.extra].label]),
-        el('p', { class: 'kn-soft', text: today ? 'Send your own knights in, or just stand at the front and wave.' : 'It is on the calendar. Keep somebody fit for it.' })))],
+        el('p', { class: 'kn-soft', text: today ? 'Send one of your own in, or just stand at the front and wave.' : 'It is on the calendar. Keep somebody fit for it.' })))],
       ...(today ? { left: riding ? [] : [without.node], right: [enter.node] } : {}),
     }));
   }
@@ -122,7 +123,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       body: [el('div', { class: 'ht' }, el('div', { class: 'ht-side' }, picture(game, h.crowd, h.mishap ? 'none' : h.extra),
         el('div', { class: 'kh-who' }, face(c, c.house, 56), el('div', {}, el('h3', { text: `${c.name} won it` }), el('p', { class: 'kn-soft', text: c.mine ? 'One of yours. You looked very surprised.' : 'And told everyone on the way home how generous you are.' })))),
       el('div', { class: 'ht-count' }, el('h2', { text: VERDICTS[h.stars - 1]! }), h.mishap ? toned('bad', extra.badly) : el('p', { text: extra.well }),
-        sums(['Came through the gate', String(h.crowd)], ['Gate money', crowns(h.gateMoney)], ...(h.stall ? [['Pies', crowns(h.stall)] as const] : []), ...(h.won ? [['Won by your own knights', crowns(h.won)] as const] : []),
+        sums(['Came through the gate', String(h.crowd)], ['Gate money', crowns(h.gateMoney)], ...(h.stall ? [['Pies', crowns(h.stall)] as const] : []), ...(h.won ? [['Won by your own knight', crowns(h.won)] as const] : []),
           ...(h.damage ? [['Damage', change(-h.damage, 'crowns')] as const] : []), ['What it cost you', crowns(h.cost)], ['All told', change(net, 'crowns')], ['For holding it', change(h.renown, 'renown')]),
         to === from ? el('p', { text: `Your tourney: ${FAME[to]!.toLowerCase()}, as before.` }) : toned(to > from ? 'good' : 'bad', `Your tourney is now: ${FAME[to]!.toLowerCase()}. ${to > from ? 'More will come next time.' : 'Fewer will come next time.'}`))), ...past(game, h)],
       right: [button('Home', () => desk.home(), { kind: 'main' }).node],

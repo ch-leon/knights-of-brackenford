@@ -50,6 +50,7 @@ it is in the football game's first load.
   before it is shown.
 - **Quests** arrive in week 3. At most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home.
+- **[A tourney of your own](hosting.md),** once a season, is behind the keep.
 - **Not here yet:** hiring and gear. Those have rules, but no screen in this game.
 
 ## The rules this step added

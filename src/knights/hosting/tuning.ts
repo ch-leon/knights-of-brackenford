@@ -55,7 +55,7 @@ export interface Extra {
 }
 export const EXTRAS: Readonly<Record<ExtraId, Extra>> = {
   none: { cost: 0, draw: 1, stars: 0, spend: 0, renown: 0, mishap: 0, bad: {} },
-  pies: { cost: 30, draw: 1.05, stars: 0, spend: 0.5, renown: 0, mishap: 0.15, bad: { renown: 2 } },
+  pies: { cost: 30, draw: 1.05, stars: 0, spend: 0.4, renown: 0, mishap: 0.15, bad: { renown: 2 } },
   minstrels: { cost: 60, draw: 1.1, stars: 1, spend: 0, renown: 5, mishap: 0.1, bad: {} },
   bear: { cost: 100, draw: 1.4, stars: 1, spend: 0, renown: 2, mishap: 0.25, bad: { crowns: 60 } },
   dragon: { cost: 180, draw: 1.8, stars: 1, spend: 0, renown: 6, mishap: 0.35, bad: { refund: 0.5, renown: 6 } },
@@ -70,7 +70,7 @@ export const HOSTING = {
     /** Heads who come to anything. */
     base: 60,
     /** More for each point of renown, up to `most` points of it. */
-    each: 0.3, most: 500,
+    each: 0.25, most: 500,
     /** More for each step of the tourney's own name, as a share. */
     fame: 0.2,
     /** The day itself: this much either way. */
