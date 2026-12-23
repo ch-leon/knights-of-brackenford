@@ -242,9 +242,9 @@ That is a good curve for a management game. Training clearly pays, and favourite
 3. **Horses, gear and traits do nothing.** The joust reads five stats only. Each will need to
    feed in when it arrives.
 4. **Archery does nothing in a joust.** Say so on the knight's screen until archery exists.
-5. **Only eight knights are drawn,** and each drawing is tied to a named person. Rivals must
-   share those looks in other colours at first. Hiring needs looks separated from people, and
-   more portraits. This is the main art job.
+5. **Any knight can be drawn.** Hired knights and rivals have their own faces, portraits and
+   sprites, side-on and isometric, riding and falling ([Knights for hire](recruits.md)). The
+   joust view still has to be handed them, which is step A5.
 6. **The knights aren't even.** Pip wins 27% of jousts and Iri 59%. Pip's and Iri's stats are
    still drafts. Pip makes a good beginner, but it should be on purpose.
 7. **The joust view is a test lab.** It is left out of release builds and knows only the eight
@@ -263,8 +263,8 @@ Every step leaves the rugby game or the house game running. Only PRs marked **se
 | A1 | House rules: knights, wages, healing, the week, the 12-week season | `src/knights/house/` (new) | **Together** |
 | A2 | Competition rules: many types from one set of data, the season's calendar, entry rules, prizes, hurts, resume | `src/knights/tourney/` (new) | **Together** |
 | A3 | House save, version 1, with its own `brackenford-` keys | `src/knights/save/` (new) | **Together** |
-| A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | **Together** |
-| A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
+| A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | Done |
+| A5 | Joust view as a game screen, isometric (Leon, 23 December 2026): takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
 | A6 | Screens: new house, village, knights, bracket, result, week summary. Built from the shared parts in `src/knights/ui/` ([phone comfort rules](phone-comfort.md)). Adds the `#house` route | `src/knights/ui/` (new), `src/main.ts` | Serial, after A1, A2, A3 and A5 |
 
 **A6 is the first playable build. Leon plays it before stage B.**
