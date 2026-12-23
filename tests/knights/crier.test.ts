@@ -6,7 +6,7 @@ import { QUESTS, type News, type QuestId } from '../../src/knights/quests';
 import { COMPETITION_IDS, COMPETITION_NUMBERS, enter, rideOut, rivalHouses, settle, type Competition, type CompetitionId } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
-const KNIGHTS = [{ id: 'torra', name: 'Torra', title: 'Dame Torra Flint' }, { id: 'pip', name: 'Pip', title: 'Pip Underhill' }, { id: 'cael', name: 'Cael', title: 'Sir Cael Reed' }];
+const KNIGHTS = [{ id: 'torra', name: 'Torra', title: 'Dame Torra Flint' }, { id: 'pip', name: 'Pip', title: 'Pip Underhill' }, { id: 'cael', name: 'Cael', title: 'Sir Cael Reed' }, { id: 'osric', name: 'Osric', title: 'Brother Osric Bell' }];
 const house = (over: Partial<CrierHouse> = {}, lines: readonly WeekLine[] = [], week = 1): CrierHouse =>
   ({ seed: 7, name: 'Brackenford', owed: 0, knights: KNIGHTS, lastWeek: { season: 1, week, crowns: { from: 400, to: 314 }, renown: { from: 0, to: 0 }, lines }, ...over });
 
@@ -103,6 +103,13 @@ describe('the editor', () => {
   it('reports the house: unpaid, leaving, asking and mending', () => {
     const lines = [{ what: 'fit', knightId: 'pip', text: 'x' }, { what: 'raise', knightId: 'torra', text: 'Torra now asks 30 crowns a week, up from 22' }, { what: 'left', knightId: 'gone', text: 'Sir Bram Oake packed a bag and left' }, { what: 'stat', knightId: 'pip', text: 'x' }];
     expect(rankStories({ house: house({ owed: 86 }, lines) }).map((l) => [l.kind, l.knightId])).toEqual([['unpaid', null], ['left', null], ['raise', 'torra'], ['fit', 'pip']]);
+  });
+
+  it('writes a melee up once, for the house and not for each of the four', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const c = ride('melee', seed, 50), won = settle(c).finishes[0]!.place === 1;
+      expect(rankStories({ house: house(), competitions: [c] }).map((l) => [l.kind, l.knightId])).toEqual([[won ? 'houseWin' : 'houseLoss', null]]);
+    }
   });
 
   it('leaves out a competition still being ridden', () => {

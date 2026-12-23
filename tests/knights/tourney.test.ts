@@ -10,7 +10,7 @@ import {
 } from '../../src/knights/tourney';
 import { flat, offerOf, open, RICH, seeds, team } from './tourneyBots';
 
-/** The ones with lances, and the ones that share the odd contests' rules. Archery has its own tests. */
+/** The ones with lances, and the ones that share the odd contests' rules. Archery and the melee have their own tests. */
 const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].sport), ODD = COMPETITION_IDS.filter((id) => (CONTEST_IDS as readonly string[]).includes(COMPETITION_NUMBERS[id].sport ?? 'joust'));
 const inSave = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -224,7 +224,7 @@ describe('the prize-giving', () => {
   it('pays each knight for where they finished, but a house only once', () => {
     for (const id of COMPETITION_IDS) for (const seed of seeds(20)) {
       const n = COMPETITION_NUMBERS[id], r = settle(rideOut(open(id, seed, team(id, n.enter[1], 40)))), paid = r.finishes.map((f) => prizeFor(offerOf(id), f.place)?.crowns ?? 0);
-      expect(r.crowns).toBe(n.shape === 'house' ? paid[0] : paid.reduce((a, b) => a + b, 0));
+      expect(r.crowns).toBe(n.asHouse ? paid[0] : paid.reduce((a, b) => a + b, 0));
       expect(r.id).toBe(offerOf(id, seed).id);
     }
   });

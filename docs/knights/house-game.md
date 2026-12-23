@@ -65,6 +65,8 @@ it is in the football game's first load.
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
 - **Hiring opens in week 3,** from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
 - **Not here yet:** gear. It has rules, but no screen in this game.
+- **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
+  back to one part way waits for you to press Play.
 
 ## The rules this step added
 
