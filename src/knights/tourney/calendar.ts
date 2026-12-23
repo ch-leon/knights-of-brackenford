@@ -1,0 +1,36 @@
+// src/knights/tourney/calendar.ts — a season's competitions, all announced on its first day so you can
+// plan around them. Several can share a week: which knight goes where is the player's puzzle.
+import { branch } from '../people/roll';
+import { COMPETITION_IDS, type CompetitionId } from './content';
+import { COMPETITION_NUMBERS, TOURNEY_TUNING as T } from './tuning';
+import type { Offer } from './types';
+
+const BACKBONE = new Set(Object.values(T.season.backbone));
+const SIDESHOWS = COMPETITION_IDS.filter((id) => !BACKBONE.has(id));
+/** Open to one knight of any class from a house nobody has heard of. */
+const openToAll = (id: CompetitionId): boolean => {
+  const c = COMPETITION_NUMBERS[id];
+  return !c.renown && !c.orders && c.noBetterThan === undefined && c.enter[0] === 1;
+};
+
+export function seasonCalendar(seed: number, season: number): Offer[] {
+  const rng = branch(seed, `season ${season}`), last = new Map<CompetitionId, number>(), out: Offer[] = [];
+  const post = (competition: CompetitionId, week: number): void => {
+    last.set(competition, week);
+    out.push({ id: `s${season}-w${week}-${competition}`, competition, season, week, seed: rng.int(0, 0x7fffffff) });
+  };
+  for (let week = 1; week <= T.season.weeks; week++) {
+    const main = T.season.backbone[week];
+    if (main) post(main, week);
+    const extra = !main ? T.offers.ordinary : main === 'grand' ? T.offers.grandWeek : T.offers.beside;
+    for (let n = 0; n < extra; n++) {
+      const rested = SIDESHOWS.filter((id) => week - (last.get(id) ?? -99) > T.rest);
+      // An ordinary week always has something a small, new house can enter.
+      const pool = !main && n === 0 ? rested.filter(openToAll) : rested;
+      // Whatever has waited longest goes first, so a season shows you most of them.
+      const waited = Math.min(...pool.map((id) => last.get(id) ?? -99));
+      post(rng.pick(pool.filter((id) => (last.get(id) ?? -99) === waited)), week);
+    }
+  }
+  return out;
+}
