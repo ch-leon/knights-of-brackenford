@@ -1,6 +1,6 @@
 // src/knights/game/duties.ts — light duties join the game: what the hurt knights have been asked to do this
 // week. The jobs themselves are in src/knights/house/duties.ts.
-import { dropDuty, dutiesStep, DUTY_IDS, giveDuty, noDuties, type Duty } from '../house';
+import { dropDuty, dutiesStep, DUTY_IDS, giveDuty, infirmary, noDuties, type Duty } from '../house';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -17,4 +17,6 @@ export const duties: System<Game, 'duties'> = {
   fresh: noDuties,
   check: (v) => (isRecord(v) ? firstProblem([isRecord(v.jobs) && Object.values(v.jobs).every(isDuty), 'a job nobody has heard of']) : 'not an object'),
   steps: [dutiesStep<Game>()],
+  // Only while there is somebody in bed: a button in the corner, and one on the building if there is one.
+  screens: [{ id: 'infirmary', label: 'Infirmary', place: 'home', at: 'infirmary', when: ({ house, duties: jobs }) => infirmary(house, jobs).length > 0, load: () => import('../ui/screens/infirmary') }],
 };

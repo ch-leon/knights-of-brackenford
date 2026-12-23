@@ -1,8 +1,10 @@
 // Light duties (src/knights/house/duties.ts): one gentle job a week for a hurt knight, and never better than being fit.
 import { describe, expect, it } from 'vitest';
 import { STAT_IDS } from '../../src/art/knights/roster';
-import { askDuty, CHECKS, gameFrom, newGame, nextWeek, saveOf, type Game } from '../../src/knights/game';
+import { askDuty, CHECKS, gameFrom, newGame, nextWeek, saveOf, SCREENS, type Game } from '../../src/knights/game';
 import { DUTIES, DUTY_IDS, hurt, infirmary, knightIn, letGo, noDuties, send, TRAINING, turnOf, whereabouts, type Duty, type HouseState } from '../../src/knights/house';
+import { comfortProblems } from '../../src/knights/ui/rules';
+import { INFIRMARY_CSS, noPupils } from '../../src/knights/ui/screens/infirmary';
 
 const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
 /** This knight is in bed for the whole of this week and the next `weeks - 1`. */
@@ -109,4 +111,21 @@ describe('the save', () => {
     for (const job of DUTY_IDS) expect(CHECKS.duties!({ jobs: { torra: { job, pupil: 'pip' } } })).toBeNull();
     for (const bad of [{ job: 'juggling' }, { job: 'coach' }, null]) expect(CHECKS.duties!({ jobs: { torra: bad } })).not.toBeNull();
   });
+});
+
+describe('the infirmary screen', () => {
+  it('has a button only while somebody is in bed', () => {
+    const def = SCREENS.find((s) => s.id === 'infirmary')!, g = inBed(start(), 'torra', 1);
+    expect(def).toMatchObject({ place: 'home', at: 'infirmary' });
+    expect([def.when!(start()), def.when!(g), def.when!(nextWeek(g))]).toEqual([false, true, false]);
+  });
+
+  it('says why there is nobody to coach', () => {
+    const why = (g: Game): string | null => noPupils(g, infirmary(g.house, g.duties).find((p) => p.knight.id === 'torra')!), g = inBed(start(), 'torra');
+    expect(why(g)).toBeNull();
+    expect(why({ ...g, house: { ...g.house, owed: 10 } })).toContain('wages');
+    expect(why(inBed(g, 'pip', 1))).toBe('Nobody free rates 10 lower');
+  });
+
+  it('keeps the phone comfort rules', () => expect(comfortProblems(INFIRMARY_CSS)).toEqual([]));
 });

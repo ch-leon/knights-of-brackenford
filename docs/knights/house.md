@@ -27,6 +27,8 @@ A second knock never makes it shorter. Nobody dies.
 | Coach a beginner | One more point that week for a knight who is at home and at least 10 overall below the coach |
 | Write their memoirs | 1 renown |
 
+In the game, an Infirmary button appears beside the village while somebody is hurt, and on the infirmary if there is one.
+
 Each is less than a fit knight's week, and none of them slows the healing. The job is paid when the week ends. If the pupil
 rides out in the meantime, the lesson is lost. While wages are owed there are no lessons.
 
