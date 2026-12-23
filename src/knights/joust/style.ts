@@ -96,7 +96,7 @@ export const JOUST_CSS = `
 @media (max-width: 760px) and (orientation: landscape) { .jl-calls { gap: 6px; grid-template-columns: minmax(0, .6fr) repeat(3, minmax(0, 1.3fr)); } .jl-face-of b { font-size: 21px; white-space: nowrap; } .jl-face-of i { margin-left: 4px; font-size: 11px; } .jl-prompt b { font-size: 19px; } .jl-prompt { font-size: 12px; } }
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
-  .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
+  .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-width: 92px; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
   .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }
   .jl-dock { min-height: calc(250px + var(--b)); align-content: center; }
