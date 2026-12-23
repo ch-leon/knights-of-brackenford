@@ -4,7 +4,8 @@
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
-import type { Order, Stats } from '../people';
+import type { Order, Recruit, Stats } from '../people';
+import type { GearFind } from '../quests';
 
 export interface JoustRecord { ridden: number; won: number; unhorsings: number }
 
@@ -30,6 +31,8 @@ export interface HouseKnight extends Figure {
   record: JoustRecord;
   /** The turn they joined. */
   joined: number;
+  /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
+  finds?: readonly GearFind[];
   /** Only the hired ones have these. */
   age?: number;
   byname?: string;
@@ -73,6 +76,12 @@ export interface HouseState {
   busy: Readonly<Record<string, Errand & { freeFrom: number }>>;
   /** Wages not paid yet. While there are any, nobody trains and nobody new will join. */
   owed: number;
+  /** Fields won in wars. Each pays rent every week. */
+  land: number;
+  /** Who backs the house, and the crowns each sends at a season's end. */
+  patrons: Readonly<Record<string, number>>;
+  /** Promised knights with no bed yet, first come first. They cost nothing until they move in. */
+  waiting: readonly Recruit[];
   /** Every competition already paid out, so none is paid twice. */
   applied: readonly string[];
   /** This week so far: what the house opened with, and everything since. */

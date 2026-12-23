@@ -19,7 +19,7 @@ export function newHouse({ seed, name, colours, knights = HOUSE.starters }: NewH
   const { crowns, renown } = HOUSE;
   return {
     seed, name, colours, crowns, renown, season: 1, week: 1, knights: knights.map((id) => namedKnight(id, 1)),
-    hurt: {}, busy: {}, owed: 0, applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
+    hurt: {}, busy: {}, owed: 0, land: 0, patrons: {}, waiting: [], applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
   };
 }
 
@@ -110,6 +110,12 @@ export function hire(h: HouseState, r: Recruit): Outcome {
   if (h.owed > 0) return no(WORDS.no.owing);
   if (r.fee > h.crowns) return no(WORDS.no.poor(r.fee, h.crowns));
   return { ok: true, house: change({ ...h, knights: [...h.knights, hiredKnight(r, turnOf(h))] }, { crowns: -r.fee }, WORDS.joined(r.title), 'joined') };
+}
+
+/** A knight a quest promised. No fee, and they come even to a house that owes wages. With no bed free they wait for one. */
+export function welcome(h: HouseState, r: Recruit): HouseState {
+  if (h.knights.length >= HOUSE.most) return note({ ...h, waiting: [...h.waiting, r] }, { what: 'news', text: WORDS.waiting(r.title) });
+  return note({ ...h, knights: [...h.knights, hiredKnight(r, turnOf(h))] }, { what: 'joined', knightId: r.id, text: WORDS.joined(r.title) });
 }
 
 /** Send a knight on their way, which is how a house that has grown too fast gets its wages down. They must be at home. */

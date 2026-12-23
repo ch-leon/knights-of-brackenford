@@ -32,30 +32,43 @@ house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three t
 
 **A season** is 12 weeks. A competition's result can be paid in any week, as many as you like, and each one only once.
 
+## What quests bring home
+
+Crowns and renown go straight in. Everything else does something from the moment it arrives, so a quest never
+promises what the game can't give. The numbers are drafts, under `SPOILS` in `tuning.ts`.
+
+| Prize | What it does |
+|---|---|
+| A new knight | Joins the house, free, and draws a wage from then on. They are as good as an ordinary knight off the hiring board, and match the story: the duchess's niece is always a Dame. If all 12 beds are taken they wait, unpaid, until one is free. They come even if you owe wages |
+| Gear | The knight who led keeps it. It adds 3 to one stat for good, and to that stat's ceiling. A sword is Melee, a shield or helm Defense, a chalice Piety, a key or horn Speed. If they leave, it goes with them |
+| Land | 6 crowns a week in rent from each field |
+| A patron | 50 crowns at the end of every season. Win the same patron again and their gift goes up by 50 |
+
 ## The week, in order
 
 | Step | What happens |
 |---|---|
-| `village` | Empty. For the village's takings |
+| `village` | Rent comes in from any fields. For the village's takings too |
 | `training` | Everyone at home and free learns |
 | `healing` | Whoever is due out of the infirmary next week is told so |
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
 | `quests` | Knights come home, paid or hurt (`questsStep()`) |
-| `season` | In week 12 only: wages are looked at again |
+| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: anyone waiting for a bed moves in if there is one |
 
 Then the week is summed up, with a reason for every crown and every point of renown, and the next one begins.
 A system joins in by handing `endWeek()` a step with one of those names. The house never needs to know about it.
 
 ## Does the money work?
 
-Bots played 100 houses for 6 seasons, in the real competitions, hiring off the real board. The village paid them
+Bots played houses for 6 seasons, 100 of each kind (60 for the one that answers quests), in the real competitions, hiring off the real board. The village paid them
 only the 40 crowns a week its keep hands over. The middle house of each hundred:
 
 | A house that | Weeks in debt | Knights after 1 / 3 / 6 seasons | Weeks of wages put by, after 1 / 3 / 6 |
 |---|---|---|---|
 | hires only what its earnings will carry | 1% | 10 / 12 / 12 | 3 / 11 / 10 |
 | hires anyone it can afford that day | 23% | 11 / 12 / 12 | 0 / 7 / 7 |
+| hires the same way, and answers quests | 0% | 10 / 12 / 12 | 2 / 13 / 17 |
 | never hires | 0% | 4 / 4 / 4 | 16 / 39 / 59 |
 
 - **The 40 crowns matter.** Without them, the careful house is in debt 9% of the time over 8 seasons, and more
@@ -76,8 +89,9 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 - **Village:** it keeps a purse and stats of its own. In the main game those have to be the house's: use
   `change()` for crowns and `giveStat()` for training. A visit gives a whole point every few seconds, which is far more
   than a week's training here, so that needs slowing down.
-- **Quests:** `sendOnQuest()` and `questsStep()` connect them. Crowns, renown and hurts come to the house. Gear, land
-  and patrons stay on the quests' own list until something uses them.
+- **Quests:** `sendOnQuest()` and `questsStep()` connect them. Everything won comes to the house: `house.land`,
+  `house.patrons`, `house.waiting`, and `finds` on a knight. The quests' own purse is only for the lab. A quest that pays a
+  knight needs a `joins` in `content.ts`, saying who turns up.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
 - **Traits do nothing yet,** apart from the two that change a wage.
 
@@ -85,3 +99,5 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
 - Is "nobody trains, nobody joins and a little renown goes until they are paid" the right price for missing wages?
 - Should riding take the place of that week's training? Now it does.
+- Is each prize worth the right amount? A house that answers quests ends season 6 with about 60% more crowns than one that doesn't.
+- Should a knight who leaves take their finds with them? Now they do.
