@@ -1,7 +1,7 @@
 // src/knights/ui/screens/contest.ts — the competition you are in: where it has got to, your jousts, and the
 // prize-giving. It works everything out from the saved competition, so closing the game anywhere picks up here.
 import { el } from '../../../ui/dom';
-import { tellOf } from '../../../match/joust';
+import { tellOf, withAsk } from '../../../match/joust';
 import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { openContest } from '../../contest/screen';
 import { knightIn, weeksHurt } from '../../house';
@@ -147,8 +147,8 @@ export function open(desk: Desk<Game>): OpenScreen {
     playing = openJoust(node, {
       joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? textOf(c.offer).title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(), words: wordyTells(),
       tools: { start: [back()] },
-      onCall: (choice, before) => {
-        const sign = tellOf(before, 'right'), bout = call(choice);
+      onCall: (choice, before, move) => {
+        const sign = tellOf(before, 'right'), bout = call(withAsk(choice, move));
         if (bout?.sport !== 'joust') return null;
         const pass = bout.match.passes[bout.match.passes.length - 1]!;
         bluffed ||= sign !== null && sign.suggests !== pass.calls.right;
