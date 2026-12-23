@@ -5,6 +5,7 @@
 // and legs share one frame that pitches in the gallop and rears about the hind hooves.
 import { joint, type Brush, type Vec } from './brush';
 import { CLIPS, wrapFrame, type State } from './clips';
+import { clothOver } from './arms';
 import { drawEmblem } from './gear';
 import { GOLD, LEATHER, STEEL, type Livery, type Ramp } from './palette';
 import { dim, type Seat } from './body';
@@ -140,9 +141,9 @@ export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, bar
     body(() => {
       // Caparison: hindquarters, then chest, hems scalloped and drifting.
       const fold = (x: number): 0 | 1 | 2 | 3 | 4 => ([3, 2, 2, 1] as const)[((Math.floor(x / 4) % 4) + 4) % 4];
-      b.poly(cloth, (x, y) => (y < -33 ? 3 : fold(x - w)),
+      b.poly(clothOver(barding.colours, -14, -23, 12, 13), (x, y) => (y < -33 ? 3 : fold(x - w)),
         -2, -36, -14, -36.5, -20, -34, -25, -28, -26 + w * 0.5, -18, -26.5 + w * 1.5, -11, -21 + w * 1.5, -9, -16 + w * 1.5, -11, -11 + w * 1.4, -9, -6 + w * 1.2, -11, -3, -14);
-      b.poly(cloth, (x, y) => (y < -33 ? 3 : fold(x - w)),
+      b.poly(clothOver(barding.colours, 13, -23, 11, 13), (x, y) => (y < -33 ? 3 : fold(x - w)),
         2, -36, 14, -36, 21, -32, 24, -25, 23 + w * 0.4, -16, 23 + w * 1.4, -11, 18 + w * 1.4, -9, 13 + w * 1.4, -11, 8 + w * 1.3, -9, 4 + w, -11, 2, -14);
       b.stamp();
       b.line(trim[3], -26 + w * 1.5, -12, -21 + w * 1.5, -10, -16 + w * 1.5, -12, -11 + w * 1.4, -10, -6 + w * 1.2, -12);

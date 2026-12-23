@@ -9,7 +9,8 @@ import { frameCount, wrapFrame, type Fidget, type State } from './clips';
 import { drawArc, drawDust, drawSparkles, drawSpeedLines, drawTurf } from './effects';
 import { REACH } from './gear';
 import { drawHorse, seatAt } from './horse';
-import { livery, type HouseId } from './palette';
+import { dressed, type Pattern } from './arms';
+import type { HouseId } from './palette';
 import { fidget, poseAt, SLASH_ARC } from './pose';
 import { figureKey, figureOf, type Coat, type Emblem, type Figure, type Someone } from './roster';
 
@@ -47,7 +48,7 @@ export function knightFrame(s: SpriteSpec): PixelBuffer {
 
 /** The same frame for anyone with a look and a horse, such as a knight for hire. */
 export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): PixelBuffer {
-  const size = SIZES[s.mode], colours = livery(s.house);
+  const size = SIZES[s.mode], colours = dressed(s.house, knight.look.pattern);
   const mounted = s.mode === 'mounted', f = wrapFrame(s.state, s.frame);
   // Dust, streaks and blade trails go on their own layer behind the figure, so faces stay clear.
   const b = new Brush(size.w, size.h, size.x, size.y), back = new Brush(size.w, size.h, size.x, size.y);
@@ -88,9 +89,9 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
 }
 
 /** A horse on its own, in the same frame as a mounted knight. Without a house it wears only a saddle. */
-export function horseFrame(coat: Coat, state: State, frame: number, house?: HouseId, emblem: Emblem = 'cross'): PixelBuffer {
+export function horseFrame(coat: Coat, state: State, frame: number, house?: HouseId, emblem: Emblem = 'cross', pattern?: Pattern): PixelBuffer {
   const { w, h, x, y } = SIZES.mounted, b = new Brush(w, h, x, y);
-  drawHorse(b, coat, state, wrapFrame(state, frame), house ? { colours: livery(house), emblem } : undefined);
+  drawHorse(b, coat, state, wrapFrame(state, frame), house ? { colours: dressed(house, pattern), emblem } : undefined);
   return b.out;
 }
 

@@ -12,6 +12,7 @@ import {
   COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
+import { wearing } from './banner';
 import { remember } from './rivals';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -172,7 +173,7 @@ export { isOver, nextJoust };
 export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
 export function riderIn(game: Game, c: Competition, id: string): Rider {
   const e = c.entrants.find((o) => o.id === id)!, { house } = game;
-  const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
+  const own = c.mine.includes(id) ? knightIn(house, id) : undefined, known = (own && wearing(own, game.banner.raised)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
   const { look, mount, title } = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
   return { id, name: e.name, title, house: e.house, look, mount };

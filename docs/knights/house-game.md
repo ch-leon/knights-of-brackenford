@@ -52,6 +52,10 @@ it is in the football game's first load.
   Crier has a button to the ending when somebody comes home.
 - **Not here yet:** hiring and gear. Those have rules, but no screen in this game.
 
+## The banner
+
+The pattern, badge and motto are the `banner` system. How to draw your knights under it is in [banner.md](banner.md).
+
 ## The rules this step added
 
 - **Season 1 opens the same way for everybody:** Trial by Joust in week 1, the Pig Fair Tilt in week 2

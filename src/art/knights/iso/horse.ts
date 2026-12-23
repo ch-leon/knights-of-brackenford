@@ -4,6 +4,7 @@ import { joint, type Brush, type ToneAt, type Vec } from '../brush';
 import { GAITS, COATS, FORE, HIND, HOOF, SADDLE, stanceAt, turn, type Barding, type Leg } from '../horse';
 import type { State } from '../clips';
 import { dim } from '../body';
+import { clothOver } from '../arms';
 import { drawEmblem } from '../gear';
 import { GOLD, LEATHER, STEEL, type Ramp } from '../palette';
 import type { Coat } from '../roster';
@@ -56,17 +57,19 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     const side = (from: number, to: number): void => {
       const n = 4, step = (to - from) / n, hem: Vec[] = [];
       for (let i = 0; i <= n * 2; i++) hem.push(on(from + (step * i) / 2 + w * 1.4, HEM, i % 2 ? -9 : -11.5));
-      b.poly(cloth, fold, ...flat(on(to, FLANK - 2, -33), on(from, FLANK - 2, -33), on(from, FLANK, -24), ...hem, on(to, FLANK, -24))); b.stamp();
+      const [x, y] = on((from + to) / 2, HEM, -22), [a] = on(from, HEM, -22), [z] = on(to, HEM, -22);
+      b.poly(clothOver(barding.colours, x, y, Math.max(6, Math.abs(z - a) / 2), 13), fold, ...flat(on(to, FLANK - 2, -33), on(from, FLANK - 2, -33), on(from, FLANK, -24), ...hem, on(to, FLANK, -24))); b.stamp();
       const band = hem.map((p): Vec => [p[0], p[1] - 1.5]); b.line(trim[3], ...flat(...band)); b.line(trim[1], ...flat(...band.map((p): Vec => [p[0], p[1] - 1]))); b.stamp(null);
-      const [x, y] = on((from + to) / 2, HEM, -22); drawEmblem(b, barding.emblem, barding.colours, x, y); b.stamp(null);
+      drawEmblem(b, barding.emblem, barding.colours, x, y); b.stamp(null);
     };
     // Across the end that faces us: the chest coming, the rump going.
     const end = (): void => {
       const f = toward ? 21 : -24, reach = toward ? 1.5 : -1.5, hem: Vec[] = [];
       for (let i = 0; i <= 6; i++) hem.push(on(f + reach + w * 0.8, HEM - (HEM * 2 * i) / 6, i % 2 ? -9 : -11.5));
-      b.poly(cloth, shade, ...flat(on(f - reach * 2, -FLANK + 3, -33), on(f - reach * 2, FLANK - 3, -33), on(f, FLANK, -26), ...hem, on(f, -FLANK, -26))); b.stamp();
+      const [x, y] = on(f + reach, 0, -21), [a] = on(f, FLANK, -21);
+      b.poly(clothOver(barding.colours, x, y, Math.max(5, Math.abs(a - x)), 13), shade, ...flat(on(f - reach * 2, -FLANK + 3, -33), on(f - reach * 2, FLANK - 3, -33), on(f, FLANK, -26), ...hem, on(f, -FLANK, -26))); b.stamp();
       const band = hem.map((p): Vec => [p[0], p[1] - 1.5]); b.line(trim[2], ...flat(...band)); b.stamp(null);
-      const [x, y] = on(f + reach, 0, -21); drawEmblem(b, barding.emblem, barding.colours, x, y); b.stamp(null);
+      drawEmblem(b, barding.emblem, barding.colours, x, y); b.stamp(null);
     };
     if (toward) { side(-24, -4); side(3, 21); } else { side(3, 21); side(-24, -4); }
     end();

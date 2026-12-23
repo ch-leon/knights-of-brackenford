@@ -6,7 +6,8 @@ import { Brush } from '../brush';
 import { wrapFrame, type Fidget, type State } from '../clips';
 import { drawSparkles, drawTurf } from '../effects';
 import { DAZED, FALL_FRAMES, fallPose } from '../fall';
-import { livery, type HouseId } from '../palette';
+import { dressed, type Pattern } from '../arms';
+import type { HouseId } from '../palette';
 import { fidget, poseAt } from '../pose';
 import { figureKey, figureOf, type Coat, type Emblem, type Someone } from '../roster';
 import { isoHorse } from './horse';
@@ -32,7 +33,7 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
-  drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose, tic === 'horse');
+  drawIsoRider(b, s.heading, knight, dressed(s.house, knight.look.pattern), s.state, f, pose, tic === 'horse');
   // Seen from behind, the horse hides its own forelegs, so the turf it throws up has to show, clear of its rump.
   if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);
   if (s.state === 'cheer' && f > 0 && f < 7) drawSparkles(b, [[-28, -84], [27, -92], [33, -70], [-34, -62]], f);
@@ -52,9 +53,9 @@ function drawStreaks(b: Brush, heading: Heading, beat: number): void {
 }
 
 /** The horse galloping on without its rider. */
-export function isoHorseFrame(coat: Coat, heading: Heading, state: State, frame: number, house: HouseId, emblem: Emblem): PixelBuffer {
+export function isoHorseFrame(coat: Coat, heading: Heading, state: State, frame: number, house: HouseId, emblem: Emblem, pattern?: Pattern): PixelBuffer {
   const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y);
-  const horse = isoHorse(b, heading, coat, state, wrapFrame(state, frame), { colours: livery(house), emblem });
+  const horse = isoHorse(b, heading, coat, state, wrapFrame(state, frame), { colours: dressed(house, pattern), emblem });
   if (heading === 'toward') { horse.tail(); horse.body(); horse.neck(); } else { horse.neck(); horse.body(); horse.tail(); }
   return b.out;
 }
@@ -70,7 +71,7 @@ const TURN: Readonly<Record<Heading, readonly number[]>> = {
 /** Someone falling, their middle at (ISO_FALL_SIZE.x, ISO_FALL_SIZE.y). The caller moves them along the arc. */
 export function isoFallFrame(who: Someone, house: HouseId, heading: Heading, frame: number): PixelBuffer {
   const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = figureOf(who), { w, h, x, y } = ISO_FALL_SIZE, b = new Brush(w, h, x, y);
-  b.at(0, 0, TURN[heading][f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, livery(house), fallPose(f)); }));
+  b.at(0, 0, TURN[heading][f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, dressed(house, knight.look.pattern), fallPose(f)); }));
   if (f >= DAZED) {
     const a = ((f - DAZED) / 4) * Math.PI, at = heading === 'toward' ? [-25, -30] as const : [-25, -8] as const;
     for (let i = 0; i < 3; i++) { const r = a + (i * 2 * Math.PI) / 3; drawSparkles(b, [[at[0] + Math.cos(r) * 13, at[1] + Math.sin(r) * 4]], 1); }

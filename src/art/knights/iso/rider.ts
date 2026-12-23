@@ -31,7 +31,7 @@ function backplate(b: Brush, k: Kit): void {
     -w * 0.78, 2, -w * 0.82, -t + 4, -w * 0.6, -t, w * 0.5, -t, w * 0.7, -t + 4, w * 0.66, 2);
   b.line(c.trim[2], -w * 0.7, 1, -w * 0.76, -t + 4, -w * 0.52, -t + 1); b.line(c.trim[1], w * 0.6, 1, w * 0.64, -t + 4, w * 0.46, -t + 1);
   b.stamp(null);
-  drawEmblem(b, look.emblem, look.creamSurcoat ? { cloth: c.cloth, trim: GOLD } : c, -1, -t * 0.52); b.stamp(null);
+  drawEmblem(b, look.emblem, { cloth: c.cloth, trim: look.creamSurcoat ? GOLD : c.trim }, -1, -t * 0.52); b.stamp(null);
   b.poly(LEATHER, (x) => (x < 0 ? 3 : 2), -w + 1, -1.5, w - 1, -1.5, w - 1.4, 1.2, -w + 1.4, 1.2); b.stamp(LEATHER[0]);
   if (look.fur) { b.limb(FUR, [-w * 0.8, -t + 3], [w * 0.8, -t + 3], 4.4); b.stamp(); for (const x of [-7, -3, 1, 5]) b.line(FUR[1], x, -t + 4, x + 1, -t + 7); b.stamp(null); }
 }

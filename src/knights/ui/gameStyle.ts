@@ -54,9 +54,19 @@ export const GAME_CSS = `
 .kh .kh-slot { display: flex; flex-direction: column; gap: 8px; } .kh .kh-slot .kn-btn { width: 100%; } .kh .kh-slot > p + .kn-btn { margin-top: auto; }
 .kh .kh-slot.has-house { border-top: 10px solid var(--cloth); box-shadow: inset 0 3px 0 var(--trim); }
 .kh .kh-founding { position: absolute; inset: 0; } .kh .kh-founding > .kn-icon { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: var(--kn-side-l); }
-.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 372px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
-.kh .kh-swatches { display: grid; grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 8px; }
-.kh .kh-swatch { min-height: 48px; border: 2px solid var(--kn-ink); border-radius: 10px; background: linear-gradient(var(--cloth) 68%, var(--trim) 68%); cursor: pointer; } .kh .kh-swatch:is([aria-pressed="true"], :focus-visible) { outline: 3px solid var(--kn-text); outline-offset: 1px; }
+.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 384px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
+.kh .kh-founding > .kh-banner { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(var(--kn-side-l) + 60px + 384px + 8px); width: 190px; }
+.kh .kh-slot-name { display: flex; gap: 10px; min-width: 0; } .kh .kh-slot-name > div:last-child { min-width: 0; } .kh .kh-motto { font-size: var(--kn-text-small); font-style: italic; }
+
+/* The banner */
+.kh .kh-design { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .kh .kh-design .kn-picker .kn-btn { flex: 1 1 auto; min-width: 0; padding: 6px 4px; } .kh .kh-design .kn-picker .kn-mark { display: none; }
+.kh .kh-tray { min-height: 124px; } .kh .kh-tray > .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-tray input { flex: 1; min-width: 0; }
+.kh .kh-swatches { display: grid; grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 8px; } .kh .kh-swatches.is-8 { grid-template-columns: repeat(4, minmax(48px, 1fr)); }
+.kh .kh-swatch { display: grid; place-items: center; min-height: 58px; padding: 0; border: 2px solid var(--kn-ink); border-radius: 10px; background: linear-gradient(var(--cloth) 68%, var(--trim) 68%); cursor: pointer; } .kh .kh-swatch:is([aria-pressed="true"], :focus-visible) { outline: 3px solid var(--kn-text); outline-offset: 1px; }
+.kh .kh-swatch canvas { image-rendering: pixelated; width: 44px; height: 44px; } .kh .kh-swatch:has(canvas) { background: var(--cloth, var(--kn-raised)); } .kh .kh-swatches.is-8 canvas { width: 42px; height: 54px; }
+.kh .kh-banner { flex: none; display: grid; justify-items: center; align-content: start; } .kh .kh-banner canvas { display: block; image-rendering: pixelated; }
+.kh .kh-ribbon { position: relative; max-width: 190px; margin: 6px 0 0; padding: 5px 12px; border: 2px solid #6b4a2a; border-radius: 4px; background: #f3e3bd; color: #2a1c10; font: 400 var(--kn-text-name)/1 var(--kn-pixel); text-align: center; overflow-wrap: anywhere; }
+.kh .kh-split.is-banner { grid-template-columns: 200px minmax(0, 420px); justify-content: center; } .kh .is-banner .kn-card { display: grid; gap: 8px; }
 
 /* Lists of people */
 .kh .kh-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; } .kh .kh-split.is-list { grid-template-columns: 220px minmax(0, 1fr); }

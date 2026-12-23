@@ -2,7 +2,7 @@
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { canEnter, finishedIn, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
+import { canEnter, finishedIn, onThisWeek, SCREENS, wearing, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { COMPETITIONS } from '../../tourney';
 import {
@@ -32,7 +32,7 @@ export interface VillageScreen {
 type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | null;
 
 export function openVillage(desk: Desk<Game>): VillageScreen {
-  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => knightIn(desk.game().house, id), 'The village. Drag to look around, tap a building or a knight.'), { stage } = town;
+  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const { house, banner } = desk.game(), k = knightIn(house, id); return k && wearing(k, banner.raised); }, 'The village. Drag to look around, tap a building or a knight.'), { stage } = town;
   let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
 
   // ── The corners ──────────────────────────────────────────────────────────
@@ -176,6 +176,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);
     if (panel) fill();
+    stage.setHouse(house.colours, game.banner.raised);
     const g = stage.ghost;
     if (g) aim(g.gx, g.gy);
   }

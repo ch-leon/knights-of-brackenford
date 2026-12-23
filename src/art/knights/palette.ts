@@ -8,6 +8,7 @@
 // Neither blends a tint over finished pixels, which is what turns steel and skin muddy.
 import { PixelBuffer } from '../pixel';
 import { dye, type Ramp } from '../../labs/art/chibi/ink';
+import type { Badge, Pattern } from './arms';
 
 export type { Ramp };
 
@@ -52,6 +53,10 @@ export function isHouseId(id: unknown): id is HouseId {
 export interface Livery {
   cloth: Ramp;
   trim: Ramp;
+  /** How the two are laid out where there is room to show it (arms.ts). Missing means all cloth. */
+  pattern?: Pattern;
+  /** The house's badge, for things nobody wears: the keep and the banner. */
+  badge?: Badge;
 }
 
 const liveries = new Map<HouseId, Livery>();

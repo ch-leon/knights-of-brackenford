@@ -17,6 +17,9 @@ export interface HouseSummary {
   season: number;
   week: number;
   crowns: number;
+  /** Its banner in a few words, as src/knights/game/banner.ts writes it. A house without one leaves both out. */
+  arms?: string;
+  motto?: string;
 }
 
 /** One system's check of its own section: what is wrong with it, or null when it is good. */
@@ -65,9 +68,9 @@ export function sectionProblem(name: string, value: unknown, checks: SectionChec
 /** The text to store. Sections arrive as JSON already, so an unchanged one costs nothing to save again. */
 export function encodeSave(head: Omit<SavedHouse, 'sections'>, sections: ReadonlyMap<string, string>): string {
   const { revision, savedAt, summary } = head;
-  const { houseName, colours, season, week, crowns } = summary;
+  const { houseName, colours, season, week, crowns, arms, motto } = summary;
   const start = JSON.stringify({
-    format: FORMAT, version: SAVE_VERSION, revision, savedAt, summary: { houseName, colours, season, week, crowns },
+    format: FORMAT, version: SAVE_VERSION, revision, savedAt, summary: { houseName, colours, season, week, crowns, arms, motto },
   });
   const body = `${start.slice(1, -1)},"sections":{${[...sections].map(([name, json]) => `${JSON.stringify(name)}:${json}`).join(',')}}}`;
   return opening(cyrb53(body)) + body;

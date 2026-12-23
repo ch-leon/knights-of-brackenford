@@ -3,7 +3,7 @@
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el } from '../../../ui/dom';
-import { candidates, homeThisWeek, mostFor, outing, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type OpenScreen } from '../../game';
+import { candidates, homeThisWeek, mostFor, outing, QUESTING, questOffer, questWords, sendParty, wearing, whyNotSend, type Desk, type Game, type Homecoming, type OpenScreen } from '../../game';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem } from '../../quests';
 import { crowns, face } from '../faces';
@@ -69,7 +69,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     if (!canvas) {
       // Somebody who has left the house since isn't there to be painted, but the picture still names them.
       const there = who.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined);
-      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there }));
+      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there.map((k) => wearing(k, game.banner.raised)) }));
       canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', postcardAlt(scene, ending, nameList(who.map((k) => k.name))));
       painted.set(key, canvas);
     }
