@@ -32,11 +32,11 @@ The middle house, in weeks of wages put by after each season:
 
 | A house that | 3 | 4 | 5 | 6 | 8 |
 |---|---|---|---|---|---|
-| hires sensibly, no rooms | 13 | 18 | 20 | 21 | 24 |
-| the same, with map room, guest wing, great hall, library | 7 | 8 | 9 | 11 | 15 |
-| the same, with dressing-up, baths, trophies, printing | 6 | 7 | 7 | 8 | 14 |
-| never hires, no rooms | 28 | 36 | 46 | 52 | 66 |
-| never hires, with the first four rooms | 13 | 15 | 22 | 37 | 55 |
+| hires sensibly, no rooms | 13 | 18 | 19 | 20 | 21 |
+| the same, with map room, guest wing, great hall, library | 7 | 7 | 8 | 10 | 13 |
+| the same, with dressing-up, baths, trophies, printing | 6 | 7 | 7 | 8 | 11 |
+| never hires, no rooms | 27 | 38 | 46 | 50 | 65 |
+| never hires, with the first four rooms | 13 | 15 | 21 | 34 | 52 |
 
 - **It works for seasons three to six,** with the fourth room arriving in about season five. After that money builds up again.
 - **A house that never hires still gets rich,** only later. Rooms are not enough for it on their own.
