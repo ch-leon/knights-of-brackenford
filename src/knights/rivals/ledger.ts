@@ -47,11 +47,11 @@ export function callOut(rivals: readonly RivalHouse[], ledger: RivalLedger, seas
 }
 
 /** One joust, from your side. */
-function meet(r: RivalRecord, c: Competition, won: boolean, fell: boolean): RivalRecord {
+function meet(r: RivalRecord, c: Competition, won: boolean, fell: boolean, theyFell: boolean): RivalRecord {
   const { season, week } = c.offer, sting = won ? T.heat.won : T.heat.lost + (fell ? T.heat.fell : 0);
   return {
     ...r, met: r.met + 1, won: r.won + (won ? 1 : 0), metNow: r.metNow + 1, wonNow: r.wonNow + (won ? 1 : 0),
-    heat: Math.min(T.most, r.heat + sting), owed: r.owed || !won, last: { season, week },
+    heat: Math.min(T.most, r.heat + sting), owed: r.owed || !won, last: { season, week, won, fell: theyFell },
   };
 }
 
@@ -72,7 +72,7 @@ export function noteCompetition(ledger: RivalLedger, c: Competition): Noted {
     if (!jousts.length) continue;
     const before = recordOf(now, id), was = levelAt(before.heat), rng = branch(offer.seed, `news ${id}`);
     let after = before;
-    for (const b of jousts) after = meet(after, c, b.winner !== id, b.fallen !== null && b.fallen !== id);
+    for (const b of jousts) after = meet(after, c, b.winner !== id, b.fallen !== null && b.fallen !== id, b.fallen === id);
     const say = (lines: readonly string[]): string => rng.pick(lines).replace(/{rival}/g, name);
     if (offer.competition === 'grudge' && before.owed && was > 0 && jousts[0]!.winner !== id) {
       after = { ...after, heat: 0, owed: false, settled: after.settled + 1 };

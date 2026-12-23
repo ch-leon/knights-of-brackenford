@@ -12,4 +12,8 @@ export const RIVALS_TUNING = {
   settling: [0, 4, 8, 14] as const,
   /** How often a rival with a hat dares yours to ride for it, by feud level. Higher puts more hats on the wrong heads. */
   dares: [0, 0.35, 0.6, 0.85] as const,
+  /** Weeks a rival stays bandaged after you knock them off. A big tourney comes every 4. */
+  bruisedFor: 4,
+  /** The feud level at which a rival who isn't ahead stops being nervous of you and is furious instead. */
+  furiousFrom: 2,
 } as const;

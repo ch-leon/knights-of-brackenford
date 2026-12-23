@@ -1,6 +1,8 @@
 // src/labs/knights/contests/state.ts — which contest, which knight and which dice, kept in the address.
-import { KNIGHT_IDS, KNIGHTS, type KnightId } from '../../../art/knights/roster';
+import type { HouseId } from '../../../art/knights/palette';
+import { isKnightId, KNIGHT_IDS, KNIGHTS, type Figure, type KnightId } from '../../../art/knights/roster';
 import { CONTEST_IDS, type ContestId } from '../../../knights/contest';
+import { makeRecruit } from '../../../knights/people';
 import { enter, rivalHouses, type Competition, type Entrant, type RivalHouse } from '../../../knights/tourney';
 import { CONTEST_LAB_HASH } from '../route';
 
@@ -31,4 +33,12 @@ export function open({ contest, knight, seed }: LabState): Competition {
   const entry = enter({ id: `lab-${contest}-${seed}`, competition: contest, season: 1, week: 1, seed }, HOUSE, [asEntrant(knight)], RIVALS);
   if (!entry.ok) throw new Error(entry.message);
   return entry.competition;
+}
+
+/** What everybody in it looks like. A passer-by gets a face from their own dice, the same every time. */
+export function figuresIn(c: Competition): Record<string, Figure & { house: HouseId }> {
+  return Object.fromEntries(c.entrants.map((e, i) => {
+    const { look, mount }: Figure = isKnightId(e.id) ? KNIGHTS[e.id] : RIVALS.flatMap((r) => r.riders).find((r) => r.id === e.id) ?? makeRecruit(c.offer.seed + i, { order: e.order });
+    return [e.id, { look, mount, house: e.house }];
+  }));
 }

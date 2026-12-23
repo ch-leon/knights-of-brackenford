@@ -5,11 +5,12 @@
 export * from './assets';
 export * from './clips';
 export { crestArt, fallFrame, FALL_FRAMES, FALL_SIZE } from './fall';
+export { bareheaded, HELMET_SIZE, helmetFrame, helmetTurn } from './helmet';
 export { HOUSE_IDS, HOUSES, isHouseId, livery, recolourCloth, type House, type HouseId, type Livery } from './palette';
 export { KNIGHT_IDS, KNIGHTS, STAT_IDS, STAT_NAMES, GEAR_IDS, isKnightId, figureKey, figureOf, type Coat, type Figure, type GearId, type Knight, type KnightId, type Someone, type StatId } from './roster';
 export { figureFrame, horseFrame, knightFrame, knightStrip, MODES, SIZES, spriteKey, type Mode, type SpriteSpec } from './sprite';
 export * from './village';
 export { portraitArt } from './people/portrait';
 export { PORTRAIT_SIZE } from './people/easel';
-export type { Face } from './people/face';
+export { TEMPERS, inTemper, type Face, type Temper } from './people/face';
 export { hatOf, wearing, type Hat } from './people/trophy';
