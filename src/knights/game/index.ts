@@ -12,6 +12,7 @@ export { buildRoom, pullDownRoom } from './keep';
 export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type KeepsakesState } from './keepsakes';
 export { atGate, findHome, livingHere, placesFor, sendOn, takeIn, turnUp, type LodgersState } from './lodgers';
 export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hiring';
+export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathStanding, type Plan } from './oaths';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore, metAnybody } from './rivals';

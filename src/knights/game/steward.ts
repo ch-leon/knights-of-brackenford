@@ -24,6 +24,7 @@ export const LINES = {
   hurt: 'Bed rest. Try not to look jealous.',
   quests: 'People with problems. They have heard we are cheap.',
   hiring: 'Five strangers at the gate, all free to start today. Ask yourself why.',
+  oaths: 'Some of them want it in writing now. Read the small print. It is about geese.',
   poor: 'Steady. Knights get funny when the purse is empty.',
   host: 'Strangers. On the lawn. Paying, you say? Which way should they park?',
   hostDay: "Our own do. If one of ours wins, look surprised.",

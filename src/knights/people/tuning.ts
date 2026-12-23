@@ -96,3 +96,25 @@ export const BOARD = {
 /** From these ages: grey hair is likely, and a face is lined. Below `beard` nobody can grow one. */
 export const LOOK_AGES = { grey: 44, lined: 45, beard: 20 } as const;
 export const LOOK_ODDS = { grey: 0.75, mark: 0.35, horseNamed: 0.75 } as const;
+
+/** Oaths a stranger may ask for (oaths.ts). First guesses. */
+export const OATHS = {
+  /** How many strangers want one. */
+  chance: 0.6,
+  /** An oath that suits one of their traits is this many times as likely. */
+  likes: 5,
+  /** Share of the fee that agreeing takes off, to the nearest `step`. */
+  off: 0.3,
+  step: 5,
+  /** Weeks without training after one is broken, and how many fewer with a friend at home to talk them round. */
+  sulk: 3,
+  friend: 1,
+  /** Renown lost when one is broken, and won for one kept until a season's end by somebody sworn at least `season` weeks. */
+  shame: 3,
+  honour: 5,
+  season: 8,
+  /** The numbers in the small print. */
+  crowd: 8,
+  idle: 4,
+  tavern: 6,
+} as const;

@@ -7,5 +7,6 @@ export {
 } from './recruit';
 export { JOUST_TRAITS, joustEffects, SPRING_WEEKS } from './joustTraits';
 export { HABITS, type Habit } from './habits';
+export { argument, isOathId, OATH_IDS, OATH_TEXT, oathOf, sulking, type Breach, type Facts, type OathId, type OathOffer, type Sworn } from './oaths';
 export { trait, TRAITS, type Trait } from './traits';
-export { BOARD, CLASSES, HOUSE_SIZE, ORDERS, TIERS, type Order, type Tier } from './tuning';
+export { BOARD, CLASSES, HOUSE_SIZE, OATHS, ORDERS, TIERS, type Order, type Tier } from './tuning';

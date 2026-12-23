@@ -99,6 +99,7 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 11 | [Feasts](feast.md) |
 | 12 | The Grand Tourney |
 | 13 | A tourney of your own: the first week of the second season |
+| 14 | Strangers who want an oath ([small print](recruits.md#oaths-with-small-print)) |
 
 - **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he
   says it as the screen first opens, and the dot goes. Something new inside a building has a row on the village's notice instead.

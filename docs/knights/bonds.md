@@ -18,6 +18,7 @@ have more than six ties. It is kept on the knight (`bond`), so it saves with the
 
 - Ten points is worth 20%. The board says what each pair does to the odds, and the odds shown are the odds rolled.
 - On a search, two who are Not Speaking do worse than the better of them alone.
+- An oath broken over another knight, such as "no Archers", also leaves the two Not Speaking ([oaths](recruits.md#oaths-with-small-print)).
 - Nothing starts between two knights if either already has a tie. One event starts one new tie at most.
 - Friends stay friends when a quest fails or one beats the other. Only a pie can part them.
 - Rivals who share a quest can end up friends, or Not Speaking.

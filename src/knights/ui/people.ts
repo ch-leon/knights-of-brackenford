@@ -3,7 +3,7 @@
 import { TELLTALES, telltaleArt, telltalesOf, STAT_IDS, STAT_NAMES, type Telltale } from '../../art/knights';
 import { el } from '../../ui/dom';
 import { toCanvas } from '../joust/canvas';
-import { TRAITS, type Stats } from '../people';
+import { OATH_TEXT, TRAITS, type OathId, type Stats } from '../people';
 import { statIcon } from './faces';
 import { toned } from './parts';
 
@@ -27,3 +27,6 @@ export function traitList(ids: readonly string[]): HTMLElement[] {
   const all = ids.flatMap((id) => TRAITS.find((t) => t.id === id) ?? []);
   return all.length ? [el('ul', { class: 'kh-quirks' }, ...all.map((t) => el('li', {}, ...telltalesOf({ traits: [t.id] }).map(clue), el('div', {}, t.kind === 'mixed' ? el('b', { text: t.name }) : toned(t.kind, t.name), el('p', { class: 'kn-soft', text: t.effect })))))] : [];
 }
+
+/** What somebody wants in writing, in their own words and then in plain ones. */
+export const oathWords = (id: OathId): HTMLElement => el('div', { class: 'kh-oath' }, el('p', {}, el('q', { text: OATH_TEXT[id].says })), el('p', { class: 'kn-soft', text: `The small print: ${OATH_TEXT[id].rule}` }));
