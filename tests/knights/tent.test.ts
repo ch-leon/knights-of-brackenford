@@ -7,6 +7,10 @@ import {
   type Competition, type CompetitionId, type TentJob, type Wear,
 } from '../../src/knights/tourney';
 import { outOfTheTent } from '../../src/knights/tourney/tent';
+import { doJob, enterCompetition, isOver as over, leaveThemToIt, newGame, onThisWeek, tentIn, toMine, whyNot, type Game } from '../../src/knights/game';
+import { comfortProblems } from '../../src/knights/ui/rules';
+import { horseWords, shieldWords, squireWords } from '../../src/knights/ui/tent';
+import { TENT_CSS } from '../../src/knights/ui/tentStyle';
 import { flat, RICH } from './tourneyBots';
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -91,6 +95,7 @@ describe('the tent', () => {
     for (const c of tents('cheese', 20)) {
       const done = rideNext(chooseJob(c, 'calm'));
       expect(done.tent).toBeUndefined();
+      expect(Object.values(done.bouts[done.bouts.length - 1]!.used ?? {}).flat().some((id) => id.startsWith('tent-'))).toBe(false);
       const next = skipToMine(done);
       if (!isOver(next)) expect((currentJoust(next)!.riders.left.effects ?? []).some((e) => e.id.startsWith('tent-calm'))).toBe(false);
     }
@@ -142,5 +147,36 @@ describe('the choice', () => {
     const cracked = { cracks: 1, spurs: 2 }, tired = { cracks: 0, spurs: 3 };
     expect(wins(cracked, 'mend')).toBeGreaterThan(wins(cracked, 'calm')); expect(wins(cracked, 'mend')).toBeGreaterThan(wins(cracked, 'spy'));
     expect(wins(tired, 'rest')).toBeGreaterThan(wins(tired, 'calm')); expect(wins(tired, 'rest')).toBeGreaterThan(wins(tired, 'spy'));
+  });
+});
+
+describe('the house game', () => {
+  it('knows when there is a job to choose, and keeps the one you chose', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 12 && !seen; seed++) {
+      const fresh = newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
+      for (const offer of onThisWeek(fresh)) {
+        const knight = fresh.house.knights.find((k) => whyNot(fresh, offer, k.id) === null);
+        const entered = knight && enterCompetition(fresh, offer.id, [knight.id]);
+        if (!entered?.ok) continue;
+        expect(tentIn(fresh)).toBeNull();
+        for (let g: Game = toMine(entered.game); !over(g.competitions.running!); g = toMine(leaveThemToIt(g))) {
+          if (!tentIn(g)) continue;
+          seen++;
+          const done = inSave(doJob(g, 'calm'));
+          expect(tentIn(done)!.chosen).toBe('calm'); expect(done.house).toEqual(g.house);
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+});
+
+describe('the tent screen', () => {
+  it('is comfortable on a phone', () => { expect(comfortProblems(TENT_CSS)).toEqual([]); });
+  it('says what state things are in', () => {
+    const words = [0, 1, 2, 3].map((n) => [shieldWords({ cracks: n, spurs: 0 }), horseWords({ cracks: 0, spurs: n })]);
+    expect(new Set(words.map((w) => w[0])).size).toBe(4); expect(new Set(words.map((w) => w[1])).size).toBe(4);
+    expect(new Set([squireWords('mend'), squireWords('rest'), squireWords(null)]).size).toBe(3);
   });
 });

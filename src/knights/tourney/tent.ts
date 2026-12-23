@@ -29,26 +29,27 @@ export function pointless(job: TentJob, { cracks, spurs }: Wear): string | null 
 /** After the job. */
 export const putRight = ({ cracks, spurs }: Wear, job: TentJob | null): Wear => ({ cracks: job === 'mend' ? 0 : cracks, spurs: job === 'rest' ? 0 : spurs });
 
-/** What each job brings to the next joust. The id has the joust's number in it, so the same job works again later in the day. */
-const calmed = (joust: number): Effect => ({
-  id: `tent-calm-${joust}`, name: 'Calm', uses: T.calm.uses, line: '{name} was out-called, breathed out, and carried on.', rules: [{ kind: 'edge', lost: T.calm.lost }],
-});
-const rested = (joust: number): Effect => ({
-  id: `tent-rest-${joust}`, name: 'Rested horse', uses: T.rest.uses, when: { calls: ['spur'] }, line: '{name}\'s horse has had a nap and a bucket of oats.', rules: [{ kind: 'turn', lance: 'own', from: 'glance', to: 'shatter' }],
-});
-const spiedOn = (joust: number): Effect => ({
-  id: `tent-spy-${joust}`, name: 'Spied on', when: { pass: 'first' }, line: 'Pip knew what {name} was up to.', rules: [{ kind: 'tell', honest: T.spy.honest }],
-});
+/** What each job brings to the next joust, and only that one: `lasting` keeps them off the day's list of what is spent. */
+const CALMED: Effect = {
+  id: 'tent-calm', name: 'Calm', uses: T.calm.uses, line: '{name} was out-called, breathed out, and carried on.', rules: [{ kind: 'edge', lost: T.calm.lost }],
+};
+const RESTED: Effect = {
+  id: 'tent-rest', name: 'Rested horse', uses: T.rest.uses, when: { calls: ['spur'] }, line: '{name}\'s horse has had a nap and a bucket of oats.', rules: [{ kind: 'turn', lance: 'own', from: 'glance', to: 'shatter' }],
+};
+const SPIED_ON: Effect = {
+  id: 'tent-spy', name: 'Spied on', when: { pass: 'first' }, line: 'Pip knew what {name} was up to.', rules: [{ kind: 'tell', honest: T.spy.honest }],
+};
+export const lasting = (id: string): boolean => ![CALMED, RESTED, SPIED_ON].some((e) => e.id === id);
 
 /** The rider as they come out of the tent: worn, put right, and with whatever the job brought. */
 export function outOfTheTent(c: Competition, p: Pairing, rider: Jouster): Jouster {
   const asked = c.tent && (c.tent.knight === p.left || c.tent.knight === p.right) ? c.tent : null, mine = asked?.knight === rider.id;
-  const wear = wearOf(c, rider.id), job = mine ? asked.job : squiresJob(wear), { cracks, spurs } = putRight(wear, job), joust = c.bouts.length;
+  const wear = wearOf(c, rider.id), job = mine ? asked.job : squiresJob(wear), { cracks, spurs } = putRight(wear, job);
   const effects = [...(rider.effects ?? [])];
-  if (job === 'calm') effects.push(calmed(joust));
-  if (job === 'rest') effects.push(rested(joust));
+  if (job === 'calm') effects.push(CALMED);
+  if (job === 'rest') effects.push(RESTED);
   // First, so that it beats anything else the rival has that changes their tell.
-  if (asked?.job === 'spy' && !mine) effects.unshift(spiedOn(joust));
+  if (asked?.job === 'spy' && !mine) effects.unshift(SPIED_ON);
   const start = { ...rider.start, ...(cracks ? { cracks } : {}), ...(spurs ? { spurs } : {}) };
   return { ...rider, ...(effects.length ? { effects } : {}), ...(Object.keys(start).length ? { start } : {}) };
 }
