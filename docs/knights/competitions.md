@@ -273,7 +273,7 @@ in even jousts.
 - `makeCall(competition, call, move)` spends it. `CompetitionResult.ways` says how everybody won. The
   house adds up your knights' in `applyResult`, gives them the move and puts it in the week's news. The game
   adds up the rivals' in `rivalWays`, and `withMoves` hands theirs out.
-- Not done yet: a button on the joust screen. Until there is one, a knight uses a move only in jousts you leave to them.
+- The joust screen has a button for it. A knight you leave to ride alone uses theirs without being told.
 
 ## The tent between rounds
 
