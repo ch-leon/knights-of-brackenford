@@ -156,6 +156,13 @@ export function prizeFor(offer: Offer, place: number): Prize | null {
   return COMPETITION_NUMBERS[offer.competition].prizes.find((p) => place <= p.place) ?? null;
 }
 
+/** Where everybody finished, yours or not, in no order. Holding a bridge only places whoever held it. */
+export function placings(c: Competition): readonly Standing[] {
+  if (!isOver(c)) throw new Error('This competition is still going');
+  const sport = sportOf(rowOf(c));
+  return sport.kind === 'field' ? sport.result(replay(c, null))!.places : shapeOf(c)!.places(drawOf(c), c.bouts);
+}
+
 interface Tally { places: readonly Standing[]; record: Record<string, JoustRecord>; xp: Record<string, number>; hurts: { knightId: string; weeks: number }[] }
 /** Everybody in one bout. */
 function fieldTally(c: Competition, { places, did, hurt }: FieldResult): Tally {
@@ -197,7 +204,7 @@ export function settle(c: Competition): CompetitionResult {
   // A house rides as one, so it is paid as one.
   const paid = (COMPETITION_NUMBERS[c.offer.competition].shape === 'house' ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
   const total = (what: 'crowns' | 'renown'): number => paid.reduce((n, p) => n + (p?.[what] ?? 0), 0);
-  return { id: c.offer.id, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
+  return { id: c.offer.id, competition: c.offer.competition, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
 }
 
 export interface Outlook {
