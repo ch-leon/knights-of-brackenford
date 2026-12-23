@@ -1,11 +1,11 @@
 // src/knights/tourney/shapes.ts — how each kind of competition runs: who rides next, and who finished
 // where. Both are worked out from the draw and the jousts so far, so there is no bracket to keep in step.
-import type { Bout, JoustShape, Standing } from './types';
+import type { Bout, PairShape, Standing } from './types';
 
 export interface Pairing { label: string; left: string; right: string }
 interface Running {
   /** Null when it is over. */
-  next(draw: readonly string[], bouts: readonly Bout[]): Pairing | null;
+  next(draw: readonly string[], bouts: readonly Bout[], noun: string): Pairing | null;
   /** Places once it is over. Ties share the better place. */
   places(draw: readonly string[], bouts: readonly Bout[]): Standing[];
 }
@@ -39,9 +39,9 @@ const knockout: Running = {
 
 /** Your riders are the first half of the draw and theirs the second. Every joust is ridden, even once it is settled. */
 const house: Running = {
-  next(draw, bouts) {
+  next(draw, bouts, noun) {
     const half = draw.length / 2, i = bouts.length;
-    return i < half ? { label: half === 1 ? 'The joust' : `${nth(i)} joust`, left: draw[i]!, right: draw[half + i]! } : null;
+    return i < half ? { label: half === 1 ? `The ${noun}` : `${nth(i)} ${noun}`, left: draw[i]!, right: draw[half + i]! } : null;
   },
   places(draw, bouts) {
     const half = draw.length / 2, ours = bouts.filter((b) => draw.indexOf(b.winner) < half).length, won = ours > half / 2;
@@ -61,9 +61,9 @@ function roundRobin(draw: readonly string[]): [string, string][] {
 
 /** Wins, then points scored less points given away, then the draw. */
 const table: Running = {
-  next(draw, bouts) {
+  next(draw, bouts, noun) {
     const all = roundRobin(draw), pair = all[bouts.length];
-    return pair ? { label: `Joust ${bouts.length + 1} of ${all.length}`, left: pair[0], right: pair[1] } : null;
+    return pair ? { label: `${noun[0]!.toUpperCase()}${noun.slice(1)} ${bouts.length + 1} of ${all.length}`, left: pair[0], right: pair[1] } : null;
   },
   places(draw, bouts) {
     const row = (id: string): { id: string; wins: number; margin: number } => {
@@ -86,4 +86,4 @@ const bridge: Running = {
   },
 };
 
-export const RUNNING: Readonly<Record<JoustShape, Running>> = { knockout, duel: house, house, table, bridge };
+export const RUNNING: Readonly<Record<PairShape, Running>> = { knockout, duel: house, house, table, bridge };

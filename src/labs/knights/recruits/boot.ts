@@ -2,11 +2,12 @@
 //
 // Saves nothing and hires nobody. The address carries what is on screen, so a good one can be sent
 // to someone: #recruitlab?view=board&seed=12&week=3&open=0
-import { HOUSES, MODES, SIZES, STATE_NAMES, STATES, type HouseId, type Mode, type State } from '../../../art/knights';
+import { HOUSES, MODES, SIZES, STATE_NAMES, STATES, TEMPERS, type HouseId, type Mode, type State, type Temper } from '../../../art/knights';
 import { ORDERS, type Order, type Recruit } from '../../../knights/people';
 import { applyFit, fitPixels } from '../canvas';
 import { button, choice, h, labLink, reloadOnHop } from '../controls';
-import { KNIGHTS_LAB_HASH, RECRUIT_LAB_HASH } from '../route';
+import { hiredId } from '../folk';
+import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH, RECRUIT_LAB_HASH } from '../route';
 import { Playback } from '../state';
 import { KNIGHTS_LAB_CSS } from '../style';
 import { boardSlip, facts, galleryTile, namedTiles, terms, weeks } from './cards';
@@ -17,6 +18,7 @@ import { RECRUIT_LAB_CSS } from './style';
 const VIEW_NAMES: Readonly<Record<View, string>> = { board: 'Board', gallery: 'Gallery' };
 const CROWD_NAMES: Readonly<Record<Crowd, readonly [face: string, spoken: string]>> = { house: ['12', 'A house of twelve'], crowd: ['48', 'A crowd of forty-eight'], eight: ['The 8', 'The eight named knights'] };
 const PICTURE_NAMES: Readonly<Record<Picture, string>> = { face: 'Face', foot: 'Foot', mounted: 'Horse' };
+const TEMPER_NAMES: Readonly<Record<Temper, string>> = { bruised: 'Bruised', smug: 'Smug', nervous: 'Nervous', furious: 'Furious' };
 /** What "one house's colours" means until there is a house. */
 const HOME: HouseId = 'lastlight-teal';
 
@@ -35,7 +37,7 @@ export function bootRecruitLab(): RecruitLab {
     if (!('open' in to) && (['view', 'seed', 'week', 'crowd', 'order'] as const).some((k) => s[k] !== was[k])) s.open = null;
     if (s.open !== was.open || s.action !== was.action || s.mode !== was.mode) { frame = 0; clock.reset(); }
     history.replaceState(null, '', location.pathname + location.search + hashFor(s));
-    const people = (x: LabState): string => [x.view, x.seed, x.view === 'board' ? x.week : [x.crowd, x.order, x.picture, x.matching]].join();
+    const people = (x: LabState): string => [x.view, x.seed, x.view === 'board' ? x.week : [x.crowd, x.order, x.picture, x.matching, x.temper]].join();
     if (people(s) !== people(was)) showPeople();
     sync();
     if (s.open !== null && was.open === null) card.focus({ preventScroll: true });
@@ -60,9 +62,11 @@ export function bootRecruitLab(): RecruitLab {
   const show = choice('Picture', PICTURES, (p) => ({ face: PICTURE_NAMES[p], label: PICTURE_NAMES[p] }), (to) => set({ picture: to }), 'kl-grid rl-three');
   const order = h('select', { attrs: { 'aria-label': 'Class' } }, ...(['all', ...ORDERS] as const).map((o) => h('option', { text: o === 'all' ? 'Every class' : o, attrs: { value: o } })));
   order.addEventListener('change', () => set({ order: order.value as Order | 'all' }));
+  const temper = h('select', { attrs: { 'aria-label': 'Mood' } }, h('option', { text: 'Usual faces', attrs: { value: '' } }), ...TEMPERS.map((t) => h('option', { text: TEMPER_NAMES[t], attrs: { value: t } })));
+  temper.addEventListener('change', () => set({ temper: (temper.value || null) as Temper | null }));
   const matching = button('Same colours', () => set({ matching: !s.matching }), { attrs: { 'aria-label': `Everyone in ${HOUSES[HOME].name}` } });
   const sheet = h('div', { class: 'rl-sheet' }, tiles);
-  const gallery = h('div', { class: 'rl-gallery' }, h('aside', { class: 'kl-side' }, h('h3', { text: 'Who' }), crowd.node, h('h3', { text: 'Picture' }), show.node, order, matching), sheet);
+  const gallery = h('div', { class: 'rl-gallery' }, h('aside', { class: 'kl-side' }, h('h3', { text: 'Who' }), crowd.node, h('h3', { text: 'Picture' }), show.node, order, temper, matching), sheet);
 
   const houseOf = (r: Recruit): HouseId => (s.view === 'gallery' && s.matching ? HOME : r.house);
   const openAt = (i: number) => (): void => { opener = document.activeElement instanceof HTMLElement ? document.activeElement : null; set({ open: i }); };
@@ -83,8 +87,9 @@ export function bootRecruitLab(): RecruitLab {
   const mode = choice('Pose', MODES, (m) => ({ face: m === 'foot' ? 'On foot' : 'Mounted', label: m === 'foot' ? 'On foot' : 'Mounted' }), (to: Mode) => set({ mode: to }), 'kl-grid kl-two');
   const action = button('', () => set({ action: STATES[(STATES.indexOf(s.action) + 1) % STATES.length]! }));
   const hop = (by: number) => (): void => { const n = cast(s).length; if (s.open !== null) set({ open: (s.open + by + n) % n }); };
+  const joust = labLink('Joust', JOUST_LAB_HASH, 'Ride a joust with this knight');
   const card = h('section', { class: 'rl-full', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'About this knight', tabindex: '-1' } }, side, about,
-    h('div', { class: 'rl-right' }, h('div', { class: 'rl-hop' }, button('‹', hop(-1), { attrs: { 'aria-label': 'Knight before' } }), button('›', hop(1), { attrs: { 'aria-label': 'Next knight' } }), button('Close', () => set({ open: null }), { class: 'rl-close' })), stage, mode.node, action));
+    h('div', { class: 'rl-right' }, h('div', { class: 'rl-hop' }, button('‹', hop(-1), { attrs: { 'aria-label': 'Knight before' } }), button('›', hop(1), { attrs: { 'aria-label': 'Next knight' } }), button('Close', () => set({ open: null }), { class: 'rl-close' })), stage, mode.node, h('div', { class: 'kl-grid kl-two' }, action, joust)));
 
   const main = h('div', { class: 'rl-main' }, slips, gallery);
   const root = h('main', { class: 'kl rl' }, top, main, card), style = h('style', { text: KNIGHTS_LAB_CSS + RECRUIT_LAB_CSS });
@@ -92,15 +97,16 @@ export function bootRecruitLab(): RecruitLab {
 
   let shown = '';
   function sync(): void {
-    tabs.show(s.view); week.show(); seed.show(); crowd.show(s.crowd); show.show(s.crowd === 'eight' ? 'face' : s.picture); order.value = s.order;
+    tabs.show(s.view); week.show(); seed.show(); crowd.show(s.crowd); show.show(s.crowd === 'eight' ? 'face' : s.picture); order.value = s.order; temper.value = s.temper ?? '';
     week.node.hidden = s.view !== 'board'; slips.hidden = s.view !== 'board'; gallery.hidden = s.view !== 'gallery';
-    order.disabled = matching.disabled = s.crowd === 'eight'; for (const b of show.node.querySelectorAll('button')) b.disabled = s.crowd === 'eight';
+    order.disabled = temper.disabled = matching.disabled = s.crowd === 'eight'; for (const b of show.node.querySelectorAll('button')) b.disabled = s.crowd === 'eight';
     matching.setAttribute('aria-pressed', String(s.matching));
     const r = s.open === null ? undefined : cast(s)[s.open];
     card.hidden = !r; top.inert = main.inert = !!r;
     if (!r) { shown = ''; return; }
     mode.show(s.mode); action.textContent = STATE_NAMES[s.action]; action.setAttribute('aria-label', `Animation: ${STATE_NAMES[s.action]}. Tap for the next one.`);
     canvas.setAttribute('aria-label', `${r.name}, ${s.mode === 'foot' ? 'on foot' : 'mounted'}`);
+    joust.href = `${JOUST_LAB_HASH}?left=${hiredId(r)}`;
     const key = `${r.id}/${houseOf(r)}/${s.view}/${s.week}`;
     if (key === shown) return;
     shown = key;
@@ -110,7 +116,7 @@ export function bootRecruitLab(): RecruitLab {
 
   function draw(r: Recruit, state: State): void {
     const size = SIZES[s.mode], fit = fitPixels(stage.clientWidth, stage.clientHeight, window.devicePixelRatio || 1, s.mode === 'foot' ? { w: 80, h: 84 } : { w: 116, h: 108 });
-    const key = [r.id, houseOf(r), s.mode, state, frame, fit.w, fit.h, fit.zoom].join();
+    const key = [r.id, s.temper, houseOf(r), s.mode, state, frame, fit.w, fit.h, fit.zoom].join();
     if (key === drawn) return;
     drawn = key; applyFit(canvas, fit);
     const ctx = canvas.getContext('2d'), ground = fit.h - 8;

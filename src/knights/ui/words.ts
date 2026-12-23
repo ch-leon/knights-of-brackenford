@@ -1,0 +1,34 @@
+// src/knights/ui/words.ts — how the screens put things. Everything a competition says about itself, in plain words.
+import { COMPETITION_NUMBERS, SHAPE_NAMES, type CompetitionId, type Offer } from '../tourney';
+import type { Finished, Game } from '../game';
+import { knightIn } from '../house';
+
+export const list = (words: readonly string[]): string => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
+export const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
+export const percent = (part: number): string => `${Math.round(part * 100)}%`;
+export const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'] as const;
+
+/** "Knockout, 4 riders". */
+export function shapeOf(id: CompetitionId): string {
+  const { shape, riders } = COMPETITION_NUMBERS[id];
+  return shape === 'duel' ? SHAPE_NAMES.duel : `${SHAPE_NAMES[shape]}, ${shape === 'bridge' ? plural(riders - 1, 'challenger') : plural(riders, 'rider')}`;
+}
+/** Who may enter, or null for anybody. */
+export function whoFor(id: CompetitionId): string | null {
+  const { orders, noBetterThan, renown } = COMPETITION_NUMBERS[id];
+  const all = [...(orders ? [`${list(orders.map((o) => `${o}s`))} only`] : []), ...(noBetterThan === undefined ? [] : [`Riders rated ${noBetterThan} or less`]), ...(renown ? [`Houses with ${renown} renown`] : [])];
+  return all.length ? `${all.join('. ')}.` : null;
+}
+export function howMany(id: CompetitionId): string {
+  const [few, most] = COMPETITION_NUMBERS[id].enter;
+  return few === most ? `Send ${plural(few, 'knight')}` : `Send ${few} to ${most} knights`;
+}
+/** The main events: the ones worth ringing on a calendar. */
+export const isBig = (o: Pick<Offer, 'competition'>): boolean => o.competition === 'quarterday' || o.competition === 'grand';
+
+/** "Torra: Won it". One for each knight, best first; a house's knights share one. */
+export function howItWent(game: Game, f: Finished): string {
+  const name = (id: string): string => knightIn(game.house, id)?.name ?? 'Somebody who has left';
+  const same = f.finishes.every((o) => o.for === f.finishes[0]?.for);
+  return same ? `${list(f.finishes.map((o) => name(o.knightId)))}: ${f.finishes[0]?.for ?? ''}` : f.finishes.map((o) => `${name(o.knightId)}: ${o.for}`).join('. ');
+}
