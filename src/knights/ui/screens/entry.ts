@@ -6,6 +6,7 @@ import { COMPETITION_NUMBERS, COMPETITIONS, suitability, type Offer } from '../.
 import { crowns, face } from '../faces';
 import { mark } from '../marks';
 import { button, screen } from '../parts';
+import { twistNote } from '../twist';
 import { howMany, isBig, percent, plural, shapeOf, whoFor } from '../words';
 
 /** Who to have picked already: the best of those who can go. On the first day that is Torra, who is sensible. */
@@ -53,7 +54,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
-      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), purse),
+      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), purse),
       el('div', {}, el('h2', { text: 'Who rides?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
     left: [total], right: [ride.node],
   });

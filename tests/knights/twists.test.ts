@@ -10,6 +10,7 @@ import {
 import { asJouster } from '../../src/knights/tourney/field';
 import { twistEffects } from '../../src/knights/tourney/twists';
 import type { Order } from '../../src/knights/people';
+import { chances, newGame, onThisWeek } from '../../src/knights/game';
 import { flat, RICH } from './tourneyBots';
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
@@ -137,4 +138,12 @@ describe('the odds before you enter', () => {
 
 it('only touches jousts', () => {
   for (const o of seeds(30).flatMap((s) => seasonCalendar(s, 2))) if (o.twist) { expect(COMPETITION_NUMBERS[o.competition].shape).not.toBe('contest'); expect((COMPETITION_NUMBERS[o.competition] as { sport?: string }).sport ?? 'joust').toBe('joust'); }
+});
+
+it('reaches the house game: on its calendar, kept in its save, and in the chances it shows', () => {
+  const game = newGame({ seed: 7, name: 'House Test', colours: 'lastlight-teal' }), { calendar } = game.competitions;
+  expect(calendar.filter((o) => twistOf(o)).length).toBeGreaterThanOrEqual(5); expect(onThisWeek(game).some((o) => o.twist)).toBe(false);
+  expect(JSON.parse(JSON.stringify(calendar))).toEqual(calendar);
+  const goose = onThisWeek(game).find((o) => o.competition === 'goose')!;
+  expect(chances(game, goose, ['torra'], 200)!.hurt).toBeGreaterThan(0); expect(chances(game, { ...goose, twist: 'hay' }, ['torra'], 200)!.hurt).toBe(0);
 });

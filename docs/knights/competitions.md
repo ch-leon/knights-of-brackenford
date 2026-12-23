@@ -97,6 +97,7 @@ of the eight in each row is in bold, and so is anyone level with them.
   gain by reading the rival.
 - `twistOf(offer)` gives a screen the title, the announcement and the rule in plain words. `outlook()` counts
   the twist already.
+- The house game shows it on the calendar and the entry page (`src/knights/ui/twist.ts`).
 - Twists only go on jousts. The other sports have no hook for them yet.
 - Horses drawn from a hat is left out until horses have stats.
 
