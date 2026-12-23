@@ -84,6 +84,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   const node = screen({ title: 'Post', back: { name: 'Back to the village', go: () => desk.home() }, status: [status], body: [style, body] });
   hintScroll(list); hintScroll(page);
   draw();
-  requestAnimationFrame(() => list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }));
+  // Someone above the neighbours is waiting: stay at the top, so their row is seen.
+  if (about || !postRows(desk.game()).some((r) => r.waiting)) requestAnimationFrame(() => list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }));
   return { node, changed: draw };
 }
