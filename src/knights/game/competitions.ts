@@ -5,11 +5,11 @@ import type { Call, JoustMatch } from '../../match/joust';
 import { applyResult, atHome, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { hasRoom, homeEarly } from '../keep';
 import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
-import { makeRecruit } from '../people';
+import { addWays, makeRecruit, type Ways } from '../people';
 import { branch } from '../people/roll';
 import { callOut, temperOf, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, textOf, uninvited,
+  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, textOf, uninvited, withMoves,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import { asSeen, settleHats } from './hats';
@@ -32,6 +32,8 @@ export interface CompetitionsState {
   ridden: readonly Competition[];
   /** This season's, oldest first. */
   finished: readonly Finished[];
+  /** How the rivals have won, all career, by rider: what their signature moves are earned from. */
+  rivalWays?: Readonly<Record<string, Ways>>;
 }
 
 /** Sports with a screen to play them on. All but the joust need an opener in src/knights/ui/screens/contest.ts. */
@@ -47,7 +49,7 @@ type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
 const applicant = ({ house: h, keep }: Game): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') });
-const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}) });
+const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}), ...(k.move ? { move: k.move } : {}) });
 
 let met: { key: string; houses: RivalHouse[] } | null = null;
 /** The seven rival houses this season. */
@@ -57,12 +59,15 @@ export function rivalsOf(h: Pick<HouseState, 'seed' | 'season' | 'colours'>): Ri
   return met.houses;
 }
 
+/** The same houses as they ride today, with every signature move they have earned. */
+export const ridersNow = (game: Game): RivalHouse[] => withMoves(rivalsOf(game.house), game.competitions.rivalWays ?? {});
+
 /** The race to the Grand Tourney as it stands, best first. It moves on as each week ends. */
 export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game.house), game.house.colours, game.house.knights);
 
 /** The same houses for the entry desk, with whoever you have a Matter of Honour with marked, and whoever earned a place in the Grand Tourney. */
 function comers(game: Game, offer: Offer, ids: readonly string[]): RivalHouse[] {
-  const rivals = callOut(rivalsOf(game.house), game.rivals, game.house.season);
+  const rivals = callOut(ridersNow(game), game.rivals, game.house.season);
   return offer.competition === 'grand' ? invite(rivals, raceIn(game), ids) : rivals;
 }
 /** Why these knights have no place in the Grand Tourney, or null if they have. */
@@ -152,9 +157,9 @@ export const leaveThemToIt = (game: Game): Game => carryOn(game, rideNext(runnin
 export const tentIn = (game: Game): Tent | null => { const c = game.competitions.running; return c && tentNow(c); };
 /** Spend the time between two jousts on this. Save the game that comes back. */
 export const doJob = (game: Game, job: TentJob): Game => carryOn(game, chooseJob(running(game), job));
-/** Make your call. Save the game that comes back before showing the pass. */
-export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatch } {
-  const { competition, joust } = makeCall(running(game), call);
+/** Make your call, and spend `move` on it if you give one. Save the game that comes back before showing the pass. */
+export function rideCall(game: Game, call: Call, move?: string): { game: Game; joust: JoustMatch } {
+  const { competition, joust } = makeCall(running(game), call, move);
   return { game: carryOn(game, competition), joust };
 }
 /** `rideCall` for any sport. */
@@ -171,7 +176,9 @@ export function finish(game: Game): { game: Game; result: CompetitionResult; new
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
   const paid = remember(applyResult(game.house, c.offer.hosted ? homeResult(result) : result, textOf(c.offer).title), game.rivals, c);
   const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
-  return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  const rivalWays = { ...game.competitions.rivalWays };
+  for (const [who, ways] of Object.entries(result.ways)) if (!c.mine.includes(who)) rivalWays[who] = addWays(rivalWays[who] ?? {}, ways);
+  return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };
@@ -205,6 +212,7 @@ export function checkCompetitions(v: unknown): string | null {
   return firstProblem(
     [Number.isInteger(v.season), 'no season'], [offers.length > 0 && offers.every(known), 'no calendar, or something unknown on it'],
     [Array.isArray(v.ridden) && Array.isArray(v.finished), 'no results'],
+    [v.rivalWays === undefined || (isRecord(v.rivalWays) && Object.values(v.rivalWays).every(isRecord)), 'the rivals\' wins are broken'],
     [c === null || (isRecord(c) && known(c.offer) && ['entrants', 'mine', 'bouts', 'calls'].every((k) => Array.isArray(c[k]))), 'the competition being ridden is broken'],
   );
 }

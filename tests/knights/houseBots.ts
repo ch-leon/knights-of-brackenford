@@ -5,9 +5,9 @@
 import { VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
 import { applyResult, atHome, buildAt, endWeek, hire, letGo, newHouse, openTown, overallOf, questsStep, send, sendOnQuest, spend, turnOf, villageOf, villageStep, wageBill, type HasTown, type HouseKnight, type HouseState, type Outcome, type Town } from '../../src/knights/house';
 import { addRoom, homeEarly, hosted, keepSteps, newKeep, whyNotRoom, hasRoom, roomCost, type HasKeep, type Keep, type Rode, type RoomId } from '../../src/knights/keep';
-import { nextWeek, openBoard } from '../../src/knights/people';
+import { addWays, nextWeek, openBoard, type Ways } from '../../src/knights/people';
 import { bestFirst, chanceFor, questDef, startQuests, type QuestState } from '../../src/knights/quests';
-import { COMPETITION_NUMBERS, COMPETITIONS, enter, rating, refusal, rideOut, rivalHouses, seasonCalendar, settle, type Offer, type RivalHouse } from '../../src/knights/tourney';
+import { COMPETITION_NUMBERS, COMPETITIONS, enter, rating, refusal, rideOut, rivalHouses, seasonCalendar, settle, withMoves, type Offer, type RivalHouse } from '../../src/knights/tourney';
 import { suggestSpot, TRADES } from '../../src/knights/village';
 import type { BuildingId } from '../../src/art/knights/village/catalogue';
 
@@ -67,8 +67,8 @@ function furnish(game: Kept, { builds = 0, rooms = [] }: Style): Kept {
 
 const must = (o: Outcome): HouseState => { if (!o.ok) throw new Error(o.message); return o.house; };
 
-/** This week's competitions: the best paid first, each with the best knights still free who are up to it. How it went is added to `rode`. */
-export function compete(h: HouseState, year: readonly Offer[], rivals: readonly RivalHouse[], { dare }: Style, keep: Keep = newKeep(), rode: Rode[] = []): HouseState {
+/** This week's competitions: the best paid first, each with the best knights still free who are up to it. How it went is added to `rode`, and how the rivals won to `ways`, which earns them their moves. */
+export function compete(h: HouseState, year: readonly Offer[], rivals: readonly RivalHouse[], { dare }: Style, keep: Keep = newKeep(), rode: Rode[] = [], ways: Record<string, Ways> = {}): HouseState {
   const today = year.filter((o) => o.week === h.week)
     .sort((a, b) => COMPETITION_NUMBERS[b.competition].prizes[0]!.crowns - COMPETITION_NUMBERS[a.competition].prizes[0]!.crowns);
   for (const offer of today) {
@@ -77,11 +77,12 @@ export function compete(h: HouseState, year: readonly Offer[], rivals: readonly 
     let team: HouseKnight[] = [];
     if (fewest > 1) team = able.slice(0, fewest);
     else for (const k of able) if (team.length < most && !refusal(offer, who, [...team, k])) team.push(k);
-    const entry = team.length ? enter(offer, who, team.map((k) => ({ ...k, house: h.colours })), rivals) : null;
+    const entry = team.length ? enter(offer, who, team.map((k) => ({ ...k, house: h.colours })), withMoves(rivals, ways)) : null;
     if (!entry?.ok) continue;
     const title = COMPETITIONS[offer.competition].title;
     h = must(send(must(spend(h, entry.fee, title)), team.map((k) => k.id), { kind: 'competition', id: offer.id, title }));
     const result = settle(rideOut(entry.competition));
+    for (const [id, won] of Object.entries(result.ways)) if (!team.some((k) => k.id === id)) ways[id] = addWays(ways[id] ?? {}, won);
     h = homeEarly(keep, applyResult(h, result, title), team.map((k) => k.id));
     rode.push({ competition: offer.competition, place: Math.min(...result.finishes.map((f) => f.place)) });
   }
@@ -111,14 +112,14 @@ export interface Career {
 
 export function playHouse(seed: number, seasons: number, style: Style, start: HouseState = newHouse({ seed, name: 'Bot', colours: 'lastlight-teal' })): Career {
   let house = start, village = openTown(start, { land: LAND, buildings: FIRST }), board = openBoard(seed), quests = startQuests(seed), keep = newKeep(), run = 0, rivals: readonly RivalHouse[] = [], year: readonly Offer[] = [];
-  const earned: number[] = [], all = (h: HouseState): number => h.tally.earned + h.seasons.reduce((n, s) => n + s.earned, 0);
+  const ways: Record<string, Ways> = {}, earned: number[] = [], all = (h: HouseState): number => h.tally.earned + h.seasons.reduce((n, s) => n + s.earned, 0);
   const out: Career = { house, village, keep, seasons: [], weeks: seasons * 12, owing: 0, longest: 0 };
   for (let i = 0; i < out.weeks; i++) {
     if (!i || house.week === 1) { rivals = rivalHouses(seed, house.season, house.colours); year = seasonCalendar(seed, house.season); }
     year = hosted(keep, house, year);
     const before = all(house);
     const rode: Rode[] = [];
-    house = compete(house, year, rivals, style, keep, rode);
+    house = compete(house, year, rivals, style, keep, rode, ways);
     const lately = earned.slice(-12), afford = style.within ? (style.within * lately.reduce((n, e) => n + e, 0)) / Math.max(1, lately.length) : Infinity;
     const wanted = board.candidates.filter(({ recruit: r }) => house.crowns - r.fee >= style.cushion * (wageBill(house) + r.wage) && wageBill(house) + r.wage <= afford).sort((a, b) => b.recruit.potential - a.recruit.potential)[0];
     const joined = wanted && hire(house, wanted.recruit);

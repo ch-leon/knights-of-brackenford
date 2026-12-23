@@ -5,7 +5,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
-import type { Deeds, EarnedNameId, Order, Recruit, Stats } from '../people';
+import type { Deeds, EarnedNameId, Order, Recruit, Stats, Ways } from '../people';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
 
@@ -31,6 +31,9 @@ export interface HouseKnight extends Figure {
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
+  /** How they have won their jousts, counted from the first one won here, and the signature move it has earned them (people/moves.ts). */
+  ways?: Ways;
+  move?: string;
   /** What they have done here that people might name them after. Jousts are on `record`. Nothing yet, for somebody new or from an older save. */
   deeds?: Deeds;
   /** Earned names the player has said yes or no to, so nobody is asked twice. */
@@ -117,6 +120,8 @@ export interface CompetitionResult {
   xp: Readonly<Record<string, number>>;
   hurts: readonly { knightId: string; weeks: number }[];
   record: Readonly<Record<string, JoustRecord>>;
+  /** How each rider won, yours or not. */
+  ways?: Readonly<Record<string, Ways>>;
   /** Which competition it was and where your knights came, for the names they earn. */
   competition?: CompetitionId;
   finishes?: readonly { knightId: string; place: number }[];

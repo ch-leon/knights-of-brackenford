@@ -2,7 +2,7 @@
 import type { StyleId } from '../rivals/styles';
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
-import type { Order } from '../people';
+import type { Order, Way, Ways } from '../people';
 import type { CompetitionId } from './content';
 import type { TwistId } from './twists';
 
@@ -20,6 +20,8 @@ export interface Entrant {
   stats: Readonly<Record<StatId, number>>;
   /** Ids into people/traits.ts. The joust reads the ones in people/joustTraits.ts. */
   traits?: readonly string[];
+  /** The id of their signature move in people/moves.ts, if they have earned one. */
+  move?: string;
   /** How they lean when they choose their own calls. Only the riders of the seven rival houses have one. */
   style?: StyleId;
 }
@@ -68,6 +70,8 @@ export interface Bout {
   score: Readonly<{ left: number; right: number }>;
   /** Who came off worst, if anyone did. In a joust, off their horse. */
   fallen: string | null;
+  /** How the winner did it, which is what earns a signature move. */
+  way?: Way;
   /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
   used?: Readonly<Record<string, readonly string[]>>;
   /** The state each rider left in, by rider. Anyone not here left as good as new. */
@@ -83,7 +87,7 @@ export interface Competition {
   mine: readonly string[];
   /** Finished bouts, in order. Always empty in a `contest`, which is played again from its calls. */
   bouts: readonly Bout[];
-  /** Your calls so far in the bout being played now. Which ones there are is up to the sport. */
+  /** Your calls so far in the bout being played now. Which ones there are is up to the sport; in a joust, one can carry the move spent on it: `high+long-goodbye`. */
   calls: readonly string[];
   /** The job you chose for your knight before the joust being ridden now. Without one, their squire chooses. */
   tent?: Readonly<{ knight: string; job: TentJob }>;
@@ -104,6 +108,8 @@ export interface CompetitionResult {
   xp: Readonly<Record<string, number>>;
   hurts: readonly { knightId: string; weeks: number }[];
   record: Readonly<Record<string, JoustRecord>>;
+  /** How each of your knights and the named rivals won their jousts here. Add it up for each with `addWays`. */
+  ways: Readonly<Record<string, Ways>>;
   /** Your knights only, best first. */
   finishes: readonly { knightId: string; place: number; for: string }[];
 }
