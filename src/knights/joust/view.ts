@@ -1,6 +1,6 @@
 // src/knights/joust/view.ts — what a camera angle has to bring. scene.ts owns the film and its
 // clock; a view only turns a moment of that film into pixels, so any view can take over mid-pass.
-import { isHouseId, type Fidget, type Figure, type HouseId, type State } from '../../art/knights';
+import { isHouseId, type Fidget, type Figure, type HouseId, type Nerves, type State } from '../../art/knights';
 import type { JoustMatch, Side } from '../../match/joust';
 import { css } from './backdrop';
 import { GOLD } from '../../art/knights/palette';
@@ -22,7 +22,7 @@ export function castOf({ riders }: JoustMatch, figures: Cast['figures']): Cast {
   return { figures, houses: { left: house('left'), right: house('right') } };
 }
 /** How the lance and the rider are after the hit, or what they give away before it. */
-export interface Worn { snapped?: boolean; jolted?: boolean; fidget?: Fidget }
+export interface Worn { snapped?: boolean; jolted?: boolean; fidget?: Fidget; nerves?: Nerves }
 /** Where the camera looks, in the view's own world pixels, and how many of them fit above that point. */
 export interface Shot { x: number; y: number; tall: number }
 /** The world canvas: its size, and where the world's (0, 0) falls on it. */
@@ -53,10 +53,10 @@ export interface JoustView {
 }
 
 /** What to draw a horse and rider wearing at this moment of the film. */
-export const wornBy = (r: RiderAt): Worn => ({ ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}), ...(r.fidget ? { fidget: r.fidget } : {}) });
+export const wornBy = (r: RiderAt): Worn => ({ ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}), ...(r.fidget ? { fidget: r.fidget } : {}), ...(r.nerves ? { nerves: r.nerves } : {}) });
 
 /** What a view keeps a rider's picture under. A new cast empties the shelf, so the side is enough to say who. */
-export const riderKey = (side: Side, state: State, frame: number, w: Worn): string => `${side}-${state}-${frame}${w.snapped ? '-snapped' : ''}${w.jolted ? '-jolted' : ''}${w.fidget ? `-${w.fidget}` : ''}`;
+export const riderKey = (side: Side, state: State, frame: number, w: Worn): string => `${side}-${state}-${frame}${w.snapped ? '-snapped' : ''}${w.jolted ? '-jolted' : ''}${w.fidget ? `-${w.fidget}` : ''}${w.nerves ? `-${w.nerves}` : ''}`;
 
 /** The white star where the lances meet. */
 export function drawBurst(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {

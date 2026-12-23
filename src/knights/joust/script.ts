@@ -3,8 +3,9 @@
 // The sim has already decided the pass. This turns its result into positions, frames and a camera,
 // all as plain functions of time, so a replay is the same film run again. World units are art
 // pixels: x runs right with 0 at the middle of the tilt, and height is up from the lane.
-import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type State } from '../../art/knights';
+import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type Nerves, type State } from '../../art/knights';
 import { OUTCOMES, other, type Call, type JoustMatch, type Outcome, type PassResult, type Side } from '../../match/joust';
+import type { Showing } from './tells';
 
 /** Where each rider waits, either side of the middle. */
 export const START = 320;
@@ -73,13 +74,14 @@ export interface RiderAt {
   speed: number;
   /** Set once they have left the saddle. `height` is the middle of the body above the ground. */
   fall: { x: number; height: number; frame: number; landed: boolean } | null;
-  /** What they are giving away while they wait. */
+  /** What they are giving away while they wait, and their nervous habit. */
   fidget?: Fidget;
+  nerves?: Nerves;
 }
 
 /** Waiting at the end of the lists. */
-export function waiting(side: Side, ms: number, fidget?: Fidget): RiderAt {
-  return { ...(fidget ? { fidget } : {}), x: -START * facing(side), state: 'idle', frame: clipFrame('idle', ms + (side === 'left' ? 0 : 510)), snapped: false, jolted: false, speed: 0, fall: null };
+export function waiting(side: Side, ms: number, shown: Showing = {}): RiderAt {
+  return { ...shown, x: -START * facing(side), state: 'idle', frame: clipFrame('idle', ms + (side === 'left' ? 0 : 510)), snapped: false, jolted: false, speed: 0, fall: null };
 }
 
 export function riderAt(s: Script, side: Side, t: number): RiderAt {

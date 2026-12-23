@@ -60,6 +60,8 @@ export const JOUST_CSS = `
   background: var(--gold); color: #2a1c10; font: 400 21px/1.1 "Jersey 10", "Inter", sans-serif; text-align: center; border-radius: 0 0 8px 8px; white-space: nowrap; pointer-events: none;
 }
 
+.jl .jl-spoken { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 .jl-dock {
   position: absolute; inset: auto 0 0; box-sizing: border-box; min-height: calc(72px + var(--b)); padding: 6px max(8px, var(--r)) calc(6px + var(--b)) max(8px, var(--l));
   background: var(--ink); display: grid; align-items: center; gap: 8px;
