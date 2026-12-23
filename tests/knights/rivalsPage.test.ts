@@ -37,9 +37,9 @@ describe('what the page knows', () => {
 });
 
 describe('the page', () => {
-  it('gets its button once you have met somebody', () => {
+  it('can be opened from the keep, and not the crowded corner, once you have met somebody', () => {
     const def = SCREENS.find((s) => s.id === 'rivals')!;
-    expect(def.when!(start())).toBe(false); expect(def.when!(start({ 'rival-3-1': record({}) }))).toBe(true);
+    expect(def).toMatchObject({ place: 'inside', at: 'keep' }); expect(def.when!(start())).toBe(false); expect(def.when!(start({ 'rival-3-1': record({}) }))).toBe(true);
   });
 
   it('opens where it is asked, or else where the trouble is', () => {

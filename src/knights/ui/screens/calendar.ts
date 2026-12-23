@@ -1,6 +1,6 @@
 // src/knights/ui/screens/calendar.ts — the season on one sheet: what is on this week, big enough to tap, and everything after it.
 import { el } from '../../../ui/dom';
-import { canEnter, finishedIn, onThisWeek, type Desk, type Game, type OpenScreen } from '../../game';
+import { canEnter, finishedIn, metAnybody, onThisWeek, type Desk, type Game, type OpenScreen } from '../../game';
 import { SEASON } from '../../house';
 import { COMPETITION_NUMBERS, COMPETITIONS, type Offer } from '../../tourney';
 import { crowns } from '../faces';
@@ -27,7 +27,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       ...on.map((o) => { const f = finishedIn(game, o.id); return el('p', {}, COMPETITIONS[o.competition].title, ...(f ? [el('small', { text: ` ${howItWent(game, f)}` })] : [])); }));
   });
   const node = screen({
-    title: `Season ${house.season}`, back: { name: 'Back to the village', go: () => desk.home() }, status: [crowns(house.crowns), el('span', { text: `Week ${house.week} of ${SEASON.weeks}` })],
+    title: `Season ${house.season}`, back: { name: 'Back to the village', go: () => desk.home() }, status: [crowns(house.crowns), el('span', { text: `Week ${house.week} of ${SEASON.weeks}` }), ...(metAnybody(game) ? [button('Your rivals', () => desk.go('rivals')).node] : [])],
     body: [el('h2', { text: 'On this week' }), el('div', { class: 'kh-offers' }, ...onThisWeek(game).map((o) => offerCard(desk, o))), el('h2', { class: 'kh-gap', text: 'The whole season' }), el('ol', { class: 'kh-weeks' }, ...weeks)],
   });
   desk.tell('calendar');

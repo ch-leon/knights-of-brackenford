@@ -2,7 +2,7 @@
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export * from './game';
-export { talkBefore } from './rivals';
+export { metAnybody, talkBefore } from './rivals';
 export { hear, LINES, type LineId, type StewardState } from './steward';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';
 export { openAt, rivalBook, type HousePage, type RiderPage } from './rivalBook';
