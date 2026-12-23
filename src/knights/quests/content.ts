@@ -218,3 +218,5 @@ const quests = {
 export type QuestId = keyof typeof quests | keyof typeof STORY_QUESTS;
 export const QUESTS: Readonly<Record<QuestId, QuestText>> = { ...quests, ...STORY_QUESTS };
 export const QUEST_IDS = Object.keys(QUESTS) as readonly QuestId[];
+/** Whether a save's quest is one this version knows. */
+export const isQuest = (id: unknown): id is QuestId => typeof id === 'string' && Object.prototype.hasOwnProperty.call(QUESTS, id);
