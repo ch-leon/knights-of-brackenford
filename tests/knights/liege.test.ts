@@ -1,6 +1,6 @@
 // The liege (src/knights/liege): his decrees, what each does, his visits and his favour, and the #liegelab route.
 import { describe, expect, it, vi } from 'vitest';
-import { change, endWeek, hurt, knightIn, newHouse, TRAINING, turnOf, wageBill, WAGES, weekSteps, WEEK_ORDER, type CompetitionResult, type Line } from '../../src/knights/house';
+import { change, endWeek, hurt, knightIn, newHouse, TRAINING, trainingRate, turnOf, wageBill, WAGES, weekSteps, WEEK_ORDER, type CompetitionResult, type Line } from '../../src/knights/house';
 import {
   answerDecree, BANDS, bandOf, DECREE_IDS, DECREE_RULES, DECREES, enterUnder, FAVOUR, liegeQuestsStep, liegeSteps, PLAIN, refusalUnder, resultUnder, ruleLines, rulesFor, rulesNow, startLiege,
   type Answer, type DecreeId, type HasLiege,
@@ -25,6 +25,8 @@ function under(id: DecreeId, answer: Answer | null = 'obey', visitChance = 0, se
   return deepFreeze(said.game);
 }
 const week = (g: HasLiege): HasLiege => deepFreeze(endWeek(g, liegeSteps<HasLiege>()));
+/** What a week at home teaches this knight, traits and all. */
+const usual = (g: HasLiege, id: string): number => Math.round(TRAINING.week * trainingRate(g.house, id));
 const weeks = (g: HasLiege, n: number): HasLiege => (n ? weeks(week(g), n - 1) : g);
 const lines = (g: HasLiege, has: string): Line[] => g.house.lastWeek!.lines.filter((l) => l.text.includes(has));
 const offer = (competition: CompetitionId): Offer => ({ id: `s1-w1-${competition}`, competition, season: 1, week: 1, seed: 99 });
@@ -96,16 +98,16 @@ describe('what obeying does', () => {
     expect(broke.house.owed).toBeGreaterThan(0); expect(lines(broke, 'turnips')).toHaveLength(0);
   });
   it('takes one knight at home for umbrella duty, and leaves the hurt alone', () => {
-    const g = week(under('umbrella')), [out] = lines(g, 'umbrella duty');
+    const before = under('umbrella'), g = week(before), [out] = lines(g, 'umbrella duty');
     const learnt = (id: string): number => knightIn(g.house, id)!.xp + 10 * g.house.lastWeek!.lines.filter((l) => l.what === 'stat' && l.knightId === id).reduce((n, l) => n + l.points!, 0);
-    for (const k of g.house.knights) expect(learnt(k.id)).toBe(k.id === out!.knightId ? 0 : TRAINING.week);
+    for (const k of g.house.knights) expect(learnt(k.id)).toBe(k.id === out!.knightId ? 0 : usual(before, k.id));
     expect(g.house.busy).toEqual({});
     const start = under('umbrella'), bed = { ...start, house: start.house.knights.reduce((h, k) => hurt(h, k.id, 3, 'pies'), start.house) };
     expect(lines(week(week(bed)), 'umbrella duty')).toHaveLength(0);
   });
   it('teaches the dancers more', () => {
-    const g = week(under('dancing')), taught = g.house.knights.reduce((n, k) => n + k.xp, 0) + 10 * g.house.lastWeek!.lines.filter((l) => l.what === 'stat').reduce((n, l) => n + l.points!, 0);
-    expect(taught).toBe(4 * (TRAINING.week + DECREE_RULES.dancing.lesson!));
+    const before = under('dancing'), g = week(before), taught = g.house.knights.reduce((n, k) => n + k.xp, 0) + 10 * g.house.lastWeek!.lines.filter((l) => l.what === 'stat').reduce((n, l) => n + l.points!, 0);
+    expect(taught).toBe(before.house.knights.reduce((n, k) => n + usual(before, k.id) + DECREE_RULES.dancing.lesson!, 0));
   });
   it('changes what a competition pays, teaches and breaks', () => {
     expect(resultUnder(under('modesty').liege, result)).toEqual({ ...result, crowns: 80 });
