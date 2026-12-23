@@ -1,9 +1,9 @@
 // The neighbours' letters in the house game: hearing the week's jousts, being saved, and the letters screen's words.
 import { describe, expect, it } from 'vitest';
-import { canEnter, CHECKS, enterCompetition, finish, gameFrom, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, saveOf, SCREENS, whyNot, type Game } from '../../src/knights/game';
+import { canEnter, CHECKS, enterCompetition, finish, gameFrom, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, postRows, postWaiting, saveOf, SCREENS, whyNot, type Game } from '../../src/knights/game';
 import { answerLetter, letterOf } from '../../src/knights/neighbours';
 import { COMPETITION_NUMBERS } from '../../src/knights/tourney';
-import { priceOf } from '../../src/knights/ui/letters';
+import { priceOf } from '../../src/knights/ui/screens/letters';
 import { LETTERS_CSS } from '../../src/knights/ui/lettersStyle';
 import { comfortProblems } from '../../src/knights/ui/rules';
 
@@ -61,8 +61,14 @@ describe('letters in the house game', () => {
 describe('the letters screen', () => {
   it('has a button beside the village from week 2', () => {
     const def = SCREENS.find((s) => s.id === 'letters')!, g = start();
-    expect(def.place).toBe('home');
+    expect([def.place, def.label]).toEqual(['home', 'Post']);
     expect([def.when!(g), def.when!(nextWeek(g))]).toEqual([false, true]);
+  });
+
+  it('gives its button a dot while anything wants an answer, and none when nothing does', () => {
+    const g = start(), empty: Game = { ...g, neighbours: { ...g.neighbours, post: [] } }, def = SCREENS.find((s) => s.id === 'letters')!;
+    expect([postWaiting(g), def.waiting!(g)]).toEqual([true, true]);
+    expect(postWaiting(empty)).toBe(postRows(empty).some((r) => r.waiting));
   });
 
   it('says what an answer costs, and who would leave', () => {
@@ -72,4 +78,6 @@ describe('the letters screen', () => {
   });
 
   it('is comfortable on a phone', () => { expect(comfortProblems(LETTERS_CSS)).toEqual([]); });
+  // Without this a full list squashes its rows to one height, and a name on two lines spills out of its box.
+  it('lets a row grow with its words', () => { expect(LETTERS_CSS).toMatch(/\.kn-lt-list, \.kn-lt-page \{[^}]*grid-auto-rows: max-content/); });
 });

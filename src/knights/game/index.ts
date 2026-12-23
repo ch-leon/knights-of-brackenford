@@ -13,4 +13,5 @@ export { strangerCase, suspectFigure } from './stranger';
 export { hear, LINES, type LineId, type StewardState } from './steward';
 export { atSupper, type SupperState } from './supper';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';
+export { postRows, postWaiting, type PostRow } from './post';
 export { SCREENS, SYSTEMS, type Game } from './systems';

@@ -1,17 +1,17 @@
-// src/knights/ui/letters.ts — the letters screen: the seven neighbours down the left, and the chosen one's
-// letter with its answers beside them. `about` is a rival house's id, to open on that neighbour.
-import { HOUSES, isHouseId, type HouseId } from '../../art/knights/palette';
-import { el, hintScroll } from '../../ui/dom';
-import type { Desk, Game, OpenScreen } from '../game';
-import { turnOf } from '../house';
+// src/knights/ui/screens/letters.ts — the Post page: the seven neighbours down the left, and the chosen one's
+// letter with its answers beside them. Anyone else who writes has a row above them that opens their own page. `about` is a rival house's id, to open on that neighbour.
+import { HOUSES, isHouseId, type HouseId } from '../../../art/knights/palette';
+import { el, hintScroll } from '../../../ui/dom';
+import { postRows, type Desk, type Game, type OpenScreen, type PostRow } from '../../game';
+import { turnOf } from '../../house';
 import {
   answerLetter, cantAnswer, crownsFor, FEELING_NAMES, feelingOf, fill, letterOf, LETTERS_TUNING, neighbourAt, NEIGHBOURS,
   type Answer, type Feeling, type Neighbour, type Post,
-} from '../neighbours';
-import { LETTERS_CSS } from './lettersStyle';
-import { signed, type Tone } from './marks';
-import { button, screen, toned } from './parts';
-import { ensureHouseStyles } from './style';
+} from '../../neighbours';
+import { LETTERS_CSS } from '../lettersStyle';
+import { signed, type Tone } from '../marks';
+import { button, screen, toned } from '../parts';
+import { ensureHouseStyles } from '../style';
 
 /** An answer just given, kept on the table until you leave or the week turns. */
 interface Reply { said: string; then: string; was: Feeling; now: Feeling; turn: number }
@@ -50,6 +50,8 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return el('button', { class: 'kn-btn kn-plain kn-lt-row', onClick: () => choose(n.house), attrs: { type: 'button', 'aria-pressed': String(n.house === chosen) } },
       shield(n.house), el('b', { text: NEIGHBOURS[n.who].name }), el('small', {}, feeling(feelingOf(n)), ...(waiting ? [el('strong', { text: 'Letter' })] : [])));
   }
+  const other = (r: PostRow): HTMLElement => el('button', { class: 'kn-btn kn-plain kn-lt-row kn-lt-other', onClick: () => desk.go(r.screen), attrs: { type: 'button' } },
+    el('b', { text: r.from }), el('small', {}, r.note, ...(r.waiting ? [el('strong', { text: 'Wants an answer' })] : [])));
   function letter(post: Post): HTMLElement[] {
     const { house } = desk.game(), l = letterOf(post.letter), left = post.turn + LETTERS_TUNING.open - turnOf(house);
     return [
@@ -68,8 +70,9 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   }
   function draw(): void {
     const { neighbours, house } = desk.game(), n = neighbourAt(neighbours, chosen)!, who = NEIGHBOURS[n.who], post = letters().find((p) => p.house === chosen), r = replies[chosen], at = list.scrollTop;
-    status.textContent = letters().length ? `${letters().length} waiting` : 'None waiting';
-    list.replaceChildren(...neighbours.neighbours.map(row));
+    const rows = postRows(desk.game()), waiting = letters().length + rows.filter((o) => o.waiting).length;
+    status.textContent = waiting ? `${waiting} waiting` : 'None waiting';
+    list.replaceChildren(...rows.map(other), ...neighbours.neighbours.map(row));
     list.scrollTop = at;
     page.replaceChildren(
       el('header', {}, el('h2', { text: who.name }), el('small', { text: `${HOUSES[n.house].name}. ${who.opinion}` })),
@@ -78,7 +81,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   }
 
   const body = el('div', { class: 'kn-lt' }, list, page);
-  const node = screen({ title: 'Letters', back: { name: 'Back to the village', go: () => desk.home() }, status: [status], body: [style, body] });
+  const node = screen({ title: 'Post', back: { name: 'Back to the village', go: () => desk.home() }, status: [status], body: [style, body] });
   hintScroll(list); hintScroll(page);
   draw();
   requestAnimationFrame(() => list.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' }));

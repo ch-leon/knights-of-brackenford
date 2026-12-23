@@ -48,6 +48,8 @@ export interface ScreenDef<G> {
   when?(game: G): boolean;
   /** Something waiting for the player there, in a few words: a button in the village's notice, or null for nothing. */
   notice?(game: G): string | null;
+  /** Something here wants an answer: its button beside the village gets a dot. */
+  waiting?(game: G): boolean;
   /** Its file, fetched the first time it is opened, so the rules never load any drawing code. */
   load(): Promise<{ open(desk: Desk<G>, about?: string): OpenScreen }>;
 }

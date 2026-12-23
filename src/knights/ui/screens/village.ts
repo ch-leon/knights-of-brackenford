@@ -169,7 +169,11 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   function changed(): void {
     const game = desk.game(), { house, competitions: { running } } = game, on = ready(game);
     purse.replaceChildren(crowns(house.crowns)); week.textContent = `Week ${house.week} of ${SEASON.weeks}`;
-    for (const h of homes) h.node.hidden = h.def.when?.(game) === false;
+    for (const { def, node: b } of homes) {
+      const waiting = def.waiting?.(game) ?? false;
+      b.hidden = def.when?.(game) === false; b.classList.toggle('is-waiting', waiting);
+      if (waiting) b.setAttribute('aria-label', `${def.label}, something to answer`); else b.removeAttribute('aria-label');
+    }
     next.node.hidden = !on; build.node.classList.toggle('kn-main', !on); build.node.classList.toggle('kn-plain', on);
     const calls = SCREENS.flatMap((s) => { const text = s.notice?.(game); return text ? [{ text, id: s.id }] : []; });
     const offers = on ? (running ? [running.offer] : onThisWeek(game).filter((o) => !finishedIn(game, o.id) && canEnter(game, o))) : [], now = `${house.season}/${house.week}/${running ? 'on/' : ''}${offers.map((o) => o.id).join()}/${calls.map((c) => c.text).join()}`;

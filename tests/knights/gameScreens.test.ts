@@ -25,9 +25,9 @@ describe('the list of screens', () => {
   it('shows a new player nothing but the village', () => {
     expect(SCREENS.filter((s) => s.place === 'home' && s.when?.(start()) !== false)).toEqual([]);
   });
-  it('has the knights, the calendar and the paper from week 2', () => {
+  it('has the knights, the calendar, the paper and the post from week 2', () => {
     const game = nextWeek(start());
-    expect(SCREENS.filter((s) => s.place === 'home' && s.when?.(game) !== false).map((s) => s.id).sort()).toEqual(['calendar', 'crier', 'knights']);
+    expect(SCREENS.filter((s) => s.place === 'home' && s.when?.(game) !== false).map((s) => s.id).sort()).toEqual(['calendar', 'crier', 'knights', 'letters']);
   });
 });
 
