@@ -6,7 +6,8 @@ with DOM menus over the top.
 
 The repo is a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim), a rugby league club
 sim. **The rugby game is still here, still opens at the front page and still has to run**
-until stage C of the cut-over plan deletes it. New work is for Knights.
+until stage C of the cut-over plan deletes it. New work is for Knights, whose game opens
+at `/#house`.
 
 Read these before you build anything:
 

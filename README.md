@@ -4,10 +4,11 @@ A pixel-art management sim for phones where you run a house of knights. Hire and
 them, build the village around your keep, and send them to tourneys, where you make the
 calls as they ride. Phaser 3 + TypeScript.
 
-**Where it stands:** in development, with nothing to play online yet. The house game is being
-built beside the rugby game this repo was forked from,
-[NRL Sim](https://github.com/ch-leon/nrl-sim). Until the switch, the front page still opens
-the rugby game, and the parts of Knights are played in the labs below.
+**Where it stands:** in development, with nothing to play online yet. To play the first version
+on your own computer, run `npm run dev` and open
+[`/#house`](http://localhost:5173/#house). It is being built beside the rugby game this repo
+was forked from, [NRL Sim](https://github.com/ch-leon/nrl-sim), which still opens at the front
+page until the switch.
 
 - [Game bible](docs/knights/bible.md): what the game is, and what has been decided
 - [Cut-over plan](docs/knights/cutover-plan.md): the steps from rugby to Knights
@@ -28,7 +29,7 @@ npm run build                 # typecheck + production build into dist/
 
 ## The labs
 
-Each part of Knights can be tried on its own. Run `npm run dev` and open one of these.
+Each part of Knights can also be tried on its own. Run `npm run dev` and open one of these.
 Nothing in a lab is saved, and labs never open in a release build.
 
 | Address | What it is |
@@ -39,6 +40,7 @@ Nothing in a lab is saved, and labs never open in a release build.
 | [`/#questlab`](http://localhost:5173/#questlab) | A quest board, a house of eight and a Next week button (`?seed=12`) |
 | [`/#recruitlab`](http://localhost:5173/#recruitlab) | Knights for hire (`?view=gallery` for a crowd) |
 | [`/#contestlab`](http://localhost:5173/#contestlab) | The odd contests: pies, dragons, poetry and hats |
+| [`/#letterlab`](http://localhost:5173/#letterlab) | Letters from the rival houses, and how to answer them |
 
 The same seed always gives the same result, so an address is enough to show someone what
 you saw. `src/labs/knights/route.ts` has the full list.
