@@ -5,7 +5,7 @@ import type { Brush, Vec } from '../brush';
 import { drawHat, drawHead, type Mood } from '../heads';
 import { CREAM, FUR, GOLD, IRON, SILVER, type Livery, type Ramp } from '../palette';
 import type { Metal } from '../roster';
-import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, type Face, type Headgear } from './face';
+import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, SKIN_TONES, type Face, type Headgear } from './face';
 import { BRUISE, complexion, smallBandage, smallTrimmings } from './temper';
 
 interface Paint { b: Brush; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery; m: Mood }

@@ -1,9 +1,10 @@
 // The race to the Grand Tourney (src/knights/tourney/circuit.ts): points, the contests you skip, and who gets a place.
 import { describe, expect, it } from 'vitest';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, enter, finishWeek, invite, isOver, newCircuit, ordinal, placings, pointsFrom, pointsShort, raceTable, rideOut, rideWithout, rivalHouses, score, starsOf,
+  COMPETITION_IDS, COMPETITION_NUMBERS, enter, finishWeek, invite, isOver, newCircuit, placings, pointsFrom, pointsShort, raceTable, rideOut, rideWithout, rivalHouses, score, starsOf,
   TOURNEY_TUNING, uninvited, type Circuit, type RaceRow, type RivalHouse,
 } from '../../src/knights/tourney';
+import { ordinal } from '../../src/utils/ordinal';
 import { race, team as going } from './circuitBots';
 import { flat, offerOf, open, RICH, seeds } from './tourneyBots';
 

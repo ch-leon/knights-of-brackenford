@@ -2,7 +2,8 @@
 // competitions nobody here entered are ridden without you, and the whole week goes on the table.
 import { HOUSES } from '../../art/knights/palette';
 import { note, type HouseState, type Line } from '../house';
-import { finishWeek, invite, newCircuit, ordinal, placings, pointsShort, TOURNEY_TUNING, type Circuit, type Competition } from '../tourney';
+import { ordinal } from '../../utils/ordinal';
+import { finishWeek, invite, newCircuit, placings, pointsShort, TOURNEY_TUNING, type Circuit, type Competition } from '../tourney';
 import { onThisWeek, raceIn, rivalsOf } from './competitions';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';

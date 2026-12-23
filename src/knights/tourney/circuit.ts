@@ -4,6 +4,7 @@
 // One place in the Grand Tourney is always kept for a local hero. If none of your knights has earned a
 // place, that is one of yours, so a bad season still has a last week. Otherwise it is somebody passing.
 import type { HouseId } from '../../art/knights/palette';
+import { ordinal } from '../../utils/ordinal';
 import { branch } from '../people/roll';
 import { isOver, placings, rideOut } from './competition';
 import type { CompetitionId } from './content';
@@ -130,10 +131,6 @@ export function pointsShort(table: readonly RaceRow[], id: string): number {
   return Math.max(1, (last?.points ?? 0) + (me.yours && !last?.yours ? 0 : 1) - me.points);
 }
 
-export function ordinal(n: number): string {
-  const teen = n % 100 > 10 && n % 100 < 14;
-  return `${n}${(!teen && ['', 'st', 'nd', 'rd'][n % 10]) || 'th'}`;
-}
 
 /**
  * Why these knights can't have a place in the Grand Tourney, or null if they can. `free` is every knight
