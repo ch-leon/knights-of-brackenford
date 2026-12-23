@@ -84,7 +84,7 @@ function killAfter(native: ReturnType<typeof fakeFiles>, n: number): void {
   native.failWhen((c) => (c.op === 'write' || c.op === 'rename' || c.op === 'remove') && seen++ >= n);
 }
 
-const quiet = (): ReturnType<typeof vi.fn> => vi.fn();
+const quiet = () => vi.fn<(message: string, error?: unknown) => void>();
 const F = fileForKey;
 
 /** What a launch after the web view was wiped would put back. */
