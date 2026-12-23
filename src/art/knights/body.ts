@@ -5,8 +5,8 @@ import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
 import { drawFace } from './people/head';
-import { keepsakesOf } from './people/keepsakes';
-import { drawKeepsake } from './people/keepsakesSmall';
+import { telltalesOf } from './people/telltales';
+import { drawTelltale } from './people/telltalesSmall';
 import type { Build, Figure } from './roster';
 
 export interface Frame {
@@ -141,9 +141,9 @@ export function quiver(b: Brush, neck: Vec): void {
 
 /** What their traits have them carry: the first on the shoulder, the second at the belt. Last of all, so nothing they wear covers it. */
 export function carried(b: Brush, who: Figure, shoulder: Vec, belt: Vec): void {
-  const [first, second] = keepsakesOf(who);
-  if (second) drawKeepsake(b, second, belt);
-  if (first) drawKeepsake(b, first, shoulder);
+  const [first, second] = telltalesOf(who);
+  if (second) drawTelltale(b, second, belt);
+  if (first) drawTelltale(b, first, shoulder);
 }
 
 /** Points other drawings need: the shoulder a blade swings round, and where each hand and the head ended up. */

@@ -1,10 +1,10 @@
 // Traits you can see: that each can be told from the rest, on everybody, and leaves the face and hat alone.
 import { describe, expect, it } from 'vitest';
-import { figureFrame, figureKey, KEEPSAKES, keepsakeArt, keepsakesOf, keepsakesOver, portraitArt, STATES, TEMPERS, type Figure, type Keepsake } from '../../src/art/knights';
+import { figureFrame, figureKey, TELLTALES, telltaleArt, telltalesOf, telltalesOver, portraitArt, STATES, TEMPERS, type Figure, type Telltale } from '../../src/art/knights';
 import { fallFrame, FALL_FRAMES } from '../../src/art/knights/fall';
 import { isoFallFrame, isoKnightFrame } from '../../src/art/knights/iso';
 import { HEADGEAR, type Face } from '../../src/art/knights/people/face';
-import { SMALL_PIXELS } from '../../src/art/knights/people/keepsakesSmall';
+import { SMALL_PIXELS } from '../../src/art/knights/people/telltalesSmall';
 import type { Build, Look } from '../../src/art/knights/roster';
 import { CLIPS } from '../../src/art/knights/clips';
 import { namedKnight } from '../../src/knights/house/knight';
@@ -12,7 +12,7 @@ import { makeRecruit, TRAITS } from '../../src/knights/people';
 import { KNIGHT_IDS } from '../../src/art/knights/roster';
 
 type Buf = { data: Uint8ClampedArray; w: number; h: number };
-const IDS = Object.keys(KEEPSAKES) as Keepsake[], ANN = makeRecruit(5, { order: 'Templar' });
+const IDS = Object.keys(TELLTALES) as Telltale[], ANN = makeRecruit(5, { order: 'Templar' });
 const print = (buf: Buf): string => { let h = 2166136261; for (const v of buf.data) h = Math.imul(h ^ v, 16777619) >>> 0; return String(h); };
 const dressed = (face: Partial<Face>, traits: readonly string[], look: Partial<Look> = {}): Figure & { look: Look & { face: Face } } => ({ mount: ANN.mount, look: { ...ANN.look, ...look, face: { ...ANN.look.face, ...face } }, traits });
 /** Where two pictures differ. */
@@ -31,17 +31,17 @@ describe('which traits show', () => {
       const rows = SMALL_PIXELS[id];
       expect(new Set(rows.map((r) => r.length)).size, id).toBe(1); expect(Math.max(rows.length, rows[0]!.length), id).toBeLessThanOrEqual(12);
     }
-    expect(new Set(IDS.map((id) => print(keepsakeArt(id)))).size).toBe(IDS.length);
+    expect(new Set(IDS.map((id) => print(telltaleArt(id)))).size).toBe(IDS.length);
   });
 
   it('leaves out the ones nobody could see, and changes nothing for them', () => {
-    expect(keepsakesOf({ traits: ['cool-head', 'geese'] })).toEqual(['geese']); expect(keepsakesOf({})).toEqual([]); expect(keepsakesOf({ traits: ['toString'] })).toEqual([]);
+    expect(telltalesOf({ traits: ['cool-head', 'geese'] })).toEqual(['geese']); expect(telltalesOf({})).toEqual([]); expect(telltalesOf({ traits: ['toString'] })).toEqual([]);
     const plain = dressed({}, []), calm = dressed({}, ['cool-head']);
     expect(figureKey(calm)).toBe(figureKey(plain)); expect(print(portraitArt(calm.look, 'emerald', calm.traits))).toBe(print(portraitArt(plain.look, 'emerald')));
   });
 
   it('gives most of the eight named knights something', () => {
-    expect(KNIGHT_IDS.filter((id) => keepsakesOf(namedKnight(id, 0)).length > 0).length).toBeGreaterThanOrEqual(7);
+    expect(KNIGHT_IDS.filter((id) => telltalesOf(namedKnight(id, 0)).length > 0).length).toBeGreaterThanOrEqual(7);
   });
 });
 
@@ -87,7 +87,7 @@ describe('seeing them', () => {
   });
 
   it('can be laid over a named knight\'s portrait: clear everywhere else', () => {
-    const { data, w } = keepsakesOver(['geese', 'rusty']), alpha = (x: number, y: number): number => data[(y * w + x) * 4 + 3]!;
+    const { data, w } = telltalesOver(['geese', 'rusty']), alpha = (x: number, y: number): number => data[(y * w + x) * 4 + 3]!;
     expect(alpha(36, 20)).toBe(0); expect(alpha(2, 2)).toBe(0); expect(alpha(13, 60)).toBe(255); expect(alpha(59, 57)).toBe(255);
   });
 });

@@ -8,8 +8,8 @@ import type { Look } from '../roster';
 import { Easel, EDGE, type Shade } from './easel';
 import { CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, type Face } from './face';
 import { behindHat, frontHat } from './hats';
-import { keepsakesOf } from './keepsakes';
-import { paintKeepsakes } from './keepsakesLarge';
+import { telltalesOf } from './telltales';
+import { paintTelltales } from './telltalesLarge';
 import { BRUISE, complexion, largeBandage, largeTrimmings } from './temper';
 
 /** The middle of the picture. Portraits look straight out, so most parts come in pairs about it. */
@@ -293,6 +293,6 @@ export function portraitArt(look: Look & { face: Face }, house: HouseId, traits:
     if (shows === 'all' || (shows === 'below' && (HANGS.has(face.hair) || face.hair === 'braids'))) topHair(s);
     mouthAndBeard(s); largeBandage(e, face, 'brow');
   }
-  frontHat(s); largeTrimmings(e, face, s.c); paintKeepsakes(e, keepsakesOf({ traits }), face);
+  frontHat(s); largeTrimmings(e, face, s.c); paintTelltales(e, telltalesOf({ traits }), face);
   return e.finish();
 }
