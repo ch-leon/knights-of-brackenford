@@ -4,4 +4,5 @@ export { askingWage, hiredKnight, namedKnight, overallOf } from './knight';
 export * from './questing';
 export { HOUSE, NAMED_ROOM, SEASON, TRAINING, WAGES } from './tuning';
 export * from './types';
+export * from './villaging';
 export { endWeek, WEEK_ORDER, weekSteps, type HasHouse, type Moment, type WeekPlace, type WeekStep } from './week';
