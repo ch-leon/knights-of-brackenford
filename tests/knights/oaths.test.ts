@@ -1,11 +1,12 @@
 // Oaths with small print (src/knights/people/oaths.ts, src/knights/game/oaths.ts): who asks for one, what breaks each, and what an argument costs.
 import { describe, expect, it } from 'vitest';
-import { CHECKS, gameFrom, hireSworn, makeUp, newGame, nextWeek, oathOn, refusesOath, saveOf, SCREENS, sendParty, takeOn, wouldBreak, enterCompetition, type Game } from '../../src/knights/game';
+import { CHECKS, gameFrom, asksFor, hireSworn, makeUp, OPENS, newGame, nextWeek, oathOn, refusesOath, saveOf, SCREENS, sendParty, takeOn, wouldBreak, enterCompetition, type Game } from '../../src/knights/game';
 import { knightIn, letGo, nameOffers, trainingRate, turnOf, type HouseKnight } from '../../src/knights/house';
 import { EARNED_NAMES, isOathId, makeRecruit, OATH_IDS, OATH_TEXT, oathOf, OATHS, sulking, TRAITS, ORDERS, type Facts, type OathId, type Recruit, type Sworn } from '../../src/knights/people';
 import type { Offer } from '../../src/knights/tourney';
 
-const start = (seed = 7): Game => { const g = newGame({ seed, name: 'House Test', colours: 'lastlight-teal' }); return { ...g, house: { ...g.house, crowns: 5000, renown: 50 } }; };
+const startNew = (seed = 7): Game => { const g = newGame({ seed, name: 'House Test', colours: 'lastlight-teal' }); return { ...g, house: { ...g.house, crowns: 5000, renown: 50 } }; };
+const start = startNew;
 const weeksOn = (g: Game, n: number): Game => (n > 0 ? weeksOn(nextWeek(g), n - 1) : g);
 const must = <T extends { ok: true; game: Game } | { ok: false; message: string }>(done: T): Game => { if (!done.ok) throw new Error(done.message); return done.game; };
 const why = (done: { ok: true } | { ok: false; message: string }): string => (done.ok ? 'allowed' : done.message);
@@ -76,10 +77,20 @@ describe('each oath', () => {
 });
 
 describe('hiring on one', () => {
+  const start = (): Game => { const g = weeksOn(startNew(), OPENS.oaths - 1); return { ...g, house: { ...g.house, crowns: 5000, owed: 0 } }; };
+  it(`starts in week ${OPENS.oaths}, with a word on the village's notice`, () => {
+    const { game, recruit } = asking(weeksOn(startNew(), OPENS.oaths - 2), 'poetry'), def = SCREENS.find((s) => s.id === 'hiring')!;
+    expect(asksFor(game, recruit)).toBeNull();
+    expect(why(hireSworn(game, recruit.id))).toContain('asked for anything');
+    const met = nextWeek({ ...game, steward: { said: ['hiring'] } });
+    expect(asksFor(met, recruit)).not.toBeNull();
+    expect(def.notice!(met)).toBe('Knights with small print');
+    expect(def.notice!({ ...met, steward: { said: ['hiring', 'oaths'] } })).toBeNull();
+  });
   it('costs less and writes it down, and paying in full writes nothing', () => {
     const { game, recruit } = asking(start(), 'poetry'), offer = oathOf(recruit)!, after = must(hireSworn(game, recruit.id));
     expect(after.house.crowns).toBe(5000 - offer.fee);
-    expect(oathIn(after, recruit.id)).toEqual({ id: 'poetry', since: 1, saved: offer.saved });
+    expect(oathIn(after, recruit.id)).toEqual({ id: 'poetry', since: OPENS.oaths, saved: offer.saved });
     expect(after.hiring.candidates).toEqual([]);
     const full = must(takeOn(game, recruit.id));
     expect(full.house.crowns).toBe(5000 - recruit.fee);

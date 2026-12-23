@@ -1,9 +1,9 @@
 // src/knights/ui/screens/hiring.ts — knights for hire: who is at the gate down the left, one in full on the right.
 import { STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { afterHiring, hireSworn, refusesOath, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
+import { afterHiring, asksFor, hasSaid, hireSworn, isOpen, refusesOath, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
 import { hire, HOUSE, overallOf, type HouseState } from '../../house';
-import { keyStats, OATHS, oathOf, type Candidate, type Recruit } from '../../people';
+import { keyStats, OATHS, type Candidate, type Recruit } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
 import { oathWords, statList, traitList } from '../people';
@@ -49,7 +49,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       return;
     }
     if (!c) { card.replaceChildren(el('p', { text: 'The gate is quiet. Somebody new turns up every week.' })); return; }
-    const r = c.recruit, oath = oathOf(r), may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
+    const r = c.recruit, oath = asksFor(desk.game(), r), may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(r, r.house, 84), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}, aged ${r.age}` }), el('p', { text: `Rated ${r.overall}, could reach ${r.potential}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} ${r.mount.name ? `Rides ${r.mount.name}` : 'Rides a horse with no name'}, a ${r.mount.coat}.` }))),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wages go from ', crowns(bill.from), ' to ', crowns(bill.to), ' a week'),
@@ -70,6 +70,8 @@ export function open(desk: Desk<Game>): OpenScreen {
     right.append(go.node);
   }
   draw();
+  // On the very first visit he has something else to say.
+  if (isOpen(desk.game(), 'oaths') && hasSaid(desk.game(), 'hiring')) desk.tell('oaths');
   const node = screen({ title: 'Knights for hire', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse, beds], body: [el('div', { class: 'kh-split is-list' }, rows, card)], left: [button('Your knights', () => desk.go('knights')).node], right: [right] });
   return { node, changed: draw };
 }

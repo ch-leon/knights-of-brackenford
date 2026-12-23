@@ -3,11 +3,12 @@
 // (`oath`), and its share of the week belongs to hiring.ts, so there is nothing here for systems.ts to list.
 import { feelingBetween, overAnOath } from '../bonds';
 import { atHome, bonded, change, hire, knightIn, note, remember, spend, turnOf, whereabouts, type HouseKnight, type HouseState, type WeekStep } from '../house';
-import { argument, OATH_TEXT, oathOf, OATHS, sulking, type Breach, type Facts, type OathOffer, type Sworn } from '../people';
+import { argument, OATH_TEXT, oathOf, OATHS, sulking, type Breach, type Facts, type OathOffer, type Recruit, type Sworn } from '../people';
 import { diceFor } from '../quests/dice';
 import { questDef, type QuestId } from '../quests';
 import type { CompetitionId } from '../tourney';
 import { decreeNow } from './liege';
+import { isOpen } from './opening';
 import type { Game } from './systems';
 
 type Done = { ok: true; game: Game } | { ok: false; message: string };
@@ -39,6 +40,9 @@ function breach(game: Game, k: HouseKnight, plan?: Plan): Breach | null {
 
 // ── Hiring on one ──────────────────────────────────────────────────────────
 
+/** What this stranger wants in writing. Nobody asks until oaths have had their week in opening.ts. */
+export const asksFor = (game: Game, r: Recruit): OathOffer | null => (isOpen(game, 'oaths') ? oathOf(r) : null);
+
 /** Why you can't swear this to somebody on the board, or null. Nobody believes an oath that is already broken. */
 export function refusesOath(game: Game, offer: OathOffer, r: { id: string; order: HouseKnight['order'] }): string | null {
   const row = OATH_TEXT[offer.id], turn = turnOf(game.house);
@@ -47,7 +51,7 @@ export function refusesOath(game: Game, offer: OathOffer, r: { id: string; order
 
 /** Take somebody off the board on their terms: a smaller fee, and your word. */
 export function hireSworn(game: Game, recruitId: string): Done {
-  const recruit = game.hiring.candidates.find((c) => c.recruit.id === recruitId)?.recruit, offer = recruit && oathOf(recruit);
+  const recruit = game.hiring.candidates.find((c) => c.recruit.id === recruitId)?.recruit, offer = recruit && asksFor(game, recruit);
   if (!recruit) return { ok: false, message: 'They have already moved on.' };
   if (!offer) return { ok: false, message: 'They haven\u2019t asked for anything.' };
   const message = refusesOath(game, offer, recruit);

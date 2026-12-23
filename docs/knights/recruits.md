@@ -28,7 +28,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 
 ## Oaths with small print
 
-**Draft.** Three strangers in five want one thing in writing. Swear to it and 30% comes off the fee, or pay in full and promise
+**Draft.** From week 11, three strangers in five want one thing in writing. Swear to it and 30% comes off the fee, or pay in full and promise
 nothing. There are 15, such as "I will not ride for a goose". Rules: `src/knights/people/oaths.ts` says
 what breaks each, and `src/knights/game/oaths.ts` does the hiring, the week and the arguments. Tests: `oaths.test.ts`.
 

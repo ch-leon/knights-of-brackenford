@@ -47,5 +47,5 @@ export const hiring: System<Game, 'hiring'> = {
   steps: [oathsStep],
   // The barracks can be pulled down, so Your knights has a button to it as well.
   screens: [{ id: 'hiring', label: 'Hire a knight', place: 'inside', at: 'barracks', when: (game) => isOpen(game, 'hiring'), hello: 'hiring',
-    notice: (game) => (isOpen(game, 'hiring') && !hasSaid(game, 'hiring') ? 'Knights for hire' : null), load: () => import('../ui/screens/hiring') }],
+    notice: (game) => (isOpen(game, 'hiring') && !hasSaid(game, 'hiring') ? 'Knights for hire' : isOpen(game, 'oaths') && !hasSaid(game, 'oaths') ? 'Knights with small print' : null), load: () => import('../ui/screens/hiring') }],
 };
