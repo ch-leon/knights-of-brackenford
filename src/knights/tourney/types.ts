@@ -5,6 +5,7 @@ import type { Call, WonBy } from '../../match/joust';
 import type { Move } from '../contest';
 import type { Order } from '../people';
 import type { CompetitionId } from './content';
+import type { TwistId } from './twists';
 
 /** How a competition is run. The jousting ones are a few lines each in shapes.ts; `contest` is src/knights/contest/. */
 export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge', 'contest'] as const;
@@ -12,7 +13,15 @@ export type Shape = (typeof SHAPES)[number];
 export type JoustShape = Exclude<Shape, 'contest'>;
 
 /** All a competition needs to know about a rider, yours or anyone's. */
-export interface Entrant { id: string; name: string; house: HouseId; order: Order; stats: Readonly<Record<StatId, number>> }
+export interface Entrant {
+  id: string;
+  name: string;
+  house: HouseId;
+  order: Order;
+  stats: Readonly<Record<StatId, number>>;
+  /** Ids into people/traits.ts. The joust reads the ones in people/joustTraits.ts. */
+  traits?: readonly string[];
+}
 
 export interface Prize {
   /** Paid to anyone who finishes here or better, unless a better prize got there first. */
@@ -24,7 +33,15 @@ export interface Prize {
 }
 
 /** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
-export interface Offer { id: string; competition: CompetitionId; season: number; week: number; seed: number }
+export interface Offer {
+  id: string;
+  competition: CompetitionId;
+  season: number;
+  week: number;
+  seed: number;
+  /** The twist of the day, if it has one. See twists.ts. */
+  twist?: TwistId;
+}
 
 export interface Bout {
   /** "Semi-final", "Third challenger". */
@@ -36,6 +53,8 @@ export interface Bout {
   score: Readonly<{ left: number; right: number }>;
   /** Who came off their horse, if anyone did. */
   fallen: string | null;
+  /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
+  used?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */

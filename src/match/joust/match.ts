@@ -8,9 +8,10 @@
 import { isCall, ownCall } from './calls';
 import { headline, reasonsFor } from './commentary';
 import { diceFor } from './dice';
-import { attack, outcomeAt, type Rider } from './odds';
+import { allowedCalls, effectsOn, fired, rulesOf, type Effect, type Fired } from './effects';
+import { attack, outcomeAt, type Attack, type Rider } from './odds';
 import { JOUST_TUNING as T } from './tuning';
-import { other, type Call, type Condition, type JoustMatch, type Jouster, type Outcome, type PassResult, type Side, type Strike, type Verdict } from './types';
+import { OUTCOMES, other, SIDES, type Call, type Condition, type JoustMatch, type Jouster, type Outcome, type PassResult, type Side, type Strike, type Verdict } from './types';
 
 export interface JoustSetup { seed: number; left: Jouster; right: Jouster }
 /** The calls for one pass. A rider without one makes their own. */
@@ -20,7 +21,7 @@ const FRESH: Condition = { cracks: 0, spurs: 0 };
 
 export function startJoust({ seed, left, right }: JoustSetup): JoustMatch {
   if (!Number.isInteger(seed)) throw new Error('A joust needs a whole-number seed');
-  return { seed: seed >>> 0, riders: { left, right }, condition: { left: FRESH, right: FRESH }, passes: [], score: { left: 0, right: 0 }, verdict: null };
+  return { seed: seed >>> 0, riders: { left, right }, condition: { left: { ...FRESH, ...left.start }, right: { ...FRESH, ...right.start } }, passes: [], score: { left: 0, right: 0 }, verdict: null };
 }
 
 export interface PassInfo { number: number; suddenDeath: boolean; label: string }
@@ -31,37 +32,101 @@ export function passInfo(m: JoustMatch): PassInfo {
   return { number, suddenDeath, label: suddenDeath ? 'Sudden death' : `Pass ${number} of ${T.passes}` };
 }
 
-/** Ride one pass. Throws if the match is already decided or a call isn't one of the three. */
+interface Clash { riders: Record<Side, Rider>; hits: Record<Side, Attack>; outcomes: Record<Side, Outcome> }
+
+/** The two lances meeting, by the odds and the dice alone. Leave one effect out to see what it did. */
+function clash(m: JoustMatch, called: Readonly<Record<Side, Call>>, on: Readonly<Record<Side, readonly Effect[]>>, lance: Readonly<Record<Side, number>>, pressure: boolean, without?: Effect): Clash {
+  const mine = { left: on.left.filter((e) => e !== without), right: on.right.filter((e) => e !== without) };
+  const rider = (side: Side): Rider => {
+    const { stats } = m.riders[side], facing = m.riders[other(side)].stats, edge = { won: 1, lost: 1 };
+    for (const { rule } of rulesOf(mine[side], 'edge')) { edge.won *= rule.won ?? 1; edge.lost *= rule.lost ?? 1; }
+    // The rival is the one who rides against a narrower gap: whatever they are better at counts for less.
+    const share = rulesOf(mine[other(side)], 'gap').reduce((n, g) => n * g.rule.share, 1), near = (v: number, their: number): number => (v > their ? their + (v - their) * share : v);
+    const read = share === 1 ? stats : {
+      strength: near(stats.strength, facing.strength), speed: near(stats.speed, facing.speed), defense: near(stats.defense, facing.defense),
+      melee: near(stats.melee, facing.melee), nerve: near(stats.nerve, facing.nerve),
+    };
+    return { who: { ...m.riders[side], stats: read }, call: called[side], condition: m.condition[side], edge };
+  };
+  const riders = { left: rider('left'), right: rider('right') };
+  const hits = { left: attack(riders.left, riders.right, pressure), right: attack(riders.right, riders.left, pressure) };
+  return { riders, hits, outcomes: { left: outcomeAt(hits.left.odds, lance.left), right: outcomeAt(hits.right.odds, lance.right) } };
+}
+
+/**
+ * Ride one pass. Throws if the match is already decided or a call isn't one of the three. A rider told
+ * to make a call an effect bars makes one of the others; `allowedCalls` says which those are.
+ */
 export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
   if (m.verdict) throw new Error('This joust is over');
   for (const c of [calls.left, calls.right]) if (c !== undefined && !isCall(c)) throw new Error(`Not a call: ${String(c)}`);
-  const { number, suddenDeath } = passInfo(m), { own, lance, coin } = diceFor(m.seed, number);
-  const called = { left: calls.left ?? ownCall(m, 'left', own.left), right: calls.right ?? ownCall(m, 'right', own.right) };
-  const rider = (side: Side): Rider => ({ who: m.riders[side], call: called[side], condition: m.condition[side] });
-  const riders = { left: rider('left'), right: rider('right') }, pressure = number >= T.passes;
+  const { number, suddenDeath } = passInfo(m), { own, lance, coin } = diceFor(m.seed, number), pressure = number >= T.passes;
+  const obeys = (side: Side): Call | undefined => { const c = calls[side]; return c && allowedCalls(m, side).includes(c) ? c : undefined; };
+  const called = { left: obeys('left') ?? ownCall(m, 'left', own.left), right: obeys('right') ?? ownCall(m, 'right', own.right) };
+  const on = { left: effectsOn(m, 'left', called.left), right: effectsOn(m, 'right', called.right) };
+  const { riders, hits, outcomes } = clash(m, called, on, lance, pressure);
 
-  const hits = { left: attack(riders.left, riders.right, pressure), right: attack(riders.right, riders.left, pressure) };
-  const outcomes: Record<Side, Outcome> = { left: outcomeAt(hits.left.odds, lance.left), right: outcomeAt(hits.right.odds, lance.right) };
+  /** What mattered, and whose lance it changed, if it changed one directly. */
+  let mattered: { side: Side; effect: Effect; lance?: Side }[] = [];
+  for (const side of SIDES) {
+    const refused = calls[side];
+    if (refused && called[side] !== refused) for (const { effect, rule } of rulesOf(on[side], 'bar')) if (rule.call === refused) mattered.push({ side, effect });
+    for (const effect of on[side]) {
+      if (!effect.rules.some((r) => r.kind === 'edge' || r.kind === 'gap')) continue;
+      const plain = clash(m, called, on, lance, pressure, effect).outcomes;
+      if (SIDES.some((s) => plain[s] !== outcomes[s])) mattered.push({ side, effect });
+    }
+    if (called[side] === 'spur' && m.passes.some((p) => p.calls[side] === 'spur')) for (const { effect, rule } of rulesOf(on[side], 'tire')) if (rule.times !== 1) mattered.push({ side, effect });
+  }
+  const turn = (side: Side, whose: 'own' | 'rival', falls: boolean): void => {
+    const struck = whose === 'own' ? side : other(side);
+    for (const { effect, rule } of rulesOf(on[side], 'turn')) {
+      if (rule.lance !== whose || rule.from !== outcomes[struck] || (rule.to === 'unhorse') !== falls) continue;
+      outcomes[struck] = rule.to;
+      mattered.push({ side, effect, lance: struck });
+    }
+  };
+  // Anything that could make a fall comes before the double fall is settled, and saving a seat comes after.
+  for (const side of SIDES) { turn(side, 'own', false); turn(side, 'own', true); }
+  for (const side of SIDES) turn(side, 'rival', true);
   // Both lances good enough for a fall: the heavier one gets there, and the other breaks on the way.
   if (outcomes.left === 'unhorse' && outcomes.right === 'unhorse') {
-    outcomes[hits.left.heft === hits.right.heft ? (coin < 0.5 ? 'left' : 'right') : hits.left.heft > hits.right.heft ? 'right' : 'left'] = 'shatter';
+    const late: Side = hits.left.heft === hits.right.heft ? (coin < 0.5 ? 'left' : 'right') : hits.left.heft > hits.right.heft ? 'right' : 'left';
+    outcomes[late] = 'shatter';
+    mattered = mattered.filter((x) => x.lance !== late);
   }
-  const strike = (side: Side): Strike => ({
-    side, call: called[side], odds: hits[side].odds, roll: lance[side], outcome: outcomes[side], points: T.points[outcomes[side]],
-  });
+  for (const side of SIDES) turn(side, 'rival', false);
+
+  const points = (side: Side): number => {
+    const worth = rulesOf(on[side], 'worth').find((w) => w.rule.outcome === outcomes[side]);
+    if (!worth) return T.points[outcomes[side]];
+    mattered.push({ side, effect: worth.effect });
+    return worth.rule.points;
+  };
+  const strike = (side: Side): Strike => ({ side, call: called[side], odds: hits[side].odds, roll: lance[side], outcome: outcomes[side], points: points(side) });
   const strikes = { left: strike('left'), right: strike('right') }, gap = strikes.left.points - strikes.right.points;
   const edge: Side | null = gap > 0 ? 'left' : gap < 0 ? 'right' : null;
   const fallen: Side | null = outcomes.left === 'unhorse' ? 'right' : outcomes.right === 'unhorse' ? 'left' : null;
   const score = { left: m.score.left + strikes.left.points, right: m.score.right + strikes.right.points };
+  const best: Side = edge ?? (OUTCOMES.indexOf(outcomes.left) >= OUTCOMES.indexOf(outcomes.right) ? 'left' : 'right');
+  // An effect with two rules that both mattered still pops up once, and is spent once.
+  const told = mattered.filter((x, i) => mattered.findIndex((y) => y.side === x.side && y.effect === x.effect) === i);
   const pass: PassResult = {
-    number, suddenDeath, calls: called, strikes, outcome: strikes[edge ?? 'left'].outcome, edge, fallen, score,
+    number, suddenDeath, calls: called, strikes, outcome: outcomes[best], edge, fallen, score,
     headline: headline(strikes, { left: m.riders.left.name, right: m.riders.right.name }, edge, fallen),
     reasons: reasonsFor(riders, strikes, edge, pressure),
+    fired: told.map(({ side, effect }): Fired => fired(m, side, effect)),
   };
-  const worn = (side: Side): Condition => ({
-    cracks: m.condition[side].cracks + (outcomes[other(side)] === 'crack' ? 1 : 0),
-    spurs: m.condition[side].spurs + (called[side] === 'spur' ? 1 : 0),
-  });
+  const worn = (side: Side): Condition => {
+    const was = m.condition[side], spent = told.filter((x) => x.side === side && x.effect.uses !== undefined).map((x) => x.effect.id);
+    const tire = rulesOf(on[side], 'tire').reduce((n, t) => n * t.rule.times, 1);
+    return {
+      ...was,
+      cracks: was.cracks + (outcomes[other(side)] === 'crack' ? 1 : 0),
+      spurs: was.spurs + (called[side] === 'spur' ? tire : 0),
+      ...(spent.length ? { used: [...(was.used ?? []), ...spent] } : {}),
+    };
+  };
   return { ...m, passes: [...m.passes, pass], condition: { left: worn('left'), right: worn('right') }, score, verdict: judge(m, pass, coin) };
 }
 

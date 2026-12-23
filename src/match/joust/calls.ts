@@ -1,4 +1,5 @@
 // src/match/joust/calls.ts — the three calls, what they beat, and how the rival picks theirs.
+import { allowedCalls } from './effects';
 import { JOUST_TUNING as T } from './tuning';
 import { CALLS, other, type Call, type JoustMatch, type Side } from './types';
 
@@ -39,6 +40,8 @@ export function leanings(m: JoustMatch, side: Side): Record<Call, number> {
   if (late && lead < 0) w.high *= h.chasing;
   if (late && lead > 0) w.brace *= h.leading;
   if (last) w[counterTo(last.calls[other(side)])] *= h.counter;
+  const allowed = allowedCalls(m, side);
+  for (const c of CALLS) if (!allowed.includes(c)) w[c] = 0;
   const sum = w.high + w.brace + w.spur;
   return { high: w.high / sum, brace: w.brace / sum, spur: w.spur / sum };
 }
@@ -52,5 +55,6 @@ export function likelyCall(m: JoustMatch, side: Side): Call {
 /** Turn a die (0 to 1) into the rider's own call. */
 export function ownCall(m: JoustMatch, side: Side, roll: number): Call {
   const w = leanings(m, side);
+  if (!w.spur) return roll < w.high ? 'high' : 'brace';
   return roll < w.high ? 'high' : roll < w.high + w.brace ? 'brace' : 'spur';
 }
