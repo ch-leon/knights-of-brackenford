@@ -15,6 +15,9 @@ vi.mock('../../src/knights/ui/faces', () => ({ face: () => new StubNode('span'),
 
 /** A phone whose storage can be made to refuse every write. Slot 2 holds something that is nobody's business here. */
 const kept = new Map<string, string>();
+/** The screen's next frame, run by hand. */
+let frame: (now: number) => void = () => {}, clock = 0;
+const frames = (n: number): void => { clock = Math.max(clock, performance.now()); for (let i = 0; i < n; i++) frame(clock += 100); };
 let full = false, held = new Set<string>();
 const storage = {
   getItem: (k: string) => kept.get(k) ?? null, removeItem: (k: string) => { kept.delete(k); },
@@ -28,7 +31,8 @@ beforeEach(() => {
   Object.assign(document, { visibilityState: 'visible', addEventListener: () => {}, removeEventListener: () => {} });
   const page = { addEventListener: () => {}, removeEventListener: () => {}, setTimeout, clearTimeout, location: { reload: () => {} }, devicePixelRatio: 1 };
   vi.stubGlobal('window', page);
-  for (const name of ['addEventListener', 'removeEventListener', 'requestAnimationFrame', 'cancelAnimationFrame']) vi.stubGlobal(name, () => 0);
+  for (const name of ['addEventListener', 'removeEventListener', 'cancelAnimationFrame']) vi.stubGlobal(name, () => 0);
+  vi.stubGlobal('requestAnimationFrame', (run: (now: number) => void) => { frame = run; return 1; });
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
@@ -110,6 +114,21 @@ describe('closing a house that can’t be saved', () => {
     expect(find('Try again')).toBeTruthy();
     expect(find('Close without saving')).toBeUndefined();
     await tap('Back to work'); // the paper has loaded, so nothing is still on its way when the test ends
+  }, 60_000);
+
+  it('keeps the way out while the village runs on by itself, and drops it when they open a page', async () => {
+    const { find, tap } = await stuck();
+    await tap('‹');
+    closeTopMost();
+    expect(find('Close without saving')).toBeTruthy();
+    const saved = vi.mocked(console.error).mock.calls.length;
+    // Long enough for the residents to finish something, which changes the game and tries to save it.
+    await vi.waitFor(async () => { frames(60); await Promise.resolve(); expect(vi.mocked(console.error).mock.calls.length).toBeGreaterThan(saved); }, 20_000);
+    expect(find('Close without saving')).toBeTruthy();
+    await tap('⚙');
+    expect(find('Close without saving')).toBeUndefined();
+    await tap('Save and close');
+    expect(find('Close without saving')).toBeTruthy();
   }, 60_000);
 
   it('drops the way out once they play on with the phone still full', async () => {

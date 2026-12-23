@@ -20,12 +20,15 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   const steward = el('div', { class: 'kn kh-steward', attrs: { role: 'status', 'aria-live': 'polite' } });
   const trouble = el('div', { class: 'kn kh-trouble', attrs: { role: 'alert' } });
   trouble.hidden = true;
+  const out = button('Close without saving', () => close()).node;
+  /** Opening a page or starting a week is staying: the way out without saving goes, until they ask to leave again. */
+  const stay = (): void => { leaving = false; out.remove(); };
   const autosave = startAutosave(saved, () => saveOf(game), (problem) => {
     console.error('House not saved:', problem.reason, problem.detail ?? '');
     const again = problem.reason === 'changed' || problem.reason === 'closed';
     trouble.replaceChildren(el('span', { text: problem.message }), again ? button('Open it again', () => location.reload()).node : button('Try again', () => { desk.saveNow(); }).node,
       // They asked to go and couldn't. Nobody is kept in a house because their phone is full.
-      ...(leaving && !again ? [button('Close without saving', close).node] : []));
+      ...(leaving && !again ? [out] : []));
     trouble.hidden = false;
   }, undefined, () => { trouble.hidden = true; leaving = false; });
 
@@ -38,11 +41,11 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   function drop(): void { const was = up; up = null; over.replaceChildren(); was?.view.close?.(); }
   const desk: Desk<Game> = {
     game: () => game,
-    // Playing on is staying: the way out without saving goes, until they ask to leave again.
-    set(next) { if (next === game) return; game = next; leaving = false; autosave.changed(); village.changed(); up?.view.changed?.(); },
+    set(next) { if (next === game) return; game = next; autosave.changed(); village.changed(); up?.view.changed?.(); },
     keep(next) { game = next; },
     saveNow() { return autosave.now().ok; },
     go(id, about) {
+      stay();
       const def = SCREENS.find((s) => s.id === id), turn = ++asked;
       if (!def) throw new Error(`No screen called ${id}`);
       void def.load().then((file) => {
@@ -58,7 +61,7 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
       }).catch((error: unknown) => { console.error(error); if (!closed) { desk.home(); desk.say('That page wouldn’t open. Try it again.'); } });
     },
     home() { asked++; drop(); village.cover(false); village.changed(); },
-    nextWeek() { desk.set(nextWeek(game)); desk.saveNow(); desk.go('crier'); },
+    nextWeek() { stay(); desk.set(nextWeek(game)); desk.saveNow(); desk.go('crier'); },
     say(text) { said.textContent = text; said.classList.add('is-on'); clearTimeout(saying); saying = window.setTimeout(() => said.classList.remove('is-on'), SAY_MS); },
     tell(line) {
       if (!(line in LINES)) throw new Error(`The steward has no line called ${line}`);
