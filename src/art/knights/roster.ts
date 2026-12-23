@@ -130,3 +130,19 @@ export const KNIGHTS: Readonly<Record<KnightId, Knight>> = {
 export function isKnightId(id: unknown): id is KnightId {
   return typeof id === 'string' && (KNIGHT_IDS as readonly string[]).includes(id);
 }
+
+/** Anyone who can be drawn: one of the eight by id, or whoever has a look and a horse, such as a hired knight or a rival. */
+export type Someone = KnightId | Figure;
+export const figureOf = (who: Someone): Figure => (typeof who === 'string' ? KNIGHTS[who] : who);
+
+const keys = new WeakMap<Figure, string>();
+/**
+ * Names a picture of them for a cache. It is made from everything that is drawn and nothing else, so two
+ * people never share one, even if a rival house and a hiring board have given them the same id.
+ */
+export function figureKey(who: Someone): string {
+  if (typeof who === 'string') return who;
+  let key = keys.get(who);
+  if (key === undefined) { const { face, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''}`; keys.set(who, key); }
+  return key;
+}

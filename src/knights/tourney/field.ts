@@ -2,6 +2,7 @@
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
 import type { Jouster } from '../../match/joust';
+import { CONTEST_NUMBERS, MOVES } from '../contest';
 import { confusable, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
 import { branch } from '../people/roll';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
@@ -14,6 +15,13 @@ export const asJouster = ({ id, name, house, stats: s }: Entrant): Jouster =>
 /** How good a jouster is, in one number: the average of the five stats the joust reads. */
 export function rating({ stats: s }: Pick<Entrant, 'stats'>): number {
   return Math.round((s.strength + s.speed + s.defense + s.melee + s.piety) / 5);
+}
+
+/** How good a rider is at this one. In an odd contest, that is the average of the stats its three moves use. */
+export function suitability({ contest }: Pick<CompetitionNumbers, 'contest'>, rider: Pick<Entrant, 'stats'>): number {
+  if (!contest) return rating(rider);
+  const { moves } = CONTEST_NUMBERS[contest];
+  return Math.round(MOVES.reduce((n, m) => n + rider.stats[moves[m].stat], 0) / MOVES.length);
 }
 
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
@@ -53,7 +61,7 @@ function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
   const numbers = COMPETITION_NUMBERS[offer.competition], rng = branch(offer.seed, `wanderer ${n}`);
   let best: Recruit | null = null, gap = Infinity;
   for (let i = 0; i < 40 && gap > T.field.near; i++) {
-    const r = makeRecruit(rng.int(0, 0x7fffffff), { order: rng.pick(numbers.orders ?? ORDERS.filter((o): o is Order => o !== 'Commander')) }), off = Math.abs(rating(r) - numbers.level);
+    const r = makeRecruit(rng.int(0, 0x7fffffff), { order: rng.pick(numbers.orders ?? ORDERS.filter((o): o is Order => o !== 'Commander')) }), off = Math.abs(suitability(numbers, r) - numbers.level);
     if (!barred(numbers, r) && off < gap) { best = r; gap = off; }
   }
   if (!best) throw new Error(`Nobody could be found for ${offer.competition}`);
@@ -68,7 +76,7 @@ export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: nu
     const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
     return near.riders.slice(0, places).map(entrant);
   }
-  const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(rating(r) - level) + rng.next() * T.field.wander }));
+  const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(suitability(numbers, r) - level) + rng.next() * T.field.wander }));
   const field = queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
   while (field.length < places) field.push(wanderer(offer, field.length, yours));
   return field;
