@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { newGame, nextWeek, openAt, raceIn, rivalBook, rivalsOf, SCREENS, type Game } from '../../src/knights/game';
 import { FEUD_NAMES, RIVALS_TUNING as T, STYLES, type RivalRecord } from '../../src/knights/rivals';
 import { PARTS, said, seenAs, type RivalPart } from '../../src/knights/ui/rivalParts';
+import { hatLines, hats } from '../../src/knights/ui/rivalHats';
+import { hasCase } from '../../src/knights/ui/rivalStranger';
 import { MOOD_WORDS, moods } from '../../src/knights/ui/rivalMoods';
 import { lineText, race, raceRows } from '../../src/knights/ui/rivalRace';
 import { recordText, ridingText } from '../../src/knights/ui/screens/rivals';
@@ -77,6 +79,35 @@ describe('moods on the page', () => {
     expect(moods.look!(game, sore!).look).not.toEqual(sore!.look); expect(moods.look!(game, stranger!)).toEqual(stranger);
     expect(moods.rider!(game, stranger!)).toBeNull();
     for (const words of Object.values(MOOD_WORDS)) expect(words).not.toMatch(/\.$/);
+  });
+});
+
+describe('hats on the page', () => {
+  const plain = start(), [them, friend] = rivalsOf(plain.house)[0]!.riders, mine = plain.house.knights[0]!;
+  const theirs = { headgear: 'pot', metal: 'steel', house: them!.house } as const;
+  const out = (owner: string, by: string): Game => ({ ...plain, hats: { taken: [{ hat: theirs, owner, by }], dared: null } });
+
+  it('says who has whose, and nothing when every hat is at home', () => {
+    expect(hats.rider!(plain, them!)).toBeNull();
+    expect(hatLines(out(them!.id, mine.id), them!)).toEqual([`${mine.name} has their saucepan, and wears it everywhere.`]);
+    expect(hatLines(out(mine.id, them!.id), them!)).toEqual([`Wearing ${mine.name}’s saucepan. Beat them to get it back.`]);
+    expect(hatLines(out(mine.id, them!.id), friend!)).toEqual([]);
+    expect(hatLines(out('nobody', them!.id), them!)).toEqual([]);
+  });
+  it('puts the hat they won on their head, with any bandage on top of it', () => {
+    const game = { ...out(mine.id, them!.id), rivals: start({ [them!.id]: record({ met: 3, owed: true, heat: 6 }) }).rivals }, won = hats.look!(game, them!);
+    expect(won.look.face!.headgear).toBe('pot');
+    expect(moods.look!(game, won).look).not.toEqual(won.look);
+    expect(seenAs(PARTS, game, them!)).toEqual(moods.look!(game, won));
+  });
+});
+
+describe('the Stranger on the page', () => {
+  it('is kept quiet until you have met them, and stays once they have been unmasked', () => {
+    const game = start();
+    expect(hasCase(game)).toBe(false);
+    expect(hasCase({ ...game, stranger: { ...game.stranger, met: 1 } })).toBe(true);
+    expect(hasCase({ ...game, stranger: { ...game.stranger, unmasked: [{ who: 'x', title: 'X', by: 'Y', season: 1, week: 3 }] as Game['stranger']['unmasked'] } })).toBe(true);
   });
 });
 

@@ -3,7 +3,7 @@
 // Coming toward us they are the figure body.ts already draws, reseated. Going away they are new:
 // the back of the surcoat, the shield arm on our side and the lance on the far one.
 import type { Brush, Vec } from '../brush';
-import { arm, cape, kit, quiver, skirt, torso, type Kit } from '../body';
+import { arm, cape, carried, kit, quiver, skirt, torso, type Kit } from '../body';
 import type { State } from '../clips';
 import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon } from '../gear';
 import { drawHead } from '../heads';
@@ -31,7 +31,7 @@ function backplate(b: Brush, k: Kit): void {
     -w * 0.78, 2, -w * 0.82, -t + 4, -w * 0.6, -t, w * 0.5, -t, w * 0.7, -t + 4, w * 0.66, 2);
   b.line(c.trim[2], -w * 0.7, 1, -w * 0.76, -t + 4, -w * 0.52, -t + 1); b.line(c.trim[1], w * 0.6, 1, w * 0.64, -t + 4, w * 0.46, -t + 1);
   b.stamp(null);
-  drawEmblem(b, look.emblem, look.creamSurcoat ? { cloth: c.cloth, trim: GOLD } : c, -1, -t * 0.52); b.stamp(null);
+  drawEmblem(b, look.emblem, { cloth: c.cloth, trim: look.creamSurcoat ? GOLD : c.trim }, -1, -t * 0.52); b.stamp(null);
   b.poly(LEATHER, (x) => (x < 0 ? 3 : 2), -w + 1, -1.5, w - 1, -1.5, w - 1.4, 1.2, -w + 1.4, 1.2); b.stamp(LEATHER[0]);
   if (look.fur) { b.limb(FUR, [-w * 0.8, -t + 3], [w * 0.8, -t + 3], 4.4); b.stamp(); for (const x of [-7, -3, 1, 5]) b.line(FUR[1], x, -t + 4, x + 1, -t + 7); b.stamp(null); }
 }
@@ -100,6 +100,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
     b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
+    carried(b, knight, [right[0] - f.pauldron, right[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);
     return head;
   }
   const left = chest(-f.wide * 0.78, -up + 4), right = chest(f.wide * 0.76, -up + 4);
@@ -116,6 +117,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
   b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFaceBack(b, look.face, look.metal, c, pose) : drawHeadBack(b, look.head, c, pose)));
   arm(b, k, left, shieldHand, false, -1);
   if (look.shield) { const s = look.shield; b.at(shieldHand[0] - 1, shieldHand[1], lean * 0.5, () => drawShield(b, s, c, look.emblem)); }
+  carried(b, knight, [left[0] - f.pauldron, left[1]], [hip[0] + f.wide * 0.5, hip[1]]);
   horse.tail();
   return head;
 }

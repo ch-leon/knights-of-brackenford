@@ -88,6 +88,12 @@ export const JOUST_CSS = `
 .jl button.jl-call:disabled { border-style: dashed; border-color: currentColor; opacity: .6; cursor: default; }
 .jl .jl-gain { color: #a5e08a; } .jl .jl-risk { color: #ffb59b; }
 
+/* The signature move, when there is one to spend: over the field on the empty side, clear of the caller. */
+.jl-calls { position: relative; }
+.jl button.jl-move { position: absolute; left: max(8px, var(--l)); bottom: calc(100% + 38px); width: 232px; min-height: 52px; padding: 5px 10px 6px; justify-content: start; text-align: left; border: 2px solid var(--gold); background: var(--panel); }
+.jl-move-of { display: grid; gap: 2px; } .jl-move-of b { font: 400 21px/19px "Jersey 10", "Inter", sans-serif; color: var(--gold); } .jl-move-of span { font-size: 12px; line-height: 15px; font-weight: 500; }
+.jl button.jl-move[aria-pressed="true"] { background: var(--gold); color: #2a1c10; } .jl-move[aria-pressed="true"] b { color: inherit; }
+
 .jl-ride { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font: 400 22px/1.1 "Jersey 10", "Inter", sans-serif; }
 .jl-chip:first-child { text-align: right; } .jl-vs { color: var(--soft); }
 
@@ -109,6 +115,7 @@ export const JOUST_CSS = `
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
   .jl-bent { max-width: 49%; }
+  .jl button.jl-move { position: static; width: 100%; }
   .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-width: 92px; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
   .jl .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }

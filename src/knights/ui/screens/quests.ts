@@ -3,11 +3,12 @@
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el, hintScroll } from '../../../ui/dom';
-import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
+import { asSeen, candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
 import { bondReasons, bondText } from '../../bonds';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { afterBaths, type Keep } from '../../keep';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
+import { questPostcard } from '../../postcard';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
 import { percent, plural } from '../words';
@@ -87,7 +88,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     if (!canvas) {
       // Somebody who has left the house since isn't there to be painted, but the picture still names them.
       const there = who.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined);
-      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there }));
+      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there.map((k) => asSeen(game, k)) }));
       canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', postcardAlt(scene, ending, nameList(who.map((k) => k.name))));
       painted.set(key, canvas);
     }
@@ -174,6 +175,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return el('div', { class: 'qs-odds', attrs: { 'aria-live': 'polite' } }, el('span', { class: 'kn-big', text: seen ? percent(seen.chance) : '–' }),
       el('div', {}, el('span', { text: about ? `${about.knight.name}: ${about.reason}` : 'Pick who goes to see their chances.' }),
         ...company(game, offer, about?.knight),
+        ...party.flatMap((id) => { const rule = wouldBreak(game, id, { quest: offer.questId, weeks: seen?.weeksAway.length ?? questDef(offer.questId).weeks }); return rule ? [toned('bad', `Breaks your word to ${knightIn(game.house, id)!.name}: ${rule}`)] : []; }),
         ...(seen?.missesGrand ? [toned('bad', 'They would miss the Grand Tourney.')] : about ? [] : [el('small', { text: `No more than ${QUESTING.mostAway} can be away on quests at once.` })])));
   }
 
@@ -211,6 +213,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       const go = button(party.length > 1 ? `Send ${party.length}` : 'Send', () => send(now.offer), { kind: 'main' });
       go.block(whyNotSend(game, now.offer.id, party)); right.push(go.node); left.push(odds(game, now.offer));
     }
+    if (now?.what === 'home') right.push(questPostcard(game, now.news));
     const m = now?.what === 'out' ? mail(game).find((o) => o.trip === now.trip) : undefined;
     if (m) {
       left.push(button(sure ? 'Sure? No prize' : 'Call them home', () => answer(m, 'home'), { kind: 'careful' }).node);

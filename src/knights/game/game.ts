@@ -2,7 +2,9 @@
 import { isHouseId, STAT_IDS } from '../../art/knights';
 import { FEELINGS } from '../bonds';
 import { endWeek, newHouse, NO_SPOILS, SEASON, type HouseState, type NewHouse } from '../house';
+import { isOathId } from '../people';
 import type { HouseChange, SectionChecks } from '../save';
+import { armsText, type Banner } from './banner';
 import { firstProblem, isRecord } from './system';
 import { SYSTEMS, type Game } from './systems';
 
@@ -11,7 +13,7 @@ function furnish(house: HouseState, saved: Readonly<Record<string, unknown>>): G
   return Object.fromEntries([['house', house], ...SYSTEMS.map((s) => [s.id, saved[s.id] ?? s.fresh(house)])]) as unknown as Game;
 }
 
-export const newGame = (start: NewHouse): Game => furnish(newHouse(start), {});
+export const newGame = (start: NewHouse, raised: Banner | null = null): Game => furnish(newHouse(start), { banner: { raised } });
 
 /** Finish this week, then wake everybody up in the next one. */
 export function nextWeek(game: Game): Game {
@@ -23,8 +25,8 @@ export function nextWeek(game: Game): Game {
 // ── Saving ─────────────────────────────────────────────────────────────────
 
 export function saveOf(game: Game): HouseChange {
-  const { house } = game, { name, colours, season, week, crowns } = house;
-  return { summary: { houseName: name, colours, season, week, crowns }, sections: { house, ...Object.fromEntries(SYSTEMS.map((s) => [s.id, game[s.id]])) } };
+  const { house, banner: { raised } } = game, { name, colours, season, week, crowns } = house;
+  return { summary: { houseName: name, colours, season, week, crowns, ...(raised && { arms: armsText(raised), motto: raised.motto }) }, sections: { house, ...Object.fromEntries(SYSTEMS.map((s) => [s.id, game[s.id]])) } };
 }
 
 const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
@@ -32,6 +34,7 @@ export function checkHouse(v: unknown): string | null {
   if (!isRecord(v)) return 'not an object';
   const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record) && (k.namesAnswered === undefined || Array.isArray(k.namesAnswered))
     && (k.bond === undefined || (isRecord(k.bond) && typeof k.bond.with === 'string' && FEELINGS.some((f) => f === (k.bond as Record<string, unknown>).feeling)))
+    && (k.oath === undefined || (isRecord(k.oath) && isOathId(k.oath.id) && Number.isInteger(k.oath.since) && isCount(k.oath.saved)))
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],

@@ -30,10 +30,12 @@ several usually work at once.
 | `src/knights/tourney/` | Competitions, the season calendar, rival houses, prizes (A2) |
 | `src/knights/contest/` | The odd contests that aren't jousts, such as the pie-off |
 | `src/knights/archery/`, `src/knights/melee/` | The rules of archery, and of the four-a-side melee |
+| `src/knights/siege/` | The Wooden Castle: its rules and its screen |
 | `src/knights/rivals/` | Rival riders who remember you, and feuds with them |
 | `src/knights/neighbours/` | The lords and ladies of the rival houses, and their letters |
 | `src/knights/liege/` | Your liege, his decrees and his favour |
 | `src/knights/bonds/` | Friends and rivals among your own knights |
+| `src/knights/feast/` | The feast: who sits beside whom, and what comes of it |
 | `src/knights/save/` | The house save (A3) |
 | `src/knights/joust/` | The joust as a game screen (A5) |
 | `src/knights/ui/` | House screens and the parts they share (A6) |
@@ -41,6 +43,7 @@ several usually work at once.
 | `src/knights/quests/` | Quests |
 | `src/knights/people/` | Knights for hire: names, looks, traits, the hiring board |
 | `src/knights/crier/` | The Brackenford Crier, the week's news sheet |
+| `src/knights/postcard/` | Pictures of big moments, to share or save |
 | `src/knights/sound/` | Knights sounds, generated in code |
 | `src/match/joust/` | The rules of a joust, its calls and its dice (A4) |
 | `src/art/knights/` | All Knights art. `assets/` holds PNGs; the rest is drawn in code |

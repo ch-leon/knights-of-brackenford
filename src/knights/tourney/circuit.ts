@@ -29,8 +29,8 @@ export function starsOf(competition: CompetitionId): number {
   return 1 + (T.circuit.most.includes(competition) ? T.circuit.stars.length : T.circuit.stars.filter((from) => COMPETITION_NUMBERS[competition].level >= from).length);
 }
 
-/** What each named rider takes from a finished competition. The Masked Stranger never gets any, because the table would say who they are. */
-export function pointsFrom(c: Competition, stars = starsOf(c.offer.competition)): Record<string, number> {
+/** What each named rider takes from a finished competition. Your own tourney counts for nothing: nobody marks their own homework. The Masked Stranger never gets any, because the table would say who they are. */
+export function pointsFrom(c: Competition, stars = c.offer.hosted ? 0 : starsOf(c.offer.competition)): Record<string, number> {
   if (!isOver(c)) throw new Error('This competition is still going');
   const { competition } = c.offer, { rode, wins, contest } = T.circuit, out: Record<string, number> = {};
   if (!stars) return out;

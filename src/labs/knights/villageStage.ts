@@ -4,9 +4,9 @@
 // Buildings and knights are painted a few at a time between frames, so opening the tab or changing
 // house never freezes the page; until a new colour is ready the old one stays up.
 import {
-  behind, BOUNDS, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, drawOrder, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
-  lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
-  type BuildingId, type Drawn, type Ground, type HouseId, type Moving, type Season, type Someone, type StatId,
+  behind, BOUNDS, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, dressed, drawOrder, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
+  lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, frameCount, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
+  type Arms, type BuildingId, type Drawn, type Ground, type HouseId, type Livery, type Moving, type Season, type Someone, type StatId,
 } from '../../art/knights';
 import type { Side } from '../../art/grounds/tiles';
 import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type Check, type Gains, type NewBonus, type Placed, type Village } from '../../knights/village';
@@ -44,6 +44,17 @@ export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: str
 export interface Guest extends Critter { id: string; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean }
 /** A building being placed or moved: where it would go and what that would mean. */
 export interface Ghost { id: BuildingId; gx: number; gy: number; moving?: number; check: Check; bonuses: readonly NewBonus[]; open: readonly Cell[] }
+
+/** Whoever is in the village for show: a procession, a goose. The rules don't know about them, and taps go through. */
+export interface Company {
+  actors: readonly Actor[];
+  critters: readonly Critter[];
+  /** Residents to leave out, because they are in `actors` just now. */
+  away: ReadonlySet<string>;
+  /** Painted over the village, given the view's corner in world pixels. */
+  over?(ctx: CanvasRenderingContext2D, corner: { x: number; y: number }): void;
+}
+const NOBODY: Company = { actors: [], critters: [], away: new Set() };
 
 /** Which building's painted pixels are under a world point, front first. */
 export function pickBuilding(stills: readonly { left: number; top: number; art?: PixelBuffer; uid?: number }[], x: number, y: number): number | null {
@@ -83,6 +94,8 @@ export class VillageStage {
   /** Who else is about, asked every frame with the village's time. */
   guests: (ms: number) => readonly Guest[] = () => [];
   onDragGhost: (gx: number, gy: number) => void = () => {};
+  /** Asked once a frame, with the village's time. */
+  company: (ms: number) => Company = () => NOBODY;
   readonly cast = new Cast();
   private readonly critters = new Critters();
   private fit: Fit = { zoom: 2, w: 1, h: 1, cssW: 1, cssH: 1 };
@@ -109,6 +122,9 @@ export class VillageStage {
   /** Tiles with a building or a footpath on them. */
   private taken: ReadonlySet<string> = new Set();
   private house: HouseId;
+  private colours: Livery;
+  /** The colours and the banner by name. */
+  private worn = '';
   private week = 5;
   private season: Season = 'summer';
   private part = 0.4;
@@ -127,7 +143,7 @@ export class VillageStage {
 
   /** `who` says what each resident looks like. */
   constructor(readonly canvas: HTMLCanvasElement, readonly words: HTMLCanvasElement, house: HouseId, private village: Village, who: (id: string) => Someone | undefined = personOf) {
-    this.house = house; this.sprites = new Sprites(house, who);
+    this.house = house; this.colours = livery(house); this.sprites = new Sprites(house, who);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (e) => this.up(e, end === 'pointerup'));
@@ -140,9 +156,11 @@ export class VillageStage {
   follow(v: Village): void { this.village = v; }
   setVillage(v: Village): void { this.village = v; this.arranged = null; this.pops = []; this.selected = null; this.ghost = null; }
 
-  setHouse(house: HouseId): void {
-    if (house === this.house && this.shown.size) return;
-    this.house = house; this.overlays = null; this.small.clear(); this.strings.clear(); this.outlines.clear(); this.sprites.setHouse(house);
+  /** A house's colours, and its banner if it has one. */
+  setHouse(house: HouseId, arms: Arms | null = null): void {
+    const { pattern, badge } = arms ?? {}, worn = `${house}/${pattern}/${badge}`;
+    if (worn === this.worn && this.shown.size) return;
+    this.house = house; this.worn = worn; this.colours = badge ? { ...dressed(house, pattern), badge } : livery(house); this.overlays = null; this.small.clear(); this.strings.clear(); this.outlines.clear(); this.sprites.setHouse(house);
     this.repaint();
   }
 
@@ -156,7 +174,7 @@ export class VillageStage {
   /** How much of the day has gone, 0 to 1. Dusk falls near the end of it, sooner in winter. */
   setTime(part: number): void { this.part = part; }
 
-  private get look(): string { return `${this.house}/${this.season}`; }
+  private get look(): string { return `${this.worn}/${this.season}`; }
   private repaint(): void {
     // What is on screen first: the keep, then the rest in order.
     this.queue = BUILDING_IDS.filter((id) => this.shown.get(id) !== this.look);
@@ -184,6 +202,8 @@ export class VillageStage {
     const x = Math.min(Math.max(this.at.x, p.x - right), p.x + w / 2 - side), y = Math.min(Math.max(this.at.y, p.y - h / 2 + 100), p.y + h / 2 - 110);
     if (x !== this.at.x || y !== this.at.y) this.glide = this.clamped({ x, y });
   }
+  /** Paint these soon, so nobody has to wait for them. */
+  expect(id: string, mode: Actor['mode'], states: readonly Actor['state'][]): void { for (const state of states) for (let frame = 0; frame < frameCount(state); frame++) this.sprites.get({ id, mode, state, frame }); }
   /** The tile in the middle of the clear part of the view. */
   centreTile(): Cell { const t = worldToTile(this.at.x - (this.covered * this.box.dpr) / this.fit.zoom / 2, this.at.y); return { x: t.gx, y: t.gy }; }
 
@@ -293,7 +313,7 @@ export class VillageStage {
     do {
       const id = this.queue.shift()!, key = `${id}/${this.look}`;
       if (!this.pictures.has(key)) {
-        const { buf, x, y, moving } = buildingArt(id, livery(this.house), this.season), glow = glowOf(buf, litColours(id, livery(this.house)));
+        const { buf, x, y, moving } = buildingArt(id, this.colours, this.season), glow = glowOf(buf, litColours(id, this.colours));
         this.pictures.set(key, { image: toCanvas(buf), glow: glow && toCanvas(glow), art: buf, x, y, moving });
       }
       this.shown.set(id, this.look);
@@ -306,7 +326,7 @@ export class VillageStage {
   }
 
   private arrange(): void {
-    const c = livery(this.house), stills: Still[] = [], v = this.village, busy = new Set<string>();
+    const c = this.colours, stills: Still[] = [], v = this.village, busy = new Set<string>();
     for (const p of v.buildings) {
       for (const t of footprint(p)) busy.add(`${t.x},${t.y}`);
       const pic = this.pictureOf(p.id), { w, h } = building(p.id);
@@ -354,7 +374,7 @@ export class VillageStage {
     }
     const gone = Math.max(0, ms - this.lastMs); this.lastMs = ms;
     this.cast.follow(this.village, ms, gone);
-    const c = livery(this.house);
+    const c = this.colours;
     this.overlays ??= {
       flag: Array.from({ length: FLAG_FRAMES }, (_, f) => toCanvas(flagArt(c, f).buf)),
       smoke: Array.from({ length: SMOKE_FRAMES }, (_, f) => toCanvas(smokeArt(f).buf)),
@@ -369,7 +389,8 @@ export class VillageStage {
 
     const pip = this.cast.actors.find((a) => a.id === 'pip');
     const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : []), ...this.guests(ms)];
-    const people = [...this.cast.actors.filter((a) => !a.indoors), ...about].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
+    const shown = this.company(ms);
+    const people = [...this.cast.actors.filter((a) => !a.indoors && !shown.away.has(a.id)), ...shown.actors, ...about, ...shown.critters].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
     const dusk = this.dusk, dark = dusk.begin(duskAt(this.week, this.part), w, h);
     this.stills.forEach((s, i) => {
       const x = s.left - o.x, y = s.top - o.y;
@@ -389,6 +410,7 @@ export class VillageStage {
     this.drawArrows(ctx, o, ms);
     for (const b of this.critters.birds(ms, w, h)) ctx.drawImage(b.image, b.x, b.y);
     drawFalling(ctx, this.week, ms, w, h, o);
+    shown.over?.(ctx, o);
     dusk.end(ctx);
     if (g) this.drawGhost(ctx, g, o);
     this.drawWords(o, past);
@@ -427,7 +449,7 @@ export class VillageStage {
     const g = gridToScreen(a.gx, a.gy), { image } = a, half = Math.floor(image.width / 2);
     return { after: this.depthOf(a.gx, a.gy, half, image.height), draw: (ctx) => {
       ctx.save(); ctx.translate(Math.round(g.x) - o.x, Math.round(g.y) - o.y); if (!a.right) ctx.scale(-1, 1);
-      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; ctx.fillRect(-half + 1, -1, half * 2 - 2, 2); ctx.drawImage(image, -half, -image.height); ctx.restore();
+      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; const shade = a.shadow ?? half - 1; ctx.fillRect(-shade, -1, shade * 2, 2); ctx.drawImage(image, -half, -image.height); ctx.restore();
     } };
   }
 

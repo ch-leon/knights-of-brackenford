@@ -1,12 +1,12 @@
 // src/knights/neighbours/neighbours.ts — who writes, when, and what your answer does. Pure: everything takes the
 // game and gives back a new one.
 //
-// A feeling belongs to a house and only your answers move it. Results never do: beating or losing to a house only
+// A feeling belongs to a house, and only your answers and your table (src/knights/feast/) move it. Results never do: beating or losing to a house only
 // decides which letter it sends. What riders remember about each other is src/knights/rivals/'s business.
 import type { HouseId } from '../../art/knights/palette';
 import { change, knightIn, letGo, note, overallOf, turnOf, whereabouts, type HouseState, type WeekStep } from '../house';
 import { branch, chance } from '../people/roll';
-import { COMPETITIONS, rivalHouses, type Competition } from '../tourney';
+import { rivalHouses, textOf, type Competition } from '../tourney';
 import type { Rng } from '../../utils/rng';
 import { LETTER_IDS, LETTERS, NEIGHBOUR_IDS, NEIGHBOURS, type LetterId, type NeighbourId } from './content';
 import { FEELING_LIMITS, FEELINGS, LETTERS_TUNING as T } from './tuning';
@@ -79,7 +79,7 @@ export function startNeighbours(h: HouseState, turn = turnOf(h)): NeighboursStat
  * whoever won more of those jousts, or the last of them if it was even. Hired strangers don't count, whatever they wear.
  */
 export function hearResult(s: NeighboursState, c: Competition): NeighboursState {
-  const met = new Map(s.met.map((m) => [m.house, m] as const)), title = COMPETITIONS[c.offer.competition].title;
+  const met = new Map(s.met.map((m) => [m.house, m] as const)), title = textOf(c.offer).title;
   for (const { house } of s.neighbours) {
     const faced = c.bouts.flatMap((b) => {
       const mine = c.mine.find((id) => id === b.left || id === b.right), other = c.entrants.find((e) => e.id === (mine === b.left ? b.right : b.left));
@@ -96,6 +96,9 @@ export function hearResult(s: NeighboursState, c: Competition): NeighboursState 
 const moved = (s: NeighboursState, house: HouseId, by: number): NeighboursState => ({
   ...s, neighbours: s.neighbours.map((n) => (n.house === house ? { ...n, feeling: Math.max(FEELING_LIMITS[0], Math.min(FEELING_LIMITS[1], n.feeling + by)) } : n)),
 });
+
+/** Something other than a letter has moved how a house feels, such as who it sat beside at your feast. Never a result. */
+export const warm = moved;
 
 /** The letters' week: the unanswered give up on you, and somebody may write. Hand it to `endWeek()`. */
 export function neighboursStep<G extends HasNeighbours>(): WeekStep<G> {

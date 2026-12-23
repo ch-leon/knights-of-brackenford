@@ -29,10 +29,17 @@ export const NEWS: Readonly<Record<Cause | 'thawed' | 'cooled', readonly string[
     '{a} says the pie was already open. {b} says pies do not open. They are Not Speaking.',
     '{b}\'s pie has gone and {a} has gravy on both sleeves. They are Not Speaking.',
   ],
+  oath: [
+    '{a} and {b} are Not Speaking. {a} has it in writing that {b} should not be here.',
+    '{a} has shown {b} the small print. {b} has shown {a} the door. They are Not Speaking.',
+  ],
   madeUp: [
     '{a} and {b} have made up. Neither can remember who started it, and both are sure it was the other.',
     '{a} and {b} are friends again. It took danger, and an apology nobody else was allowed to hear.',
   ],
+  feast: ['{a} and {b} sat together at the feast, and nobody could get them to go to bed. They are friends now.'],
+  bun: ['{a} and {b} are Not Speaking. It was the feast, and there was a bun.'],
+  pudding: ['{a} and {b} made it up over the pudding, and are friends.'],
   thawed: [
     '{a} and {b} are speaking again. So far it is mostly "pass the salt".',
     '{a} asked {b} to shut the door, which counts. They are speaking again.',
@@ -44,6 +51,8 @@ export const NEWS: Readonly<Record<Cause | 'thawed' | 'cooled', readonly string[
 export const OVER: Readonly<Record<Cause, string>> = {
   questWon: 'since a quest that went well', questLost: 'over a quest that went badly', beaten: 'over who rides better',
   bothLost: 'since they both lost', pie: 'over a pie', madeUp: 'since they made up',
+  feast: 'since the feast', bun: 'over a bun at the feast', pudding: 'since they shared a pudding',
+  oath: 'over an oath',
 };
 export const TOWARDS: Readonly<Record<Feeling, string>> = { friends: 'Friends with', rivals: 'Rivals with', notSpeaking: 'Not Speaking to' };
 
