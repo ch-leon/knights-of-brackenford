@@ -14,6 +14,8 @@ export interface TentScreenOpts {
   onJob(job: TentJob): Tent | null;
   /** Time's up. If nothing was chosen, the squire sees to it. */
   onRide(): void;
+  /** Out of the tent without riding. What was chosen stays chosen. */
+  back?: { name: string; go(): void };
 }
 
 /** Pip can't watch the rival practise while riding. */
@@ -49,7 +51,7 @@ function rider(who: Tent['knight'], wear: Wear, more: string | null): HTMLElemen
 }
 
 /** The whole screen. Put it on the page and take it away again when `onRide` is called. */
-export function tentScreen({ tent, onJob, onRide }: TentScreenOpts): HTMLElement {
+export function tentScreen({ tent, onJob, onRide, back }: TentScreenOpts): HTMLElement {
   ensureHouseStyles();
   const { knight, rival, wear, rivalWear, rivalJob } = tent;
   const jobs = TENT_JOBS.map((id): { id: TentJob; b: Button } => {
@@ -66,7 +68,7 @@ export function tentScreen({ tent, onJob, onRide }: TentScreenOpts): HTMLElement
   show(tent.chosen);
   const theirs = rivalJob === 'mend' ? 'Being mended now' : rivalJob === 'rest' ? 'Being rested now' : null;
   return screen({
-    title: `The tent before the ${tent.label.charAt(0).toLowerCase()}${tent.label.slice(1)}`, status: [el('span', { class: 'kn-soft', text: 'Time for one job' })],
+    ...(back ? { back } : {}), title: `The tent before the ${tent.label.charAt(0).toLowerCase()}${tent.label.slice(1)}`, status: [el('span', { class: 'kn-soft', text: 'Time for one job' })],
     body: [el('style', { text: TENT_CSS }), el('div', { class: 'kn-tent' },
       el('div', { class: 'kn-tent-kit' }, rider(knight, wear, null), rider(rival, rivalWear, theirs)),
       el('div', { class: 'kn-tent-jobs', attrs: { role: 'group', 'aria-label': 'Choose one job' } }, ...jobs.map((j) => j.b.node)))],

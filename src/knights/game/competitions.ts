@@ -37,7 +37,7 @@ type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
 const applicant = (h: HouseState): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown });
-const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats });
+const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}) });
 
 let met: { key: string; houses: RivalHouse[] } | null = null;
 /** The seven rival houses this season. */

@@ -172,6 +172,16 @@ describe('the house game', () => {
   });
 });
 
+describe('a knight in the house game', () => {
+  it('takes their traits to the lists', () => {
+    const fresh = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' }), offer = onThisWeek(fresh).find((o) => o.competition === 'goose')!;
+    const game: Game = { ...fresh, house: { ...fresh.house, knights: fresh.house.knights.map((k) => (k.id === 'torra' ? { ...k, traits: ['iron-seat'] } : k)) } };
+    const entered = enterCompetition(game, offer.id, ['torra']);
+    if (!entered.ok) throw new Error(entered.message);
+    expect(currentJoust(toMine(entered.game).competitions.running!)!.riders.left.effects!.map((e) => e.id)).toEqual(['iron-seat']);
+  });
+});
+
 describe('the tent screen', () => {
   it('is comfortable on a phone', () => { expect(comfortProblems(TENT_CSS)).toEqual([]); });
   it('says what state things are in', () => {

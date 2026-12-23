@@ -53,5 +53,6 @@ it is in the football game's first load.
   ([first ten minutes](first-ten-minutes.md)).
 - **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides.
 - **One competition at a time.** Finish one before you enter the next that week.
+- **Between two jousts comes [the tent](competitions.md#the-tent-between-rounds),** with time for one job.
 - **Walk out halfway and your knights finish without you** when the week ends.
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.

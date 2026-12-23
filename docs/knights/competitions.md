@@ -167,8 +167,8 @@ rider who answers the tell.
 - **For a screen:** `tentNow(competition)` is null unless there is a job to choose, which is before every
   joust of your knight's but their first of the day. `chooseJob()` returns the competition to save, and can
   be called again to change it until the first call. `pointless()` says why a job would be wasted.
-- **The screen** is `tentScreen()` in `src/knights/ui/tent.ts`. Nothing in the game opens it yet: it belongs
-  between the bracket and the joust. In the house game, `tentIn(game)` says when and `doJob(game, job)` keeps
+- **The screen** is `tentScreen()` in `src/knights/ui/tent.ts`. The house game opens it from
+  the results, before each joust but a knight's first (`src/knights/ui/screens/contest.ts`). There, `tentIn(game)` says when and `doJob(game, job)` keeps
   the choice:
 
   ```ts

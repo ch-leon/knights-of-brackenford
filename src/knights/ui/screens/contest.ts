@@ -2,13 +2,14 @@
 // prize-giving. It works everything out from the saved competition, so closing the game anywhere picks up here.
 import { el } from '../../../ui/dom';
 import { tellOf } from '../../../match/joust';
-import { finish, isOver, leaveThemToIt, nextJoust, rideCall, riderIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { finish, isOver, leaveThemToIt, nextJoust, doJob, rideCall, riderIn, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { knightIn } from '../../house';
 import { openJoust, type JoustScreen, type Speed } from '../../joust';
 import { COMPETITION_NUMBERS, COMPETITIONS, currentJoust, type Bout, type Competition, type CompetitionResult } from '../../tourney';
 import { crowns, face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
+import { tentScreen } from '../tent';
 import { ORDINAL, plural } from '../words';
 
 /** Kept from one joust to the next. */
@@ -32,6 +33,22 @@ export function open(desk: Desk<Game>): OpenScreen {
     return el('div', { class: 'kh-board' }, ...[...rounds].map(([label, bouts]) => el('section', {}, el('h3', { text: label }), ...bouts.map((b) => el('div', { class: 'kh-bout' },
       ...([[b.left, b.score.left], [b.right, b.score.right]] as const).map(([id, score]) => el('p', { class: b.winner === id ? 'is-through' : 'is-out' }, name(c, id), el('b', { text: b.fallen === id ? 'Fell off' : String(score) }), el('span', { class: 'kn-spoken', text: b.winner === id ? 'won' : 'lost' }))))))),
     ...(next ? [el('section', {}, el('h3', { text: single ? 'Next' : next.label }), el('div', { class: 'kh-bout is-next' }, el('p', {}, name(c, next.left)), el('p', {}, name(c, next.right))))] : []));
+  }
+
+  /** Between jousts there is time for one job. The first of the day has no tent, so it goes straight to the lists. */
+  function getReady(): void {
+    const tent = tentIn(desk.game());
+    if (!tent) { ride(); return; }
+    node.replaceChildren(tentScreen({
+      tent, back: { name: 'Back to the results', go: show }, onRide: ride,
+      onJob: (job) => {
+        const old = desk.game();
+        desk.keep(doJob(old, job));
+        if (desk.saveNow()) return tentIn(desk.game());
+        desk.keep(old);
+        return null;
+      },
+    }));
   }
 
   function ride(): void {
@@ -58,12 +75,12 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!isOver(running())) desk.set(toMine(desk.game()));
     const c = running();
     if (isOver(c)) { result(c); return; }
-    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right);
+    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right), tent = tentIn(desk.game()) !== null;
     node.replaceChildren(screen({
       title, back: { name: 'Back to the village', go: () => desk.home() }, status: [el('span', { text: next.label })],
       body: [board(c)],
       left: [button('Let them ride without me', () => { desk.set(leaveThemToIt(desk.game())); show(); }).node],
-      right: [button('Ride', ride, { kind: 'main', note: `against ${them.name}` }).node],
+      right: [button(tent ? 'To the tent' : 'Ride', getReady, { kind: 'main', note: `${tent ? 'before' : 'against'} ${them.name}` }).node],
     }));
   }
 
