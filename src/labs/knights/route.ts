@@ -4,6 +4,7 @@ import { releaseBuild } from '../flags';
 
 export const KNIGHTS_LAB_HASH = '#knightslab';
 export const JOUST_LAB_HASH = '#joustlab';
+export const RECRUIT_LAB_HASH = '#recruitlab';
 
 const requested = (hash: string, lab: string): boolean => !releaseBuild() && (hash === lab || hash.startsWith(`${lab}?`));
 
@@ -15,4 +16,9 @@ export function knightsLabRequested(hash: string): boolean {
 /** `#joustlab`, with or without options (`#joustlab?left=torra&right=bram&seed=12`). Never in a release build. */
 export function joustLabRequested(hash: string): boolean {
   return requested(hash, JOUST_LAB_HASH);
+}
+
+/** `#recruitlab`, with or without options (`#recruitlab?view=gallery&seed=12`). Never in a release build. */
+export function recruitLabRequested(hash: string): boolean {
+  return requested(hash, RECRUIT_LAB_HASH);
 }

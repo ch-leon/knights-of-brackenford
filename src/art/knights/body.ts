@@ -4,7 +4,8 @@ import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, d
 import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
-import type { Build, Knight } from './roster';
+import { drawFace } from './people/head';
+import type { Build, Figure } from './roster';
 
 export interface Frame {
   /** Half the chest's width. */
@@ -32,9 +33,9 @@ export const dim = (r: Ramp): Ramp => [r[0], r[0], r[1], r[2], r[3]];
 export interface Seat { hip: Vec; foot: Vec; lean: number }
 
 /** What the figure is wearing, resolved from who they are and whose colours they carry. */
-interface Kit { knight: Knight; c: Livery; f: Frame; metal: Ramp; coat: Ramp; sleeve: Ramp; hose: Ramp }
+interface Kit { knight: Figure; c: Livery; f: Frame; metal: Ramp; coat: Ramp; sleeve: Ramp; hose: Ramp }
 
-function kit(knight: Knight, c: Livery): Kit {
+function kit(knight: Figure, c: Livery): Kit {
   const { look } = knight, metal = METALS[look.metal];
   const light = look.head === 'cap' || look.head === 'hood';
   return {
@@ -143,7 +144,7 @@ export interface Anchors { shoulder: Vec; hand: Vec }
  * Draw the knight. With a `seat` they ride: `steed` is called once the parts behind the horse are
  * down, so its neck covers the shield arm and its back carries the cape and near leg.
  */
-export function drawKnight(b: Brush, knight: Knight, c: Livery, pose: Pose, seat?: Seat, steed?: () => void): Anchors {
+export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat?: Seat, steed?: () => void): Anchors {
   const k = kit(knight, c), { f } = k, { look } = knight;
   const hip: Vec = seat ? [seat.hip[0] + pose.hip[0], seat.hip[1] + pose.hip[1]] : [pose.hip[0], f.hip + pose.hip[1]];
   const lean = pose.lean + (seat?.lean ?? 0), a = (lean * Math.PI) / 180;
@@ -198,7 +199,7 @@ export function drawKnight(b: Brush, knight: Knight, c: Livery, pose: Pose, seat
   }
   b.at(hip[0], hip[1], lean, () => b.at(0, pose.sink, 0, () => torso(b, k)));
   const head = chest(2 + pose.head[0], -up - 9.5 + pose.head[1]);
-  b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => drawHead(b, look.head, c, pose));
+  b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
   if (!pose.behind) held();
   arm(b, k, nearShoulder, near, false);
   return { shoulder: nearShoulder, hand: near };
