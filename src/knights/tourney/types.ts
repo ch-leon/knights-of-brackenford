@@ -1,4 +1,5 @@
 // src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
+import type { StyleId } from '../rivals/styles';
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { Call, WonBy } from '../../match/joust';
@@ -18,6 +19,8 @@ export interface Entrant {
   stats: Readonly<Record<StatId, number>>;
   /** Ids into people/traits.ts. The joust reads the ones in people/joustTraits.ts. */
   traits?: readonly string[];
+  /** How they lean when they choose their own calls. Only the riders of the seven rival houses have one. */
+  style?: StyleId;
 }
 
 export interface Prize {

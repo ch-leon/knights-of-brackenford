@@ -10,4 +10,6 @@ export const RIVALS_TUNING = {
   keeps: 0.5,
   /** Extra renown for settling a feud, by the level it had reached. A Matter of Honour pays 14 on its own. */
   settling: [0, 4, 8, 14] as const,
+  /** Jousts against a house, all three of its riders together, before you hear a rumour of how they ride, and before you are told plainly. */
+  learn: { rumour: 2, habit: 6 },
 } as const;
