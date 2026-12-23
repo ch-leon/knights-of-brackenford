@@ -27,6 +27,12 @@ export function asOf(ledger: RivalLedger, season: number): RivalLedger {
 export const recordOf = (ledger: RivalLedger, rivalId: string): RivalRecord => ledger.rivals[rivalId] ?? NEVER_MET;
 export const feudOf = (ledger: RivalLedger, rivalId: string): FeudLevel => levelAt(recordOf(ledger, rivalId).heat);
 
+/** Jousts against every rider of this rival's house, all career. A house shares its riding style, so this is what teaches it. */
+export function metHouse(ledger: RivalLedger, rivalId: string): number {
+  const house = rivalId.slice(0, rivalId.lastIndexOf('-') + 1);
+  return Object.entries(ledger.rivals).reduce((n, [id, r]) => (id.startsWith(house) ? n + r.met : n), 0);
+}
+
 /** What beating them in A Matter of Honour would pay in extra renown. 0 if they owe you nothing. */
 export function settlingPays(ledger: RivalLedger, rivalId: string): number {
   return recordOf(ledger, rivalId).owed ? T.settling[feudOf(ledger, rivalId)] : 0;

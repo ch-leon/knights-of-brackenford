@@ -21,6 +21,9 @@ export function talkBefore(game: Game): FightingTalk | null {
   return them ? fightingTalk(game.rivals, c!.offer, them) : null;
 }
 
+/** Whether you have ridden against any of the 21 rivals yet. */
+export const metAnybody = (game: Game): boolean => Object.keys(game.rivals.rivals).length > 0;
+
 const RECORD = ['met', 'won', 'metNow', 'wonNow', 'heat', 'settled'] as const;
 const isRecordOfOne = (r: unknown): boolean => isRecord(r) && RECORD.every((k) => Number.isInteger(r[k]) && (r[k] as number) >= 0) && typeof r.owed === 'boolean'
   && isRecord(r.last) && Number.isInteger(r.last.season) && Number.isInteger(r.last.week);
@@ -29,5 +32,7 @@ export const rivals: System<Game, 'rivals'> = {
   id: 'rivals',
   fresh: (house) => newLedger(house.season),
   check: (v) => (isRecord(v) ? firstProblem([Number.isInteger(v.season), 'no season'], [Array.isArray(v.noted), 'nothing noted'], [isRecord(v.rivals) && Object.values(v.rivals).every(isRecordOfOne), 'a rival has been smudged']) : 'not an object'),
+  // Opened from the calendar and the keep, once there is somebody to read about.
+  screens: [{ id: 'rivals', label: 'Rivals', place: 'inside', at: 'keep', when: metAnybody, load: () => import('../ui/screens/rivals') }],
   morning: (game) => (game.rivals.season === game.house.season ? game : { ...game, rivals: asOf(game.rivals, game.house.season) }),
 };

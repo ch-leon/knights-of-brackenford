@@ -19,7 +19,8 @@ describe('the balance', () => {
   }, 90_000);
 
   it('makes every competition the best choice for somebody, and none of them for everybody', () => {
-    const by = LEVELS.map((level) => favourites(20, level));
+    // Enough seasons that something best nine times in ten isn't best every time by luck.
+    const by = LEVELS.map((level) => favourites(40, level));
     for (const id of COMPETITION_IDS) {
       const share = by.map((b) => b[id]).filter((s) => s !== undefined).map((s) => s.best / s.offered);
       expect(Math.max(...share), id).toBeGreaterThan(0.1);

@@ -7,6 +7,7 @@ import { CALLS, ridePass, SIDES, startJoust, type Call, type Jouster, type Joust
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
 import { joustEffects } from '../people';
+import { styleEffects } from '../rivals/styles';
 import { lasting, outOfTheTent } from './tent';
 import { twistEffects } from './twists';
 import type { Bout, Competition, Entrant, Offer, Standing } from './types';
@@ -65,8 +66,8 @@ export type Sport<M = unknown, C extends string = string> = PairSport<M, C> | Fi
 
 /** A rider as the joust knows them, on this day and with this much already spent. Archery stays at home. */
 export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twist'>> = {}, used: readonly string[] = []): Jouster {
-  const { id, name, house, stats: s, traits = [] } = rider;
-  const effects = [...joustEffects(traits, day.week), ...twistEffects(day, rider)];
+  const { id, name, house, stats: s, traits = [], style } = rider;
+  const effects = [...joustEffects(traits, day.week), ...twistEffects(day, rider), ...styleEffects(style)];
   return {
     id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
     ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),

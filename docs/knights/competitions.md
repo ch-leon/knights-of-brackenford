@@ -136,6 +136,36 @@ of the eight in each row is in bold, and so is anyone level with them.
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
+## Every house rides its own way
+
+Each rival house has one riding habit, shared by its three riders and kept all career. It changes which
+calls they lean towards, never their stats, and you learn it by riding against them. The words and numbers
+are drafts, in `src/knights/rivals/styles.ts`.
+
+| Style | The habit | Ignored | Habit only | Tell only | Both |
+|---|---|---:|---:|---:|---:|
+| None, to compare | | 50% | | 60% | |
+| Second Helpings | Same call again | 51% | 57% | 60% | 63% |
+| Borrowed Moves | Copies your last call | 50% | 58% | 61% | 63% |
+| No Need to Rush | Hardly ever spurs | 50% | 56% | 59% | 61% |
+| Late Risers | Shield in the first pass, spurs from the last pass on | 50% | 57% | 61% | 64% |
+| By the Books | Level: spur. Ahead: shield. Behind: high | 49% | 60% | 59% | 63% |
+| Too Good to Be True | Drops a call that worked, sticks with one that didn't | 50% | 53% | 60% | 63% |
+| Straight to Your Face | Aims high | 52% | 59% | 60% | 62% |
+
+Each cell is how often you beat a rider exactly as good as you, over 48,000 jousts. "Both" answers the tell
+unless it is the bluff that would hide the habit. So knowing a house adds 2 to 4 wins in a hundred to
+reading the tell, and is worth 2 to 11 to somebody who never looks at the tell at all. Nobody can do much
+better: weighing up every lean and tell exactly wins at most 64%. Rerun it with
+`STYLE_SURVEY=6000 npx vite-node tests/knights/styleBots.ts`.
+
+- **Finding out.** After 2 jousts against a house, all riders together, `fightingTalk().riding` is a rumour.
+  After 6 it is the habit, by name. A busy house of four knights has a rumour about nearly all seven by the
+  end of the first season and knows about four of them properly.
+- **The letters are a clue.** Each style belongs to one of the seven lords and ladies who write to you: the
+  one who trusts cows never hurries, and the one who sleeps till noon starts slowly. `dealStyles()` deals
+  with the same dice as the letters do, so keep the two lists in the same order.
+
 ## Traits in the joust
 
 Fifteen traits change how a knight jousts, yours or a rival's. Ten more points in one stat move an even
@@ -195,6 +225,7 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `gap` | How much of a better rival's lead counts |
 | `tell` | How often their tell is true |
 | `guess` | Their tell points anywhere, and means nothing |
+| `lean` | Which call they are likely to make when left to themselves. Never pops up |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
 
