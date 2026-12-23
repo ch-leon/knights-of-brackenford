@@ -3,14 +3,14 @@
 //
 // The world is drawn at one pixel per art pixel, then enlarged in a single step, so the camera can
 // push in and pull out without ever drawing an art pixel twice.
-import { frameCount, livery, type HouseId, type KnightId, type State } from '../../../art/knights';
+import { frameCount, livery, type Fidget, type HouseId, type KnightId, type State } from '../../../art/knights';
 import { SIDES, type JoustMatch, type Side } from '../../../match/joust';
 import { css } from './backdrop';
 import { IsoView } from './isoView';
 import { Particles } from './particles';
 import { motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
 import { SideView } from './sideView';
-import type { Cast, JoustView, ViewId, Worn } from './view';
+import { DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
 
 const WIPE = 230;
 /** However tall the window, keep this much width in shot for each pixel of height asked for. */
@@ -27,13 +27,14 @@ export class JoustScene {
   private script: Script | null = null;
   private t = 0;
   private opening = true;
+  private rival: Fidget | null = null;
   private struck = false;
   private hooves = 0;
   private party = 0;
   private wipe: { at: number; then: (() => void) | null } | null = null;
   private w = 1; private h = 1; private foot = 1; private top = 0; private density = 1;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = 'side') { this.view = this.viewOf(view); }
+  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = DEFAULT_VIEW) { this.view = this.viewOf(view); }
 
   /** Film time, and the film. */
   get time(): number { return this.t; }
@@ -70,11 +71,18 @@ export class JoustScene {
       for (let frame = from; frame < to; frame++) for (const side of SIDES) this.queue.push(() => view.rider(side, state, frame, worn));
     };
     ahead('idle'); ahead('lanceCharge'); ahead('lanceCharge', { snapped: true }, 2); ahead('lanceCharge', { snapped: true, jolted: true }, 2); ahead('walk', { snapped: true }); ahead('walk'); ahead('cheer'); ahead('idle', { snapped: true });
-    if (this.script) this.expectFall(this.script);
+    if (this.script) this.expectFall(this.script); else this.expectFidget();
   }
 
-  /** Back to both riders waiting. */
-  ready(m: JoustMatch, seedBits: number): void { this.script = null; this.t = 0; this.opening = m.passes.length === 0; this.begin(seedBits); }
+  /** Back to both riders waiting, the rival giving away whatever they are giving away. */
+  ready(m: JoustMatch, seedBits: number, rival: Fidget | null = null): void {
+    this.script = null; this.t = 0; this.opening = m.passes.length === 0; this.rival = rival; this.begin(seedBits);
+    this.expectFidget();
+  }
+  private expectFidget(): void {
+    const { view, rival } = this;
+    if (rival) for (let f = 0; f < frameCount('idle'); f++) this.queue.unshift(() => view.rider('right', 'idle', f, { fidget: rival }));
+  }
 
   /** Film the last pass of `m`. */
   play(m: JoustMatch): void {
@@ -140,7 +148,7 @@ export class JoustScene {
 
     const since = s ? this.t - s.contact : -1, roused = s !== null && since > 0 && s.pass.outcome !== 'miss' && (since < 2200 || s.winner !== null);
     const beat = this.still ? (roused ? 1 : 0) : Math.floor(this.t / (roused ? 170 : 620)) % 2;
-    const at = (side: Side) => (s ? riderAt(s, side, this.t) : waiting(side, this.still ? 0 : this.t));
+    const at = (side: Side) => (s ? riderAt(s, side, this.t) : waiting(side, this.still ? 0 : this.t, (side === 'right' && this.rival) || undefined));
     const lit = s && since >= 0 && since < Math.max(170, s.stop + 60) && s.pass.outcome !== 'miss';
     this.view.paint({ ctx, w, h, ox, oy, shot: cam }, {
       riders: { left: at('left'), right: at('right') }, beat: beat ? 1 : 0, bits: this.bits,
