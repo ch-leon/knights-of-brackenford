@@ -4,4 +4,5 @@ export { BEATS, CALL_INFO, callEdge, counterTo, isCall, leanings, likelyCall, ty
 export { attack, chanceOf, outcomeAt, type Attack, type Rider } from './odds';
 export { passInfo, ridePass, simulateJoust, startJoust, type CallPlan, type JoustSetup, type PassCalls, type PassInfo } from './match';
 export { jouster, rivalHouse } from './roster';
+export { habitsOf, honesty, SIGNS, tellOf, type Habits, type Sign, type Tell } from './tells';
 export { JOUST_TUNING } from './tuning';

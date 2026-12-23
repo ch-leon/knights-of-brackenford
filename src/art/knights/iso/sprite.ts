@@ -3,11 +3,11 @@
 import { PixelBuffer } from '../../pixel';
 import { FRAMES, drawKnight } from '../body';
 import { Brush } from '../brush';
-import { wrapFrame, type State } from '../clips';
-import { drawSparkles } from '../effects';
+import { wrapFrame, type Fidget, type State } from '../clips';
+import { drawSparkles, drawTurf } from '../effects';
 import { DAZED, FALL_FRAMES, fallPose } from '../fall';
 import { livery, type HouseId } from '../palette';
-import { poseAt } from '../pose';
+import { fidget, poseAt } from '../pose';
 import { KNIGHTS, type Coat, type Emblem, type KnightId } from '../roster';
 import { isoHorse } from './horse';
 import { drawIsoRider } from './rider';
@@ -20,16 +20,20 @@ export const ISO_FALL_SIZE = { w: 112, h: 112, x: 56, y: 56 } as const;
 export interface IsoSpec {
   knight: KnightId; house: HouseId; heading: Heading; state: State; frame: number;
   snapped?: boolean; jolted?: boolean;
+  /** What a waiting rider is giving away. Only shows in the idle. */
+  fidget?: Fidget;
 }
 export const isoKey = (s: IsoSpec): string =>
-  `iso-${s.knight}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}`;
+  `iso-${s.knight}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}`;
 
 export function isoKnightFrame(s: IsoSpec): PixelBuffer {
-  const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = KNIGHTS[s.knight], f = wrapFrame(s.state, s.frame), pose = poseAt(s.state, f, true);
+  const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = KNIGHTS[s.knight], f = wrapFrame(s.state, s.frame);
+  const tic = s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, true);
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
-  drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose);
+  drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose, tic === 'horse');
+  if (tic === 'horse') drawTurf(back, (behind, up) => project(s.heading, -behind, 6, up), f);
   if (s.state === 'cheer' && f > 0 && f < 7) drawSparkles(b, [[-28, -84], [27, -92], [33, -70], [-34, -62]], f);
   if (s.state === 'lanceCharge' && f >= 2) drawStreaks(back, s.heading, f - 2);
   back.out.blit(b.out);
