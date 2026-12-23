@@ -10,7 +10,7 @@ connected to the main game yet.
 | Traits and what they say | `src/knights/people/traits.ts` |
 | One-line backgrounds | `src/knights/people/backgrounds.ts` |
 | What each class tends to wear | `src/knights/people/looks.ts` |
-| How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `portrait.ts` and `hats.ts` for portraits) |
+| How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `back.ts` for the same heads from behind, `portrait.ts` and `hats.ts` for portraits) |
 
 ## How it works
 
@@ -20,6 +20,11 @@ connected to the main game yet.
   with twelve people you could not mix up.
 - A recruit has the same `look` and `mount` as the eight named knights, plus a `face`.
   `figureFrame()` draws them on foot or mounted and `portraitArt()` paints the portrait.
+- `knightFrame`, `isoKnightFrame`, `fallFrame` and `isoFallFrame` take a named knight's id or any
+  figure, so a hired knight or a rival jousts, falls and walks the village as themselves. Cache their
+  pictures by `spriteKey` or `isoKey`, which go by what is drawn, not by id.
+- To see a town full of them, open `/#knightslab?view=village&folk=hired`. The joust's own screen
+  still asks for one of the eight until it moves into the game (step A5).
 - The eight named knights are untouched, and their names are kept out of the lists by a test.
 
 ## Decided by Leon, 23 December 2026
@@ -40,6 +45,3 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 - **Trait effects are words only**, apart from the two that change a wage. The tourney, quests and
   village have to read them.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.
-- **The isometric joust does not know hired faces yet.** `src/art/knights/iso/` draws a recruit without
-  errors, but with their class's stock head: the front view skips `look.face`, and the back view has
-  only the eight's heads. Recruits need heads seen from behind before they can ride there.

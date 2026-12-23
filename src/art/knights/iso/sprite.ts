@@ -3,12 +3,12 @@
 import { PixelBuffer } from '../../pixel';
 import { FRAMES, drawKnight } from '../body';
 import { Brush } from '../brush';
-import { wrapFrame, type State } from '../clips';
-import { drawSparkles } from '../effects';
+import { wrapFrame, type Fidget, type State } from '../clips';
+import { drawSparkles, drawTurf } from '../effects';
 import { DAZED, FALL_FRAMES, fallPose } from '../fall';
 import { livery, type HouseId } from '../palette';
-import { poseAt } from '../pose';
-import { KNIGHTS, type Coat, type Emblem, type KnightId } from '../roster';
+import { fidget, poseAt } from '../pose';
+import { figureKey, figureOf, type Coat, type Emblem, type Someone } from '../roster';
 import { isoHorse } from './horse';
 import { drawIsoRider } from './rider';
 import { project, type Heading } from './rig';
@@ -18,18 +18,23 @@ export const ISO_SIZE = { w: 204, h: 172, x: 102, y: 150 } as const;
 export const ISO_FALL_SIZE = { w: 112, h: 112, x: 56, y: 56 } as const;
 
 export interface IsoSpec {
-  knight: KnightId; house: HouseId; heading: Heading; state: State; frame: number;
+  knight: Someone; house: HouseId; heading: Heading; state: State; frame: number;
   snapped?: boolean; jolted?: boolean;
+  /** What a waiting rider is giving away. Only shows in the idle. */
+  fidget?: Fidget;
 }
 export const isoKey = (s: IsoSpec): string =>
-  `iso-${s.knight}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}`;
+  `iso-${figureKey(s.knight)}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}`;
 
 export function isoKnightFrame(s: IsoSpec): PixelBuffer {
-  const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = KNIGHTS[s.knight], f = wrapFrame(s.state, s.frame), pose = poseAt(s.state, f, true);
+  const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = figureOf(s.knight), f = wrapFrame(s.state, s.frame);
+  const tic = s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, true);
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
-  drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose);
+  drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose, tic === 'horse');
+  // Seen from behind, the horse hides its own forelegs, so the turf it throws up has to show, clear of its rump.
+  if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);
   if (s.state === 'cheer' && f > 0 && f < 7) drawSparkles(b, [[-28, -84], [27, -92], [33, -70], [-34, -62]], f);
   if (s.state === 'lanceCharge' && f >= 2) drawStreaks(back, s.heading, f - 2);
   back.out.blit(b.out);
@@ -63,8 +68,8 @@ const TURN: Readonly<Record<Heading, readonly number[]>> = {
 };
 
 /** Someone falling, their middle at (ISO_FALL_SIZE.x, ISO_FALL_SIZE.y). The caller moves them along the arc. */
-export function isoFallFrame(id: KnightId, house: HouseId, heading: Heading, frame: number): PixelBuffer {
-  const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = KNIGHTS[id], { w, h, x, y } = ISO_FALL_SIZE, b = new Brush(w, h, x, y);
+export function isoFallFrame(who: Someone, house: HouseId, heading: Heading, frame: number): PixelBuffer {
+  const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = figureOf(who), { w, h, x, y } = ISO_FALL_SIZE, b = new Brush(w, h, x, y);
   b.at(0, 0, TURN[heading][f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, livery(house), fallPose(f)); }));
   if (f >= DAZED) {
     const a = ((f - DAZED) / 4) * Math.PI, at = heading === 'toward' ? [-25, -30] as const : [-25, -8] as const;
