@@ -5,6 +5,8 @@ import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
 import { drawFace } from './people/head';
+import { telltalesOf } from './people/telltales';
+import { drawTelltale } from './people/telltalesSmall';
 import type { Build, Figure } from './roster';
 
 export interface Frame {
@@ -92,7 +94,7 @@ export function torso(b: Brush, k: Kit): void {
   b.line(c.trim[2], -w * 0.62, 1, -w * 0.66, -t + 4, -w * 0.42, -t + 1);
   b.line(c.trim[1], w * 0.68, 1, w * 0.74, -t + 4, w * 0.58, -t + 1);
   b.stamp(null);
-  drawEmblem(b, look.emblem, look.creamSurcoat ? { cloth: c.cloth, trim: GOLD } : c, 1.5, -t * 0.55);
+  drawEmblem(b, look.emblem, { cloth: c.cloth, trim: look.creamSurcoat ? GOLD : c.trim }, 1.5, -t * 0.55);
   b.stamp(null);
   // Belt.
   b.poly(LEATHER, (x) => (x < 0 ? 3 : 2), -w + 1, -1.5, w - 1, -1.5, w - 1.4, 1.2, -w + 1.4, 1.2); b.stamp(LEATHER[0]);
@@ -135,6 +137,13 @@ export function quiver(b: Brush, neck: Vec): void {
     b.poly(LEATHER, (x) => (x < 0 ? 3 : 1), -4, -7, 4.5, -7, 3.6, 9, -3, 9); b.stamp();
     b.line(GOLD[2], -3, -5, 4, -5); b.stamp(null);
   });
+}
+
+/** What their traits have them carry: the first on the shoulder, the second at the belt. Last of all, so nothing they wear covers it. */
+export function carried(b: Brush, who: Figure, shoulder: Vec, belt: Vec): void {
+  const [first, second] = telltalesOf(who);
+  if (second) drawTelltale(b, second, belt);
+  if (first) drawTelltale(b, first, shoulder);
 }
 
 /** Points other drawings need: the shoulder a blade swings round, and where each hand and the head ended up. */
@@ -202,5 +211,6 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
   if (!pose.behind) held();
   arm(b, k, nearShoulder, near, false);
+  carried(b, knight, [nearShoulder[0] - f.pauldron, nearShoulder[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);
   return { shoulder: nearShoulder, hand: near, far, head };
 }

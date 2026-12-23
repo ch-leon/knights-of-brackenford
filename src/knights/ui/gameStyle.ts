@@ -23,7 +23,11 @@ export const GAME_CSS = `
 .kh .kh-corner { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); display: flex; gap: 8px; }
 .kh .kh-corner .kn-mark { display: none; }
 .kh .kn-btn.is-waiting::after { content: ""; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border: 2px solid var(--kn-ink); border-radius: 50%; background: var(--kn-gold); }
-.kh .kh-board-notice { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); width: 212px; display: grid; gap: 8px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
+.kh .kh-board-notice { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); width: 212px; max-height: calc(100% - 138px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; display: grid; gap: 8px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
+.kh .kh-board-notice.nrl-scroll-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+/* Build and Next week stay side by side, so the notice always ends above them. The pages' buttons wrap instead. */
+.kh .kh-village > .kn-thumbs > div:last-child { flex: none; flex-wrap: nowrap; }
+@media (max-height: 340px) { .kh .kh-board-notice { padding: 6px; gap: 4px; } }
 .kh .is-open :is(.kh-corner, .kh-board-notice) { display: none; } .kh .is-open .kn-thumbs > div:last-child { display: none; }
 .kh .is-placing :is(.kh-board-notice, .kn-thumbs) { display: none; }
 
@@ -62,9 +66,21 @@ export const GAME_CSS = `
 .kh .kh-slot { display: flex; flex-direction: column; gap: 8px; } .kh .kh-slot .kn-btn { width: 100%; } .kh .kh-slot > p + .kn-btn { margin-top: auto; }
 .kh .kh-slot.has-house { border-top: 10px solid var(--cloth); box-shadow: inset 0 3px 0 var(--trim); }
 .kh .kh-founding { position: absolute; inset: 0; } .kh .kh-founding > .kn-icon { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: var(--kn-side-l); }
-.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 372px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
-.kh .kh-swatches { display: grid; grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 8px; }
-.kh .kh-swatch { min-height: 48px; border: 2px solid var(--kn-ink); border-radius: 10px; background: linear-gradient(var(--cloth) 68%, var(--trim) 68%); cursor: pointer; } .kh .kh-swatch:is([aria-pressed="true"], :focus-visible) { outline: 3px solid var(--kn-text); outline-offset: 1px; }
+.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 384px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
+.kh .kh-founding > .kh-banner { position: absolute; top: calc(14px + env(safe-area-inset-top, 0px)); left: calc(var(--kn-side-l) + 60px + 384px + 8px); width: 190px; }
+/* On the smallest phones the card leaves room for a smaller banner, and the motto is only on its own tab. */
+@media (max-width: 659px) and (orientation: landscape) { .kh .kh-founding > .kh-banner { left: calc(100% - 140px + var(--kn-side-l) + 8px); width: 112px; } .kh .kh-founding > .kh-banner canvas { width: 86px !important; height: auto !important; } .kh .kh-founding .kh-ribbon { display: none; } }
+.kh .kh-slot-name { display: flex; gap: 10px; min-width: 0; } .kh .kh-slot-name > div:last-child { min-width: 0; } .kh .kh-motto { font-size: var(--kn-text-small); font-style: italic; }
+
+/* The banner */
+.kh .kh-design { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .kh .kh-design .kn-picker .kn-btn { flex: 1 1 auto; min-width: 0; padding: 6px 4px; } .kh .kh-design .kn-picker .kn-mark { display: none; }
+.kh .kh-tray { min-height: 124px; } .kh .kh-tray > .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-tray input { flex: 1; min-width: 0; }
+.kh .kh-swatches { display: grid; grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 8px; } .kh .kh-swatches.is-8 { grid-template-columns: repeat(4, minmax(48px, 1fr)); }
+.kh .kh-swatch { display: grid; place-items: center; min-height: 58px; padding: 0; border: 2px solid var(--kn-ink); border-radius: 10px; background: linear-gradient(var(--cloth) 68%, var(--trim) 68%); cursor: pointer; } .kh .kh-swatch:is([aria-pressed="true"], :focus-visible) { outline: 3px solid var(--kn-text); outline-offset: 1px; }
+.kh .kh-swatch canvas { image-rendering: pixelated; width: 44px; height: 44px; } .kh .kh-swatch:has(canvas) { background: var(--cloth, var(--kn-raised)); } .kh .kh-swatches.is-8 canvas { width: 42px; height: 54px; }
+.kh .kh-banner { flex: none; display: grid; justify-items: center; align-content: start; } .kh .kh-banner canvas { display: block; image-rendering: pixelated; }
+.kh .kh-ribbon { position: relative; max-width: 190px; margin: 6px 0 0; padding: 5px 12px; border: 2px solid #6b4a2a; border-radius: 4px; background: #f3e3bd; color: #2a1c10; font: 400 var(--kn-text-name)/1 var(--kn-pixel); text-align: center; overflow-wrap: anywhere; }
+.kh .kh-split.is-banner { grid-template-columns: 200px minmax(0, 420px); justify-content: center; } .kh .is-banner .kn-card { display: grid; gap: 8px; }
 
 /* Lists of people */
 .kh .kh-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; } .kh .kh-split.is-list { grid-template-columns: 220px minmax(0, 1fr); }
@@ -73,13 +89,14 @@ export const GAME_CSS = `
 .kh .kh-pick[aria-pressed="true"] small { color: inherit; }
 .kh .kh-prizes { margin-top: 8px; display: grid; gap: 4px; } .kh .kh-prizes li { display: flex; justify-content: space-between; gap: 10px; }
 .kh .kh-pay { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; }
+.kh .kh-others-title { margin-top: 14px; } .kh .kh-others { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; } .kh .kh-others li { display: flex; align-items: center; gap: 10px; padding-left: 5px; min-width: 0; } .kh .kh-others li > div { min-width: 0; display: grid; } .kh .kh-mood { font-weight: 600; }
 .kh .kh-notice { display: grid; gap: 6px; } .kh .kh-total { align-self: center; }
 .kh .kh-twist { display: grid; gap: 2px; padding: 6px 0; border-block: 1px dashed var(--kn-edge); }
 .kh .kh-who { display: flex; align-items: center; gap: 12px; min-width: 0; } .kh .kh-who > div { min-width: 0; display: grid; gap: 3px; }
 .kh .kh-knight { display: grid; gap: 10px; } .kh .kh-knight > .kh-row:last-child .kn-careful { margin-left: auto; }
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
-.kh .kh-quirks { display: grid; gap: 8px; }
+.kh .kh-quirks { display: grid; gap: 8px; } .kh .kh-quirks li { display: flex; gap: 10px; align-items: center; } .kh .kh-quirks canvas { flex: none; width: 40px; height: 40px; image-rendering: pixelated; }
 
 /* Strange lodgers */
 .kh .kh-lodgers { display: grid; gap: 12px; } .kh .kh-lodger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; } .kh .kh-lodger > div { display: grid; gap: 6px; }
@@ -103,8 +120,14 @@ export const GAME_CSS = `
 .kh .kh-bout { padding: 4px 8px; border: 1px solid var(--kn-line); border-radius: 8px; background: var(--kn-panel); } .kh .kh-bout.is-next { border: 2px solid var(--kn-gold); }
 .kh .kh-bout p { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; } .kh .kh-bout .is-out { color: var(--kn-soft); } .kh .kh-bout .is-through { font-weight: 700; }
 .kh .kh-rider { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .kh .kh-rider.is-mine > span:nth-child(2) { color: var(--kn-gold); }
-.kh .kh-dare { display: grid; gap: 10px; } .kh .kn-body .kh-dare h2 + * { margin-top: 0; } .kh .kh-hat-news { margin-bottom: 12px; }
+.kh .kh-dare { display: grid; gap: 10px; } .kh .kn-body .kh-dare h2 + * { margin-top: 0; } .kh :is(.kh-hat-news, .kh-talk) { margin-bottom: 12px; } .kh .kn-body .kh-talk > div > * { margin-top: 0; }
 .kh .kh-result { display: grid; gap: 12px; margin-bottom: 12px; } .kh .kh-winnings { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+.kh .kh-pile { display: inline-flex; align-items: flex-end; height: 1em; } .kh .kh-pile .kh-coin + .kh-coin { margin-left: -.34em; } .kh .kh-pile .kh-coin:nth-child(even) { transform: translateY(-.16em); } .kh .kh-pile:empty { display: none; }
+
+/* Coming home */
+.kh .kh-homecoming { position: absolute; left: var(--kn-side-l); top: calc(58px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(340px, 40%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
+.kh .is-open .kh-homecoming, .kh .is-placing .kh-homecoming { display: none; }
 
 /* The paper */
 .kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads) { grid-column: 1 / -1; }

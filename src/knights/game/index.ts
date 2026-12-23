@@ -1,11 +1,15 @@
 // src/knights/game — the house game's rules put together: one game, one week, one save. No drawing and no DOM.
+export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export { askDuty } from './duties';
+export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
 export * from './game';
+export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing, mail, reply, type Mail } from './quests';
 export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
+export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type KeepsakesState } from './keepsakes';
 export { atGate, findHome, livingHere, placesFor, sendOn, takeIn, turnUp, type LodgersState } from './lodgers';
 export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hiring';
 export { asSeen, hatTalk, takeDare } from './hats';

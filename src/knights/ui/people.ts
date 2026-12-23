@@ -1,7 +1,8 @@
 // src/knights/ui/people.ts — how a person is put on a page: their six stats and their traits. Your own knights and
 // the ones for hire are shown the same way, so they can be compared.
-import { STAT_IDS, STAT_NAMES } from '../../art/knights';
+import { TELLTALES, telltaleArt, telltalesOf, STAT_IDS, STAT_NAMES, type Telltale } from '../../art/knights';
 import { el } from '../../ui/dom';
+import { toCanvas } from '../joust/canvas';
 import { TRAITS, type Stats } from '../people';
 import { statIcon } from './faces';
 import { toned } from './parts';
@@ -14,8 +15,15 @@ export function statList(who: { stats: Stats; ceilings: Stats }): HTMLElement {
   }));
 }
 
+/** What gives a trait away, as it looks on them, so you can learn to spot it. */
+function clue(id: Telltale): HTMLElement {
+  const art = toCanvas(telltaleArt(id));
+  art.setAttribute('role', 'img'); art.setAttribute('aria-label', `You can tell by ${TELLTALES[id]}.`);
+  return art;
+}
+
 /** Each trait and what it does. Nothing at all for somebody who has none. */
 export function traitList(ids: readonly string[]): HTMLElement[] {
   const all = ids.flatMap((id) => TRAITS.find((t) => t.id === id) ?? []);
-  return all.length ? [el('ul', { class: 'kh-quirks' }, ...all.map((t) => el('li', {}, t.kind === 'mixed' ? el('b', { text: t.name }) : toned(t.kind, t.name), el('p', { class: 'kn-soft', text: t.effect }))))] : [];
+  return all.length ? [el('ul', { class: 'kh-quirks' }, ...all.map((t) => el('li', {}, ...telltalesOf({ traits: [t.id] }).map(clue), el('div', {}, t.kind === 'mixed' ? el('b', { text: t.name }) : toned(t.kind, t.name), el('p', { class: 'kn-soft', text: t.effect })))))] : [];
 }

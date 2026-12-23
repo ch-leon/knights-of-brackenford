@@ -18,10 +18,10 @@ const BIRD = [['k...k', '.k.k.', '..k..'], ['.....', 'kk.kk', '..k..']];
 /** Bare patches they scratch about in, if nothing has been built there. */
 const YARDS: readonly (readonly [number, number])[] = [[3.5, 6.4], [3.9, 6.8], [2.6, 10.6], [3.3, 10.8], [6.7, 10.6], [14.6, 10.5], [15.4, 10.3], [11.4, 6.9]];
 
-export interface Critter { gx: number; gy: number; right: boolean; image: HTMLCanvasElement }
+export interface Critter { gx: number; gy: number; right: boolean; image: HTMLCanvasElement; /** Half the width of its shadow, if not the picture's. */ shadow?: number }
 
 export class Critters {
-  private readonly hens = [false, true].map((b) => ({ up: hen(HEN_UP, b), down: hen(HEN_DOWN, b) }));
+  readonly hens = [false, true].map((b) => ({ up: hen(HEN_UP, b), down: hen(HEN_DOWN, b) }));
   private readonly dog = { sit: toCanvas(fromGrid(DOG_SIT, DOG)), run: DOG_RUN.map((r) => toCanvas(fromGrid(r, DOG))) };
   private readonly bird = BIRD.map((r) => toCanvas(fromGrid(r, { k: 0x2a1d2b })));
   private at = { gx: NaN, gy: NaN, right: true };

@@ -22,5 +22,5 @@ export const KEEP = {
 } as const;
 
 export const ROOM_COSTS: Readonly<Record<RoomId, number>> = {
-  hall: 550, maps: 600, guests: 600, cheese: 400, baths: 450, trophies: 400, library: 550, costumes: 450, press: 450, pages: 400,
+  hall: 550, maps: 900, guests: 700, cheese: 400, baths: 350, trophies: 400, library: 700, costumes: 450, press: 450, pages: 400,
 };

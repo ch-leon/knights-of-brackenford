@@ -1,17 +1,23 @@
 // src/knights/game/systems.ts — the one list where a system joins the game. To add one: a field on Game,
 // and a line in SYSTEMS. Its save section, its week and its screens all follow from that line.
 import type { DutiesState, HouseState, Town } from '../house';
+import type { FeastState } from '../feast';
 import type { Keep } from '../keep';
 import type { LiegeState } from '../liege';
 import type { NeighboursState } from '../neighbours';
 import type { QuestState } from '../quests';
+import type { Hosting } from '../hosting';
 import type { RivalLedger, StrangerState, HatRack } from '../rivals';
+import { banner, type BannerState } from './banner';
 import type { Circuit } from '../tourney';
 import { circuit } from './circuit';
 import { competitions, type CompetitionsState } from './competitions';
 import { crier, type CrierState } from './crier';
 import { duties } from './duties';
+import { feast } from './feast';
+import { hosting } from './hosting';
 import { keep } from './keep';
+import { keepsakes, type KeepsakesState } from './keepsakes';
 import { liege } from './liege';
 import { neighbours } from './neighbours';
 import { quests } from './quests';
@@ -32,7 +38,9 @@ export interface Game {
   lodgers: LodgersState;
   competitions: CompetitionsState;
   circuit: Circuit;
+  hosting: Hosting;
   crier: CrierState;
+  keepsakes: KeepsakesState;
   quests: QuestState;
   neighbours: NeighboursState;
   hiring: HiringState;
@@ -43,14 +51,16 @@ export interface Game {
   supper: SupperState;
   duties: DutiesState;
   keep: Keep;
+  banner: BannerState;
   stranger: StrangerState;
+  feast: FeastState;
 }
 
 /** Any one of the systems. `house` is not among them: it is what they all stand on. */
 type AnySystem = { [K in Exclude<keyof Game, 'house'>]: System<Game, K> }[Exclude<keyof Game, 'house'>];
 
 /** Steps that share a place in the week run in this order. Mornings run the other way, so the Crier reads what the competitions did before they clear it, and the keep adds to a new season's calendar once there is one. */
-export const SYSTEMS: readonly AnySystem[] = [village, keep, competitions, circuit, crier, quests, neighbours, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats];
+export const SYSTEMS: readonly AnySystem[] = [village, keep, competitions, hosting, circuit, crier, keepsakes, quests, neighbours, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
 
 /** Every screen there is. The house's own come first. */
 export const SCREENS: readonly ScreenDef<Game>[] = [...HOUSE_SCREENS, ...SYSTEMS.flatMap((s) => s.screens ?? [])];

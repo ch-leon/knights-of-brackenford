@@ -22,7 +22,7 @@ Times are targets for someone who reads everything. Steward's lines are in quote
 
 | Time | You see | You do | New thing, and the steward's line |
 |---|---|---|---|
-| **0:00** | The village behind a small card: a house name already filled in, and 12 colours | Keep the name, roll another or type one. Tap a colour and the banners behind change | **Your house.** "So you're the new one. Pick a name we can spell." |
+| **0:00** | The village behind a small card: a house name and a [banner](banner.md) already filled in, and 12 colours | Keep the name, roll another or type one. Tap a colour, pattern or badge and the village behind changes | **Your house.** "So you're the new one. Pick a name we can spell." |
 | **0:30** | The card goes. A keep, a barracks, a wheat field and a pell yard. Four knights wander about | Look, and drag if you like | **The village.** "Four knights, one field, and a keep that only leaks when it rains." |
 | **0:45** | One button, **Build**. It opens on the sparring ring, already sitting beside the pell yard, with "Drill square" showing between them | Tap to place it, or drag it elsewhere. 120 of your 400 crowns | **Building.** "Put it by the pell yard. They work harder when somebody's watching." |
 | **1:15** | Pip hurries straight to the new ring, bashes about, and **Melee +2** pops up | Watch, for about ten seconds | **Training.** "That's Pip. Pip is keen. We're looking into it." |

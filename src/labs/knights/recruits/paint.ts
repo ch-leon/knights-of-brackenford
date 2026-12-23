@@ -16,7 +16,7 @@ export class Studio {
   frame(r: Recruit, house: HouseId, mode: Mode, state: State, frame: number): HTMLCanvasElement {
     return this.frames.get(`${who(r)}-${house}-${mode}-${state}-${frame}`, () => figureFrame(r, { house, mode, state, frame }));
   }
-  private face(r: Recruit, house: HouseId): HTMLCanvasElement { return this.frames.get(`${who(r)}-${house}-face`, () => portraitArt(r.look, house)); }
+  private face(r: Recruit, house: HouseId): HTMLCanvasElement { return this.frames.get(`${who(r)}-${house}-face`, () => portraitArt(r.look, house, r.traits)); }
 
   /** A canvas that fills in shortly. */
   portrait(r: Recruit, house: HouseId = r.house): HTMLCanvasElement {
