@@ -104,7 +104,7 @@ import { announcePlaytest, applyPlaytestPreset, bootCareerNamespace, freshPlayte
 import { currentCareerMode } from './labs/coordinateSwitch';
 import { syncDevMarker } from './labs/marker';
 import { devBootTarget, e2eHooksOn } from './labs/flags';
-import { contestLabRequested, joustLabRequested, knightsLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
+import { contestLabRequested, joustLabRequested, knightsLabRequested, letterLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
 import { loadPlayerArt, loadPortraitArt } from './labs/playerArt';
 import { startAnalytics, track } from './analytics';
 import { dockTab } from './analytics/events';
@@ -147,6 +147,11 @@ async function boot(): Promise<void> {
   // its native copy, and mirror every write from here on, before anything reads a save.
   // Not awaited on the web or Android, where boot runs exactly as before.
   if (isIosNative()) await bootNativeMirror();
+  // Knights of Brackenford itself, in its own chunk, release builds too (src/knights/ui/boot.ts).
+  if (/^#house(\?|$)/.test(location.hash)) {
+    (await import('./knights/ui/boot')).bootHouse();
+    return;
+  }
   // Knights of Brackenford's art gallery, in its own chunk (src/labs/knights/).
   if (knightsLabRequested(location.hash)) {
     (await import('./labs/knights/boot')).bootKnightsLab();
@@ -170,6 +175,11 @@ async function boot(): Promise<void> {
   // The odd contests, in their own chunk (src/labs/knights/contests/).
   if (contestLabRequested(location.hash)) {
     (await import('./labs/knights/contests/boot')).bootContestLab();
+    return;
+  }
+  // Letters from the neighbours, in their own chunk (src/labs/knights/letters/).
+  if (letterLabRequested(location.hash)) {
+    (await import('./labs/knights/letters/boot')).bootLetterLab();
     return;
   }
   // A release build (VITE_RELEASE) boots neither: the normal game boots instead.
