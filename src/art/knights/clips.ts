@@ -11,6 +11,14 @@ export const STATE_NAMES: Readonly<Record<State, string>> = {
   idle: 'Idle', walk: 'Walk', cheer: 'Cheer', slash: 'Slash', lanceCharge: 'Lance charge',
 };
 
+/**
+ * What a waiting rider can give away before a charge: levelling the lance, hunching down in the seat,
+ * or a horse that won't stand still. Each moves a different part of the picture, so they tell apart by
+ * shape alone. They are ways to sit the mounted idle, not clips of their own.
+ */
+export const FIDGETS = ['lance', 'seat', 'horse'] as const;
+export type Fidget = (typeof FIDGETS)[number];
+
 export interface Clip {
   /** Milliseconds each frame is held at 1×. Its length is the frame count. */
   hold: readonly number[];

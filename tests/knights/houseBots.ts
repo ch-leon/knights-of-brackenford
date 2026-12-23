@@ -1,0 +1,106 @@
+// Houses that run themselves for whole seasons, against the real competitions and the real hiring board, to
+// see whether the money works. The village is only the 40 crowns its keep hands over, once a week: no shops,
+// no fields and nothing to build. Everything else comes from riding, and goes on wages, entry fees and hiring. Used by house.test.ts; for the tables, run:
+//   HOUSE_SURVEY=200 npx vite-node tests/knights/houseBots.ts
+import { applyResult, atHome, change, endWeek, hire, letGo, newHouse, overallOf, send, spend, turnOf, wageBill, type HouseKnight, type HouseState, type Outcome, type WeekStep } from '../../src/knights/house';
+import { nextWeek, openBoard } from '../../src/knights/people';
+import { COMPETITION_NUMBERS, COMPETITIONS, enter, rating, refusal, rideOut, rivalHouses, seasonCalendar, settle, type Offer, type RivalHouse } from '../../src/knights/tourney';
+import { VILLAGE } from '../../src/knights/village';
+
+export interface Style {
+  /** Enter a knight whose rating is no further than this below the company. */
+  dare: number;
+  /** Hire only if this many weeks of the new wage bill would be left. Infinity never hires. */
+  cushion: number;
+  /** Watches what the last 12 weeks earned: keeps the wage bill inside this share of it, and lets somebody go after three weeks in debt. */
+  within?: number;
+}
+export const STYLES = {
+  /** Enters what suits, and grows only as far as its earnings will carry. */
+  sensible: { dare: 8, cushion: 4, within: 0.9 },
+  /** The same, but the four it starts with are enough. */
+  small: { dare: 8, cushion: Infinity },
+  /** Hires whenever there is a little put by, whatever the wages come to. */
+  hopeful: { dare: 8, cushion: 5 },
+  /** Hires anyone it has the crowns for that day. */
+  spendthrift: { dare: 8, cushion: 0 },
+  /** Never rides at all. */
+  idle: { dare: -Infinity, cushion: Infinity },
+} as const satisfies Record<string, Style>;
+
+const KEEP: WeekStep<{ house: HouseState }> = { id: 'keep', when: 'village', run: (g) => ({ house: change(g.house, { crowns: VILLAGE.dawnCoins }, 'The keep') }) };
+
+const must = (o: Outcome): HouseState => { if (!o.ok) throw new Error(o.message); return o.house; };
+
+/** This week's competitions: the best paid first, each with the best knights still free who are up to it. */
+function compete(h: HouseState, year: readonly Offer[], rivals: readonly RivalHouse[], { dare }: Style): HouseState {
+  const today = year.filter((o) => o.week === h.week)
+    .sort((a, b) => COMPETITION_NUMBERS[b.competition].prizes[0]!.crowns - COMPETITION_NUMBERS[a.competition].prizes[0]!.crowns);
+  for (const offer of today) {
+    const { level, enter: [fewest, most] } = COMPETITION_NUMBERS[offer.competition], who = { house: h.colours, crowns: h.crowns, renown: h.renown };
+    const able = atHome(h).filter((k) => rating(k) >= level - dare).sort((a, b) => rating(b) - rating(a));
+    let team: HouseKnight[] = [];
+    if (fewest > 1) team = able.slice(0, fewest);
+    else for (const k of able) if (team.length < most && !refusal(offer, who, [...team, k])) team.push(k);
+    const entry = team.length ? enter(offer, who, team.map((k) => ({ ...k, house: h.colours })), rivals) : null;
+    if (!entry?.ok) continue;
+    const title = COMPETITIONS[offer.competition].title;
+    h = must(send(must(spend(h, entry.fee, title)), team.map((k) => k.id), { kind: 'competition', id: offer.id, title }));
+    h = applyResult(h, settle(rideOut(entry.competition)), title);
+  }
+  return h;
+}
+
+export interface Career {
+  house: HouseState;
+  /** At the end of each season: knights, this week's wages, crowns, average overall. */
+  seasons: { knights: number; bill: number; crowns: number; overall: number; earned: number }[];
+  weeks: number;
+  /** Weeks that ended with wages owed, and the longest run of them. */
+  owing: number; longest: number;
+}
+
+export function playHouse(seed: number, seasons: number, style: Style, start: HouseState = newHouse({ seed, name: 'Bot', colours: 'lastlight-teal' })): Career {
+  let house = start, board = openBoard(seed), run = 0, rivals: readonly RivalHouse[] = [], year: readonly Offer[] = [];
+  const earned: number[] = [], all = (h: HouseState): number => h.tally.earned + h.seasons.reduce((n, s) => n + s.earned, 0);
+  const out: Career = { house, seasons: [], weeks: seasons * 12, owing: 0, longest: 0 };
+  for (let i = 0; i < out.weeks; i++) {
+    if (!i || house.week === 1) { rivals = rivalHouses(seed, house.season, house.colours); year = seasonCalendar(seed, house.season); }
+    const before = all(house);
+    house = compete(house, year, rivals, style);
+    earned.push(all(house) - before + VILLAGE.dawnCoins);
+    const lately = earned.slice(-12), afford = style.within ? (style.within * lately.reduce((n, e) => n + e, 0)) / lately.length : Infinity;
+    const wanted = board.candidates.filter(({ recruit: r }) => house.crowns - r.fee >= style.cushion * (wageBill(house) + r.wage) && wageBill(house) + r.wage <= afford).sort((a, b) => b.recruit.potential - a.recruit.potential)[0];
+    const joined = wanted && hire(house, wanted.recruit);
+    if (joined?.ok) { house = joined.house; board = { ...board, candidates: board.candidates.filter((c) => c !== wanted) }; }
+    if (style.within && run >= 3 && house.knights.length > 4) {
+      const spare = atHome(house).sort((a, b) => rating(b) - rating(a)).slice(3).sort((a, b) => b.wage - a.wage)[0];
+      if (spare) house = must(letGo(house, spare.id));
+    }
+    house = endWeek({ house }, [KEEP]).house; board = nextWeek(board);
+    run = house.owed ? run + 1 : 0; out.owing += house.owed ? 1 : 0; out.longest = Math.max(out.longest, run);
+    if (house.week === 1) out.seasons.push({
+      knights: house.knights.length, bill: wageBill(house), crowns: house.crowns, earned: house.seasons[house.seasons.length - 1]!.earned,
+      overall: house.knights.reduce((n, k) => n + overallOf(k), 0) / house.knights.length,
+    });
+  }
+  if (turnOf(house) !== turnOf(start) + out.weeks) throw new Error('A week went missing');
+  return { ...out, house };
+}
+
+export const middle = (all: readonly number[], at = 0.5): number => [...all].sort((a, b) => a - b)[Math.min(all.length - 1, Math.floor(all.length * at))]!;
+
+const asked = Number(process.env['HOUSE_SURVEY'] ?? 0);
+if (asked) {
+  const years = Number(process.env['HOUSE_SEASONS'] ?? 6);
+  for (const [name, style] of Object.entries(STYLES).filter(([n]) => (process.env['HOUSE_STYLES'] ?? n).includes(n))) {
+    const all = Array.from({ length: asked }, (_, i) => playHouse(i * 7919 + 1, years, style));
+    const three = (of: (c: Career) => number): string => [0.1, 0.5, 0.9].map((p) => Math.round(middle(all.map(of), p))).join('/').padStart(17);
+    console.log(`\n${name}: weeks owing ${Math.round((100 * all.reduce((n, c) => n + c.owing, 0)) / all.reduce((n, c) => n + c.weeks, 0))}%, ever owed ${Math.round((100 * all.filter((c) => c.owing).length) / asked)}%, longest run ${Math.max(...all.map((c) => c.longest))}`);
+    console.log(`season${['knights', 'overall', 'week of wages', 'earned', 'crowns', 'weeks in hand'].map((s) => s.padStart(17)).join('')}   (10%/middle/90%)`);
+    for (let y = 0; y < years; y++) console.log(String(y + 1).padStart(6) + [
+      (c: Career) => c.seasons[y]!.knights, (c: Career) => c.seasons[y]!.overall, (c: Career) => c.seasons[y]!.bill,
+      (c: Career) => c.seasons[y]!.earned, (c: Career) => c.seasons[y]!.crowns, (c: Career) => c.seasons[y]!.crowns / c.seasons[y]!.bill,
+    ].map(three).join(''));
+  }
+}
