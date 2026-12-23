@@ -22,18 +22,21 @@ connected to the main game yet.
   `figureFrame()` draws them on foot or mounted and `portraitArt()` paints the portrait.
 - The eight named knights are untouched, and their names are kept out of the lists by a test.
 
-## Still open (bible section 7)
+## Decided by Leon, 23 December 2026
 
-The data works for either answer, so none of these are settled here.
+These answer three of the open questions in section 7 of the [bible](bible.md).
 
-- **All six stats or four:** every knight has all six. `keyStats(order)` gives the four that count
-  most for a class. The lab shows all six and colours those four red.
-- **Changing class:** `overallAs(stats, order)` rates anyone in any class, and room to grow is kept
-  per stat.
-- **Horses with stats:** a horse is only a coat and sometimes a name.
+- **All six stats are shown.** `keyStats(order)` gives the four that count most for a class, and the
+  lab colours those red.
+- **A knight can change class, at a price:** either crowns, or a special item you buy. Which of the
+  two is still open, and it is not built. `overallAs(stats, order)` already rates anyone in any class,
+  and room to grow is kept per stat.
+- **Horses have stats.** Not built: a horse is still only a coat and sometimes a name. Which stats,
+  and what they do, is still open.
+- **"Crowns" stays for now** as the stand-in name for money.
 
 ## Placeholders
 
 - **Trait effects are words only**, apart from the two that change a wage. The tourney, quests and
   village have to read them.
-- **Prices are in "crowns"**, a stand-in name. They are set against each other, not against an economy.
+- **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.
