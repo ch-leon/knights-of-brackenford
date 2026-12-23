@@ -20,6 +20,17 @@ const board = (ids: readonly QuestId[], seed = 7): Game => { const g = start(see
 const must = (sent: ReturnType<typeof sendParty>): Game => { if (!sent.ok) throw new Error(sent.message); return sent.game; };
 
 describe('who can go', () => {
+  it('counts friends and quarrels in the odds it shows, and sends them with those odds', () => {
+    const g = board(['shoes']), feel = (feeling: 'friends' | 'notSpeaking'): Game => ({ ...g, house: { ...g.house, knights: g.house.knights.map((k) => (
+      k.id === 'torra' || k.id === 'cael' ? { ...k, bond: { with: k.id === 'torra' ? 'cael' : 'torra', feeling, over: 'pie' as const, since: 1 } } : k)) } });
+    const odds = (game: Game): number => outing(game, 'q0', ['torra', 'cael'])!.chance;
+    expect(odds(feel('friends'))).toBeGreaterThan(odds(g)); expect(odds(feel('notSpeaking'))).toBeLessThan(odds(g));
+    for (const game of [feel('friends'), feel('notSpeaking')]) {
+      expect(outing(game, 'q0', ['torra', 'cael'])!.bonds).toHaveLength(1);
+      expect(must(sendParty(game, 'q0', ['torra', 'cael'])).quests.out[0]!.chance).toBe(odds(game));
+    }
+  });
+
   it('puts the best suited first and the busy last, with why', () => {
     const g = must(sendParty(board(['griffin', 'shoes']), 'q0', ['torra'])), all = candidates(g, g.quests.offers[0]!);
     expect(all).toHaveLength(4); expect(all[0]!.busy).toBeNull();
@@ -158,16 +169,16 @@ describe('letters from the road', () => {
 
 describe('the terms on the page', () => {
   it('are the quest\'s own until enough are picked, then what this party would really get', () => {
-    const g = board(['siege', 'shoes']), traits: Readonly<Record<string, readonly string[]>> = { torra: ['thick-skull', 'no-direction'], aldous: ['good-nose'] };
+    const g = board(['siege', 'griffin']), traits: Readonly<Record<string, readonly string[]>> = { torra: ['thick-skull', 'no-direction'], aldous: ['good-nose'] };
     const game: Game = { ...g, house: { ...g.house, knights: g.house.knights.map((k) => ({ ...k, traits: traits[k.id] ?? [] })) } };
-    const siege = questDef('siege'), shoes = questDef('shoes');
-    expect(termsFor('siege', outing(game, 'q0', ['torra']))).toEqual({ away: siege.weeks, pays: rewardFor('siege'), hurt: `Home hurt for ${siege.hurt} weeks` });
+    const siege = questDef('siege'), search = questDef('griffin');
+    expect(termsFor('siege', outing(game, 'q0', ['torra']))).toEqual({ away: siege.weeks, pays: rewardFor('siege'), hurt: `Hurt for ${siege.hurt} weeks` });
     const two = termsFor('siege', outing(game, 'q0', ['torra', 'aldous']));
     expect(two.away).toBe(siege.weeks + 1);
-    expect(two.hurt).toMatch(/^Home hurt: /); expect(two.hurt).toContain(`Torra for ${siege.hurt - 1}`); expect(two.hurt).toContain(`Aldous for ${siege.hurt} weeks`);
+    expect(two.hurt).toMatch(/^Hurt: /); expect(two.hurt).toContain(`Torra for ${siege.hurt - 1}`); expect(two.hurt).toContain(`Aldous for ${siege.hurt} weeks`);
     // What is shown is what is sent.
-    const [trip] = must(sendParty(game, 'q1', ['aldous'])).quests.out, one = termsFor('shoes', outing(game, 'q1', ['aldous']));
-    expect(one.pays).toEqual(payFor('shoes', undefined, trip!.extraCoins)); expect(one.pays).not.toEqual(rewardFor('shoes')); expect(one.away).toBe(shoes.weeks);
+    const [trip] = must(sendParty(game, 'q1', ['aldous'])).quests.out, one = termsFor('griffin', outing(game, 'q1', ['aldous']));
+    expect(one.pays).toEqual(payFor('griffin', undefined, trip!.extraCoins)); expect(one.pays).not.toEqual(rewardFor('griffin')); expect(one.away).toBe(search.weeks);
   });
 });
 

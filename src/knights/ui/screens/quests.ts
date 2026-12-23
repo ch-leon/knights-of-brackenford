@@ -4,6 +4,7 @@ import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/kn
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el } from '../../../ui/dom';
 import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
+import { bondReasons, bondText } from '../../bonds';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { crowns, face } from '../faces';
@@ -53,12 +54,15 @@ type Pick = { what: 'home'; news: Homecoming } | { what: 'offer'; offer: Offer }
 const keyOf = (p: Pick): string => (p.what === 'home' ? `home-${p.news.questId}` : p.what === 'offer' ? p.offer.id : `out-${p.trip.offer.id}`);
 const questOf = (p: Pick): QuestId => (p.what === 'home' ? p.news.questId : p.what === 'offer' ? p.offer.questId : p.trip.offer.questId);
 
+/** "Hurt for 3 weeks", or how long for each of them when their traits make it differ. */
+const hurtWords = (each: readonly { name: string; weeks: number }[]): string => (each.every((h) => h.weeks === each[0]!.weeks) ? `Hurt for ${weeks(each[0]!.weeks)}` : `Hurt: ${each.map((h) => `${h.name} for ${weeks(h.weeks)}`).join(', ')}`);
+
 /** What this quest means for whoever is picked: some traits change the pay, the time away or how badly a knight is hurt. The quest's own terms until enough are picked. */
 export function termsFor(questId: QuestId, seen: Outing | null): { away: number; pays: readonly RewardItem[]; hurt: string } {
-  const def = questDef(questId), each = seen?.hurts ?? [], same = each.every((h) => h.weeks === each[0]!.weeks);
+  const def = questDef(questId);
   return {
     away: seen?.weeksAway.length ?? def.weeks, pays: seen?.reward ?? rewardFor(questId),
-    hurt: same ? `Home hurt for ${weeks(each[0]?.weeks ?? def.hurt)}` : `Home hurt: ${each.map((h, i) => `${seen!.party[i]!.name} for ${weeks(h.weeks)}`).join(', ')}`,
+    hurt: seen ? hurtWords(seen.hurts.map((h, i) => ({ name: seen.party[i]!.name, weeks: h.weeks }))) : `Hurt for ${weeks(def.hurt)}`,
   };
 }
 
@@ -142,9 +146,17 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return [
       heading(offer.questId), el('p', { text: pitch }),
       ...(recall ? [el('p', { class: 'qs-recall' }, el('b', { text: 'Last time: ' }), recall)] : []),
-      facts(['Takes', `${partyWords(def.party)}, away for ${weeks(terms.away)}`], ['Pays', terms.pays.map(rewardWords).join(', ')], ['Or else', `${terms.hurt}, with nothing`]),
+      facts(['Takes', `${partyWords(def.party)}, away for ${weeks(terms.away)}`], ['Pays', terms.pays.map(rewardWords).join(', ')], ['Or else', `${terms.hurt}. Nothing to show for it`]),
       el('div', { class: 'qs-party', attrs: { role: 'group', 'aria-label': 'Who goes' } }, ...tiles),
     ];
+  }
+
+  /** The friends, rivals and quarrels in the party, and what each does here. With none, whom the last knight tapped has strong feelings about. */
+  function company(game: Game, offer: Offer, last?: HouseKnight): HTMLElement[] {
+    const { knights } = game.house, pairs = bondReasons(questDef(offer.questId).kind, knights.filter((k) => party.includes(k.id)));
+    if (pairs.length) return pairs.map((r) => toned(r.helps ? 'good' : 'bad', r.text));
+    const text = last && bondText(last, knights);
+    return text ? [el('small', { text })] : [];
   }
 
   /** Beside Send, where it is always in sight: the chance, and why the last knight you tapped suits it or doesn't. */
@@ -152,6 +164,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const seen = outing(game, offer.id, party), about = candidates(game, offer).find((c) => c.knight.id === lastTapped);
     return el('div', { class: 'qs-odds', attrs: { 'aria-live': 'polite' } }, el('span', { class: 'kn-big', text: seen ? percent(seen.chance) : '–' }),
       el('div', {}, el('span', { text: about ? `${about.knight.name}: ${about.reason}` : 'Pick who goes to see their chances.' }),
+        ...company(game, offer, about?.knight),
         ...(seen?.missesGrand ? [toned('bad', 'They would miss the Grand Tourney.')] : about ? [] : [el('small', { text: `No more than ${QUESTING.mostAway} can be away on quests at once.` })])));
   }
 
@@ -174,7 +187,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const names = nameList(n.party.map((k) => k.name)), still = n.party.filter((k) => whereabouts(game.house, k.id).at === 'hurt');
     return [heading(n.questId), el('div', { class: 'qs-tale' }, postcard(game, n.questId, n.success ? 'won' : 'lost', n.party), el('div', {},
       el('h2', { text: n.success ? `${names} did it` : `${names} came home hurt` }), el('p', { text: n.story }),
-      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? `Hurt for ${weeks(n.hurtWeeks)}` : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
+      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? hurtWords(still.map((k) => ({ name: k.name, weeks: k.hurtWeeks ?? n.hurtWeeks }))) : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
       ...(n.more ? [el('p', { class: 'qs-more', text: 'You haven\'t heard the last of this.' })] : [])))];
   }
 
