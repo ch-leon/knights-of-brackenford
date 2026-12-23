@@ -13,6 +13,7 @@ import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type 
 import type { PixelBuffer } from '../../art/pixel';
 import { gridToScreen } from '../../world/iso';
 import { applyFit, loadImage, toCanvas, type Fit } from './canvas';
+import { personOf } from './folk';
 import { Cast, feet, outdoors, Sprites, type Actor } from './villageCast';
 import { Critters, type Critter } from './villageCritters';
 
@@ -110,7 +111,7 @@ export class VillageStage {
   private lastReal = 0;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly words: HTMLCanvasElement, house: HouseId, private village: Village) {
-    this.house = house; this.sprites = new Sprites(house);
+    this.house = house; this.sprites = new Sprites(house, personOf);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (e) => this.up(e, end === 'pointerup'));

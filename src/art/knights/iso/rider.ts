@@ -9,7 +9,9 @@ import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, d
 import { drawHead } from '../heads';
 import { FUR, GOLD, LEATHER, WOOD, type Livery } from '../palette';
 import type { Pose } from '../pose';
-import type { Knight } from '../roster';
+import { drawFaceBack } from '../people/back';
+import { drawFace } from '../people/head';
+import type { Figure } from '../roster';
 import { drawHeadBack } from './heads';
 import { isoHorse, isoSeat } from './horse';
 import type { Heading } from './rig';
@@ -70,7 +72,7 @@ function held(b: Brush, k: Kit, pose: Pose, at: Vec, flip: boolean): void {
 }
 
 /** Draw horse and rider together: they overlap in a different order each way. */
-export function drawIsoRider(b: Brush, heading: Heading, knight: Knight, c: Livery, state: State, frame: number, pose: Pose): void {
+export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose): void {
   const k = kit(knight, c), { f } = k, { look } = knight, seat = isoSeat(heading, state, frame);
   const horse = isoHorse(b, heading, knight.mount.coat, state, frame, { colours: c, emblem: look.emblem });
   // One set of numbers, facing right; going away they are read in a mirror.
@@ -95,7 +97,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Knight, c: Live
     horse.neck();
     // Held up beside the horse's crest: any lower and its neck hides what the rival is aiming at.
     if (look.shield) { const s = look.shield; b.at(shieldHand[0] + 3, shieldHand[1] - 8, lean * 0.5, () => drawShield(b, s, c, look.emblem)); }
-    b.at(Math.round(head[0]), Math.round(head[1]), nod, () => drawHead(b, look.head, c, pose));
+    b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
     return;
@@ -111,7 +113,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Knight, c: Live
   b.at(hip[0], hip[1], lean, () => b.at(0, pose.sink, 0, () => backplate(b, k)));
   if (look.cape) capeBack(b, k, neck, hip, pose.sway);
   if (look.quiver) quiver(b, [neck[0] + 11, neck[1] + 1]);
-  b.at(Math.round(head[0]), Math.round(head[1]), nod, () => drawHeadBack(b, look.head, c, pose));
+  b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFaceBack(b, look.face, look.metal, c, pose) : drawHeadBack(b, look.head, c, pose)));
   arm(b, k, left, shieldHand, false, -1);
   if (look.shield) { const s = look.shield; b.at(shieldHand[0] - 1, shieldHand[1], lean * 0.5, () => drawShield(b, s, c, look.emblem)); }
   horse.tail();

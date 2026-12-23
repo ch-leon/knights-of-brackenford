@@ -238,9 +238,9 @@ That is a good curve for a management game. Training clearly pays, and favourite
 3. **Horses, gear and traits do nothing.** The joust reads five stats only. Each will need to
    feed in when it arrives.
 4. **Archery does nothing in a joust.** Say so on the knight's screen until archery exists.
-5. **Only eight knights are drawn,** and each drawing is tied to a named person. Rivals must
-   share those looks in other colours at first. Hiring needs looks separated from people, and
-   more portraits. This is the main art job.
+5. **Any knight can be drawn.** Hired knights and rivals have their own faces, portraits and
+   sprites, side-on and isometric, riding and falling ([Knights for hire](recruits.md)). The
+   joust view still has to be handed them, which is step A5.
 6. **The knights aren't even.** Pip wins 27% of jousts and Iri 59%. Pip's and Iri's stats are
    still drafts. Pip makes a good beginner, but it should be on purpose.
 7. **The joust view is a test lab.** It is left out of release builds and knows only the eight
