@@ -1,8 +1,7 @@
 # Sound
 
-**Built, not yet connected.** The joust's sounds exist and are tested, but no screen plays them until the
-joust game screen (step A5 in the [cut-over plan](cutover-plan.md)) lands. The levels were set from
-measurements, not by ear, so expect to tune them once they are heard on a phone.
+**In the house game.** Every joust at `#house` plays with sound, and Settings has an on and off switch. The levels
+were set from measurements, not by ear, so expect to tune them once they are heard on a phone.
 
 Everything is generated in code from tones and noise. There are no audio files to license or download.
 

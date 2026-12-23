@@ -1,8 +1,8 @@
 // src/knights/game/stranger.ts — the case of the Masked Stranger as the house lives it. competitions.ts closes
 // each meeting as it is paid out, so a result and what it gave away are always saved together.
-import type { Face, Figure, HouseId } from '../../art/knights';
+import { isKnightId, KNIGHTS, type Face, type Figure } from '../../art/knights';
 import { note, type HouseState } from '../house';
-import { caseNotes, culprit, meetStranger, newMystery, whoLeft, type CaseNotes, type FightingTalk, type OldKnight, type RivalNews, type Scene, type StrangerState } from '../rivals';
+import { caseNotes, culprit, meetStranger, newMystery, whoLeft, type CaseNotes, type FightingTalk, type OldKnight, type RivalNews, type Scene, type StrangerState, type Suspect } from '../rivals';
 import { isOver, isStranger, type Competition } from '../tourney';
 import { rivalsOf } from './competitions';
 import { firstProblem, isRecord, type System } from './system';
@@ -25,10 +25,16 @@ const facing = ({ competitions: { running } }: Game): boolean => running?.offer.
 /** What you know so far, for a screen: the clues, and everybody it could still be. */
 export const strangerCase = (game: Game, meeting = facing(game)): CaseNotes => caseNotes(game.stranger, scene(game.house), meeting);
 
-/** A rival's face, for the line-up. Null for an old knight, because nobody kept a picture, and for the baker. */
-export function suspectLook(game: Game, id: string): { look: Figure['look']; house: HouseId } | null {
-  const r = rivalsOf(game.house).flatMap((h) => h.riders).find((x) => x.id === id);
-  return r ? { look: r.look, house: r.house } : null;
+/** What the baker looks like out of armour. */
+const BAKER: Figure = {
+  look: { build: 'heavy', head: 'cap', metal: 'steel', weapon: 'dagger', emblem: 'sun', raises: 'weapon', face: { skin: 'fair', hair: 'bald', hairColour: 'brown', beard: 'moustache', expression: 'bright', iris: 'brown', mark: 'none', headgear: 'wrap' } },
+  mount: { coat: 'dun' },
+};
+/** A face for the line-up, or null for a hired knight who has left, because nobody kept a picture. */
+export function suspectFigure(game: Game, { id, kind }: Pick<Suspect, 'id' | 'kind'>): Figure | null {
+  if (kind === 'baker') return BAKER;
+  if (kind === 'old') return isKnightId(id) ? KNIGHTS[id] : null;
+  return rivalsOf(game.house).flatMap((h) => h.riders).find((r) => r.id === id) ?? null;
 }
 
 const COUNT = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];

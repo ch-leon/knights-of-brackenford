@@ -1,0 +1,75 @@
+// src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
+import { el } from '../../../ui/dom';
+import { chances, enterCompetition, finishedIn, offerIn, toMine, whyNot, whyNotEnter, type Desk, type Game, type OpenScreen } from '../../game';
+import { turnOf } from '../../house';
+import { COMPETITION_NUMBERS, COMPETITIONS, suitability, type Offer } from '../../tourney';
+import { crowns, face } from '../faces';
+import { mark } from '../marks';
+import { button, screen } from '../parts';
+import { howMany, isBig, percent, plural, shapeOf, whoFor } from '../words';
+import { caseButton } from './stranger';
+
+/** Who to have picked already: the best of those who can go. On the first day that is Torra, who is sensible. */
+export function firstPick(game: Game, offer: Offer): string[] {
+  const numbers = COMPETITION_NUMBERS[offer.competition], free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
+  if (free.length < numbers.enter[0]) return [];
+  const best = [...free].sort((a, b) => suitability(numbers, b) - suitability(numbers, a)), torra = free.find((k) => k.id === 'torra');
+  return (turnOf(game.house) === 1 && numbers.enter[0] === 1 && torra ? [torra] : best.slice(0, numbers.enter[0])).map((k) => k.id);
+}
+
+export function open(desk: Desk<Game>, about = ''): OpenScreen {
+  const start = desk.game(), offer = offerIn(start, about);
+  if (!offer || finishedIn(start, offer.id)) throw new Error(`Nothing to enter called ${about}`);
+  const { house } = start, { title, pitch } = COMPETITIONS[offer.competition], { enter: [, most], fee, prizes } = COMPETITION_NUMBERS[offer.competition];
+  let picked = firstPick(start, offer), closed = false;
+
+  const enter = (): void => {
+    const done = enterCompetition(desk.game(), offer.id, picked);
+    if (!done.ok) { desk.say(done.message); return; }
+    desk.set(toMine(done.game));
+    if (picked.includes('pip')) desk.tell('pip');
+    if (desk.saveNow()) desk.go('contest');
+  };
+  const ride = button('Ride', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } });
+
+  const cards = house.knights.map((k) => {
+    const why = whyNot(start, offer, k.id), odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
+    const node = el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': 'false', ...(why ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!why) toggle(k.id); } },
+      face(k, house.colours, 52), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label' }, why ? mark('locked') : mark('chosen'), k.name), el('small', { text: k.order }), odds));
+    return { k, why, odds, node };
+  });
+  function toggle(id: string): void {
+    // Where only one can go, a tap swaps them. Otherwise the last seat is given up for the new one.
+    picked = picked.includes(id) ? (most === 1 ? picked : picked.filter((p) => p !== id)) : [...picked.slice(0, most - 1), id];
+    show();
+  }
+  function show(): void {
+    for (const c of cards) if (!c.why) c.node.setAttribute('aria-pressed', String(picked.includes(c.k.id)));
+    const why = whyNotEnter(desk.game(), offer!, picked), cost = fee * picked.length;
+    ride.block(why);
+    total.replaceChildren(howMany(offer!.competition), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));
+  }
+
+  const only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizes.map((p) => el('li', {}, el('span', { text: p.for }), el('span', { class: 'kh-pay' }, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [`${p.renown} renown`] : [])))));
+  const node = screen({
+    title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
+    body: [el('div', { class: 'kh-split' },
+      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])),
+      el('div', {}, el('h2', { text: 'Who rides?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
+    left: [total], right: [ride.node],
+  });
+  show();
+  desk.tell(turnOf(house) === 1 ? 'rider' : isBig(offer) ? 'bigDay' : 'knockout');
+
+  // The odds take a moment, so they are worked out one knight at a time after the page is up.
+  const waiting = cards.filter((c) => !c.why), numbers = COMPETITION_NUMBERS[offer.competition];
+  const next = (): void => {
+    const c = waiting.shift();
+    if (closed || !c) return;
+    if (numbers.enter[0] > 1) c.odds.textContent = `Rated ${suitability(numbers, c.k)}`;
+    else { const o = chances(desk.game(), offer, [c.k.id], 60); c.odds.textContent = o ? `${percent(o.win)} chance of winning` : `Rated ${suitability(numbers, c.k)}`; }
+    setTimeout(next, 0);
+  };
+  setTimeout(next, 60);
+  return { node, close: () => { closed = true; } };
+}

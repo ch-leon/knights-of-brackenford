@@ -1,10 +1,12 @@
 // Who is the Masked Stranger? (src/knights/rivals/stranger.ts): the clues, the suspects, the reveal, and the case in the house game.
 import { describe, expect, it } from 'vitest';
-import { CHECKS, enterCompetition, finish, gameFrom, isOver, leaveThemToIt, newGame, nextWeek, riderIn, saveOf, strangerCase, talkBefore, type Game } from '../../src/knights/game';
+import { CHECKS, enterCompetition, finish, gameFrom, isOver, leaveThemToIt, newGame, nextWeek, riderIn, saveOf, SCREENS, strangerCase, suspectFigure, talkBefore, type Game } from '../../src/knights/game';
 import { letGo } from '../../src/knights/house';
 import { caseNotes, culprit, meetStranger, newMystery, whoLeft, type OldKnight, type Scene, type StrangerState } from '../../src/knights/rivals';
 import { CLUES, COLD, REVEALS } from '../../src/knights/rivals/strangerWords';
 import { enter, isStranger, rivalHouses, type Offer } from '../../src/knights/tourney';
+import { backTo, CASE_CSS, headline, whoTheyAre } from '../../src/knights/ui/screens/stranger';
+import { comfortProblems } from '../../src/knights/ui/rules';
 import { flat, RICH } from './tourneyBots';
 
 const scene = (seed: number, season = 1): Scene => ({ seed, rivals: rivalHouses(seed, season, 'lastlight-teal') });
@@ -125,5 +127,30 @@ describe('the Stranger in the house game', () => {
       const { stats } = entry.competition.entrants[1]!;
       expect((stats.strength + stats.speed + stats.defense + stats.melee + stats.piety) / 5).toBeGreaterThan(52);
     }
+  });
+});
+
+describe('the case page', () => {
+  it('takes no room in the village, and goes back where it came from', () => {
+    expect(SCREENS.find((s) => s.id === 'stranger')).toMatchObject({ place: 'inside' });
+    expect(backTo()).toBeNull(); expect(backTo('calendar')).toEqual(['calendar']); expect(backTo('entry:s1-w4-stranger')).toEqual(['entry', 's1-w4-stranger']);
+  });
+  it('counts everybody once, and has a face for all but a hired knight who left', () => {
+    const g = start(5), hired: OldKnight = { ...OLD, id: 'r9', name: 'Wat', title: 'Wat Tuck' }, open: Game = { ...g, stranger: { ...g.stranger, home: [], old: [OLD, hired] } };
+    const fresh = strangerCase(open);
+    expect([fresh.suspects.length, fresh.ruledOut]).toEqual([24, 0]);
+    expect(fresh.suspects.filter((s) => !suspectFigure(open, s)).map((s) => s.id)).toEqual(['r9']);
+    for (const s of fresh.suspects) expect(whoTheyAre(s)).not.toContain('undefined');
+    const later = strangerCase({ ...open, stranger: { ...open.stranger, met: 3 } });
+    expect(later.suspects.length + later.ruledOut).toBe(24); expect(later.clues).toHaveLength(3);
+  });
+  it('shows today\'s clue while you are facing them', () => {
+    const entry = enterCompetition(start(5), 's1-w1-stranger', ['torra']);
+    if (!entry.ok) throw new Error(entry.message);
+    expect(strangerCase(entry.game).clues).toEqual([talkBefore(entry.game)!.taunt]);
+  });
+  it('says how many are left, and is comfortable on a phone', () => {
+    expect([headline(0, 22, 0), headline(1, 9, 13), headline(4, 1, 21)]).toEqual(['It could be anybody', 'It could be any of 9 people. 13 ruled out', 'It can only be one person']);
+    expect(comfortProblems(CASE_CSS)).toEqual([]);
   });
 });

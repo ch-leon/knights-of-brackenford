@@ -2,7 +2,7 @@
 // looking at a building or a knight. The rules are src/knights/village; this only asks and shows.
 import { building, GROUP_NAMES, GROUPS, HOUSES, STAT_ICONS, STAT_IDS, STAT_NAMES, type BuildingId, type HouseId } from '../../art/knights';
 import {
-  advance, BONUSES, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, dayPart, effectWords, gainWords, move, offerOf, openSpots, place, placedOf, refundFor,
+  advance, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, dayPart, effectWords, friendsOf, gainWords, move, nameOf, offerOf, openSpots, pitch, place, placedOf, refundFor,
   refusalWords, remove, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell, type Village,
 } from '../../knights/village';
 import { button, choice, h, housePicker, picture } from './controls';
@@ -17,24 +17,6 @@ const TICK_MS = 1000 / VILLAGE.ticksPerSecond;
 const SAY_MS = 4200;
 
 const coin = (): HTMLElement => h('i', { class: 'kv-coin', attrs: { 'aria-hidden': 'true' } });
-const nameOf = (id: BuildingId): string => building(id).name;
-
-/** What a building does, in a few words, for its card. */
-function pitch(id: BuildingId): string {
-  const t = TRADES[id];
-  return t.places ? gainWords(t.gives).join(', ') : `Next to others: ${BONUSES.filter((b) => b.a === id).map((b) => effectWords(b.toB ?? {})).join(', ')}`;
-}
-
-/** Every neighbour that would help a building, or be helped by it. */
-function friendsOf(id: BuildingId): { name: string; who: string; effect: string }[] {
-  const out: { name: string; who: string; effect: string }[] = [], g = building(id).group;
-  for (const b of BONUSES) {
-    const reach = b.b === 'visited' ? b.a !== id && TRADES[id].places > 0 : typeof b.b === 'string' ? b.b === id : b.b.includes(g);
-    if (b.a === id) out.push({ name: b.name, who: b.b === 'visited' ? 'anywhere knights visit' : typeof b.b === 'string' ? nameOf(b.b).toLowerCase() : `${b.b.map((k) => GROUP_NAMES[k].toLowerCase()).join(' or ')} buildings`, effect: b.toA ? effectWords(b.toA) : `they get ${effectWords(b.toB!)}` });
-    else if (reach && b.toB) out.push({ name: b.name, who: nameOf(b.a).toLowerCase(), effect: effectWords(b.toB) });
-  }
-  return out;
-}
 
 export class VillageView {
   readonly node: HTMLElement;

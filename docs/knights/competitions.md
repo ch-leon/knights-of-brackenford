@@ -114,8 +114,9 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
 - **The joust is as hard as before,** and pays the same. How well they ride comes from the field and not from who they are,
   so never show the Stranger's class or stats as if they were a clue.
 
-For a screen: `talkBefore(game)` already gives the clue and how many people it could be, and `strangerCase(game)` gives
-every clue so far and the list of suspects.
+**The case so far** ([`ui/screens/stranger.ts`](../../src/knights/ui/screens/stranger.ts)) lists every clue, everybody it could still be, and
+who it was before. It opens from the Stranger's entry page, result and calendar card, and any screen can add `caseButton(desk, from)`.
+The result page now says the clue or the reveal, and any news of a feud. `talkBefore(game)` has the clue before the joust, but no page shows it yet.
 
 Bots rode 60 careers of five seasons with four knights who enter all they can. Each row is for knights
 who start at that quality.

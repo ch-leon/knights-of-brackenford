@@ -2,7 +2,7 @@
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
-import { applyResult, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { applyResult, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import { callOut, type RivalNews } from '../rivals';
@@ -169,4 +169,9 @@ export const competitions: System<Game, 'competitions'> = {
   // Walk out halfway through and your knights finish it without you.
   steps: [{ id: 'competitions', when: 'competitions', run: (game) => (game.competitions.running ? finish(carryOn(game, rideOut(running(game)))).game : game) }],
   morning: (game) => (game.competitions.season === game.house.season ? with_(game, game.house, { ridden: [] }) : with_(game, game.house, freshSeason(game.house))),
+  screens: [
+    { id: 'calendar', label: 'Calendar', place: 'home', when: (game) => turnOf(game.house) > 1, load: () => import('../ui/screens/calendar') },
+    { id: 'entry', label: 'Enter', place: 'inside', load: () => import('../ui/screens/entry') },
+    { id: 'contest', label: 'Competition', place: 'inside', load: () => import('../ui/screens/contest') },
+  ],
 };
