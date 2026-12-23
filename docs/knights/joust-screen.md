@@ -57,7 +57,7 @@ something to fall into, and reacts when somebody does. `fieldOf()` in `index.ts`
 To add one, write a `Field` (`types.ts`) from the parts in `kit.ts` and list it in `index.ts`. Keep
 anything in `near` low or well off to the side, so it never hides a rider: a test checks this. A field changes
 nothing about the joust itself. Side-on is a plainer picture of the same places, because the game is
-ridden in isometric. To look at one, open `#joustlab?view=iso&field=pigfair`, or tap Riders in the lab.
+ridden in isometric. To look at one, open `#joustlab?field=pigfair`, or tap Riders in the lab.
 
 ## For step A6
 
