@@ -78,4 +78,6 @@ describe('the letters screen', () => {
   });
 
   it('is comfortable on a phone', () => { expect(comfortProblems(LETTERS_CSS)).toEqual([]); });
+  // Without this a full list squashes its rows to one height, and a name on two lines spills out of its box.
+  it('lets a row grow with its words', () => { expect(LETTERS_CSS).toMatch(/\.kn-lt-list, \.kn-lt-page \{[^}]*grid-auto-rows: max-content/); });
 });
