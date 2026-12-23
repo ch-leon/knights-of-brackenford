@@ -4,6 +4,7 @@ import { joint, type Brush, type ToneAt, type Vec } from '../brush';
 import { GAITS, COATS, FORE, HIND, HOOF, SADDLE, stanceAt, turn, type Barding, type Leg } from '../horse';
 import type { State } from '../clips';
 import { dim } from '../body';
+import { drawSnort } from '../effects';
 import { drawEmblem } from '../gear';
 import { GOLD, LEATHER, STEEL, type Ramp } from '../palette';
 import type { Coat } from '../roster';
@@ -121,6 +122,12 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
       b.limb(cloth, root, up, 2, 2.8); b.limb(cloth, up, mid, 3, 2.4); b.limb(cloth, mid, end, 2.4, 1); b.stamp();
       b.ball(GOLD, root[0], root[1] + 1, 2.2); b.stamp();
     };
+    const snort = (): void => {
+      if (!pawing) return;
+      const nose = H(0, 19, 2), on = H(0, 29, -2), long = Math.hypot(on[0] - nose[0], on[1] - nose[1]);
+      b.at(nose[0], nose[1], 0, () => drawSnort(b, [(on[0] - nose[0]) / long, (on[1] - nose[1]) / long], frame));
+    };
+    snort();
     if (toward) { nape(); face(); crest(); } else { face(); crest(); nape(); }
   };
 

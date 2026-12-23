@@ -91,17 +91,19 @@ export function usesArchery(competition: CompetitionId): boolean {
   return Array.from({ length: 12 }, (_, i) => i + 1).some((seed) => ride(seed, 5) !== ride(seed, 95));
 }
 
+/** The most knights any competition asks for. */
+const MOST = Math.max(...COMPETITION_IDS.map((id) => COMPETITION_NUMBERS[id].enter[0]));
 export interface Pick { offered: number; best: number }
 /**
  * For knights of one tier and any class: of the weeks each competition was on and they had a choice, how often
- * it was the best thing to do, per knight sent. A team brings two friends of the same tier.
+ * it was the best thing to do, per knight sent. A team brings friends of the same tier.
  */
 export function picks(seasons: number, tier: Tier, tries = 10): Partial<Record<CompetitionId, Pick>> {
   const out: Partial<Record<CompetitionId, Pick>> = {};
   for (let seed = 1; seed <= seasons; seed++) {
     const year = seasonCalendar(seed, 1), dice = branch(seed, 'card');
     for (let week = 1; week <= TOURNEY_TUNING.season.weeks; week++) {
-      const friends = Array.from({ length: 3 }, (): Entrant => { const { id, name, order, stats } = makeRecruit(dice.int(0, 0x7fffffff), { tier }); return { id, name, order, stats, house: RICH.house }; });
+      const friends = Array.from({ length: MOST }, (): Entrant => { const { id, name, order, stats } = makeRecruit(dice.int(0, 0x7fffffff), { tier }); return { id, name, order, stats, house: RICH.house }; });
       const open = year.filter((o) => o.week === week).flatMap((offer) => {
         const fewest = COMPETITION_NUMBERS[offer.competition].enter[0], entry = enter(offer, RICH, friends.slice(0, fewest), rivalsIn(seed));
         return entry.ok ? [{ id: offer.competition, each: worth(outlook(entry.competition, tries)) / fewest }] : [];

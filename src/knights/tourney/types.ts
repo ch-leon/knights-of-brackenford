@@ -1,8 +1,10 @@
 // src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
+import type { StyleId } from '../rivals/styles';
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { Order } from '../people';
 import type { CompetitionId } from './content';
+import type { TwistId } from './twists';
 
 /** How a competition is run: who meets whom. All but `contest` are bouts of two, a few lines each in shapes.ts. A `contest` is one bout with everybody in it. */
 export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge', 'contest'] as const;
@@ -10,7 +12,17 @@ export type Shape = (typeof SHAPES)[number];
 export type PairShape = Exclude<Shape, 'contest'>;
 
 /** All a competition needs to know about a rider, yours or anyone's. */
-export interface Entrant { id: string; name: string; house: HouseId; order: Order; stats: Readonly<Record<StatId, number>> }
+export interface Entrant {
+  id: string;
+  name: string;
+  house: HouseId;
+  order: Order;
+  stats: Readonly<Record<StatId, number>>;
+  /** Ids into people/traits.ts. The joust reads the ones in people/joustTraits.ts. */
+  traits?: readonly string[];
+  /** How they lean when they choose their own calls. Only the riders of the seven rival houses have one. */
+  style?: StyleId;
+}
 
 export interface Prize {
   /** Paid to anyone who finishes here or better, unless a better prize got there first. */
@@ -21,8 +33,26 @@ export interface Prize {
   renown: number;
 }
 
+/** What a joust takes out of a rider's kit. */
+export interface Wear {
+  /** Cracks in the shield. */
+  cracks: number;
+  /** Times the horse has been spurred since it was last rested. */
+  spurs: number;
+}
+/** The jobs there is time for between two jousts: one of them. See tent.ts. */
+export type TentJob = 'mend' | 'rest' | 'calm' | 'spy';
+
 /** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
-export interface Offer { id: string; competition: CompetitionId; season: number; week: number; seed: number }
+export interface Offer {
+  id: string;
+  competition: CompetitionId;
+  season: number;
+  week: number;
+  seed: number;
+  /** The twist of the day, if it has one. See twists.ts. */
+  twist?: TwistId;
+}
 
 export interface Bout {
   /** "Semi-final", "Third challenger". */
@@ -35,6 +65,10 @@ export interface Bout {
   score: Readonly<{ left: number; right: number }>;
   /** Who came off worst, if anyone did. In a joust, off their horse. */
   fallen: string | null;
+  /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
+  used?: Readonly<Record<string, readonly string[]>>;
+  /** The state each rider left in, by rider. Anyone not here left as good as new. */
+  worn?: Readonly<Record<string, Wear>>;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */
@@ -48,6 +82,8 @@ export interface Competition {
   bouts: readonly Bout[];
   /** Your calls so far in the bout being played now. Which ones there are is up to the sport. */
   calls: readonly string[];
+  /** The job you chose for your knight before the joust being ridden now. Without one, their squire chooses. */
+  tent?: Readonly<{ knight: string; job: TentJob }>;
 }
 
 export interface Standing { id: string; place: number }

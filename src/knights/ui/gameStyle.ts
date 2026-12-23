@@ -22,6 +22,7 @@ export const GAME_CSS = `
 .kh .kh-sun { width: 52px; height: 7px; border-radius: 4px; background: var(--kn-ink); overflow: hidden; } .kh .kh-sun i { display: block; height: 100%; background: var(--kn-gold); transform: scaleX(0); transform-origin: left; }
 .kh .kh-corner { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); display: flex; gap: 8px; }
 .kh .kh-corner .kn-mark { display: none; }
+.kh .kn-btn.is-waiting::after { content: ""; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border: 2px solid var(--kn-ink); border-radius: 50%; background: var(--kn-gold); }
 .kh .kh-board-notice { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); width: 212px; display: grid; gap: 8px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
 .kh .is-open :is(.kh-corner, .kh-board-notice) { display: none; } .kh .is-open .kn-thumbs > div:last-child { display: none; }
 .kh .is-placing :is(.kh-board-notice, .kn-thumbs) { display: none; }
@@ -41,9 +42,16 @@ export const GAME_CSS = `
 .kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
 .kh :is(.kh-say, .kh-steward) { opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s 160ms; }
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
-/* Clear of the building being placed, and of the rival who is giving something away */
+/* On a page the strip lies over the title bar, clear of everything there is to press or read below it. */
+.kh:has(.kh-over .kn-screen) .kh-steward { top: calc(2px + env(safe-area-inset-top, 0px)); bottom: auto; left: auto; right: calc(var(--kn-side-r) + 96px); max-width: 48%; transform: none; }
+@media (orientation: portrait) { .kh:has(.kh-over .kn-screen) .kh-steward { right: var(--kn-side-r); max-width: calc(100% - 84px); } }
+/* Clear of the building being placed */
 .kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
-.kh:has(.jl) .kh-steward { left: var(--kn-side-l); max-width: 50%; transform: none; }
+/* Over the lists the caller sits above the buttons and the rival waits on the right, so the steward goes top left. */
+.kh:has(.jl) .kh-steward { left: var(--kn-side-l); top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; max-width: 50%; transform: none; }
+@media (orientation: portrait) { .kh:has(.jl) .kh-steward { top: calc(110px + env(safe-area-inset-top, 0px)); max-width: 90%; } }
+.kh:has(.ml) .kh-steward { top: calc(88px + env(safe-area-inset-top, 0px)); bottom: auto; }
+@media (orientation: portrait) { .kh:has(.ml) .kh-steward { top: calc(166px + env(safe-area-inset-top, 0px)); } }
 .kh .kh-trouble { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); border-bottom: 2px solid var(--kn-bad); }
 
 /* The title */
@@ -54,7 +62,7 @@ export const GAME_CSS = `
 .kh .kh-slot { display: flex; flex-direction: column; gap: 8px; } .kh .kh-slot .kn-btn { width: 100%; } .kh .kh-slot > p + .kn-btn { margin-top: auto; }
 .kh .kh-slot.has-house { border-top: 10px solid var(--cloth); box-shadow: inset 0 3px 0 var(--trim); }
 .kh .kh-founding { position: absolute; inset: 0; } .kh .kh-founding > .kn-icon { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: var(--kn-side-l); }
-.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 372px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
+.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 372px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
 .kh .kh-swatches { display: grid; grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 8px; }
 .kh .kh-swatch { min-height: 48px; border: 2px solid var(--kn-ink); border-radius: 10px; background: linear-gradient(var(--cloth) 68%, var(--trim) 68%); cursor: pointer; } .kh .kh-swatch:is([aria-pressed="true"], :focus-visible) { outline: 3px solid var(--kn-text); outline-offset: 1px; }
 
@@ -66,11 +74,23 @@ export const GAME_CSS = `
 .kh .kh-prizes { margin-top: 8px; display: grid; gap: 4px; } .kh .kh-prizes li { display: flex; justify-content: space-between; gap: 10px; }
 .kh .kh-pay { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; }
 .kh .kh-notice { display: grid; gap: 6px; } .kh .kh-total { align-self: center; }
+.kh .kh-twist { display: grid; gap: 2px; padding: 6px 0; border-block: 1px dashed var(--kn-edge); }
 .kh .kh-who { display: flex; align-items: center; gap: 12px; min-width: 0; } .kh .kh-who > div { min-width: 0; display: grid; gap: 3px; }
 .kh .kh-knight { display: grid; gap: 10px; } .kh .kh-knight > .kh-row:last-child .kn-careful { margin-left: auto; }
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
-.kh .kh-traits { display: flex; flex-wrap: wrap; gap: 6px; } .kh .kh-traits li { padding: 3px 10px; border: 1px solid var(--kn-line); border-radius: 99px; }
+.kh .kh-quirks { display: grid; gap: 8px; }
+
+/* Strange lodgers */
+.kh .kh-lodgers { display: grid; gap: 12px; } .kh .kh-lodger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; } .kh .kh-lodger > div { display: grid; gap: 6px; }
+.kh .kh-lodger canvas { width: 192px; height: 148px; image-rendering: pixelated; border-radius: 10px; background: var(--kn-raised); } .kh .kh-lodger .kh-row { justify-content: flex-end; }
+
+/* The rivals: a stripe of their colours down each house, and three riders in the one you have open */
+.kh .kh-flag { box-shadow: inset 6px 0 0 var(--cloth), inset 9px 0 0 var(--trim); } .kh .kh-pick.kh-flag { padding-left: 18px; }
+.kh .kh-rivals { display: grid; gap: 10px; } .kh .kh-rivals > .kh-flag { padding-left: 22px; display: grid; gap: 4px; }
+.kh .kh-race { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; } .kh .kh-race > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 12px 8px 20px; border: 1px solid var(--kn-line); border-radius: 8px; background-color: var(--kn-panel); }
+.kh .kh-race > .is-mine { background-color: var(--kn-raised); border-color: var(--kn-gold); } .kh .kh-race .is-mine strong { color: var(--kn-gold); } .kh .kh-race > .kh-line { display: block; padding: 6px 12px; border-style: dashed; background: none; }
+.kh .kh-foes { display: grid; gap: 10px; } .kh .kh-foes > li { display: flex; gap: 12px; } .kh .kh-foes > li > div { flex: 1; min-width: 0; display: grid; gap: 3px; align-content: start; }
 
 /* The calendar */
 .kh .kh-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .kh .kh-offer { display: grid; gap: 6px; align-content: start; } .kh .kh-offer .kn-btn { margin-left: auto; }
@@ -83,12 +103,13 @@ export const GAME_CSS = `
 .kh .kh-bout { padding: 4px 8px; border: 1px solid var(--kn-line); border-radius: 8px; background: var(--kn-panel); } .kh .kh-bout.is-next { border: 2px solid var(--kn-gold); }
 .kh .kh-bout p { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; } .kh .kh-bout .is-out { color: var(--kn-soft); } .kh .kh-bout .is-through { font-weight: 700; }
 .kh .kh-rider { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .kh .kh-rider.is-mine > span:nth-child(2) { color: var(--kn-gold); }
+.kh .kh-dare { display: grid; gap: 10px; } .kh .kn-body .kh-dare h2 + * { margin-top: 0; } .kh .kh-hat-news { margin-bottom: 12px; }
 .kh .kh-result { display: grid; gap: 12px; margin-bottom: 12px; } .kh .kh-winnings { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 
 /* The paper */
 .kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads) { grid-column: 1 / -1; }
-.kh :is(.kh-lead, .kh-story) { display: flex; gap: 12px; } .kh .kh-lead h2 { font-size: var(--kn-text-title); } .kh .kh-ads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--kn-line); font-size: var(--kn-text-small); }
-.kh .kh-names:empty { display: none; } .kh :is(.kh-names, .kh-books) { margin-top: 12px; } .kh .kh-books ul { margin-top: 8px; display: grid; gap: 6px; } .kh .kh-books li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; } .kh .kh-books .kh-learnt { justify-content: flex-start; }
+.kh :is(.kh-lead, .kh-story, .kh-supper) { display: flex; gap: 12px; } .kh .kh-supper { align-items: center; } .kh .kh-lead h2 { font-size: var(--kn-text-title); } .kh .kh-ads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--kn-line); font-size: var(--kn-text-small); }
+.kh .kh-names:empty { display: none; } .kh :is(.kh-supper, .kh-names, .kh-books) { margin-top: 12px; } .kh .kh-books ul { margin-top: 8px; display: grid; gap: 6px; } .kh .kh-books li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; } .kh .kh-books .kh-learnt { justify-content: flex-start; }
 .kh .kh-year { margin-bottom: 12px; } .kh .kh-year dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; } .kh .kh-year dt { font-size: var(--kn-text-small); color: var(--kn-soft); } .kh .kh-year dd { font: 400 var(--kn-text-title)/1 var(--kn-pixel); }
 @media ${CALM_QUERY} { .kh :is(.kh-say, .kh-steward) { transition: none; } }
 `;

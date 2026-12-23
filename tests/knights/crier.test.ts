@@ -6,7 +6,7 @@ import { QUESTS, type News, type QuestId } from '../../src/knights/quests';
 import { COMPETITION_IDS, COMPETITION_NUMBERS, enter, rideOut, rivalHouses, settle, type Competition, type CompetitionId } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
-const KNIGHTS = [{ id: 'torra', name: 'Torra', title: 'Dame Torra Flint' }, { id: 'pip', name: 'Pip', title: 'Pip Underhill' }, { id: 'cael', name: 'Cael', title: 'Sir Cael Reed' }];
+const KNIGHTS = [{ id: 'torra', name: 'Torra', title: 'Dame Torra Flint' }, { id: 'pip', name: 'Pip', title: 'Pip Underhill' }, { id: 'cael', name: 'Cael', title: 'Sir Cael Reed' }, { id: 'osric', name: 'Osric', title: 'Brother Osric Bell' }];
 const house = (over: Partial<CrierHouse> = {}, lines: readonly WeekLine[] = [], week = 1): CrierHouse =>
   ({ seed: 7, name: 'Brackenford', owed: 0, knights: KNIGHTS, lastWeek: { season: 1, week, crowns: { from: 400, to: 314 }, renown: { from: 0, to: 0 }, lines }, ...over });
 
@@ -88,14 +88,14 @@ describe('the editor', () => {
 
   it('says so when a fall hurt, and only then', () => {
     const hurts = (c: Competition): boolean => settle(c).hurts.length > 0, lost = (c: Competition): boolean => fell(c) && place(c) > 1;
-    expect(print({ house: house(), competitions: [find('grudge', (c) => lost(c) && hurts(c))] }).lead.under).toMatch(/Torra is in the infirmary for (a week|2 weeks)\.$/);
+    expect(print({ house: house({}, [{ what: 'hurt', knightId: 'torra', weeks: 1, text: 'x' }]), competitions: [find('grudge', (c) => lost(c) && hurts(c))] }).lead.under).toMatch(/Torra is in the infirmary for a week\.$/);
     expect(print({ house: house(), competitions: [find('grudge', (c) => lost(c) && !hurts(c))] }).lead.under).not.toContain('infirmary');
   });
 
   it('writes up quests, with the full account kept for a tap', () => {
     for (const id of Object.keys(QUESTS) as QuestId[]) {
       expect(print({ house: house(), quests: [quest(id, true)] }).lead).toMatchObject({ kind: 'questWon', line: `questWon.${QUESTS[id].kind}`, knightId: 'pip', report: 'What went on.' });
-      expect(print({ house: house(), quests: [quest(id, false)] }).lead.under).toMatch(/for 2 weeks\.$/);
+      expect(print({ house: house({}, [{ what: 'hurt', knightId: 'pip', weeks: 2, text: 'x' }]), quests: [quest(id, false)] }).lead.under).toMatch(/for 2 weeks\.$/);
     }
     expect(kinds({ house: house(), quests: [{ kind: 'arrived', questId: 'geese' }] })).toEqual(['quiet']);
   });
@@ -103,6 +103,13 @@ describe('the editor', () => {
   it('reports the house: unpaid, leaving, asking and mending', () => {
     const lines = [{ what: 'fit', knightId: 'pip', text: 'x' }, { what: 'raise', knightId: 'torra', text: 'Torra now asks 30 crowns a week, up from 22' }, { what: 'left', knightId: 'gone', text: 'Sir Bram Oake packed a bag and left' }, { what: 'stat', knightId: 'pip', text: 'x' }];
     expect(rankStories({ house: house({ owed: 86 }, lines) }).map((l) => [l.kind, l.knightId])).toEqual([['unpaid', null], ['left', null], ['raise', 'torra'], ['fit', 'pip']]);
+  });
+
+  it('writes a melee up once, for the house and not for each of the four', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const c = ride('melee', seed, 50), won = settle(c).finishes[0]!.place === 1;
+      expect(rankStories({ house: house(), competitions: [c] }).map((l) => [l.kind, l.knightId])).toEqual([[won ? 'houseWin' : 'houseLoss', null]]);
+    }
   });
 
   it('leaves out a competition still being ridden', () => {

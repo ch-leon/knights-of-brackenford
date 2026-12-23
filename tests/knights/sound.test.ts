@@ -75,6 +75,15 @@ describe('the joust soundtrack', () => {
     expect(crowd.filter((c) => c.at < rolls[0]!.at).pop()!.level).toBeLessThan(0.2);
   });
 
+  it('bounces the helmet when it touches the ground on screen', () => {
+    const { match, script } = films.get('unhorse')!, fallen = match.passes[match.passes.length - 1]!.fallen!;
+    const height = (t: number): number => riderAt(script, fallen, t).fall!.helmet.height;
+    const hits = soundtrackFor(script, 1).cues.filter((c) => c.sound === 'helmet');
+    expect(hits).toHaveLength(3);
+    // Lower at the hit than just before, and no lower just after.
+    for (const { at } of hits) { expect(height(at)).toBeLessThan(height(at - 25)); expect(height(at + 25)).toBeGreaterThanOrEqual(height(at) - 0.01); }
+  });
+
   it('stops the hooves when the horses pull up on screen', () => {
     const s = film('miss'), last = soundtrackFor(s, 1).cues.filter((c) => c.sound === 'hoof').pop()!;
     expect(last.at).toBeLessThan(s.contact + s.stop + PULLED_UP);

@@ -5,11 +5,13 @@ import { placedOf, type Check } from './build';
 import { VILLAGE } from './tuning';
 import type { Effect, Gains, Village } from './types';
 
+const signed = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`);
+
 /** "Strength +1", "Strength lesson", "+8 coins", "Energy +40": one line for each thing gained. A finished point stands in for its lesson. */
 export function gainWords(g: Gains): string[] {
   return [
     ...STAT_IDS.flatMap((s) => { const n = g.lessons?.[s]; return g.stats?.[s] ? [`${STAT_NAMES[s]} +${g.stats[s]}`] : n ? [n > 1 ? `${Math.round(n * 10) / 10} ${STAT_NAMES[s]} lessons` : `${STAT_NAMES[s]} lesson`] : []; }),
-    ...(g.coins ? [`+${g.coins} coins`] : []), ...(g.rest ? [`Energy +${g.rest}`] : []),
+    ...(g.coins ? [`${signed(g.coins)} coins`] : []), ...(g.rest ? [`Energy ${signed(g.rest)}`] : []),
   ];
 }
 

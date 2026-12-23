@@ -19,6 +19,22 @@ The stats a class needs come up most, and nothing goes past the knight's ceiling
 **Being hurt** works one way, whatever did it. A knight hurt for two weeks misses the next two whole weeks.
 A second knock never makes it shorter. Nobody dies.
 
+**Light duties** are one gentle job a week for a hurt knight. You choose it, and are asked again each week.
+
+| Job | What it brings |
+|---|---|
+| Mind the tavern | 8 crowns |
+| Coach a beginner | One more point that week for a knight who is at home and at least 10 overall below the coach |
+| Write their memoirs | 1 renown |
+
+In the game, an Infirmary button appears beside the village while somebody is hurt, and on the infirmary if there is one.
+
+Each is less than a fit knight's week, and none of them slows the healing. The job is paid when the week ends. If the pupil
+rides out in the meantime, the lesson is lost. While wages are owed there are no lessons.
+
+Before the village paid its way, 60 bot houses played 6 seasons. A house had three or four hurt weeks a season to fill. Spending every one of them in the
+tavern changed what it had saved by less than 5% either way, and spending them on memoirs added about 2% to its renown.
+
 **Wages** go out every week, to the hurt and the away too. At the end of a season, a knight who has got
 better asks for more: about a third of the gap between what they earn and what a stranger as good would ask. So bringing on
 your own is cheaper than hiring.
@@ -30,6 +46,22 @@ house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three t
 - You never owe more than two weeks. The rest is forgiven.
 - You can let a knight go, down to your last one.
 
+**Traits** change some of this. Their numbers are all in `src/knights/people/habits.ts`:
+
+| Trait | At home |
+|---|---|
+| Takes Notes | Trains a quarter faster |
+| Perfectionist | Trains a quarter faster, but learns half as much from a competition they lost a joust in |
+| Heavy Sleeper | Sleeps through one week's training in five |
+| Mother Hen | The two youngest train a quarter faster while they are at home and well |
+| Thick Skull | Hurt for a week less, but never under a week |
+| Glass Jaw, Daredevil | Hurt for a week more |
+| Healing Hands | While they are at home and well, everyone in the infirmary mends two weeks in one |
+| Crowd Darling, Hates a Fuss | A quarter more, or less, renown for their share of the wins |
+
+The ones for quests are in [quests.md](quests.md). Each of the eight named knights has two, in `NAMED_TRAITS`. Traits
+for the saddle are in [competitions.md](competitions.md#traits-in-the-joust).
+
 **The village** has no purse and no stats of its own. What it earns goes in the house's, buildings are paid for out
 of it, and a point earned in the pell yard is on the knight who rides. One village day, a minute at 1×, is one week.
 
@@ -37,6 +69,7 @@ of it, and a point earned in the pell yard is on the knight who rides. One villa
 - Lessons come out of the week's training, not on top of it. So a knight at home always learns about two points a
   week. The yards decide which stats, and only a town with yards side by side teaches more.
 - Lessons stop at the knight's ceiling. While wages are owed nobody takes any, but they still work.
+- A knight's own rate of learning (`trainingRate()`) counts in the yards too. A Heavy Sleeper who overslept takes no lessons that week.
 - The hurt and the busy are off the streets at once. They set out from the keep when they are back.
 - Watching the week, skipping it or watching half of it comes to the same.
 
@@ -81,7 +114,7 @@ its first season and 10 in its sixth, by when it has more knights. Every name ca
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
 | `quests` | Knights come home, paid or hurt (`questsStep()`) |
-| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: anyone waiting for a bed moves in if there is one |
+| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: quarrels wear off, somebody may take a pie ([bonds.md](bonds.md)), and anyone waiting for a bed moves in if there is one |
 
 Then the week is summed up, with a reason for every crown and every point of renown, and the next one begins.
 A system joins in by handing `endWeek()` a step with one of those names. The house never needs to know about it.
@@ -93,20 +126,20 @@ keep, a barracks, a field and a pell yard, and built more when it had four weeks
 
 | A house that | Weeks in debt | Knights after 1 / 3 / 6 seasons | Weeks of wages put by, after 1 / 3 / 6 |
 |---|---|---|---|
-| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 13 / 21 |
-| hires and builds anything it can afford that day | 13% | 10 / 12 / 12 | 0 / 12 / 19 |
-| hires carefully, and answers quests | 0% | 10 / 12 / 12 | 4 / 13 / 22 |
-| never hires | 0% | 4 / 4 / 4 | 6 / 30 / 54 |
+| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 15 / 22 |
+| hires and builds anything it can afford that day | 14% | 10 / 12 / 12 | 1 / 11 / 18 |
+| hires carefully, and answers quests | 0% | 10 / 12 / 12 | 4 / 13 / 24 |
+| never hires | 0% | 4 / 4 / 4 | 6 / 31 / 57 |
 
 - **The village helps, but you still have to ride.** Four knights in a small town earn about 26 crowns a week, and the
   keep adds 40, against 86 of wages. A house that never rides or builds is in debt within two seasons.
 - **From the fourth season there is too much money.** A full town adds roughly 100 crowns a week, and once it is built there is
-  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 21.
+  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 22.
 - **Quests don't make a house richer.** One that answers them ends up with about the same crowns, probably because a knight away
   isn't working in the village. It gets fields, patrons, finds and new knights for its trouble.
 - **"One good tourney run pays a full house for a month"** is true of winning the Grand Tourney (1,000
   crowns, against about 260 a week). Winning a Quarter-Day (420) pays for less than two weeks.
-- **A house that never hires gets rich** with nothing to spend it on. Gear, horses and rooms in the keep should fix that.
+- **A house that never hires gets rich** with nothing to spend it on. [Rooms in the keep](keep.md) help for a few seasons; gear and horses should do the rest.
 
 Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
@@ -114,7 +147,9 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
 - **Screens (A6):** keep one game object with a `house` on it, plus whatever else there is. Use `send()` before
   a competition so nobody is in two places, `spend()` for the fee, `applyResult()` when it is over, and `endWeek()`
-  for the button. `house.lastWeek` is the summary.
+  for the button. `house.lastWeek` is the summary, and [`overheard()`](supper.md) is the joke under it.
+- **Light duties:** `infirmary()` lists each hurt knight, their weeks left, their job and who they could coach. `askDuty()` in
+  `src/knights/game/` sets the job, or clears it with `null`.
 - **Village:** `src/knights/house/villaging.ts`. Keep a `village` beside the `house`, made by `openTown()`. Draw
   `villageOf(game)`. Call `passTime()` every frame until it says the week is `over`, use `buildAt()`, `moveBuilding()` and
   `takeDown()` to build, and hand `villageStep()` to `endWeek()`. `checkTown()` checks a saved one.
@@ -123,7 +158,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   knight needs a `joins` in `content.ts`, saying who turns up.
 - **Names:** the New names screen asks. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
-- **Traits do nothing yet,** apart from the two that change a wage.
+- **Training from anywhere else:** multiply it by `trainingRate()`, so that traits count there too.
 
 ## Open, for Leon
 

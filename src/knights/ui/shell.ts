@@ -2,6 +2,7 @@
 // other screen comes up over it. This is the Desk that screens talk to (src/knights/game/system.ts).
 import { el } from '../../ui/dom';
 import { setBackLayer } from '../../ui/back';
+import { ROTATE_ON_CLASS } from '../../ui/orientation';
 import { hear, LINES, nextWeek, saveOf, SCREENS, type Desk, type Game, type LineId, type OpenScreen } from '../game';
 import { makeRecruit } from '../people';
 import { startAutosave, type OpenHouse } from '../save';
@@ -29,6 +30,8 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   });
 
   function drop(): void { const was = up; up = null; over.replaceChildren(); was?.view.close?.(); }
+  /** What the steward said about one page is no use on the next. */
+  const hush = (): void => steward.classList.remove('is-on');
   const desk: Desk<Game> = {
     game: () => game,
     set(next) { if (next === game) return; game = next; autosave.changed(); village.changed(); up?.view.changed?.(); },
@@ -40,16 +43,19 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
       void def.load().then((file) => {
         // Another tap got there first, or the house has been closed.
         if (turn !== asked || closed) return;
-        drop();
+        drop(); hush();
         const view = file.open(desk, about);
         // It may have sent us straight on somewhere else as it opened.
         if (turn !== asked) { view.close?.(); return; }
+        if (def.hello) desk.tell(def.hello);
+        // What was said in the village would cover the top of the page.
+        said.classList.remove('is-on');
         up = { id, view }; over.replaceChildren(view.node); village.cover(true);
         setBackLayer(view.node, () => desk.home());
         view.node.querySelector<HTMLElement>('.kn-body')?.focus({ preventScroll: true });
       }).catch((error: unknown) => { console.error(error); if (!closed) { desk.home(); desk.say('That page wouldn’t open. Try it again.'); } });
     },
-    home() { asked++; drop(); village.cover(false); village.changed(); },
+    home() { asked++; drop(); hush(); village.cover(false); village.changed(); },
     // The village is covered at once: the paper takes a moment to load, and a second tap would turn another week.
     nextWeek() { desk.set(nextWeek(game)); desk.saveNow(); village.cover(true); desk.go('crier'); },
     say(text) { said.textContent = text; said.classList.add('is-on'); clearTimeout(saying); saying = window.setTimeout(() => said.classList.remove('is-on'), SAY_MS); },
@@ -63,12 +69,12 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
     leave() {
       if (closed) return;
       closed = true; asked++; drop(); autosave.now(); autosave.stop(); saved.close(); clearTimeout(saying);
-      cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); root.remove(); left();
+      cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); removeEventListener('keydown', heard, true); root.remove(); left();
     },
   };
   // The steward's line goes at the next tap, wherever it lands, and never takes the tap for itself.
-  const heard = (): void => { if (performance.now() - heardAt > HEARD_MS) steward.classList.remove('is-on'); };
-  addEventListener('pointerdown', heard, true);
+  const heard = (): void => { if (performance.now() - heardAt > HEARD_MS) hush(); };
+  addEventListener('pointerdown', heard, true); addEventListener('keydown', heard, true);
 
   const village = openVillage(desk), root = el('main', { class: 'kn kh', attrs: { 'aria-label': game.house.name } }, village.node, over, said, steward, trouble);
   oneTapAtATime(root);
@@ -77,9 +83,9 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   const loop = (now: number): void => {
     if (closed) return;
     raf = requestAnimationFrame(loop);
-    // Nothing moves in the village while another page is over it.
+    // Nothing moves in the village while another page, or the card for a phone held upright, is over it.
     const passed = Math.min(250, Math.max(0, now - last)); last = now;
-    if (!up) village.frame(passed);
+    if (!up && !document.documentElement.classList.contains(ROTATE_ON_CLASS)) village.frame(passed);
   };
   raf = requestAnimationFrame(loop);
   desk.tell('village');

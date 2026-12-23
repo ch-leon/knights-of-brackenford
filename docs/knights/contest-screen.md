@@ -2,7 +2,8 @@
 
 `openContest()` in `src/knights/contest/screen/` plays the Pie-Off, the Dragon Dash, the Poetry Slam and the
 Hat Shoot. It is shaped like the joust screen (step A5), so the house game opens both the same way.
-Nothing in the game opens it yet. `#contestlab` opens the same screen.
+The house game (`#house`) opens it from `OPENERS` in `src/knights/ui/screens/contest.ts`, and `#contestlab` opens
+the same screen.
 
 ## Using it
 

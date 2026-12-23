@@ -4,6 +4,7 @@
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
+import type { Bond } from '../bonds';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats } from '../people';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
@@ -23,7 +24,7 @@ export interface HouseKnight extends Figure {
   order: Order;
   stats: Stats;
   ceilings: Stats;
-  /** Ids into people/traits.ts. The eight named knights have none yet. */
+  /** Ids into people/traits.ts, one or two. */
   traits: readonly string[];
   /** Crowns, every week. Looked at again when a season ends. */
   wage: number;
@@ -36,17 +37,19 @@ export interface HouseKnight extends Figure {
   namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
+  /** The one other knight they feel strongly about, if there is one. */
+  bond?: Bond;
   /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
   finds?: readonly GearFind[];
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */
   byname?: string;
-  /** Only the hired ones have these. */
   age?: number;
+  /** Only the hired ones have one. */
   background?: string;
 }
 
-/** What a knight is doing with their week. One thing only. */
-export interface Errand { kind: 'competition' | 'quest'; id: string; title: string }
+/** What a knight is doing with their week. One thing only. A `duty` is something the liege wants done. */
+export interface Errand { kind: 'competition' | 'quest' | 'duty'; id: string; title: string }
 
 /** One thing that happened this week, and why. Lines that move crowns or renown say by how much, and add up to the change. */
 export interface Line {
@@ -57,6 +60,8 @@ export interface Line {
   knightId?: string;
   stat?: StatId;
   points?: number;
+  /** The whole weeks a hurt knight misses, traits and all. On the `hurt` line, and on any later line that changes it. */
+  weeks?: number;
 }
 
 interface Change { from: number; to: number }

@@ -27,6 +27,14 @@ const screen = openJoust(document.body, {
   and nothing has happened.
 - **Resuming.** Open it with the saved joust. The pass, score and tell are the same as before. A
   joust that is already decided has nothing to ride, so the screen refuses it: show the result instead.
+- **Tells.** The player watches the rival instead of reading a label. The lance comes down level
+  (aiming high), the shield creeps up as they hunch (setting the shield), or the horse paws and
+  snorts (spurring on). Some riders also have a nervous habit: one who is easy to read sweats, one
+  who bluffs a lot whistles innocently. The habit never changes, so it gives away the rider and not
+  the pass. Afterwards the report names the sign and says if it was honest.
+- **Tells in words.** `words: true` prints the tell too, and `screen.words(on)` changes it live. Pass
+  `tellsInWords(choice, textSize)`: the player's own choice, or on for Large and Larger text. A
+  screen reader always hears the words, whatever is printed.
 - **Camera.** Isometric, unless `view` says `side`.
 - **A fall.** The pass holds for a moment, then plays slowly until they land. `script.ts` runs on two
   clocks: film time, which is what the screen counts, and motion time, which is what the riders,
@@ -35,6 +43,8 @@ const screen = openJoust(document.body, {
 - **The helmet.** Whatever comes off is drawn by `src/art/knights/helmet.ts`, which also draws its
   owner without it. Hoods, coifs and head wraps stay on. The faces under the named knights' helmets
   are drafts.
+- **Traits.** Whatever is in the pass's `fired` pops up under the rider it belongs to, just after the
+  hit. A call the player's knight refuses (`allowedCalls()`) is greyed out and names the trait.
 - **The field.** Pass `field`, the competition's id, and it is ridden on that competition's ground.
   See below.
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
@@ -70,6 +80,9 @@ nothing about the joust itself. Side-on is a plainer picture of the same places,
 ridden in isometric. To look at one, open `#joustlab?field=pigfair`, or tap Riders in the lab.
 
 ## For step A6
+
+The house's "Reading a rival" setting (`src/knights/ui/settings.ts`) is what it passes as `words`. It stays unset
+until the player picks, so bigger text turns the words on by itself.
 
 A competition's `Entrant` has no look. Your knights and the rival houses' riders can be found again
 by id, but a passing stranger (`wanderer-0` in `src/knights/tourney/field.ts`) loses theirs when the

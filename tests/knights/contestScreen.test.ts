@@ -4,6 +4,7 @@ import { figureKey, HOUSE_IDS } from '../../src/art/knights';
 import { CONTEST_IDS, contestOver, MOVES, playRound, prospect, ranking, startContest, type Contest, type ContestId, type Move } from '../../src/knights/contest';
 import { openContest, type ContestScreen, type ContestScreenOptions } from '../../src/knights/contest/screen';
 import { filmOf, shownAt } from '../../src/knights/contest/screen/film';
+import { ContestStage } from '../../src/knights/contest/screen/stage';
 import { CONTEST_CSS } from '../../src/knights/contest/screen/style';
 import { makeRecruit } from '../../src/knights/people';
 import { currentContest, enter, isOver, makeMove, rivalHouses, type Competition } from '../../src/knights/tourney';
@@ -178,3 +179,10 @@ describe('a competition from the entry desk to the prizes', () => {
 });
 
 it('keeps to the phone comfort rules', () => { expect(comfortProblems(CONTEST_CSS)).toEqual([]); });
+
+it('stands everybody clear of a notch, in one row or two', () => {
+  for (const id of CONTEST_IDS) for (const [w, h] of [[844, 390], [390, 844]] as const) {
+    const stage = new ContestStage(document.createElement('canvas'), id, people.map((p) => figures[p.id]!), true);
+    for (const s of stage.resize(w, h, 84, h - 110, 38, 47, w - 47)) { expect(s.x - s.w / 2).toBeGreaterThanOrEqual(46.9); expect(s.x + s.w / 2).toBeLessThanOrEqual(w - 46.9); }
+  }
+});

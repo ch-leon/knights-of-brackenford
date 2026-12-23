@@ -3,7 +3,13 @@ import { callEdge } from './calls';
 import { JOUST_TUNING as T, type CallKnobs } from './tuning';
 import { OUTCOMES, type Call, type Condition, type Jouster, type Odds, type Outcome } from './types';
 
-export interface Rider { who: Jouster; call: Call; condition: Condition }
+export interface Rider {
+  who: Jouster;
+  call: Call;
+  condition: Condition;
+  /** Multiplies the call's edge when they have it, and when it is against them. 1 each unless an effect says so. */
+  edge?: { won: number; lost: number };
+}
 export interface Attack {
   odds: Odds;
   /** How hard the lance bites if it lands. */
@@ -16,7 +22,8 @@ const knobs = (call: Call): CallKnobs => T.calls[call];
 /** One lance: `me` striking at `them`. `pressure` is on in the last pass and in sudden death. */
 export function attack(me: Rider, them: Rider, pressure: boolean): Attack {
   const a = me.who.stats, d = them.who.stats, mine = knobs(me.call), theirs = knobs(them.call);
-  const edge = callEdge(me.call, them.call);
+  const beat = callEdge(me.call, them.call);
+  const edge = beat > 0 ? (me.edge?.won ?? 1) * (them.edge?.lost ?? 1) : beat < 0 ? -(me.edge?.lost ?? 1) * (them.edge?.won ?? 1) : 0;
   const land = clamp(
     T.aim.base + (a.melee - 50) * T.aim.melee - (d.speed - 50) * T.aim.rivalSpeed + mine.aim + edge * T.aim.edge
       + (pressure ? (a.nerve - 50) * T.aim.nerve : 0),

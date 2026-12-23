@@ -2,6 +2,7 @@
 // the front, and writes it up. The same week and the same back issues always print the same paper.
 import { diceFor } from '../quests/dice';
 import { questDef, type News } from '../quests';
+import { weeksHurt } from '../house';
 import { COMPETITION_NUMBERS, COMPETITIONS, isOver, settle, type Competition } from '../tourney';
 import type { Rng } from '../../utils/rng';
 import { ADS, HEADLINES, HURT_NOTES } from './content';
@@ -35,19 +36,19 @@ function lead(kind: StoryKind, event: string, knightId: string | null, words: Le
 }
 
 /** Everything worth printing from one finished competition. */
-function fromCompetition(c: Competition, house: string): Lead[] {
+function fromCompetition(c: Competition, house: string, lines: readonly WeekLine[]): Lead[] {
   if (!isOver(c) || !c.mine.length) return [];
-  const id = c.offer.competition, { shape, riders } = COMPETITION_NUMBERS[id], result = settle(c), out: Lead[] = [];
+  const id = c.offer.competition, { shape, riders, asHouse } = COMPETITION_NUMBERS[id], result = settle(c), out: Lead[] = [];
   const event = COMPETITIONS[id].title.replace(/^The /, 'the '), mine = (who: string): boolean => c.mine.includes(who);
-  const nameOf = (who: string): string => c.entrants.find((e) => e.id === who)!.name;
+  const nameOf = (who: string): string => c.entrants.find((e) => e.id === who)!.name.replace(/^The /, 'the ');
   const { crowns, renown, most } = CRIER.prize, prize = Math.min(most, result.crowns / crowns + result.renown / renown);
   const add = (kind: StoryKind, who: string | null, words: Lead['words'] = {}, extra = 0): void => {
-    const hurt = result.hurts.find((h) => h.knightId === who), name = who ? nameOf(who) : '';
+    const hurt = who ? weeksHurt(lines, [who]) : 0, name = who ? nameOf(who) : '';
     out.push(lead(kind, c.offer.id, who, { house, event, ...(who ? { name } : {}), ...words }, {
-      on: id, prize: extra, ...(hurt ? { hurt: fill(HURT_NOTES.rider, { name, weeks: weeks(hurt.weeks) }) } : {}),
+      on: id, prize: extra, ...(hurt ? { hurt: fill(HURT_NOTES.rider, { name, weeks: weeks(hurt) }) } : {}),
     }));
   };
-  if (shape === 'house') add(result.finishes[0]!.place === 1 ? 'houseWin' : 'houseLoss', null, {}, result.finishes[0]!.place === 1 ? prize : 0);
+  if (asHouse) add(result.finishes[0]!.place === 1 ? 'houseWin' : 'houseLoss', null, {}, result.finishes[0]!.place === 1 ? prize : 0);
   else for (const { knightId, place } of result.finishes) {
     const won = result.record[knightId]!.won;
     if (place === 1) add('win', knightId, {}, prize);
@@ -64,11 +65,11 @@ function fromCompetition(c: Competition, house: string): Lead[] {
   return out;
 }
 
-function fromQuest(n: News, house: string): Lead[] {
+function fromQuest(n: News, house: string, lines: readonly WeekLine[]): Lead[] {
   if (n.kind !== 'returned') return [];
-  const { title, kind } = questDef(n.questId), first = n.party[0]!;
+  const { title, kind } = questDef(n.questId), first = n.party[0]!, hurt = n.success ? 0 : weeksHurt(lines, n.party.map((k) => k.id));
   return [lead(n.success ? 'questWon' : 'questLost', `quest ${n.questId}`, first.id, { house, quest: title, lead: first.name }, {
-    on: kind, report: n.story, ...(n.hurtWeeks ? { hurt: fill(HURT_NOTES.party, { weeks: weeks(n.hurtWeeks) }) } : {}),
+    on: kind, report: n.story, ...(hurt ? { hurt: fill(HURT_NOTES.party, { weeks: weeks(hurt) }) } : {}),
   })];
 }
 
@@ -90,7 +91,7 @@ function fromHouse(h: CrierHouse, lines: readonly WeekLine[]): Lead[] {
 export function rankStories({ house, competitions = [], quests = [] }: CrierWeek, last?: StoryKind): Lead[] {
   const { name, lastWeek } = house;
   if (!lastWeek) return [];
-  const all = [...competitions.flatMap((c) => fromCompetition(c, name)), ...quests.flatMap((n) => fromQuest(n, name)), ...fromHouse(house, lastWeek.lines)]
+  const all = [...competitions.flatMap((c) => fromCompetition(c, name, lastWeek.lines)), ...quests.flatMap((n) => fromQuest(n, name, lastWeek.lines)), ...fromHouse(house, lastWeek.lines)]
     .map((l) => (l.kind === last ? { ...l, score: l.score - CRIER.again } : l)).sort((a, b) => b.score - a.score);
   const best = all.filter((l, i) => all.findIndex((o) => o.event === l.event) === i);
   return best.length ? best : [lead('quiet', 'quiet', null, { house: name })];
