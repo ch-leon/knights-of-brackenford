@@ -2,7 +2,7 @@
 // head.ts has the same pieces at sprite size.
 import { CREAM, FUR, GOLD, IRON, SILVER, type Ramp } from '../palette';
 import type { Easel, Shade } from './easel';
-import { BONE, type Headgear } from './face';
+import { BONE, hatPaint, type Headgear } from './face';
 import type { Sitter } from './portrait';
 
 const X = 36;
@@ -138,6 +138,6 @@ const FRONT: Partial<Record<Headgear, Paint>> = {
 const WOODY: Ramp = [0x33211c, 0x5c3e2c, 0x8a6242, 0xb48a5e, 0xd8b588];
 
 /** What of a hat goes behind the face. */
-export const behindHat: Paint = (s) => BEHIND[s.face.headgear]?.(s);
+export const behindHat: Paint = (s) => BEHIND[s.face.headgear]?.({ ...s, ...hatPaint(s.face, s) });
 /** What goes over it. */
-export const frontHat: Paint = (s) => { FRONT[s.face.headgear]?.(s); s.e.stamp(null); };
+export const frontHat: Paint = (s) => { FRONT[s.face.headgear]?.({ ...s, ...hatPaint(s.face, s) }); s.e.stamp(null); };

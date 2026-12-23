@@ -110,7 +110,10 @@ function ensureRotateStyles(): void {
 }
 
 /** Options for {@link initLandscapeGuard}. */
-export type LandscapeGuardOpts = LandscapeGuardHooks;
+export interface LandscapeGuardOpts extends LandscapeGuardHooks {
+  /** Whose name the card carries. The house game opens on this same page under its own. */
+  brand?: Brand;
+}
 
 /** Handle to the mounted guard. */
 export interface LandscapeGuard {
@@ -128,6 +131,7 @@ export interface LandscapeGuard {
  */
 export function initLandscapeGuard(opts: LandscapeGuardOpts): LandscapeGuard {
   ensureRotateStyles();
+  const brand = opts.brand ?? BRAND;
   const card = document.createElement('div');
   card.className = 'nrl-rotate';
   card.setAttribute('role', 'alertdialog');
@@ -137,10 +141,10 @@ export function initLandscapeGuard(opts: LandscapeGuardOpts): LandscapeGuard {
     `<p class="nrl-rotate-title">${ROTATE_TITLE}</p></div>`;
   const text = document.createElement('p');
   text.className = 'nrl-rotate-text';
-  text.textContent = rotateText();
+  text.textContent = rotateText(brand);
   card.firstElementChild?.append(text);
   // The wordmark at the card's foot (SuperCOOKED §4); the card's label already names it.
-  const mark = fillWordmark(document.createElement('p'), BRAND);
+  const mark = fillWordmark(document.createElement('p'), brand);
   mark.className = 'nrl-rotate-mark';
   mark.setAttribute('aria-hidden', 'true');
   card.firstElementChild?.append(mark);

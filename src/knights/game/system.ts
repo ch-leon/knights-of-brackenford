@@ -1,6 +1,7 @@
 // src/knights/game/system.ts — what a system hands the game: its part of the save, its share of the week
 // and its screens. The list of them is systems.ts, and docs/knights/house-game.md says how to add one.
 import type { BuildingId } from '../../art/knights/village/catalogue';
+import type { LineId } from './steward';
 import type { HasHouse, HouseState, WeekStep } from '../house';
 
 /** What a screen can ask of the game around it. src/knights/ui/shell.ts is the real one. */
@@ -44,6 +45,14 @@ export interface ScreenDef<G> {
   at?: BuildingId;
   /** Leave its button out until this is true. */
   when?(game: G): boolean;
+  /** The steward's line the first time it is opened. Until then its button beside the village has a dot. */
+  hello?: LineId;
+  /** Something waiting for the player there, in a few words: a button in the village's notice, or null for nothing. */
+  notice?(game: G): string | null;
+  /** Something here wants an answer: its button beside the village gets a dot. */
+  waiting?(game: G): boolean;
+  /** For an `inside` screen that is a letter of sorts: a row at the top of the Post page, which opens it. Null while there is nothing. */
+  post?(game: G): { from: string; note: string; waiting: boolean } | null;
   /** Its file, fetched the first time it is opened, so the rules never load any drawing code. */
   load(): Promise<{ open(desk: Desk<G>, about?: string): OpenScreen }>;
 }

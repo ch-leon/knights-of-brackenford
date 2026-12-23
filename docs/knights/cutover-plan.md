@@ -237,15 +237,16 @@ That is a good curve for a management game. Training clearly pays, and favourite
    loses to what they really do, so it pays to doubt a tell that doesn't suit a rider who
    bluffs a lot. The table above still holds.
    The rules are in `src/match/joust/tells.ts` and the numbers in `src/match/joust/tuning.ts`.
-2. **Nothing carries between rounds.** Cracked shields and tired horses reset for each joust.
-   Fine for the first version. Later, carrying some over makes the final tense.
+2. **Fixed: nothing carried between rounds.** Cracked shields and tired horses now ride into the
+   next joust, with time for one job in between ([the tent](competitions.md#the-tent-between-rounds)).
 3. **Horses and gear do nothing yet.** Traits do: a rider can now bring effects that bend the joust's
    rules, and a starting condition ([how](competitions.md#traits-in-the-joust)). Horses and gear can use the same way in.
 4. **Archery does nothing in a joust.** Say so on the knight's screen until archery exists.
 5. **Any knight can be drawn.** Hired knights and rivals have their own faces, portraits and
    sprites, side-on and isometric, riding and falling ([Knights for hire](recruits.md)). The
    joust screen takes any of them.
-6. **The knights aren't even.** Pip wins 27% of jousts and Iri 59%. Pip's and Iri's stats are
+6. **The knights aren't even.** On stats alone, Pip wins 27% of jousts and Iri 59%. With traits that is 38%
+   and 55%. Pip's and Iri's stats are
    still drafts. Pip makes a good beginner, but it should be on purpose.
 7. **Fixed (A5): the joust view was a test lab.** It is now a game screen, `src/knights/joust/`,
    that takes any two riders. The lab opens that same screen ([The joust screen](joust-screen.md)).
@@ -308,7 +309,7 @@ One PR each. Copy the file from `nrl/main`, cut the rugby, connect it to the hou
 | D1 | Hiring and oaths up to 12 knights, with more knight looks | D2 |
 | D2 | Quests, including failure: home hurt and empty-handed | D1 |
 | D3 | Arms, armour and horses, read by the joust | D4 |
-| D4 | Liege lord and season goals | D3 |
+| D4 | Liege lord and season goals. His [decrees](liege.md) have joined the house game, with a lab at `#liegelab`; the goals are not built | D3 |
 | D5 | Patrons, renown and feast days | D6 |
 | D6 | Household officers and event cards | D5 |
 | D7 | Tutorial, guide and the rest of the [sound](sound.md) (the joust's is built early) | On its own, last |

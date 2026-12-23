@@ -51,8 +51,8 @@ export function tellOf(m: JoustMatch, side: Side): Tell | null {
   const dice = diceFor(m.seed, m.passes.length + 1), rider = m.riders[side], truth = ownCall(m, side, dice.own[side]);
   // A bluff is bait: it shows the call whose answer their real call beats. So a tell that doesn't suit
   // the rider is the one to doubt, and knowing them pays.
-  const honest = rulesOf(effectsOn(m, side), 'tell')[0]?.rule.honest ?? honesty(rider);
-  const suggests = dice.tell[side] < honest ? truth : counterTo(truth), lines = LINES[suggests];
+  const on = effectsOn(m, side), honest = rulesOf(on, 'tell')[0]?.rule.honest ?? honesty(rider);
+  const suggests = rulesOf(on, 'guess').length ? CALLS[Math.floor(dice.tell[side] * CALLS.length)]! : dice.tell[side] < honest ? truth : counterTo(truth), lines = LINES[suggests];
   return { sign: SIGNS[suggests], suggests, line: lines[Math.floor(dice.words[side] * lines.length)]!(rider.name) };
 }
 

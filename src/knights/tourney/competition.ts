@@ -5,23 +5,26 @@
 // What is being played is up to the sport (sports.ts), so nothing here knows how to joust or eat a pie.
 import type { HouseId } from '../../art/knights/palette';
 import type { Call, JoustMatch } from '../../match/joust';
+import type { Popinjay, Stand } from '../archery';
 import { CONTEST_IDS, type Contest, type Move } from '../contest';
+import type { Muster } from '../melee';
 import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
 import { sportOf, type FieldResult, type PairSport, type SportId, type SPORTS } from './sports';
+import { pointless, squiresJob, wearOf } from './tent';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
-import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing } from './types';
+import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing, TentJob, Wear } from './types';
 
 /** What the entry desk asks about the house. */
-export interface Applicant { house: HouseId; crowns: number; renown: number }
+export interface Applicant { house: HouseId; crowns: number; renown: number; /** Nobody asks these knights their class, or how good they are. */ disguised?: boolean }
 export type Entry = { ok: true; fee: number; competition: Competition } | { ok: false; message: string };
 
 /** Why these knights can't enter, or null if they can. Only offer knights who are at home, fit and not riding elsewhere this week. */
 export function refusal(offer: Offer, who: Applicant, knights: readonly Pick<Entrant, 'id' | 'name' | 'order' | 'stats'>[]): string | null {
   const numbers = COMPETITION_NUMBERS[offer.competition], [fewest, most] = numbers.enter;
   if ((numbers.renown ?? 0) > who.renown) return `Your house needs ${numbers.renown} renown to be asked`;
-  for (const k of knights) { const why = barred(numbers, k); if (why) return why; }
+  if (!who.disguised) for (const k of knights) { const why = barred(numbers, k); if (why) return why; }
   if (new Set(knights.map((k) => k.id)).size < knights.length) return 'A knight can only enter once';
   if (knights.length < fewest) return fewest === 1 ? 'Choose a knight' : `Choose ${fewest} knights`;
   if (knights.length > most) return most === 1 ? 'Only one knight can enter' : `No more than ${most} knights can enter`;
@@ -60,13 +63,10 @@ export type LiveBout = { [K in SportId]: { sport: K; match: ReturnType<(typeof S
 const live = (c: Competition, match: unknown): LiveBout => ({ sport: sportIn(c), match }) as LiveBout;
 
 const seedFor = (c: Competition, bout: string): number => branch(c.offer.seed, bout).int(0, 0x7fffffff);
-/** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
-const usedBy = (c: Competition, id: string): readonly string[] => [...c.bouts].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
 /** Played again from its dice and the calls so far. */
 function replay(c: Competition, p: Pairing | null): unknown {
   const sport = sportOf(rowOf(c));
-  const day = { offer: c.offer, used: (id: string) => usedBy(c, id) };
-  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)], day) : sport.start(seedFor(c, 'contest'), c.entrants, day);
+  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)], c) : sport.start(seedFor(c, 'contest'), c.entrants);
   return c.calls.reduce((m, call) => sport.play(m, call), start);
 }
 
@@ -86,17 +86,59 @@ export function currentContest(c: Competition): Contest | null {
   const id = sportIn(c);
   return (CONTEST_IDS as readonly string[]).includes(id) ? (currentBout(c)!.match as Contest) : null;
 }
+/** The Popinjay as it stands, and which archer is yours. Null if this isn't one. */
+export function currentPopinjay(c: Competition): { me: string; game: Popinjay } | null {
+  const bout = sportIn(c) === 'popinjay' ? currentBout(c) : null;
+  return bout?.sport === 'popinjay' ? bout.match : null;
+}
+
+/** The melee as it stands, or null if this isn't one. Until your four are placed, nobody has fought. */
+export function currentMelee(c: Competition): Muster | null {
+  const bout = sportIn(c) === 'melee' ? currentBout(c) : null;
+  return bout?.sport === 'melee' ? bout.match : null;
+}
 
 export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);
 
-/** The competition with this match played as far as it has got. A finished bout of two is written down and its calls forgotten. */
+/** The competition with this match played as far as it has got. A finished bout of two is written down, and its calls and the tent before it forgotten. */
 function kept(c: Competition, p: Pairing | null, match: unknown): Competition {
   const sport = pairSport(c), done = p && sport?.result(match);
   if (!p || !done) return { ...c, calls: sportOf(rowOf(c)).callsOf(match) };
-  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen] };
-  const used = (['left', 'right'] as const).flatMap((side) => { const spent = done.used?.[side]; return spent?.length ? [[p[side], spent] as const] : []; });
-  if (used.length) bout.used = Object.fromEntries(used);
-  return { ...c, bouts: [...c.bouts, bout], calls: [] };
+  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen], ...done.after };
+  const { tent: _done, ...rest } = c;
+  return { ...rest, bouts: [...c.bouts, bout], calls: [] };
+}
+
+/** Your knight's tent before their next joust. */
+export interface Tent {
+  knight: Entrant;
+  rival: Entrant;
+  /** "Semi-final". */
+  label: string;
+  /** How each of them came back from their last joust, before any job is done. */
+  wear: Wear;
+  rivalWear: Wear;
+  /** What the rival's squire is doing about it. */
+  rivalJob: TentJob | null;
+  /** The job already chosen. It can be changed until the first call. */
+  chosen: TentJob | null;
+  /** The job that gets done if you never choose. */
+  squire: TentJob | null;
+}
+/** The tent, if you have a job to choose: your knight has ridden today, is up next, and has not been called yet. */
+export function tentNow(c: Competition): Tent | null {
+  const next = nextJoust(c);
+  if (sportIn(c) !== 'joust' || !next?.yours || c.calls.length || !c.bouts.some((b) => b.left === next.left || b.right === next.left)) return null;
+  const wear = wearOf(c, next.left), rivalWear = wearOf(c, next.right);
+  return { knight: find(c, next.left), rival: find(c, next.right), label: next.label, wear, rivalWear, rivalJob: squiresJob(rivalWear), chosen: c.tent?.job ?? null, squire: squiresJob(wear) };
+}
+/** Spend the time on this. Save what comes back. If you never choose, the squire does the most pressing repair. */
+export function chooseJob(c: Competition, job: TentJob): Competition {
+  const tent = tentNow(c);
+  if (!tent) throw new Error('There is no time for that now');
+  const why = pointless(job, tent.wear);
+  if (why) throw new Error(why);
+  return { ...c, tent: { knight: tent.knight.id, job } };
 }
 
 /** Make your call, whatever the sport, and play on until your next one. Save what comes back before showing `bout`. */
@@ -117,6 +159,12 @@ export function makeCall(c: Competition, call: Call): { competition: Competition
 export function makeMove(c: Competition, move: Move): { competition: Competition; contest: Contest } {
   const { competition, bout } = playCall(c, move);
   return { competition, contest: bout.match as Contest };
+}
+/** `playCall` for the Popinjay. Save what comes back before showing `game`. */
+export function makeShot(c: Competition, stand: Stand): { competition: Competition; game: Popinjay } {
+  const { competition, bout } = playCall(c, stand);
+  if (bout.sport !== 'popinjay') throw new Error('This is not a Popinjay');
+  return { competition, game: bout.match.game };
 }
 
 function playOn(c: Competition, p: Pairing | null): Competition {
@@ -195,7 +243,7 @@ export function settle(c: Competition): CompetitionResult {
   const finishes = places.filter((s) => c.mine.includes(s.id)).sort((a, b) => a.place - b.place)
     .map(({ id, place }) => ({ knightId: id, place, for: prizeFor(c.offer, place)?.for ?? 'Went home early' }));
   // A house rides as one, so it is paid as one.
-  const paid = (COMPETITION_NUMBERS[c.offer.competition].shape === 'house' ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
+  const paid = (rowOf(c).asHouse ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
   const total = (what: 'crowns' | 'renown'): number => paid.reduce((n, p) => n + (p?.[what] ?? 0), 0);
   return { id: c.offer.id, competition: c.offer.competition, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
 }
@@ -211,7 +259,7 @@ export interface Outlook {
 }
 /** An honest guess before you enter: the same riders, over and over, with other dice than the real ones. */
 export function outlook(competition: Competition, tries = 200): Outlook {
-  const { offer, mine } = competition, fresh = { ...competition, bouts: [], calls: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
+  const { offer, mine } = competition, { tent: _none, ...entered } = competition, fresh = { ...entered, bouts: [], calls: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
   for (let i = 0; i < tries; i++) {
     const r = settle(rideOut({ ...fresh, offer: { ...offer, seed: branch(offer.seed, `outlook ${i}`).int(0, 0x7fffffff) } }));
     sum.win += r.finishes[0]!.place === 1 ? 1 : 0; sum.crowns += r.crowns; sum.renown += r.renown; sum.hurt += r.hurts.length ? 1 : 0;

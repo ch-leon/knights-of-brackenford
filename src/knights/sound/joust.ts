@@ -38,6 +38,8 @@ export const HUSH = 450;
 /** Milliseconds of motion after the hit: the body lands, and the horses have pulled up. The view's film uses the same times. */
 export const LANDS = 640;
 export const PULLED_UP = 2400;
+/** And each time what they had on their head hits the ground. */
+export const HELMET_LANDS = [780, 1040, 1210] as const;
 
 const ROAR: Readonly<Record<Outcome, number>> = { miss: 0.3, glance: 0.45, shatter: 0.75, crack: 0.85, unhorse: 1 };
 /** Milliseconds a stride: setting off, at the hit, and trotting to a stop. */
@@ -86,6 +88,7 @@ export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
   if (pass.fallen) {
     // Nobody breathes until the body lands. Then everyone does, over the sound of armour.
     const lands = seen(film, contact + LANDS), last = clatter(lands, pass.fallen === 'left' ? -0.35 : 0.35);
+    HELMET_LANDS.forEach((t, i) => add(seen(film, contact + t), 'helmet', [1, 0.65, 0.4][i]!, 1 + i * 0.06, pass.fallen === 'left' ? -0.45 : 0.45));
     add(lands + 120, 'cheer', 1, wobble(0.04));
     crowd.push({ at: lands + 60, level: roar, over: 200 }, { at: lands + 1100, level: 0.12, over: 500 }, { at: last + 250, level: 0.6, over: 500 });
   } else {

@@ -3,18 +3,18 @@ import { KNIGHTS, STAT_IDS, type KnightId, type StatId } from '../../art/knights
 import type { Rng } from '../../utils/rng';
 import { overallAs, weeklyWage, type Order, type Recruit, type Stats } from '../people';
 import { CLASSES, STAT_LIMITS } from '../people/tuning';
-import { NAMED_ROOM, TRAINING } from './tuning';
+import { NAMED_AGE, NAMED_ROOM, NAMED_TRAITS, TRAINING } from './tuning';
 import type { HouseKnight } from './types';
 
 const fresh = { xp: 0, record: { ridden: 0, won: 0, unhorsings: 0 } } as const;
 const perStat = (of: (s: StatId) => number): Stats => Object.fromEntries(STAT_IDS.map((s) => [s, of(s)])) as Record<StatId, number>;
 
 export function namedKnight(id: KnightId, joined: number): HouseKnight {
-  const k = KNIGHTS[id], order = k.order as Order, room = NAMED_ROOM[id];
+  const k = KNIGHTS[id], order = k.order as Order, room = NAMED_ROOM[id], traits = NAMED_TRAITS[id];
   return {
     id, name: k.name, title: k.title, order, look: k.look, mount: k.mount, stats: k.stats,
     ceilings: perStat((s) => Math.min(STAT_LIMITS[1], k.stats[s] + room)),
-    traits: [], wage: weeklyWage(overallAs(k.stats, order)), ...fresh, joined,
+    traits, wage: weeklyWage(overallAs(k.stats, order), traits), ...fresh, joined, age: NAMED_AGE[id],
   };
 }
 

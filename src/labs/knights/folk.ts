@@ -23,10 +23,10 @@ export function personOf(id: string | null): Person | undefined {
 }
 
 const faces = new Map<string, string>();
-/** Their portrait as a picture's address: the named knights' own, or one painted for a hired knight. */
+/** Their portrait as a picture's address: the named knights' own, or one painted for a hired knight or anyone in a hat they won. */
 export function faceOf(p: Person, house: HouseId = p.house): string {
   const { face } = p.look;
-  if (isKnightId(p.id) || !face) return PORTRAITS[p.id as KnightId];
+  if (!face) return PORTRAITS[p.id as KnightId];
   const key = `${house}/${figureKey(p)}`;
   let url = faces.get(key);
   if (!url) faces.set(key, url = toCanvas(portraitArt({ ...p.look, face }, house)).toDataURL());

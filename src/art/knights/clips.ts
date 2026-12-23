@@ -19,6 +19,13 @@ export const STATE_NAMES: Readonly<Record<State, string>> = {
 export const FIDGETS = ['lance', 'seat', 'horse'] as const;
 export type Fidget = (typeof FIDGETS)[number];
 
+/**
+ * A rider's nervous habit while they wait. It says who they are, not what they are up to: sweating
+ * from someone who gives everything away, an innocent whistle from someone who bluffs.
+ */
+export const NERVES = ['sweats', 'whistles'] as const;
+export type Nerves = (typeof NERVES)[number];
+
 export interface Clip {
   /** Milliseconds each frame is held at 1×. Its length is the frame count. */
   hold: readonly number[];
