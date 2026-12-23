@@ -2,17 +2,20 @@
 //
 // A competition is one row in COMPETITION_NUMBERS and one in content.ts. To add another, add both: the
 // calendar, the entry rules, the draw and the prizes all read the row.
+import type { ContestId } from '../contest';
 import type { Order, Tier } from '../people';
 import type { CompetitionId } from './content';
 import type { Prize, Shape } from './types';
 
 export interface CompetitionNumbers {
   shape: Shape;
+  /** Which odd contest, when the shape is `contest`. */
+  contest?: ContestId;
   /** Riders in all, yours included. For `bridge`, your knight and their challengers. */
   riders: number;
   /** Fewest and most knights you can enter. */
   enter: readonly [fewest: number, most: number];
-  /** The rating (see `rating` in field.ts) the other riders gather around. Higher is harder. */
+  /** The rating (see `suitability` in field.ts) the other riders gather around. Higher is harder. */
   level: number;
   /** Crowns for each knight you enter. */
   fee: number;
@@ -49,11 +52,21 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   // Hold the bridge: the challengers get better, and it ends at the first defeat.
   bridge: { shape: 'bridge', riders: 6, enter: [1, 1], level: 46, fee: 0, prizes: [prize(1, 'Held off all five', 320, 24), prize(2, 'Held off four', 210, 15), prize(3, 'Held off three', 130, 9), prize(4, 'Held off two', 70, 5), prize(5, 'Held off one', 30, 2)] },
   ogre: { shape: 'bridge', riders: 7, enter: [1, 1], level: 55, fee: 0, renown: 30, prizes: [prize(1, 'Held off all six', 800, 40), prize(2, 'Held off five', 520, 26), prize(3, 'Held off four', 330, 16), prize(4, 'Held off three', 200, 10), prize(5, 'Held off two', 105, 5), prize(6, 'Held off one', 45, 2)] },
+  // The odd ones: no lances. They use the stats the joust forgets, so everybody has something to win.
+  pies: { shape: 'contest', contest: 'pies', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Ate the lot', 140, 5), prize(2, 'Came second, slowly', 65, 2), prize(3, 'Came third, greenly', 25, 1)] },
+  dragons: { shape: 'contest', contest: 'dragons', riders: 5, enter: [1, 1], level: 50, fee: 15, prizes: [prize(1, 'First over the line', 190, 14), prize(2, 'Second over the line', 90, 7), prize(3, 'Third over the line', 40, 3)] },
+  poetry: { shape: 'contest', contest: 'poetry', riders: 5, enter: [1, 1], level: 48, fee: 0, prizes: [prize(1, 'Brought the tent down', 40, 25), prize(2, 'Got an encore', 20, 13), prize(3, 'Was politely clapped', 0, 5)] },
+  hats: { shape: 'contest', contest: 'hats', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Took the most hats', 170, 7), prize(2, 'Took plenty of hats', 80, 3), prize(3, 'Took some hats', 30, 1)] },
 };
 
 export const TOURNEY_TUNING = {
   /** Weeks in a season, and the weeks the backbone falls on. */
-  season: { weeks: 12, backbone: { 4: 'quarterday', 8: 'quarterday', 12: 'grand' } as Readonly<Record<number, CompetitionId>> },
+  season: {
+    weeks: 12,
+    backbone: { 4: 'quarterday', 8: 'quarterday', 12: 'grand' } as Readonly<Record<number, CompetitionId>>,
+    /** A new house's first weeks always open with these: one joust for a goose, then a small bracket (first-ten-minutes.md). */
+    opening: { 1: 'goose', 2: 'pigfair' } as Readonly<Record<number, CompetitionId>>,
+  },
   /** Other competitions in an ordinary week, beside a Quarter-Day, and beside the Grand Tourney. */
   offers: { ordinary: 2, beside: 1, grandWeek: 1 },
   /** The same one doesn't come round again within this many weeks. */
@@ -79,6 +92,8 @@ export const TOURNEY_TUNING = {
   },
   /** Experience for each joust: for riding it, for winning it, and for putting them on the ground. */
   xp: { ridden: 10, won: 10, unhorsing: 5 },
+  /** Experience for an odd contest: for each round, and for winning it. */
+  contestXp: { round: 5, won: 10 },
   /** The chance that a fall leaves a knight hurt, and for how many weeks. */
   hurt: { chance: 0.3, weeks: [1, 2] as const },
 } as const;

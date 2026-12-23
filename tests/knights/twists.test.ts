@@ -27,8 +27,8 @@ const passes = (twist: TwistId, left = strong, right = quick) => seeds(300).flat
 describe('the calendar', () => {
   const years = seeds(60).flatMap((seed) => [1, 2, 3].map((season) => ({ seed, season, year: seasonCalendar(seed, season) })));
 
-  it('gives about one contest in three a twist, all of them turning up in time and none twice too soon', () => {
-    const all = years.flatMap((y) => y.year), share = all.filter((o) => o.twist).length / all.length;
+  it('gives about one joust in three a twist, all of them turning up in time and none twice too soon', () => {
+    const all = years.flatMap((y) => y.year), share = all.filter((o) => o.twist).length / all.filter((o) => COMPETITION_NUMBERS[o.competition].shape !== 'contest').length;
     expect(share).toBeGreaterThan(0.27); expect(share).toBeLessThan(0.37);
     expect(new Set(all.map((o) => o.twist)).size).toBe(TWIST_IDS.length + 1);
     for (const { year } of years) { const seen = year.flatMap((o) => o.twist ?? []); expect(new Set(seen).size).toBe(Math.min(seen.length, TWIST_IDS.length)); }
@@ -136,5 +136,5 @@ describe('the odds before you enter', () => {
 });
 
 it('only touches jousts', () => {
-  for (const o of seeds(30).flatMap((s) => seasonCalendar(s, 2))) if (o.twist) expect((COMPETITION_NUMBERS[o.competition] as { sport?: string }).sport ?? 'joust').toBe('joust');
+  for (const o of seeds(30).flatMap((s) => seasonCalendar(s, 2))) if (o.twist) { expect(COMPETITION_NUMBERS[o.competition].shape).not.toBe('contest'); expect((COMPETITION_NUMBERS[o.competition] as { sport?: string }).sport ?? 'joust').toBe('joust'); }
 });

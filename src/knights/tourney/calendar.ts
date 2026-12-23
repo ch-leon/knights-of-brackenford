@@ -14,8 +14,8 @@ const openToAll = (id: CompetitionId): boolean => {
   return !c.renown && !c.orders && c.noBetterThan === undefined && c.enter[0] === 1;
 };
 
-/** Twists only bend jousts. A row that names no sport is one. */
-const isJoust = (id: CompetitionId): boolean => { const row = COMPETITION_NUMBERS[id]; return !('sport' in row) || row.sport === 'joust'; };
+/** Twists only bend jousts: not the odd contests, nor a row that names another sport. */
+const isJoust = (id: CompetitionId): boolean => { const row = COMPETITION_NUMBERS[id]; return row.shape !== 'contest' && (!('sport' in row) || row.sport === 'joust'); };
 
 /** Deals out the season's twists, on dice of their own so nothing else on the calendar moves. None comes twice until all have been. */
 function withTwists(offers: readonly Offer[], seed: number, season: number): Offer[] {
@@ -25,18 +25,23 @@ function withTwists(offers: readonly Offer[], seed: number, season: number): Off
   return offers.map((o) => { const twist = dealt.get(o.id); return twist ? { ...o, twist } : o; });
 }
 
-export function seasonCalendar(seed: number, season: number): Offer[] {
+/** `from` is what may be on it at all: a game that can't show a competition yet leaves it out. */
+export function seasonCalendar(seed: number, season: number, from: readonly CompetitionId[] = COMPETITION_IDS): Offer[] {
   const rng = branch(seed, `season ${season}`), last = new Map<CompetitionId, number>(), out: Offer[] = [];
   const post = (competition: CompetitionId, week: number): void => {
     last.set(competition, week);
     out.push({ id: `s${season}-w${week}-${competition}`, competition, season, week, seed: rng.int(0, 0x7fffffff) });
   };
+  const opening = season === 1 ? T.season.opening : {}, sideshows = SIDESHOWS.filter((id) => from.includes(id));
   for (let week = 1; week <= T.season.weeks; week++) {
-    const main = T.season.backbone[week];
+    const main = T.season.backbone[week], first = opening[week];
     if (main) post(main, week);
     const extra = !main ? T.offers.ordinary : main === 'grand' ? T.offers.grandWeek : T.offers.beside;
     for (let n = 0; n < extra; n++) {
-      const rested = SIDESHOWS.filter((id) => week - (last.get(id) ?? -99) > T.rest);
+      if (n === 0 && first) { post(first, week); continue; }
+      // What a later opening week has been promised doesn't turn up early.
+      const promised = Object.entries(opening).filter(([w]) => Number(w) > week).map(([, id]) => id);
+      const rested = sideshows.filter((id) => week - (last.get(id) ?? -99) > T.rest && !promised.includes(id));
       // An ordinary week always has something a small, new house can enter.
       const pool = !main && n === 0 ? rested.filter(openToAll) : rested;
       // Whatever has waited longest goes first, so a season shows you most of them.

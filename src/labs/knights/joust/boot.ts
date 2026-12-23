@@ -1,7 +1,7 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: ride a joust, one call at a time.
 //
 // Saves nothing. The address carries the bout, so a good one can be sent to someone:
-// #joustlab?left=torra&right=bram&seed=12, and &view=iso for the isometric camera.
+// #joustlab?left=torra&right=bram&seed=12, and &view=side for the side-on camera.
 import { HOUSES, KNIGHTS, type HouseId } from '../../../art/knights';
 import { CALL_INFO, callEdge, CALLS, habitsOf, jouster, other, passInfo, ridePass, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../../match/joust';
 import { button, h, knightPicker, labLink, reloadOnHop } from '../controls';
