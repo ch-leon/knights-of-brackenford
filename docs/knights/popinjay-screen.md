@@ -1,7 +1,8 @@
 # The Popinjay's screen
 
 `openPopinjay()` in `src/knights/popinjay/` shows the [Popinjay](archery.md): six archers, one wooden
-parrot, and a stand to choose each time it comes round to your knight. Nothing in the game opens it yet.
+parrot, and a stand to choose each time it comes round to your knight. The house game opens it
+from `src/knights/ui/screens/contest.ts` ([house-game.md](house-game.md)).
 `#popinjaylab?knight=cael&seed=12` opens it with nobody's house at stake.
 
 ## Using it
