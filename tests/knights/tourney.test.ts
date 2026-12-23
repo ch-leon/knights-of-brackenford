@@ -172,8 +172,8 @@ describe('the sports', () => {
   it('leave a joust exactly as the joust itself would ride it, for plain riders on their first of the day', () => {
     const jouster = (c: ReturnType<typeof open>, id: string) => { const e = c.entrants.find((x) => x.id === id)!, s = e.stats; return { id, name: e.name, house: e.house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } }; };
     for (const id of JOUSTS) for (const seed of seeds(5)) {
-      // Traits and twists have tests of their own, and so does what a rider carries from one joust to the next.
-      const plain = open(id, seed), { twist: _none, ...offer } = plain.offer, c = rideOut({ ...plain, offer, entrants: plain.entrants.map((e) => ({ ...e, traits: [] })) });
+      // Traits, twists and a rival's own way of riding have tests of their own, and so does what a rider carries from one joust to the next.
+      const plain = open(id, seed), { twist: _none, ...offer } = plain.offer, c = rideOut({ ...plain, offer, entrants: plain.entrants.map(({ style: _style, ...e }) => ({ ...e, traits: [] })) });
       c.bouts.forEach((b, i) => {
         if (c.bouts.slice(0, i).some((x) => [x.left, x.right].some((r) => r === b.left || r === b.right))) return;
         const m = simulateJoust({ seed: branch(c.offer.seed, `joust ${i}`).int(0, 0x7fffffff), left: jouster(c, b.left), right: jouster(c, b.right) }), fell = m.passes[m.passes.length - 1]!.fallen;
