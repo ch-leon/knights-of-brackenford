@@ -1,4 +1,4 @@
-// src/knights/joust/style.ts — the broadcast layer over the lists. Needs no other stylesheet. Three strips that never meet: scoreboard, caller, dock. 844×390 first.
+// src/knights/joust/style.ts — the broadcast layer over the lists. Needs no other stylesheet. Scoreboard on top, caller and dock together at the foot, and the riders between them. 844×390 first.
 import font from '../../art/knights/assets/type/jersey-10.woff2?url';
 
 export const JOUST_CSS = `
@@ -55,13 +55,16 @@ export const JOUST_CSS = `
 .jl-sub { font-size: 11px; line-height: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 
 
+.jl-foot { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; pointer-events: none; }
+.jl-foot > .jl-dock { pointer-events: auto; }
+/* Under the hooves, so it never covers a head. */
 .jl-caller {
-  position: absolute; top: calc(var(--t) + 52px); left: 50%; transform: translateX(-50%); max-width: calc(100% - max(16px, var(--l) + var(--r) + 16px)); padding: 3px 16px 4px;
-  background: var(--gold); color: #2a1c10; font: 400 21px/1.1 "Jersey 10", "Inter", sans-serif; text-align: center; border-radius: 0 0 8px 8px; white-space: nowrap; pointer-events: none;
+  align-self: center; max-width: calc(100% - max(16px, var(--l) + var(--r) + 16px)); padding: 3px 16px 4px;
+  background: var(--gold); color: #2a1c10; font: 400 21px/1.1 "Jersey 10", "Inter", sans-serif; text-align: center; border-radius: 8px 8px 0 0; white-space: nowrap; pointer-events: none;
 }
 
 .jl-dock {
-  position: absolute; inset: auto 0 0; box-sizing: border-box; min-height: calc(72px + var(--b)); padding: 6px max(8px, var(--r)) calc(6px + var(--b)) max(8px, var(--l));
+  box-sizing: border-box; min-height: calc(72px + var(--b)); padding: 6px max(8px, var(--r)) calc(6px + var(--b)) max(8px, var(--l));
   background: var(--ink); display: grid; align-items: center; gap: 8px;
 }
 .jl-calls { grid-template-columns: minmax(0, 1fr) repeat(3, minmax(0, 1.15fr)); }
@@ -92,7 +95,7 @@ export const JOUST_CSS = `
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
   .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
-  .jl-caller { top: calc(var(--t) + 102px); white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
+  .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }
   .jl-dock { min-height: calc(250px + var(--b)); align-content: center; }
 }

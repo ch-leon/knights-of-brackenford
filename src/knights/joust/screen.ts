@@ -107,7 +107,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const afterDock = el('div', { class: 'jl-dock jl-after' }, why, el('div', { class: 'jl-buttons' }, again, onward, ...endings));
 
   const canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, o.view);
-  const root = el('main', { class: 'jl' }, stage, top, caller, callDock, rideDock, afterDock), style = el('style', { text: JOUST_CSS });
+  const root = el('main', { class: 'jl' }, stage, top, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
 
   // ── The joust ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
@@ -187,8 +187,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   function resize(): void {
     wantsSize = false;
     const shown = [callDock, rideDock, afterDock].find((d) => !d.hidden);
-    // The riders fill the gap between caller and dock. While paused neither shows, so they stay put.
-    if (shown) band = { top: caller.getBoundingClientRect().bottom, foot: shown.getBoundingClientRect().top - 24 };
+    // The riders fill the gap between scoreboard and caller. While paused neither caller nor dock shows, so they stay put.
+    if (shown) band = { top: top.getBoundingClientRect().bottom, foot: caller.getBoundingClientRect().top - 24 };
     scene.resize(stage.clientWidth, stage.clientHeight, band.top, band.foot, window.devicePixelRatio || 1);
   }
 
