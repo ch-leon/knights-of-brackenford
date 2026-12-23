@@ -1,3 +1,4 @@
+import { breathe } from '../helpers/breathe';
 import { BEFORE_RUNNING_LINES } from '../helpers/runningLines';
 import { createLegacyGame as createNewGame } from '../helpers/legacyGame';
 // tests/qa/soak.test.ts — a small slice of the headless soak (npm run soak runs the full
@@ -71,13 +72,14 @@ describe('soak P&L (#161)', () => {
 });
 
 describe('soak', () => {
-  it('plays two seasons idle and managed with no problems, reporting the record and the gap (#138)', () => {
+  it('plays two seasons idle and managed with no problems, reporting the record and the gap (#138)', async () => {
     // Predeclared contiguous paired seeds include the original 101; each keeps every invariant.
     // The managerial balance claim is a mean across paths, rather than one injury/recruitment path.
     const pairs: { seed: number; idle: number; managed: number }[] = [];
     for (const seed of [101, 102, 103, 104]) {
       const runs = [];
       for (const mode of ['idle', 'managed'] as const) {
+        await breathe();
         const r = runSoak({ seed, seasons: 2, mode });
         expect(r.problems, mode).toEqual([]);
         expect(r.seasons.length).toBe(2);
@@ -484,6 +486,7 @@ it('plays and reloads a full UK season and rolls into another with the UK shape 
     }
     expect(getState().pack).toBe('uk');
     expect(getState().league.clubs).toHaveLength(12);
+    await breathe();
     const loaded = runSoak({ seed: 101, seasons: 1, mode: 'idle', fromSave: JSON.parse(JSON.stringify(getState())) });
     expect(loaded.problems).toEqual([]);
     expect(loaded.seasons).toHaveLength(1);
@@ -509,6 +512,7 @@ describe('missions in the League soak (#1000)', () => {
     for (const [i, { setup, buildings }] of SETUPS.entries()) {
       const seasons: MissionSeasonStats[] = [];
       for (let k = 1; k <= CAREERS; k++) {
+        await breathe();
         const r = await runLeaguePersona({ seed: (i * CAREERS + k) * 7919, seasons: 1, mode: 'persona', persona: 'casual-weekly',
           difficulty: 'normal', pack: 'au', careerMode: 'league', missions: true, buildings: [...buildings] });
         expect(r.problems, setup).toEqual([]);
@@ -552,6 +556,7 @@ describe('missions in the League soak (#1000)', () => {
   }, 900_000);
 
   it('plays three seasons with missions in play and nobody away at a season\'s end', async () => {
+    await breathe();
     const r = await runLeaguePersona({ seed: 7920, seasons: 3, mode: 'persona', persona: 'min-maxer',
       difficulty: 'normal', pack: 'au', careerMode: 'league', missions: true });
     // runLeaguePersona records a problem if anyone is away as a season ends, or if a
@@ -582,6 +587,7 @@ describe('sponsors in the League soak (#1025)', () => {
     const held: Record<string, number[]> = {};
     const results = [];
     for (const club of TABLE_CLUBS) {
+      await breathe();
       const r = await runLeaguePersona({ seed: 7919, seasons: 3, mode: 'persona', persona: 'min-maxer',
         difficulty: 'normal', pack: 'au', careerMode: 'league', buildings: club.facilities.map(f => ({ ...f })) });
       // A refused sit-down or outreach day, or a save that fails its round trip, is a problem.
