@@ -24,9 +24,15 @@ several usually work at once.
 
 | Folder | What belongs there |
 |---|---|
+| `src/knights/game/` | The house game's rules put together: one game, one week, one save |
 | `src/knights/house/` | The house, its knights, money, healing, the week and the season (plan step A1) |
 | `src/knights/tourney/` | Competitions, the season calendar, rival houses, prizes (A2) |
 | `src/knights/contest/` | The odd contests that aren't jousts, such as the pie-off |
+| `src/knights/archery/`, `src/knights/melee/` | The rules of archery, and of the four-a-side melee |
+| `src/knights/rivals/` | Rival riders who remember you, and feuds with them |
+| `src/knights/neighbours/` | The lords and ladies of the rival houses, and their letters |
+| `src/knights/liege/` | Your liege, his decrees and his favour |
+| `src/knights/bonds/` | Friends and rivals among your own knights |
 | `src/knights/save/` | The house save (A3) |
 | `src/knights/joust/` | The joust as a game screen (A5) |
 | `src/knights/ui/` | House screens and the parts they share (A6) |
@@ -34,6 +40,7 @@ several usually work at once.
 | `src/knights/quests/` | Quests |
 | `src/knights/people/` | Knights for hire: names, looks, traits, the hiring board |
 | `src/knights/crier/` | The Brackenford Crier, the week's news sheet |
+| `src/knights/sound/` | Knights sounds, generated in code |
 | `src/match/joust/` | The rules of a joust, its calls and its dice (A4) |
 | `src/art/knights/` | All Knights art. `assets/` holds PNGs; the rest is drawn in code |
 | `src/labs/knights/` | The Knights labs |
@@ -47,6 +54,7 @@ Look before you create it.
 pull request already touches them:
 
 - `src/main.ts` and `src/labs/knights/route.ts`: every new route goes through them.
+- `src/knights/game/systems.ts`: the list where each system joins the game.
 - `src/match/joust/`: one pull request at a time.
 - `docs/knights/bible.md` and `docs/knights/cutover-plan.md`.
 
