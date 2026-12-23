@@ -17,11 +17,12 @@ describe('which picture', () => {
     for (const id of QUEST_IDS) expect(SCENE_IDS, id).toContain(sceneFor({ id, kind: questDef(id).kind }));
     for (const kind of QUEST_KINDS) expect(sceneFor({ id: 'written-tomorrow' as QuestId, kind })).toBe(kind);
   });
-  it('gives every monster its own, and uses every scene for something', () => {
-    const used = new Set(QUEST_IDS.map((id) => sceneFor({ id, kind: questDef(id).kind })));
-    const monsters = QUEST_IDS.filter((id) => questDef(id).kind === 'monster');
-    expect(new Set(monsters.map((id) => sceneFor({ id, kind: 'monster' }))).size).toBe(monsters.length);
-    expect([...used].sort()).toEqual([...SCENE_IDS].sort());
+  it('never gives two quests the same picture of their own, and draws none that nothing uses', () => {
+    const used = QUEST_IDS.map((id) => sceneFor({ id, kind: questDef(id).kind }));
+    // The kinds' own scenes are for quests nobody has painted yet, and any number can share those.
+    const own = used.filter((scene) => !(QUEST_KINDS as readonly string[]).includes(scene));
+    expect(new Set(own).size).toBe(own.length);
+    expect([...new Set([...used, ...QUEST_KINDS])].sort()).toEqual([...SCENE_IDS].sort());
   });
   it('has room for the biggest party any quest takes', () => {
     expect(Math.max(...QUEST_IDS.map((id) => questDef(id).party[1]))).toBeLessThanOrEqual(MOST);

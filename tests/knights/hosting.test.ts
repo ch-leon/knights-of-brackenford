@@ -1,7 +1,7 @@
 // A tourney of your own: what it costs, who comes, the whole of it inside the house game, and a save halfway.
 import { describe, expect, it } from 'vitest';
 import {
-  CHECKS, enterCompetition, eventsToHold, finish, finishedIn, gameFrom, holdTourney, isOver, leaveThemToIt, newGame, nextWeek, offerIn, onThisWeek, saveOf, sendInvitations, whyNoTourney, whyNotHold, type Game,
+  CHECKS, enterCompetition, eventsToHold, finish, finishedIn, gameFrom, hear, holdTourney, isOver, leaveThemToIt, newGame, nextWeek, offerIn, onThisWeek, saveOf, SCREENS, sendInvitations, whyNoTourney, whyNotHold, type Game,
 } from '../../src/knights/game';
 import {
   ARRANGED, canTwist, checkHosting, costOf, countUp, EVENT_IDS, EXTRA_TEXT, EXTRAS, FAME, fameAfter, forecast, GATES, HOSTING, nextDay, offerFor, prizesFor, PURSES, starsFor, VERDICTS,
@@ -132,6 +132,12 @@ describe('holding one in the house game', () => {
     for (let i = 0; i < 12; i++) g = nextWeek(g);
     expect(g.house.season).toBe(2); expect(whyNoTourney(g)).toBeNull(); expect(offerIn(g, 'nothing')).toBeUndefined();
     expect(must(sendInvitations(g, PLAN)).hosting.booked!.season).toBe(2);
+  });
+
+  it('is a button in the keep from the second season, and the village says so until it is opened', () => {
+    const def = SCREENS.find((s) => s.id === 'hosting')!; let g = rich();
+    for (let turn = 1; turn <= 13; turn++) { expect(def.when!(g), `turn ${turn}`).toBe(turn === 13); expect(def.notice!(g) !== null, `turn ${turn}`).toBe(turn === 13); if (turn < 13) g = nextWeek(g); }
+    expect(def.notice!(hear(g, 'host')!.game)).toBeNull(); expect(def.when!(hear(g, 'host')!.game)).toBe(true);
   });
 
   it('refuses a broken save', () => {

@@ -245,7 +245,8 @@ That is a good curve for a management game. Training clearly pays, and favourite
 5. **Any knight can be drawn.** Hired knights and rivals have their own faces, portraits and
    sprites, side-on and isometric, riding and falling ([Knights for hire](recruits.md)). The
    joust screen takes any of them.
-6. **The knights aren't even.** Pip wins 27% of jousts and Iri 59%. Pip's and Iri's stats are
+6. **The knights aren't even.** On stats alone, Pip wins 27% of jousts and Iri 59%. With traits that is 38%
+   and 55%. Pip's and Iri's stats are
    still drafts. Pip makes a good beginner, but it should be on purpose.
 7. **Fixed (A5): the joust view was a test lab.** It is now a game screen, `src/knights/joust/`,
    that takes any two riders. The lab opens that same screen ([The joust screen](joust-screen.md)).

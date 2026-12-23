@@ -63,8 +63,8 @@ export const FAVOUR = {
   bands: { doghouse: 0, tolerated: 25, liked: 60, adored: 80 } satisfies Record<Band, number>,
   /** The chance that he visits you this season. Shown when he makes the decree. A house he worries about gets looked at more. */
   visits: { doghouse: 0.8, tolerated: 0.65, liked: 0.5, adored: 0.4 } satisfies Record<Band, number>,
-  /** The week he first makes himself known to a new house. Its first month is for finding out what a knight is. Every later decree is in week 1. */
-  firstWeek: 5,
+  /** The week he first makes himself known to a new house. Its first weeks are for finding out what a knight is, and the rest of what turns up before him is in src/knights/game/opening.ts. Every later decree is in week 1. */
+  firstWeek: 9,
   /** The weeks he might come in, if the decree is out by then. Never the first, which is for answering, or the last, which is the Grand Tourney. */
   visitWeeks: [2, 11] as const,
   /** Crowns he sends at the end of each season. */

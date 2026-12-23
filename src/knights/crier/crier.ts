@@ -2,7 +2,7 @@
 // the front, and writes it up. The same week and the same back issues always print the same paper.
 import { diceFor } from '../quests/dice';
 import { questDef, type News } from '../quests';
-import { COMPETITION_NUMBERS, isOver, settle, textOf, type Competition } from '../tourney';
+import { isOver, numbersOf, settle, textOf, type Competition } from '../tourney';
 import type { Rng } from '../../utils/rng';
 import { ADS, HEADLINES, HURT_NOTES } from './content';
 import { CRIER, NEWSWORTHY } from './tuning';
@@ -37,9 +37,9 @@ function lead(kind: StoryKind, event: string, knightId: string | null, words: Le
 /** Everything worth printing from one finished competition. */
 function fromCompetition(c: Competition, house: string): Lead[] {
   if (!isOver(c) || !c.mine.length) return [];
-  const id = c.offer.competition, { shape, riders } = COMPETITION_NUMBERS[id], result = settle(c), out: Lead[] = [];
+  const id = c.offer.competition, { shape, riders, asHouse } = numbersOf(c.offer), result = settle(c), out: Lead[] = [];
   const event = textOf(c.offer).title.replace(/^The /, 'the '), mine = (who: string): boolean => c.mine.includes(who);
-  const nameOf = (who: string): string => c.entrants.find((e) => e.id === who)!.name;
+  const nameOf = (who: string): string => c.entrants.find((e) => e.id === who)!.name.replace(/^The /, 'the ');
   const { crowns, renown, most } = CRIER.prize, prize = Math.min(most, result.crowns / crowns + result.renown / renown);
   const add = (kind: StoryKind, who: string | null, words: Lead['words'] = {}, extra = 0): void => {
     const hurt = result.hurts.find((h) => h.knightId === who), name = who ? nameOf(who) : '';
@@ -47,7 +47,7 @@ function fromCompetition(c: Competition, house: string): Lead[] {
       ...(c.offer.hosted ? {} : { on: id }), prize: extra, ...(hurt ? { hurt: fill(HURT_NOTES.rider, { name, weeks: weeks(hurt.weeks) }) } : {}),
     }));
   };
-  if (shape === 'house') add(result.finishes[0]!.place === 1 ? 'houseWin' : 'houseLoss', null, {}, result.finishes[0]!.place === 1 ? prize : 0);
+  if (asHouse) add(result.finishes[0]!.place === 1 ? 'houseWin' : 'houseLoss', null, {}, result.finishes[0]!.place === 1 ? prize : 0);
   else for (const { knightId, place } of result.finishes) {
     const won = result.record[knightId]!.won;
     if (place === 1) add('win', knightId, {}, prize);

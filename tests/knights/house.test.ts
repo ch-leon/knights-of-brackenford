@@ -15,7 +15,8 @@ function deepFreeze<T>(x: T): T {
   if (x && typeof x === 'object' && !Object.isFrozen(x)) { Object.freeze(x); Object.values(x).forEach(deepFreeze); }
   return x;
 }
-const start = (seed = 7): HouseState => deepFreeze(newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' }));
+/** The usual four with their traits taken away, so these are the rules for anybody. What traits change is in habits.test.ts. */
+const start = (seed = 7): HouseState => { const h = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' }); return deepFreeze({ ...h, knights: h.knights.map((k) => ({ ...k, traits: [] })) }); };
 const week = (h: HouseState): HouseState => deepFreeze(endWeek({ house: h })).house;
 const weeks = (h: HouseState, n: number): HouseState => (n ? weeks(week(h), n - 1) : h);
 const ok = (o: Outcome): HouseState => { if (!o.ok) throw new Error(o.message); return deepFreeze(o.house); };
@@ -91,7 +92,7 @@ describe('the week', () => {
   it('runs in one order, however the steps were handed over', () => {
     const extra = [spy('homecoming', 'quests'), spy('prizes', 'competitions'), spy('shops', 'village'), spy('second prizes', 'competitions')];
     expect(WEEK_ORDER).toEqual(['village', 'training', 'healing', 'wages', 'competitions', 'quests', 'season']);
-    expect(weekSteps(extra).map((s) => s.id)).toEqual(['rent', 'shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'wage-review', 'patrons', 'beds']);
+    expect(weekSteps(extra).map((s) => s.id)).toEqual(['rent', 'shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'wage-review', 'patrons', 'beds']);
     expect(endWeek<Game>({ house: start(), seen: [] }, extra).seen).toEqual(['shops', 'prizes', 'second prizes', 'homecoming']);
     expect(() => weekSteps([spy('wages', 'wages')])).toThrow('Two week steps are called wages');
   });

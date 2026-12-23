@@ -5,6 +5,8 @@ import { change, note, spend } from '../house';
 import { checkHosting, costOf, countUp, EVENT_IDS, HOSTING, newHosting, nextDay, offerFor, PURSES, WORDS, type Champion, type EventId, type Held, type Hosting, type Plan } from '../hosting';
 import { placings, rideWithout, textOf, type Competition } from '../tourney';
 import { finishedIn, offerIn, playable, riderIn, rivalsOf } from './competitions';
+import { isOpen } from './opening';
+import { hasSaid } from './steward';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -68,5 +70,6 @@ export const hosting: System<Game, 'hosting'> = {
   check: checkHosting,
   // After the competitions' own step, which finishes anything you walked out of. It has to happen this week or not at all.
   steps: [{ id: 'hosting', when: 'competitions', run: (game) => holdTourney(game)?.game ?? game }],
-  screens: [{ id: 'hosting', label: 'Host a tourney', place: 'inside', at: 'keep', load: () => import('../ui/screens/hosting') }],
+  screens: [{ id: 'hosting', label: 'Host a tourney', place: 'inside', at: 'keep', when: (game) => isOpen(game, 'hosting'), hello: 'host',
+    notice: (game) => (isOpen(game, 'hosting') && !hasSaid(game, 'host') && !whyNoTourney(game) ? 'Hold a tourney' : null), load: () => import('../ui/screens/hosting') }],
 };

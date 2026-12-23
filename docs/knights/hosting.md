@@ -1,6 +1,6 @@
 # A tourney of your own
 
-Once a season your house can hold its own tourney. You pick the event, the twist, the prize, the price of getting in
+From its second season, your house can hold its own tourney once a season. You pick the event, the twist, the prize, the price of getting in
 and something to look at. Tap the keep in the village, then **Host a tourney**. Every name, line and number here is a
 **draft** that Leon has not agreed yet.
 
@@ -42,10 +42,10 @@ Sixty of each, with the house's best knight riding in it. Crowns after everythin
 
 | House | 100 crowns, 1 to get in, pies | 300, 1 to get in, pies | 700, 1 to get in, nothing | 1,500, 1 to get in, nothing | 1,500, free, dragon |
 |---|---|---|---|---|---|
-| New: 40 renown, name 0 | −46, 5 | −210, 10 | not yet | not yet | not yet |
-| Settled: 150 renown, name 1 | +4, 6 | −136, 13 | −485, 21 | not yet | not yet |
-| Known: 350 renown, name 3 | +127, 10 | +60, 18 | −304, 28 | −997, 40 | −1,555, 64 |
-| Famous: 600 renown, name 5 | +264, 14 | +260, 24 | −81, 36 | −689, 50 | −1,461, 87 |
+| New: 40 renown, name 0 | −45, 5 | −210, 10 | not yet | not yet | not yet |
+| Settled: 150 renown, name 1 | +5, 6 | −132, 13 | −490, 21 | not yet | not yet |
+| Known: 350 renown, name 3 | +127, 10 | +52, 18 | −305, 28 | −985, 40 | −1,543, 64 |
+| Famous: 600 renown, name 5 | +266, 14 | +260, 24 | −68, 37 | −676, 51 | −1,449, 88 |
 
 - **The big ones use it up.** They cost a rich house up to about 1,500 crowns a season.
 - **A small one makes a famous house money,** at most about 260 crowns a season, but earns few stars, so the name falls
@@ -64,6 +64,7 @@ Sixty of each, with the house's best knight riding in it. Crowns after everythin
 
 ## Open, for Leon
 
+- Is the second season the right time for it? It takes week 13 in the game's one new thing a week.
 - Should a famous house be able to make money from a small tourney, or should every one cost something?
 - Is one knight of your own the right limit? With three, a famous house made about 500 crowns a time.
 - Should winning your own tourney count towards the Grand Tourney after all?

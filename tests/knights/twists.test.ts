@@ -145,5 +145,6 @@ it('reaches the house game: on its calendar, kept in its save, and in the chance
   expect(calendar.filter((o) => twistOf(o)).length).toBeGreaterThanOrEqual(5); expect(onThisWeek(game).some((o) => o.twist)).toBe(false);
   expect(JSON.parse(JSON.stringify(calendar))).toEqual(calendar);
   const goose = onThisWeek(game).find((o) => o.competition === 'goose')!;
-  expect(chances(game, goose, ['torra'], 200)!.hurt).toBeGreaterThan(0); expect(chances(game, { ...goose, twist: 'hay' }, ['torra'], 200)!.hurt).toBe(0);
+  // Not Torra, whose Iron Seat never falls first time.
+  expect(chances(game, goose, ['cael'], 200)!.hurt).toBeGreaterThan(0); expect(chances(game, { ...goose, twist: 'hay' }, ['cael'], 200)!.hurt).toBe(0);
 });

@@ -1,12 +1,13 @@
 // src/knights/ui/screens/calendar.ts — the season on one sheet: what is on this week, big enough to tap, and everything after it.
 import { el } from '../../../ui/dom';
-import { canEnter, feeFor, finishedIn, onThisWeek, prizesFor, type Desk, type Game, type OpenScreen } from '../../game';
+import { canEnter, feeFor, finishedIn, latest, onThisWeek, prizesFor, metAnybody, type Desk, type Game, type OpenScreen } from '../../game';
 import { SEASON } from '../../house';
 import { textOf, twistOf, type Offer } from '../../tourney';
 import { crowns } from '../faces';
 import { button, screen, toned } from '../parts';
 import { twistNote } from '../twist';
 import { howItWent, isBig, shapeOf, whoFor } from '../words';
+import { caseButton } from './stranger';
 
 export function offerCard(desk: Desk<Game>, offer: Offer): HTMLElement {
   const game = desk.game(), { title, pitch } = textOf(offer), fee = feeFor(game, offer), prizes = prizesFor(game, offer);
@@ -15,7 +16,7 @@ export function offerCard(desk: Desk<Game>, offer: Offer): HTMLElement {
   return el('article', { class: `kn-card kn-paper kh-offer${isBig(offer) ? ' is-big' : ''}` },
     el('h2', { text: title }), el('p', { text: pitch }), ...(over ? [] : twistNote(offer)),
     el('p', { class: 'kn-soft', text: [shapeOf(offer.competition), whoFor(offer.competition)].filter(Boolean).join('. ') }),
-    el('div', { class: 'kh-row' }, ...(over ? [toned(over.finishes[0]?.place === 1 ? 'good' : 'mixed', howItWent(game, over))]
+    el('div', { class: 'kh-row' }, ...(over ? [toned(over.finishes[0]?.place === 1 ? 'good' : 'mixed', howItWent(game, over)), ...(offer.competition === 'stranger' ? [caseButton(desk, 'calendar')] : [])]
       : [el('span', {}, 'First prize ', prizes[0]!.crowns ? crowns(prizes[0]!.crowns) : `${prizes[0]!.renown} renown`), el('span', {}, ...(fee ? ['Fee ', crowns(fee)] : ['Free to enter'])), go.node])));
 }
 
@@ -28,9 +29,9 @@ export function open(desk: Desk<Game>): OpenScreen {
       ...on.map((o) => { const f = finishedIn(game, o.id), twist = twistOf(o); return el('p', {}, textOf(o).title, ...(f ? [el('small', { text: ` ${howItWent(game, f)}` })] : twist ? [el('small', { text: ` ${twist.title}` })] : [])); }));
   });
   const node = screen({
-    title: `Season ${house.season}`, back: { name: 'Back to the village', go: () => desk.home() }, status: [crowns(house.crowns), el('span', { text: `Week ${house.week} of ${SEASON.weeks}` })],
+    title: `Season ${house.season}`, back: { name: 'Back to the village', go: () => desk.home() }, status: [crowns(house.crowns), el('span', { text: `Week ${house.week} of ${SEASON.weeks}` }), ...(metAnybody(game) ? [button('Your rivals', () => desk.go('rivals')).node] : [])],
     body: [el('h2', { text: 'On this week' }), el('div', { class: 'kh-offers' }, ...onThisWeek(game).map((o) => offerCard(desk, o))), el('h2', { class: 'kh-gap', text: 'The whole season' }), el('ol', { class: 'kh-weeks' }, ...weeks)],
+    left: latest(game) ? [button('This week’s Crier', () => desk.go('crier')).node] : [],
   });
-  desk.tell('calendar');
   return { node };
 }

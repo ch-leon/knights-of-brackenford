@@ -3,6 +3,8 @@
 import { isHouseId } from '../../art/knights';
 import { turnOf } from '../house';
 import { FEELING_LIMITS, hearResult, LETTER_IDS, NEIGHBOUR_IDS, neighboursStep, startNeighbours } from '../neighbours';
+import { isOpen, OPENS } from './opening';
+import { postWaiting } from './post';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -13,12 +15,12 @@ const isPost = (p: unknown): boolean => isRecord(p) && (LETTER_IDS as readonly u
 
 export const neighbours: System<Game, 'neighbours'> = {
   id: 'neighbours',
-  fresh: startNeighbours,
+  fresh: (house) => startNeighbours(house, Math.max(turnOf(house), OPENS.post)),
   check: (v) => (isRecord(v) ? firstProblem(
     [Array.isArray(v.neighbours) && v.neighbours.length > 0 && v.neighbours.every(isNeighbour), 'a neighbour is missing something'],
     [Array.isArray(v.post) && v.post.every(isPost), 'a letter nobody can read'], [Array.isArray(v.met) && isRecord(v.past), 'the old letters are missing'],
   ) : 'not an object'),
-  steps: [{ ...WRITE, run: (game, at) => WRITE.run({ ...game, neighbours: game.competitions.ridden.reduce(hearResult, game.neighbours) }, at) }],
-  // Week 1 has enough going on. The first letter waits until week 3.
-  screens: [{ id: 'letters', label: 'Letters', place: 'home', when: (game) => turnOf(game.house) > 1, load: () => import('../ui/letters') }],
+  // The letter on the mat waits for the Post page to open, and nobody else writes until then. What they saw before that is forgotten.
+  steps: [{ ...WRITE, run: (game, at) => (at.turn + 1 < OPENS.post ? game : WRITE.run({ ...game, neighbours: game.competitions.ridden.reduce(hearResult, game.neighbours) }, at)) }],
+  screens: [{ id: 'letters', label: 'Post', place: 'home', when: (game) => isOpen(game, 'post'), hello: 'post', waiting: postWaiting, load: () => import('../ui/screens/letters') }],
 };

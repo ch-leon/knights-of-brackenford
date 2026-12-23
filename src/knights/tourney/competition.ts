@@ -7,6 +7,7 @@ import type { HouseId } from '../../art/knights/palette';
 import type { Call, JoustMatch } from '../../match/joust';
 import type { Popinjay, Stand } from '../archery';
 import { CONTEST_IDS, type Contest, type Move } from '../contest';
+import type { Muster } from '../melee';
 import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { numbersOf } from './offer';
@@ -90,6 +91,12 @@ export function currentContest(c: Competition): Contest | null {
 export function currentPopinjay(c: Competition): { me: string; game: Popinjay } | null {
   const bout = sportIn(c) === 'popinjay' ? currentBout(c) : null;
   return bout?.sport === 'popinjay' ? bout.match : null;
+}
+
+/** The melee as it stands, or null if this isn't one. Until your four are placed, nobody has fought. */
+export function currentMelee(c: Competition): Muster | null {
+  const bout = sportIn(c) === 'melee' ? currentBout(c) : null;
+  return bout?.sport === 'melee' ? bout.match : null;
 }
 
 export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);
@@ -237,7 +244,7 @@ export function settle(c: Competition): CompetitionResult {
   const finishes = places.filter((s) => c.mine.includes(s.id)).sort((a, b) => a.place - b.place)
     .map(({ id, place }) => ({ knightId: id, place, for: prizeFor(c.offer, place)?.for ?? 'Went home early' }));
   // A house rides as one, so it is paid as one.
-  const paid = (numbersOf(c.offer).shape === 'house' ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
+  const paid = (rowOf(c).asHouse ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
   const total = (what: 'crowns' | 'renown'): number => paid.reduce((n, p) => n + (p?.[what] ?? 0), 0);
   return { id: c.offer.id, competition: c.offer.competition, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
 }

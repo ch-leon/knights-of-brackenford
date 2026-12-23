@@ -81,6 +81,7 @@ import { runSponsors } from './e2e-webkit/screens/sponsors.mjs';
 //   npm run e2e:webkit -- --missions-only          (#999 the Missions screen: offers, reasons, send, reload, call home)
 //   npm run e2e:webkit -- --sponsors-only          (#1023 Club ▸ Sponsors: no board, two sit-downs, signed, reload, match report; #1014 the two gear sponsors; #1062 taking a sign down)
 //   npm run e2e:webkit -- --lab-replay-only        (#1406 seed-1 wrap and restart)
+//   npm run e2e:webkit -- --house-only             (the house game at #house: first day, sound, a joust reloaded, Back)
 //   npm run e2e:webkit -- --squad-dialog-only      (#1235 player-dialog ownership and focus)
 //   npm run e2e:webkit -- --size 956x330           (or E2E_SIZES="956x330 844x390")
 //   WEBKIT_PATH=/path/to/pw_run.sh npm run e2e:webkit
@@ -130,6 +131,7 @@ import { runCoachCalls } from './e2e-webkit/match/coachCalls.mjs';
 import { runStaffPlaybookCards } from './e2e-webkit/screens/staffPlaybookCards.mjs';
 import { runPlaybook } from './e2e-webkit/screens/playbook.mjs';
 import { runMatchPlays } from './e2e-webkit/match/plays.mjs';
+import { runHouse } from './e2e-webkit/house/house.mjs';
 
 // ── Sections and CI shards ──────────────────────────────────────────────────────
 // Every run* phase above, in the order a full run takes them. A full run (no flag)
@@ -137,6 +139,7 @@ import { runMatchPlays } from './e2e-webkit/match/plays.mjs';
 // in this same order. Each section opens its own contexts and writes its own folder
 // under e2e-output/webkit, so a section plays the same alone as after the others.
 const SECTIONS = [
+  ['runHouse', (b) => runHouse(b)],
   ['runCardMotion', (b) => runCardMotion(b)],
   ['runCardParts', (b) => runCardParts(b)],
   ['runChibiLineup', (b) => runChibiLineup(b)],
@@ -230,7 +233,7 @@ const GROUPS = {
     'runDifficulty',
   ],
   portrait: [
-    'runCardParts', 'runChibiLineup', 'runPlayerAssignments', 'runIndividualChallenges', 'runFormerDerby', 'runSize',
+    'runHouse', 'runCardParts', 'runChibiLineup', 'runPlayerAssignments', 'runIndividualChallenges', 'runFormerDerby', 'runSize',
     'runPortrait', 'runSquadCards', 'runDockTextSize', 'runOfficeUnlocks', 'runCoachSays',
     'runCoachVoice', 'runDevSettings', 'runDevUnlock', 'runStaffPlaybookCards', 'runLongNames',
   ],
@@ -281,17 +284,20 @@ const LAB_REPLAY_ONLY = argv.includes('--lab-replay-only');
 const SCRUMS_ONLY = argv.includes('--scrums-only');
 const DEV_ONLY = argv.includes('--dev-settings-only');
 const SQUAD_DIALOG_ONLY = argv.includes('--squad-dialog-only');
+const HOUSE_ONLY = argv.includes('--house-only');
 const GROUP = argv.includes('--group') ? argv[argv.indexOf('--group') + 1] : null;
 if (argv.includes('--group') && !GROUPS[GROUP]) {
   console.error(`bad --group "${GROUP ?? ''}": want one of ${Object.keys(GROUPS).join(', ')}`);
   process.exit(2);
 }
-if (GROUP && (PROLOGUE_ONLY || ROGUELITE_ONLY || CARDS_ONLY || EVENTS_ONLY || CHALLENGES_ONLY || ASSIGNMENTS_ONLY || OPEN_CUP_ONLY || LEAGUE_ONLY || SALES_ONLY || DRILLS_ONLY || KIT_BAG_ONLY || SCOUTS_ONLY || MISSIONS_ONLY || SUPPORTERS_ONLY || SPONSORS_ONLY || SCREENS_ONLY || CONTROLS_ONLY || CALLS_ONLY || PLAYBOOK_ONLY || PLAYS_ONLY || SCRUMS_ONLY || DEV_ONLY || SQUAD_DIALOG_ONLY || LAB_REPLAY_ONLY)) {
+if (GROUP && (PROLOGUE_ONLY || ROGUELITE_ONLY || CARDS_ONLY || EVENTS_ONLY || CHALLENGES_ONLY || ASSIGNMENTS_ONLY || OPEN_CUP_ONLY || LEAGUE_ONLY || SALES_ONLY || DRILLS_ONLY || KIT_BAG_ONLY || SCOUTS_ONLY || MISSIONS_ONLY || SUPPORTERS_ONLY || SPONSORS_ONLY || SCREENS_ONLY || CONTROLS_ONLY || CALLS_ONLY || PLAYBOOK_ONLY || PLAYS_ONLY || SCRUMS_ONLY || DEV_ONLY || SQUAD_DIALOG_ONLY || LAB_REPLAY_ONLY || HOUSE_ONLY)) {
   console.error('--group does not combine with a dedicated --*-only option');
   process.exit(2);
 }
 /** [name, run] pairs this invocation plays, in the full run's order. */
-const plan = PROLOGUE_ONLY
+const plan = HOUSE_ONLY
+  ? SECTIONS.filter(([n]) => n === 'runHouse')
+  : PROLOGUE_ONLY
   ? SECTIONS.filter(([n]) => n === 'runGrandFinalWeek')
   : ROGUELITE_ONLY
   ? SECTIONS.filter(([n]) => n === 'runRoguelite')

@@ -58,8 +58,8 @@ Rerun it with `LETTER_SURVEY=1 npx vitest run tests/knights/neighbours.test.ts`.
 ## In the house game
 
 `src/knights/game/neighbours.ts` joins it to the [list of systems](house-game.md): the week's competitions are heard as the
-week ends, and letters come in time for the next. The screen is `src/knights/ui/letters.ts`. Its button appears in
-week 2, because week 1 has enough going on. A house saved before there were letters gets its neighbours when it loads.
+week ends, and letters come in time for the next. The screen is `src/knights/ui/screens/letters.ts`, behind the Post button, which has a dot while
+anything waits. It appears in week 7, with one letter already on the mat, and nobody else writes before then. A house saved before there were letters gets its neighbours when it loads.
 
 ## Open, for Leon
 

@@ -1,0 +1,14 @@
+// src/knights/game/opening.ts — the order a new house meets things in: one new thing a week
+// (docs/knights/first-ten-minutes.md). Anything that joins the game later picks a week of its own here.
+import { turnOf } from '../house';
+import type { Game } from './systems';
+
+/**
+ * The first turn each part of the game is there. Week 1 is the goose, week 4 the Quarter-Day, week 12 the Grand Tourney.
+ * His lordship and the lodgers choose their own first week, in their own tuning files: 9 and 10. A quest can bring a lodger sooner.
+ * A tourney of your own waits for the second season, when there is money for one.
+ */
+export const OPENS = { calendar: 2, knights: 3, quests: 5, hiring: 6, post: 7, rooms: 8, hosting: 13 } as const;
+export type Opening = keyof typeof OPENS;
+
+export const isOpen = (game: Pick<Game, 'house'>, what: Opening): boolean => turnOf(game.house) >= OPENS[what];

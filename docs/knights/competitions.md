@@ -10,8 +10,8 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
 - The odd contests' screen: `src/knights/contest/screen/`. How to open it is in [contest-screen.md](contest-screen.md).
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
-  that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
+- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts`, `contest.test.ts` and
+  `meleeCalendar.test.ts` in `tests/knights/`. The bots that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
 
 ## How a season works
 
@@ -48,18 +48,23 @@ To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of runni
 ## Adding a sport
 
 Each competition has a **shape** (who meets whom) and a **sport** (what happens when they do). A row in
-`tuning.ts` names its sport, and is a joust if it doesn't. The [Popinjay](archery.md) joined this
-way, and the melee will once it has rules of its own.
+`tuning.ts` names its sport, and is a joust if it doesn't. The [Popinjay](archery.md) and the
+[melee](melee.md) joined this way.
 
 A sport is one entry in `sports.ts`, and comes in two kinds:
 
 - **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
 - **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
-  `contest` shape. The four odd ones and the Popinjay are these. Riders may take turns: `play()` carries on until you have
-  to choose again.
+  `contest` shape. The four odd ones, the Popinjay and the melee are these. Riders may take turns: `play()`
+  carries on until you have to choose again.
+
+A row marked `asHouse` is house against house: the rivals all come from one other house, and yours is paid
+once however many knights went. A house with too few riders hires a wandering knight and lends them its colours.
 
 It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
 might be hurt. The entry desk, the field, the draw, the prizes, the odds and reloading need no changes.
+`start()` is also told the day: which competition it is, and what each rider has already used up. What `result()`
+gives back as `used` is kept for their next bout.
 Only jousts count towards a knight's jousting record. `tests/knights/sports.test.ts` runs a made-up sport of
 each kind through every shape.
 
@@ -130,10 +135,48 @@ of the eight in each row is in bold, and so is anyone level with them.
 - Twists only go on jousts. The other sports have no hook for them yet.
 - Horses drawn from a hat is left out until horses have stats.
 
+## The melee
+
+**The Great Muddy Melee:** four of yours on foot against four from one other house, open to any house with
+four knights to send. Fee 5 each. The winning house gets 320 crowns and 20 renown, and the other gets 40
+crowns and 3 renown for the laundry. You say where your four stand, then there is a call for each beat: a
+shout, or nothing. Each time a knight is floored there is a 10% chance of a week in the infirmary, so about
+one trip in three brings somebody home hurt. [Its own page](melee.md) has the rules and the balance.
+
 ## Who you meet
 
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
+
+## Every house rides its own way
+
+Each rival house has one riding habit, shared by its three riders and kept all career. It changes which
+calls they lean towards, never their stats, and you learn it by riding against them. The words and numbers
+are drafts, in `src/knights/rivals/styles.ts`.
+
+| Style | The habit | Ignored | Habit only | Tell only | Both |
+|---|---|---:|---:|---:|---:|
+| None, to compare | | 50% | | 60% | |
+| Second Helpings | Same call again | 51% | 57% | 60% | 63% |
+| Borrowed Moves | Copies your last call | 50% | 58% | 61% | 63% |
+| No Need to Rush | Hardly ever spurs | 50% | 56% | 59% | 61% |
+| Late Risers | Shield in the first pass, spurs from the last pass on | 50% | 57% | 61% | 64% |
+| By the Books | Level: spur. Ahead: shield. Behind: high | 49% | 60% | 59% | 63% |
+| Too Good to Be True | Drops a call that worked, sticks with one that didn't | 50% | 53% | 60% | 63% |
+| Straight to Your Face | Aims high | 52% | 59% | 60% | 62% |
+
+Each cell is how often you beat a rider exactly as good as you, over 48,000 jousts. "Both" answers the tell
+unless it is the bluff that would hide the habit. So knowing a house adds 2 to 4 wins in a hundred to
+reading the tell, and is worth 2 to 11 to somebody who never looks at the tell at all. Nobody can do much
+better: weighing up every lean and tell exactly wins at most 64%. Rerun it with
+`STYLE_SURVEY=6000 npx vite-node tests/knights/styleBots.ts`.
+
+- **Finding out.** After 2 jousts against a house, all riders together, `fightingTalk().riding` is a rumour.
+  After 6 it is the habit, by name. A busy house of four knights has a rumour about nearly all seven by the
+  end of the first season and knows about four of them properly.
+- **The letters are a clue.** Each style belongs to one of the seven lords and ladies who write to you: the
+  one who trusts cows never hurries, and the one who sleeps till noon starts slowly. `dealStyles()` deals
+  with the same dice as the letters do, so keep the two lists in the same order.
 
 ## Traits in the joust
 
@@ -163,6 +206,9 @@ often the trait mattered in an even joust.
 | Wobbly Knees | From the last pass on, good hits scrape and their tell is always true | −5 | −5 | −3 | −5 | 26% |
 | Hay Fever | In weeks 1 to 3, one good hit a day only scrapes | −8 | −8 | −6 | −7 | 59% |
 
+- Five of the eight named knights have one: Torra an Iron Seat, Cael is a Slow Burner, Pip a Giant Killer, Bram a
+  Hothead and Osric has a Cool Head. Against the other seven, Pip now wins 38% of jousts, up from 27%, and
+  the rest win between 44% and 58%.
 - The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
   what has been spent from joust to joust.
 - `outlook()` counts traits, so the odds before you enter are honest.
@@ -191,6 +237,7 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `gap` | How much of a better rival's lead counts |
 | `tell` | How often their tell is true |
 | `guess` | Their tell points anywhere, and means nothing |
+| `lean` | Which call they are likely to make when left to themselves. Never pops up |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
 
@@ -273,6 +320,25 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
 - **Between seasons** bad blood halves. The record is kept for good.
 - **Not remembered:** the odd contests, which have no jousts in them, wandering knights, and the Masked Stranger, because that would give the game away.
 
+### Who is the Masked Stranger?
+
+**Draft.** The rules are in [`rivals/stranger.ts`](../../src/knights/rivals/stranger.ts) and the words in `strangerWords.ts`.
+
+- **Under the mask** is one of the 21 rivals, somebody who has left your house (35% if anybody has) or, one time in ten, the baker.
+- **Every meeting gives a true clue,** before the joust: how they are built, then which half
+  of the alphabet their name is in, then their class, then whose colours they wear. Two clues leave three or four people and four
+  usually leave one. After that there is nothing new to learn, only a mask to knock off.
+- **Beating them is the reveal.** It goes in the week's diary. Then somebody new puts the mask on, and nobody is caught twice.
+- **A case lasts until it is solved.** The Stranger comes about twice a season, so it can run into the next, with the same face.
+- **It is your house's secret.** Every reveal swears you to silence, so the Crier never prints a name.
+- **Fresh bread is not a clue.** The Crier and the names knights earn mention it whoever it is.
+- **The joust is as hard as before,** and pays the same. How well they ride comes from the field and not from who they are,
+  so never show the Stranger's class or stats as if they were a clue.
+
+**The case so far** ([`ui/screens/stranger.ts`](../../src/knights/ui/screens/stranger.ts)) lists every clue, everybody it could still be, and
+who it was before. It opens from the Stranger's entry page, result and calendar card, and any screen can add `caseButton(desk, from)`.
+The result page now says the clue or the reveal, and any news of a feud. `talkBefore(game)` has the clue before the joust, but no page shows it yet.
+
 Bots rode 60 careers of five seasons with four knights who enter all they can. Each row is for knights
 who start at that quality.
 
@@ -284,6 +350,25 @@ who start at that quality.
 | 65 | 0.0, 0.4, 0.3 | 4.7 | 29 on 1,259 |
 
 Rerun it with `RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts`.
+
+## Riding for their hat
+
+Rules in `src/knights/rivals/hats.ts`, words in `hatWords.ts`, tests in `tests/knights/hats.test.ts`. The numbers are drafts.
+
+Before some jousts, a rival with a feud dares your knight. Say yes, and the winner wears the loser's hat until it
+is won back. **Only hats can be staked,** never crowns, horses or anything else, and saying no costs nothing.
+
+- **Who dares:** a rival at feud level 1, 2 or 3 does it 35%, 60% or 85% of the time. Both riders must be wearing a hat
+  of their own, so nobody ever has two trophies. Wandering knights and the Masked Stranger never dare.
+- **Winning it back:** there is no asking the second time. A won hat is on the line whenever its wearer rides against
+  the house it came from. Any of your knights can bring yours home, and any rider of theirs can take theirs back.
+- **Between seasons** hats stay where they are. If a knight leaves your house, any hat they won goes back.
+- **How it looks:** a won hat keeps its old house's colours. Whoever lost theirs goes bareheaded. The named knights have
+  faces for this in `src/art/knights/people/under.ts`.
+
+A house that rides all it can with its four starting knights, and always says yes, gets about 9 dares in five seasons.
+It wins 6 and loses 3, and ends each season with one to three hats on the wrong heads. Rerun it with
+`HAT_SURVEY=30 npx vite-node tests/knights/hatBots.ts`.
 
 ## The race to the Grand Tourney
 
@@ -331,7 +416,7 @@ A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
 
 Bots rode each one thousands of times. Each cell is the chance of first place, then what it brings the
 house on average in crowns after the fee, and in renown. "Quality" is the average of the five stats the
-joust reads, or for an odd contest the average of the stats it uses. The eight named knights run from
+joust reads, or for the others the average of the stats they use. The eight named knights run from
 33 to 56 as jousters.
 
 | Competition | Quality 30 | 40 | 50 | 60 | 70 |
@@ -355,6 +440,7 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 | Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 22%, 13, 9 | 45%, 22, 15 | 65%, 29, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 | Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
+| Muddy Melee (four knights) | 8%, 42, 4 | 20%, 76, 6 | 45%, 146, 11 | 71%, 217, 15 | 88%, 266, 18 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
@@ -403,6 +489,10 @@ there to 41%.
 - **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
   the words before a joust.
+- **Hats** are the `hats` section (`src/knights/game/hats.ts`). Before the first pass, `hatPage()` in
+  `src/knights/ui/hatDare.ts` shows `hatTalk()` and, for a dare, calls `takeDare()` on a yes. The hats then
+  change heads by themselves. Draw knights and rivals through `asSeen()`; `riderIn()` already does. A named knight
+  then has a `look.face` for `portraitArt()`, so use that and not their painted portrait.
 - **The race** is the `circuit` section of the house game (`src/knights/game/circuit.ts`). It moves on as each week
   ends, and puts news in the diary when a knight gains or loses a place. Screens draw `raceIn(game)` for the table,
   `pointsShort()` for "3 points short", and `starsOf()` for what a competition is worth. `whyNot()` and

@@ -157,10 +157,10 @@ export function openContest(host: HTMLElement, o: ContestScreenOptions): Contest
     if (paused) return;
     const dock = [callDock, playDock, afterDock].find((d) => !d.hidden)!, w = box.clientWidth, h = box.clientHeight;
     // Room for the longest joke, which takes two lines on an upright phone, so nobody hops about when it comes up.
-    const from = top.getBoundingClientRect().bottom + (w < h ? 50 : 30), to = dock.getBoundingClientRect().top - 4, tall = plates[0]!.node.offsetHeight || 34, key = [w, h, from, to, tall].join();
+    const from = top.getBoundingClientRect().bottom + (w < h ? 50 : 30), to = dock.getBoundingClientRect().top - 4, tall = plates[0]!.node.offsetHeight || 34, { left, right } = field.getBoundingClientRect(), key = [w, h, from, to, tall, left, right].join();
     if (key === settledSize) return;
     settledSize = key;
-    stage.resize(w, h, from, to, tall + 4).forEach((s, i) => { const { style: at } = plates[i]!.node; at.left = `${s.x}px`; at.top = `${s.y + 4}px`; at.setProperty('--w', `${s.w}px`); });
+    stage.resize(w, h, from, to, tall + 4, left, right).forEach((s, i) => { const { style: at } = plates[i]!.node; at.left = `${s.x}px`; at.top = `${s.y + 4}px`; at.setProperty('--w', `${s.w}px`); });
   }
 
   function pose(i: number): Pose {

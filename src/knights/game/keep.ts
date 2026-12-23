@@ -1,5 +1,7 @@
 // src/knights/game/keep.ts — the keep's rooms in the game. competitions.ts asks it who is home early and who is in disguise.
 import { addRoom, checkKeep, hosted, keepSteps, newKeep, pullDown, type Rode, type RoomId } from '../keep';
+import { isOpen } from './opening';
+import { hasSaid } from './steward';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -28,5 +30,6 @@ export const keep: System<Game, 'keep'> = {
   check: checkKeep,
   steps: keepSteps<Game>(rodeThisWeek),
   morning: invited,
-  screens: [{ id: 'keep', label: 'Rooms', place: 'inside', at: 'keep', load: () => import('../ui/screens/keep') }],
+  screens: [{ id: 'keep', label: 'Rooms', place: 'inside', at: 'keep', when: (game) => isOpen(game, 'rooms'), hello: 'rooms',
+    notice: (game) => (isOpen(game, 'rooms') && !hasSaid(game, 'rooms') ? 'Four empty rooms' : null), load: () => import('../ui/screens/keep') }],
 };

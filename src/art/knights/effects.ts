@@ -1,6 +1,7 @@
 // src/art/knights/effects.ts — the marks motion leaves: blade trails, dust, speed lines, sparks.
 // Drawn without an outline so they never read as part of the figure.
 import type { Brush, Vec } from './brush';
+import type { Nerves } from './clips';
 import { GOLD, type Ramp } from './palette';
 
 const TRAIL: Ramp = [0x7fa6cf, 0xa9cbea, 0xd2e8f8, 0xf2fbff, 0xffffff];
@@ -45,6 +46,41 @@ export function drawTurf(b: Brush, at: (behind: number, up: number, out: number)
     b.ball(TURF, x, y, i % 2 ? 2.8 : 2);
   }
   b.stamp();
+}
+
+const STEAM: Ramp = [0x8fa3b5, 0xb4c4d2, 0xd3dfe8, 0xeef4f8, 0xffffff];
+/** A cross horse's breath, blown out of the nose at (0, 0) along `way`. Frame 3 has plenty, for a still picture. */
+export function drawSnort(b: Brush, way: Vec, beat: number): void {
+  const age = beat - 1;
+  if (age < 0 || age > 5) return;
+  for (const [ahead, up, size] of [[4, 0, 2.2], [9, -1.5, 3], [14, 1, 2]] as const) {
+    const go = ahead + age * 1.5, r = size + age * 0.25 - (age > 3 ? 1.2 : 0);
+    b.ball(STEAM, way[0] * go, way[1] * go + up - age * 0.6, r, r * 0.85);
+  }
+  b.stamp();
+}
+
+const SWEAT = ['..w..', '.wll.', 'wlllb', 'lllbb', '.bbb.'];
+const NOTE = ['...nnnnn', '...nnnnn', '...n...n', '...n...n', '...n...n', '.nnn.nnn', 'nnnnnnnn', '.nn..nn.'];
+/**
+ * A nervous habit, drawn around the head at (0, 0), clear of helmets, horns and the raised lance
+ * whichever way they face. Always something to see, for a still picture.
+ */
+export function drawNerves(b: Brush, what: Nerves, beat: number): void {
+  if (what === 'sweats') {
+    // Beads flung off both sides of the helmet, one after another.
+    for (const [side, lag] of [[1, 0], [-1, 2], [1, 4], [-1, 6]] as const) {
+      const t = ((beat + lag) % 8) / 8;
+      b.grid(SWEAT, { w: 0xffffff, l: 0x8fd6ff, b: 0x3a8fd0 }, side * (19 + 11 * t), -6 - 44 * t * (0.8 - t));
+      b.stamp();
+    }
+  } else {
+    for (const lag of [0, 4]) {
+      const t = ((beat + lag) % 8) / 8;
+      b.grid(NOTE, { n: 0xfff6d8 }, 22 + 6 * t + (beat % 2), -6 - 24 * t);
+      b.stamp();
+    }
+  }
 }
 
 /** Streaks left in the air behind a charge. */

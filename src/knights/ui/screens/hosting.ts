@@ -88,7 +88,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       body: [el('div', { class: 'ht' }, el('div', { class: 'ht-side ht-plan' }, view, figures, el('p', { class: 'kn-soft', text: `${FAME[hosting.fame]}. One of your knights can enter, and what they win stays in the house.` })), choices), ...past(game)],
       right: [send.node],
     }));
-    draw(); desk.tell('host');
+    draw();
   }
 
   // ── Not now ──────────────────────────────────────────────────────────────
