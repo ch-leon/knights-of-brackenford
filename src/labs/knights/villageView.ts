@@ -9,12 +9,16 @@ import { button, choice, h, housePicker, picture } from './controls';
 import { faceOf, personOf } from './folk';
 import { FOLK, FOLK_NAMES, folkFromHash, startTown, TOWN_NAMES, TOWNS, townFromHash, type Folk, type Town } from './villageStart';
 import { VillageStage, type Ghost } from './villageStage';
+import { SEASON_NAMES, seasonOf, sunsetOf, YEAR_WEEKS } from '../../art/knights';
+import { HOUR_NAMES, HOURS, yearFromHash, type Hour } from './villageYear';
 
 const PACES = [0, 1, 3] as const;
 type Pace = (typeof PACES)[number];
 type Panel = 'build' | 'building' | 'knight' | 'lab';
 const TICK_MS = 1000 / VILLAGE.ticksPerSecond;
 const SAY_MS = 4200;
+/** The parts of the day the lab can hold. The sun sets at a different time each season. */
+const HELD: Readonly<Record<Exclude<Hour, 'clock'>, (week: number) => number>> = { day: () => 0.4, dusk: (w) => sunsetOf(w) + 0.05, night: () => 0.94 };
 
 const coin = (): HTMLElement => h('i', { class: 'kv-coin', attrs: { 'aria-hidden': 'true' } });
 
@@ -34,6 +38,8 @@ export class VillageView {
   private seed: number;
   /** The tiles a building could cover, worked out once per ghost and layout. */
   private open: { id: BuildingId; moving?: number; buildings: Village['buildings']; tiles: Cell[] } | null = null;
+  private week: number;
+  private hour: Hour;
   private sayUntil = 0;
   private sureUntil = 0;
   private drawn = '';
@@ -55,6 +61,9 @@ export class VillageView {
   private readonly lab: HTMLElement;
   private readonly houses: ReturnType<typeof housePicker>;
   private readonly houseName = h('h3');
+  private readonly weekName = h('h3');
+  private readonly weeks = choice('Week of the season', Array.from({ length: YEAR_WEEKS }, (_, i) => i + 1), (w) => ({ face: String(w), label: `Week ${w}, ${SEASON_NAMES[seasonOf(w)].toLowerCase()}` }), (w) => this.setWeek(w), 'kl-grid kv-weeks');
+  private readonly hours = choice('Time of day', HOURS, (t) => ({ face: HOUR_NAMES[t], label: HOUR_NAMES[t] }), (t) => this.setHour(t), 'kl-grid kl-two');
   private readonly placeTitle = h('h2');
   private readonly placeNote = h('p');
   private readonly go = button('Place', () => this.confirm(), { class: 'kv-go' });
@@ -89,6 +98,8 @@ export class VillageView {
       h('div', { class: 'kl-grid kl-two' }, ...TOWNS.map((t) => button(TOWN_NAMES[t], () => this.restart(t)))),
       h('h3', { text: 'Who lives here' }), h('div', { class: 'kl-grid kl-two' }, ...FOLK.map((f) => button(FOLK_NAMES[f], () => { this.folk = f; this.restart(this.town); }))),
       button('+500 coins', () => { this.v.coins += 500; this.refresh(); }));
+    this.lab.prepend(this.weekName, this.weeks.node, h('h3', { text: 'Time of day' }), this.hours.node);
+    ({ week: this.week, hour: this.hour } = yearFromHash(location.hash)); this.setWeek(this.week); this.setHour(this.hour);
     this.foot.append(this.moveButton, this.removeButton);
     this.side.append(h('div', { class: 'kv-head' }, this.title, button('✕', () => { this.stage.selected = null; this.show(null); }, { attrs: { 'aria-label': 'Close' } })), this.body, this.tray, this.lab, this.foot);
 
@@ -103,6 +114,10 @@ export class VillageView {
     this.speeds.show(this.pace); this.setHouse(house); this.show(null);
     this.say(still ? 'The village is paused. Press 1× to start it.' : 'Tap Build to add a building. Tap a building or a knight to look closer.');
   }
+
+  // ── The time of year ─────────────────────────────────────────────────────
+  private setWeek(week: number): void { this.week = week; this.stage.setWeek(week); this.weeks.show(week); this.weekName.textContent = `Week ${week}: ${SEASON_NAMES[seasonOf(week)].toLowerCase()}`; }
+  private setHour(hour: Hour): void { this.hour = hour; this.hours.show(hour); }
 
   // ── What boot.ts calls ───────────────────────────────────────────────────
   setHouse(house: HouseId): void { this.stage.setHouse(house); this.houses.show(house); this.houseName.textContent = HOUSES[house].name; }
@@ -121,6 +136,7 @@ export class VillageView {
         if (e.kind === 'dawn') this.say(`Day ${e.day}. The keep pays ${e.coins} coins. Yesterday: ${e.yesterday.coins} coins earned, ${e.yesterday.stats} stat points trained.`);
       }
     }
+    this.stage.setTime(this.hour === 'clock' ? dayPart(this.v) : HELD[this.hour](this.week));
     this.stage.prepare(); this.stage.draw(this.ms + this.spare, this.real);
     this.refresh();
     if (this.sayUntil && this.real > this.sayUntil) { this.sayUntil = 0; this.note.classList.remove('kv-on'); }

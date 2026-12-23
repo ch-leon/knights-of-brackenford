@@ -27,6 +27,7 @@ export function openTitle(host: HTMLElement, play: (house: OpenHouse, game: Game
   const listed = saves.list(), latest = listed.filter((s) => s.status === 'ready').sort((a, b) => b.lastPlayed - a.lastPlayed)[0];
   const old = latest?.summary.colours, start: HouseId = old && isHouseId(old) ? old : HOUSE_IDS[dice(HOUSE_IDS.length)]!;
   const show = newGame({ seed: 1, name: 'Nobody', colours: start }), town = townPicture(villageOf(show), start, (id) => knightIn(show.house, id), '');
+  town.stage.setWeek(latest?.summary.week ?? 1);
   const page = el('div', { class: 'kh-over' }), root = el('main', { class: 'kn kh kh-title' }, town.node, page);
   let raf = 0, gone = false, busy = false, real = 0, last = performance.now(), sure: Slot | null = null, problem = '';
   const loop = (now: number): void => { if (gone) return; raf = requestAnimationFrame(loop); real += Math.min(250, Math.max(0, now - last)); last = now; town.draw(real, real); };

@@ -6,13 +6,24 @@
 import { TILE_H, TILE_W } from '../../../config';
 import { mix, noise2, PixelBuffer, shade, type Palette } from '../../pixel';
 import { IsoPainter, pmod, tintPoly, UNIT, type PlaneShade } from '../../grounds/iso3d';
-import { gableU, gableV, hipRoof, roofTiles, walls, type Block } from '../../grounds/parts';
-import { DIRT, GRASS, OUTLINE } from '../../grounds/palette';
-import { grassBase, seam, SEAM_T } from '../../grounds/tiles';
+import * as plain from '../../grounds/parts';
+import { roofTiles, walls, type Block } from '../../grounds/parts';
+import { DIRT, OUTLINE } from '../../grounds/palette';
+import { grassBase, paverShade, seam, SEAM_T } from '../../grounds/tiles';
 import { PaintBuffer } from '../../../labs/art/chibi/paint';
 import type { Livery } from '../palette';
+import { dressRoof, groundTone, litterAt, LOOKS, snowTone, type Look, type Season } from './seasons';
 
-export { gableU, gableV, hipRoof, walls, type Block };
+export { walls, type Block };
+
+/** An iso painter that knows the time of year, so roofs and tops can dress themselves. */
+export class LotPainter extends IsoPainter {
+  constructor(buf: PixelBuffer, ox: number, oy: number, readonly look: Look) { super(buf, ox, oy); }
+}
+type Roof = (l: LotPainter, b: Block, rise: number, c: number, wall: number, skin?: typeof roofTiles, o?: number) => void;
+export const gableU: Roof = (l, b, rise, c, wall, skin = roofTiles, o) => plain.gableU(l, b, rise, c, wall, dressRoof(l.look, skin, c, b.h), o);
+export const gableV: Roof = (l, b, rise, c, wall, skin = roofTiles, o) => plain.gableV(l, b, rise, c, wall, dressRoof(l.look, skin, c, b.h), o);
+export const hipRoof = (l: LotPainter, b: Block, rise: number, c: number, skin = roofTiles, o?: number): void => plain.hipRoof(l, b, rise, c, dressRoof(l.look, skin, c, b.h), o);
 
 export const MEDIEVAL = {
   stone: 0xc0b8a6, stoneDark: 0x968d7e, mortar: 0x8a8173, plaster: 0xeadfc4, timber: 0x5e3d29, plank: 0x9a6a42,
@@ -35,24 +46,26 @@ export interface LotArt {
 
 /** One building plot being painted. */
 export class Lot {
-  readonly iso: IsoPainter;
+  readonly iso: LotPainter;
+  readonly look: Look;
   readonly U: number;
   readonly V: number;
   private readonly buf: PixelBuffer;
   private readonly scratch: PaintBuffer;
   private readonly moving: Moving[] = [];
 
-  constructor(readonly w: number, readonly h: number, readonly c: Livery) {
+  constructor(readonly w: number, readonly h: number, readonly c: Livery, season: Season = 'summer') {
+    this.look = LOOKS[season];
     this.buf = new PixelBuffer((w + h) * (TILE_W / 2), MAX_LIFT + (w + h) * (TILE_H / 2));
     this.scratch = new PaintBuffer(this.buf.w, this.buf.h);
-    this.iso = new IsoPainter(this.buf, h * UNIT, MAX_LIFT);
+    this.iso = new LotPainter(this.buf, h * UNIT, MAX_LIFT, this.look);
     this.U = w * UNIT; this.V = h * UNIT;
   }
 
   /** Paint on a fresh layer, outline it, put it on the lot. */
-  layer(paint: (l: IsoPainter) => void): void {
+  layer(paint: (l: LotPainter) => void): void {
     const l = this.scratch, from = l.data, to = this.buf.data;
-    paint(new IsoPainter(l, this.iso.ox, this.iso.oy));
+    paint(new LotPainter(l, this.iso.ox, this.iso.oy, this.look));
     l.outline(OUTLINE);
     // grounds/iso3d.ts stamp(), without a lookup per pixel: a keep is some thirty layers.
     for (let i = 3; i < from.length; i += 4) {
@@ -63,16 +76,26 @@ export class Lot {
   }
 
   lawn(): void {
-    this.iso.top(0, 0, this.U, this.V, 0, 0, (u, v, x, y) => grassBase(u, v, x, y));
-    seam(this.buf, GRASS.seam, SEAM_T);
+    this.iso.top(0, 0, this.U, this.V, 0, 0, (u, v, x, y) => litterAt(this.look, x, y, this.look.lawnLitter, 145) ?? this.turf(u, v, x, y));
+    seam(this.buf, this.look.grass.seam, SEAM_T);
+  }
+  private turf(u: number, v: number, x: number, y: number): number { return groundTone(this.look, grassBase(u, v, x, y)); }
+
+  /** Cobbles, from corner to corner of the box. */
+  paved(u0: number, v0: number, u1: number, v1: number): void {
+    this.iso.top(u0, v0, u1, v1, 0, 0, (_u, _v, x, y) => groundTone(this.look, paverShade(this.iso, x, y)));
   }
 
   /** Trodden ground with a ragged edge, inside the lawn. */
   yard(u0: number, v0: number, u1: number, v1: number, c: number = DIRT.light, dark: number = DIRT.mid): void {
+    // Boots keep the middle clear, but snow drifts in from the sides.
+    const drift = this.look.snow ? 6 : 3;
+    c = groundTone(this.look, c); dark = groundTone(this.look, dark);
     this.iso.top(u0, v0, u1, v1, 0, c, (u, v, x, y) => {
       const edge = Math.min(u - u0, v - v0, u1 - u, v1 - v);
-      if (edge < 1 + noise2(Math.floor(u / 3), Math.floor(v / 3), 71) * 3) return grassBase(u, v, x, y);
+      if (edge < 1 + noise2(Math.floor(u / 3), Math.floor(v / 3), 71) * drift) return this.turf(u, v, x, y);
       const n = noise2(x, y, 72);
+      if (this.look.snow && n > 0.35 && noise2(Math.floor(u / 4), Math.floor(v / 4), 73) < 0.14) return this.look.grass.mid;
       return n < 0.1 ? dark : n > 0.95 ? mix(c, 0xffffff, 0.35) : c;
     });
   }
@@ -168,9 +191,9 @@ export function archV(l: IsoPainter, v: number, u: number, w: number, h: number,
 }
 
 /** Merlons round the top of a flat-roofed block, back ones first. */
-export function battlements(l: IsoPainter, b: Block, c: number, step = 8): void {
-  const k = { top: mix(c, 0xffffff, 0.3), left: c, right: shade(c, 0.74) }, t = 3;
-  l.top(b.u0, b.v0, b.u1, b.v1, b.h, shade(c, 0.86), (_u, _v, x, y) => (noise2(x, y, 86) < 0.1 ? shade(c, 0.78) : shade(c, 0.86)));
+export function battlements(l: LotPainter, b: Block, c: number, step = 8): void {
+  const floor = l.look.snow ? snowTone(1) : shade(c, 0.86), grit = l.look.snow ? shade(floor, 0.91) : shade(c, 0.78), k = { top: l.look.snow ? snowTone() : mix(c, 0xffffff, 0.3), left: c, right: shade(c, 0.74) }, t = 3;
+  l.top(b.u0, b.v0, b.u1, b.v1, b.h, floor, (_u, _v, x, y) => (noise2(x, y, 86) < 0.1 ? grit : floor));
   const run = (from: number, to: number): number[] => {
     const n = Math.max(2, Math.round((to - from) / step)), out: number[] = [];
     for (let i = 0; i < n; i++) out.push(from + ((to - from - 4) * i) / (n - 1));
