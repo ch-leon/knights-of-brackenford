@@ -261,7 +261,7 @@ Every step leaves the rugby game or the house game running. Only PRs marked **se
 | A3 | House save, version 1, with its own `brackenford-` keys | `src/knights/save/` (new) | **Together** |
 | A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | **Together** |
 | A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
-| A6 | Screens: new house, village, knights, bracket, result, week summary. Adds the `#house` route | `src/knights/ui/` (new), `src/main.ts` | Serial, after A1, A2, A3 and A5 |
+| A6 | Screens: new house, village, knights, bracket, result, week summary. Built from the shared parts in `src/knights/ui/` ([phone comfort rules](phone-comfort.md)). Adds the `#house` route | `src/knights/ui/` (new), `src/main.ts` | Serial, after A1, A2, A3 and A5 |
 
 **A6 is the first playable build. Leon plays it before stage B.** A4 can still be in progress.
 
