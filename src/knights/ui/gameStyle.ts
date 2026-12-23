@@ -79,7 +79,7 @@ export const GAME_CSS = `
 .kh .kh-knight { display: grid; gap: 10px; } .kh .kh-knight > .kh-row:last-child .kn-careful { margin-left: auto; }
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
-.kh .kh-quirks { display: grid; gap: 8px; }
+.kh .kh-quirks { display: grid; gap: 8px; } .kh .kh-quirks li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: center; } .kh .kh-clue canvas { display: block; width: 40px; height: 40px; image-rendering: pixelated; }
 
 /* Strange lodgers */
 .kh .kh-lodgers { display: grid; gap: 12px; } .kh .kh-lodger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; } .kh .kh-lodger > div { display: grid; gap: 6px; }

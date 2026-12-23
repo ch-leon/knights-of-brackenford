@@ -119,17 +119,20 @@ export class Easel {
     this.x0 = this.y0 = W; this.x1 = this.y1 = -1;
   }
 
-  /** The finished picture, averaged down. Every pixel is opaque: portraits have a background. */
-  finish(): PixelBuffer {
+  /** The finished picture, averaged down. Every pixel is opaque, because portraits have a background, unless it is to be laid `over` another. */
+  finish(over = false): PixelBuffer {
     const buf = new PixelBuffer(PORTRAIT_SIZE, PORTRAIT_SIZE), { out } = this;
     for (let y = 0; y < PORTRAIT_SIZE; y++) for (let x = 0; x < PORTRAIT_SIZE; x++) {
-      let r = 0, g = 0, b = 0;
+      let r = 0, g = 0, b = 0, n = 0;
       for (let j = 0; j < K; j++) for (let i = 0; i < K; i++) {
-        const c = Math.max(0, out[(y * K + j) * W + x * K + i]!);
+        const at = out[(y * K + j) * W + x * K + i]!, c = Math.max(0, at);
+        if (over && at < 0) continue;
+        n++;
         r += c >> 16; g += (c >> 8) & 255; b += c & 255;
       }
-      const k = (y * PORTRAIT_SIZE + x) * 4, n = K * K;
-      buf.data[k] = Math.round(r / n); buf.data[k + 1] = Math.round(g / n); buf.data[k + 2] = Math.round(b / n); buf.data[k + 3] = 255;
+      if (!n) continue;
+      const k = (y * PORTRAIT_SIZE + x) * 4;
+      buf.data[k] = Math.round(r / n); buf.data[k + 1] = Math.round(g / n); buf.data[k + 2] = Math.round(b / n); buf.data[k + 3] = Math.round((255 * n) / (K * K));
     }
     return buf;
   }

@@ -12,6 +12,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 | One-line backgrounds | `src/knights/people/backgrounds.ts` |
 | What each class tends to wear | `src/knights/people/looks.ts` |
 | How a rival's mood shows: bandages, steam, rosettes | `src/art/knights/people/temper.ts` (when: `src/knights/rivals/temper.ts`) |
+| Which traits you can see, and what gives each away | `src/art/knights/people/keepsakes.ts` (small pixels in `keepsakesSmall.ts`, paintings in `keepsakesLarge.ts`) |
 | How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `back.ts` for the same heads from behind, `portrait.ts` and `hats.ts` for portraits) |
 
 ## In the house game
@@ -39,6 +40,21 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 - To see a town full of them, open `/#knightslab?view=village&folk=hired`. The joust's own screen
   still asks for one of the eight until it moves into the game (step A5).
 - The eight named knights are untouched, and their names are kept out of the lists by a test.
+
+## Traits you can see
+
+**Draft.** 27 of the 41 traits show as one small thing the knight carries: a chick for a Mother Hen, a goose keeping an eye on
+someone Afraid of Geese, an arrow stuck in someone who Misses Barns.
+
+- **Everywhere at once.** Anything drawn from a figure with `traits` shows them: portraits, the village, both joust views, falls,
+  the melee, the odd contests and postcards. So keep `traits` when you copy a figure. Nothing is saved, so old saves have them too.
+- **Rivals and people for hire too,** so you can read a rival before the lances drop. The Masked Stranger shows nothing.
+- **Never on the head.** Hats, hair and moods have that. The first trait goes on the shoulder and the second at the belt; in a
+  portrait, one on each shoulder. A smug rival's rosette takes the first shoulder, so only their first trait shows, on the other.
+- **The trait list shows the same picture** beside each trait, which is how a player learns them.
+- **The other 14 have nothing** because they are about how somebody rides or feels: `cool-head`, `fast-starter`, `poor-loser` and so on.
+- **To add one:** a line in `keepsakes.ts`, at most 12 by 12 pixels in `keepsakesSmall.ts` and a painting about 22 pixels across in
+  `keepsakesLarge.ts`. See them all at `/#recruitlab?view=gallery`.
 
 ## Decided by Leon, 23 December 2026
 
