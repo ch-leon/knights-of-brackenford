@@ -52,7 +52,17 @@ something to fall into, and reacts when somebody does. `fieldOf()` in `index.ts`
 | The Grand Tourney | Sand and gold, the King and Queen, every house's banner | The royal buffet |
 | Hold the Bridge | A stone bridge, with a crowd that came by boat | The river |
 | The Ogre's Toll Bridge | The same, mossier, with his booth and his slippers | The river |
-| Everything else | The ordinary tiltyard | The grass |
+| The Squeaky Boots Cup | A meadow wrapped in quilts, with parents behind the rope | Pillows. A parent crosses the rope |
+| Trial by Joust | A field with a magistrate's bench, and the goose on a cushion | A haystack |
+| A Neighbourly Disagreement | Between two cottages, along the hedge | Somebody's cabbages |
+| The Cheese Round | A barrier made of one long cheese, with cows | The cheese, which has melted |
+| The Immovable Cup | Bare rock, a stone barrier and boulders | The crater the last one left |
+| A Matter of Honour | A misty meadow at dawn, with two seconds and the hat | Nettles. The hat flies off |
+| The Masked Stranger | Midnight, by lantern, beside a shut bakery | Flour |
+| The Clash of Banners | Under a castle wall hung with colours, with the band | The drums |
+| The Quarter-Day Tourney | The ordinary tiltyard | The grass |
+
+A competition with no field of its own gets the ordinary tiltyard too.
 
 To add one, write a `Field` (`types.ts`) from the parts in `kit.ts` and list it in `index.ts`. Keep
 anything in `near` low or well off to the side, so it never hides a rider: a test checks this. A field changes

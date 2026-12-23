@@ -152,11 +152,13 @@ export class Backdrop {
   /** Everything behind the riders. (ox, foot) is where the world's (0, 0) falls on the canvas. */
   behind(ctx: Ctx, w: number, h: number, ox: number, foot: number, camera: number, beat: 0 | 1): void {
     const horizon = foot + STANDS_FOOT;
-    ctx.fillStyle = '#7cc4ea'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#a3d8f0'; ctx.fillRect(0, horizon - 116, w, 116);
-    ctx.fillStyle = '#c9eaf5'; ctx.fillRect(0, horizon - 84, w, 84);
+    const [high, mid, low] = this.look?.night ? ['#161c44', '#1e2856', '#2b3a6c'] : ['#7cc4ea', '#a3d8f0', '#c9eaf5'];
+    ctx.fillStyle = high; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = mid; ctx.fillRect(0, horizon - 116, w, 116);
+    ctx.fillStyle = low; ctx.fillRect(0, horizon - 84, w, 84);
     this.row(ctx, 'cloud', horizon - 142, w, camera * 0.12, 96, 20); this.row(ctx, 'cloud', horizon - 118, w, camera * 0.18, 142, 70);
     this.row(ctx, 'wall', horizon - 44, w, camera * 0.5); this.row(ctx, 'trees', horizon - 22, w, camera * 0.7);
+    if (this.look?.night) { ctx.fillStyle = 'rgba(20, 26, 70, 0.6)'; ctx.fillRect(0, 0, w, foot - 40); }
     ctx.fillStyle = css(this.look?.turf[0] ?? 0x6bbd45); ctx.fillRect(0, foot - 40, w, h);
     if (this.ground) ctx.drawImage(this.ground, ox - YARD, foot - 40);
     ctx.fillStyle = 'rgba(40, 66, 34, 0.3)'; ctx.fillRect(0, horizon, w, 3);
