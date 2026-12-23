@@ -24,6 +24,7 @@ export const LINES = {
   poor: 'Steady. Knights get funny when the purse is empty.',
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
+  lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

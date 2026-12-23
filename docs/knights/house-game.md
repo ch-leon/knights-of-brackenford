@@ -33,6 +33,8 @@ A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)
 - **`at: 'keep'`** gives it a button when that building is tapped, which takes no room in the corner.
 - **`post`** gives an `inside` screen a row in the post bag, for somebody writing to you. The Post button is the letters
   screen's, and one button serves everybody who writes.
+- **`notice(game)`** puts a button on the village's notice while something there is waiting for an answer. The
+  [lodgers](lodgers.md) use it.
 - **Build it from `screen()`, `button()` and `picker()`** in `src/knights/ui/`. One gold button at most, in the bottom right.
 - **The desk** is everything round it. `desk.set(game)` saves by itself. Call `desk.saveNow()` before showing the outcome of
   a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
