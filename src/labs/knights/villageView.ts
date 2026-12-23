@@ -247,6 +247,7 @@ export class VillageView {
     this.body.replaceChildren(
       h('p', { text: building(p.id).blurb }),
       ...(t.places ? [h('p', {}, h('b', { text: gainWords(o.gives).join(', ') }), ` each visit. ${Math.round(o.seconds * 10) / 10} seconds.`),
+        ...(o.gives.lessons ? [h('p', { text: `${VILLAGE.lessonsPerPoint} lessons make a point. A knight can take in ${VILLAGE.lessonsPerDay} a day.` })] : []),
         h('p', { text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [h('p', { text: `Pays ${VILLAGE.dawnCoins} coins every dawn.` })] : []),
       ...(bonuses.length ? [h('h3', { text: 'Bonuses' }), h('ul', {}, ...bonuses.map((b) => h('li', {}, h('b', { text: b.name }), `: ${effectWords(b.effect)}`)))] : []),
       ...(wants.length ? [h('h3', { text: 'Put it next to' }), h('ul', {}, ...wants.map((f) => h('li', { text: `${f.who[0].toUpperCase()}${f.who.slice(1)}: ${f.effect}` })))] : []),

@@ -426,7 +426,7 @@ export class VillageStage {
     if (!a || !r) return;
     // Someone coming out of a door is still drawn inside, so start at the door.
     const p = a.indoors ? gridToScreen(r.x + 0.5, r.y + 0.5) : gridToScreen(a.gx, a.gy);
-    const stats = STAT_IDS.filter((s) => gains.stats?.[s]);
+    const stats = STAT_IDS.filter((s) => gains.stats?.[s] || gains.lessons?.[s]);
     gainWords(gains).forEach((text, i) => {
       const stat = stats[i], colour = stat ? '#ffffff' : text.endsWith('coins') ? '#ffd84f' : '#9df28a';
       const y = p.y - 34;
