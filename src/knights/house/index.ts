@@ -2,8 +2,10 @@
 export * from './house';
 export { fussedOver, healer, overslept, trainingRate } from './habits';
 export { askingWage, hiredKnight, namedKnight, overallOf } from './knight';
+export { nameOffers, type NameOffer } from './naming';
 export * from './questing';
-export { HOUSE, NAMED_AGE, NAMED_ROOM, NAMED_TRAITS, SEASON, TRAINING, WAGES } from './tuning';
+export * from './spoils';
+export { HOUSE, NAMED_AGE, NAMED_ROOM, NAMED_TRAITS, SEASON, SPOILS, TRAINING, WAGES } from './tuning';
 export * from './types';
 export * from './villaging';
 export { endWeek, WEEK_ORDER, weekSteps, type HasHouse, type Moment, type WeekPlace, type WeekStep } from './week';

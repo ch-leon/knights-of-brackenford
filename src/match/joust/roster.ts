@@ -9,7 +9,8 @@ export function jouster(id: KnightId, house: HouseId = KNIGHTS[id].house): Joust
 }
 
 /** The colours a rival wears: their own, or the next house along if that would match the other rider. */
-export function rivalHouse(rival: KnightId, taken: HouseId): HouseId {
-  const own = KNIGHTS[rival].house;
+export const rivalHouse = (rival: KnightId, taken: HouseId): HouseId => awayColours(KNIGHTS[rival].house, taken);
+/** The same for anyone, by the colours they turned up in. */
+export function awayColours(own: HouseId, taken: HouseId): HouseId {
   return own === taken || HOUSES[own].cloth === HOUSES[taken].cloth ? HOUSE_IDS[(HOUSE_IDS.indexOf(own) + 1) % HOUSE_IDS.length]! : own;
 }

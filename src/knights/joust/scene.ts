@@ -1,0 +1,177 @@
+// src/knights/joust/scene.ts — runs the film and puts it on one canvas, through whichever view
+// is chosen: side-on (sideView.ts) or isometric (isoView.ts).
+//
+// The world is drawn at one pixel per art pixel, then enlarged in a single step, so the camera can
+// push in and pull out without ever drawing an art pixel twice.
+import { frameCount, livery, type Fidget, type State } from '../../art/knights';
+import type { CompetitionId } from '../tourney/content';
+import { SIDES, type JoustMatch, type Side } from '../../match/joust';
+import { css } from './backdrop';
+import { IsoView } from './isoView';
+import { Particles } from './particles';
+import { motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
+import { SideView } from './sideView';
+import { castOf, DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
+
+const WIPE = 230;
+/** However tall the window, keep this much width in shot for each pixel of height asked for. */
+const SHAPE = 3;
+const MAKE: Readonly<Record<ViewId, () => JoustView>> = { side: () => new SideView(), iso: () => new IsoView() };
+
+export class JoustScene {
+  private readonly views: Partial<Record<ViewId, JoustView>> = {};
+  private view: JoustView;
+  private readonly bits = new Particles();
+  private readonly world = document.createElement('canvas');
+  private cast: Cast | null = null;
+  private queue: (() => void)[] = [];
+  private script: Script | null = null;
+  private t = 0;
+  private opening = true;
+  private rival: Fidget | null = null;
+  private struck = false;
+  private hooves = 0;
+  private party = 0;
+  private wipe: { at: number; then: (() => void) | null } | null = null;
+  private w = 1; private h = 1; private foot = 1; private top = 0; private density = 1;
+
+  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = DEFAULT_VIEW) { this.view = this.viewOf(view); }
+
+  /** Film time, and the film. */
+  get time(): number { return this.t; }
+  get film(): Script | null { return this.script; }
+  get looking(): ViewId { return this.view.id; }
+
+  private viewOf(id: ViewId): JoustView { return this.views[id] ??= MAKE[id](); }
+
+  /** Change camera. The film and its clock carry straight on; only loose dust and splinters are dropped. */
+  look(id: ViewId): void {
+    if (id === this.view.id) return;
+    this.view = this.viewOf(id); this.bits.clear(); this.costume();
+  }
+
+  /** The riders are framed between `top` and `foot`, so they are always clear of the caller and the buttons. */
+  resize(w: number, h: number, top: number, foot: number, dpr: number): void {
+    this.w = w; this.h = h; this.top = top; this.foot = foot; this.density = Math.min(dpr, 2);
+    this.canvas.width = Math.max(1, Math.round(w * this.density)); this.canvas.height = Math.max(1, Math.round(h * this.density));
+  }
+
+  /** Dress the yard and both riders for a match. */
+  dress(m: JoustMatch, figures: Cast['figures'], field?: CompetitionId): void {
+    const cast = castOf(m, figures, field), was = this.cast;
+    // The same two again: keep their pictures.
+    if (!was || was.field !== cast.field || SIDES.some((s) => was.figures[s] !== cast.figures[s] || was.houses[s] !== cast.houses[s])) this.cast = cast;
+    this.costume();
+  }
+
+  private costume(): void {
+    if (!this.cast) return;
+    this.view.dress(this.cast);
+    this.queue = [];
+    // Paint the frames the match will need a few at a time while the player is choosing.
+    const { view } = this;
+    const ahead = (state: State, worn: Worn = {}, from = 0, to = frameCount(state)): void => {
+      for (let frame = from; frame < to; frame++) for (const side of SIDES) this.queue.push(() => view.rider(side, state, frame, worn));
+    };
+    ahead('idle'); ahead('lanceCharge'); ahead('lanceCharge', { snapped: true }, 2); ahead('lanceCharge', { snapped: true, jolted: true }, 2); ahead('walk', { snapped: true }); ahead('walk'); ahead('cheer'); ahead('idle', { snapped: true });
+    if (this.script) this.expectFall(this.script); else this.expectFidget();
+  }
+
+  /** Back to both riders waiting, the rival giving away whatever they are giving away. */
+  ready(m: JoustMatch, seedBits: number, rival: Fidget | null = null): void {
+    this.script = null; this.t = 0; this.opening = m.passes.length === 0; this.rival = rival; this.begin(seedBits);
+    this.expectFidget();
+  }
+  private expectFidget(): void {
+    const { view, rival } = this;
+    if (rival) for (let f = 0; f < frameCount('idle'); f++) this.queue.unshift(() => view.rider('right', 'idle', f, { fidget: rival }));
+  }
+
+  /** Film the last pass of `m`. */
+  play(m: JoustMatch): void {
+    this.script = scriptFor(m, this.still); this.t = 0; this.begin(m.seed + m.passes.length * 101);
+    this.expectFall(this.script);
+  }
+  private expectFall(s: Script): void {
+    const { fallen } = s.pass, { view } = this;
+    if (!fallen) return;
+    for (let f = 2; f < frameCount('lanceCharge'); f++) this.queue.unshift(() => view.riderless(fallen, 'lanceCharge', f));
+    for (let f = 0; f < 10; f++) this.queue.unshift(() => view.faller(fallen, f));
+    this.queue.unshift(...(view.aftermath?.(fallen) ?? []));
+  }
+  private begin(seed: number): void { this.bits.reset(seed); this.struck = false; this.hooves = 0; this.party = 0; }
+
+  /** Cut to `then` behind a sweep of cloth. A plain cut under reduced motion. */
+  cut(then: () => void): void {
+    if (this.still) { then(); return; }
+    this.wipe?.then?.();
+    this.wipe = { at: 0, then };
+  }
+  get cutting(): boolean { return this.wipe?.then != null; }
+
+  /** `ms` is film time (already sped up); `real` is the clock on the wall, for the sweep between passes. */
+  tick(ms: number, real: number): void {
+    const until = performance.now() + 5;
+    while (this.queue.length && performance.now() < until) this.queue.shift()!();
+    if (this.wipe) {
+      this.wipe.at += real;
+      if (this.wipe.then && this.wipe.at >= WIPE) { const { then } = this.wipe; this.wipe.then = null; then(); }
+      else if (this.wipe.at >= WIPE * 2) this.wipe = null;
+    }
+    const s = this.script, before = s ? motionTime(s, this.t) : this.t;
+    this.t += ms;
+    const moved = (s ? motionTime(s, this.t) : this.t) - before;
+    if (this.still) return;
+    if (s) {
+      if (!this.struck && this.t >= s.contact) { this.struck = true; this.view.impact(this.bits, s); }
+      this.hooves += moved;
+      while (this.hooves >= 34) { this.hooves -= 34; for (const side of SIDES) this.kickUp(s, side); }
+      if (s.winner && motionTime(s, this.t) > s.contact + 1300) {
+        this.party += moved;
+        while (this.party >= 45) { this.party -= 45; this.view.party(this.bits, s, this.t, s.winner); }
+      }
+    }
+    this.bits.tick(moved);
+  }
+
+  private kickUp(s: Script, side: Side): void {
+    const r = riderAt(s, side, this.t);
+    this.view.kickUp(this.bits, side, r, r.fall?.landed === true && motionTime(s, this.t) - s.contact < 900);
+  }
+
+  draw(): void {
+    const out = this.canvas.getContext('2d'), ctx = this.world.getContext('2d');
+    if (!out || !ctx || !this.cast) return;
+    const s = this.script, cam = s ? this.view.shoot(s, this.t) : this.view.shootWaiting(this.t, this.opening, this.still), shake = s ? shakeAt(s, this.t) : { x: 0, y: 0 };
+    const zoom = Math.min(Math.max(80, this.foot - this.top) / cam.tall, this.w / (cam.tall * SHAPE));
+    // Two spare pixels, so the part-pixel left over from the camera can slide at full resolution.
+    const w = Math.ceil(this.w / zoom) + 2, h = Math.ceil(this.h / zoom) + 2;
+    if (this.world.width < w || this.world.height < h) { this.world.width = Math.max(w, this.world.width); this.world.height = Math.max(h, this.world.height); }
+    ctx.imageSmoothingEnabled = false;
+    const wantX = this.w / zoom / 2 - cam.x + shake.x, wantY = this.foot / zoom - cam.y + shake.y, ox = Math.ceil(wantX), oy = Math.ceil(wantY);
+
+    const since = s ? this.t - s.contact : -1, roused = s !== null && since > 0 && s.pass.outcome !== 'miss' && (since < 2200 || s.winner !== null);
+    const beat = this.still ? (roused ? 1 : 0) : Math.floor(this.t / (roused ? 170 : 620)) % 2;
+    const at = (side: Side) => (s ? riderAt(s, side, this.t) : waiting(side, this.still ? 0 : this.t, (side === 'right' && this.rival) || undefined));
+    const lit = s && since >= 0 && since < Math.max(170, s.stop + 60) && s.pass.outcome !== 'miss';
+    this.view.paint({ ctx, w, h, ox, oy, shot: cam }, {
+      riders: { left: at('left'), right: at('right') }, beat: beat ? 1 : 0, bits: this.bits,
+      burst: lit ? { at: s.meet, size: s.pass.outcome === 'glance' ? 9 : s.pass.outcome === 'unhorse' ? 24 : 17 } : null,
+    });
+    out.imageSmoothingEnabled = false;
+    out.drawImage(this.world, ox - wantX, oy - wantY, this.w / zoom, this.h / zoom, 0, 0, this.canvas.width, this.canvas.height);
+    this.sweep(out);
+  }
+
+  private sweep(out: CanvasRenderingContext2D): void {
+    if (!this.wipe || !this.cast) return;
+    const { width: w, height: h } = this.canvas, p = Math.min(2, this.wipe.at / WIPE), ease = (v: number): number => 1 - (1 - v) ** 3;
+    const lead = p <= 1 ? ease(p) : 1, tail = p <= 1 ? 0 : 1 - ease(2 - p), slant = h * 0.35, reach = w + slant * 2 + 40;
+    const c = livery(this.cast.houses.left), edge = (v: number): number => v * reach - slant;
+    const band = (from: number, to: number, color: string): void => {
+      out.fillStyle = color; out.beginPath(); out.moveTo(from + slant, 0); out.lineTo(to + slant, 0); out.lineTo(to, h); out.lineTo(from, h); out.fill();
+    };
+    const a = edge(tail) - slant, b = edge(lead) + 20;
+    band(a - 14, b + 14, css(c.trim[2])); band(a, b, css(c.cloth[1]));
+  }
+}
