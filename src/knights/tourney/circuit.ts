@@ -112,23 +112,25 @@ export interface RaceRow {
   /** From 1. No two riders share one. */
   place: number;
   yours: boolean;
+  /** Who a tie goes to: the lower one. Yours come before every rival, in the order they are in the house. */
+  tie: number;
   /** Riding in the Grand Tourney, if the season ended now. */
   through: boolean;
 }
 
 /** The whole table, best first: every rival, and every knight in your house. */
 export function raceTable(circuit: Circuit, rivals: readonly RivalHouse[], house: HouseId, knights: readonly { id: string; name: string }[]): RaceRow[] {
-  const row = ({ id, name }: { id: string; name: string }, colours: HouseId, yours: boolean): Omit<RaceRow, 'place' | 'through'> => ({ id, name, house: colours, points: circuit.points[id] ?? 0, yours });
+  const row = ({ id, name }: { id: string; name: string }, colours: HouseId, yours: boolean): Omit<RaceRow, 'place' | 'tie' | 'through'> => ({ id, name, house: colours, points: circuit.points[id] ?? 0, yours });
   // Yours go first, and sorting keeps the order of a tie, so a tie goes to you. The clerk drinks at your tavern.
-  const all = [...knights.map((k) => row(k, house, true)), ...rivals.flatMap((h) => h.riders.map((r) => row(r, h.house, false)))];
-  return all.sort((a, b) => b.points - a.points).map((r, i) => ({ ...r, place: i + 1, through: i < T.circuit.places && r.points > 0 }));
+  const all = [...knights.map((k) => row(k, house, true)), ...rivals.flatMap((h) => h.riders.map((r) => row(r, h.house, false)))].map((r, tie) => ({ ...r, tie }));
+  return all.sort((a, b) => b.points - a.points || a.tie - b.tie).map((r, i) => ({ ...r, place: i + 1, through: i < T.circuit.places && r.points > 0 }));
 }
 
 /** Points this rider still needs for a place, or 0 if they have one. */
 export function pointsShort(table: readonly RaceRow[], id: string): number {
   const me = table.find((r) => r.id === id), last = table[T.circuit.places - 1];
   if (!me || me.through) return 0;
-  return Math.max(1, (last?.points ?? 0) + (me.yours && !last?.yours ? 0 : 1) - me.points);
+  return Math.max(1, (last?.points ?? 0) + (last && me.tie < last.tie ? 0 : 1) - me.points);
 }
 
 

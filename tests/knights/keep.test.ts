@@ -5,7 +5,7 @@ import { emptyRoomArt, ROOM_ART, roomArt } from '../../src/art/knights/village/r
 import {
   buildRoom, CHECKS, enterCompetition, finish, gameFrom, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, pullDownRoom, saveOf, whyNot, whyNotEnter, type Game,
 } from '../../src/knights/game';
-import { endWeek, HOUSE, hurt, knightIn, turnOf, whereabouts, type HouseState } from '../../src/knights/house';
+import { endWeek, HOUSE, hurt, knightIn, turnOf, wageBill, whereabouts, type HouseState } from '../../src/knights/house';
 import { checkKeep, homeEarly, KEEP, keepSteps, newKeep, ROOM_COSTS, ROOM_IDS, roomCost, ROOMS, whyNotRoom, type HasKeep, type Rode, type RoomId } from '../../src/knights/keep';
 import { COMPETITION_NUMBERS, type Offer } from '../../src/knights/tourney';
 import { middle, playHouse, STYLES } from './houseBots';
@@ -92,6 +92,15 @@ describe('what each room changes', () => {
     expect(week({ ...g, ...once }).house.owed).toBeGreaterThan(0);
     const next = week({ ...g, ...once, house: { ...once.house, season: 2 } }); expect(next.house.owed).toBe(0);
     expect(week(g).keep.cheese).toBe(0);
+  });
+
+  it('cheese: with every week paid, it pays the last one of the season instead', () => {
+    const last = (h: Partial<HouseState>): Game => { const g = withRooms(start(), 'cheese'); return { ...g, house: { ...g.house, week: 12, crowns: 500, ...h } }; };
+    const paid = week(last({})), bill = wageBill(last({}).house), without = week({ ...last({}), keep: newKeep() });
+    expect(paid.house.crowns - without.house.crowns).toBe(bill); expect(paid.keep.cheese).toBe(1); expect(paid.house.owed).toBe(0);
+    // Already used this season, or not the last week: nothing comes back.
+    const used = last({}); expect(week({ ...used, keep: { ...used.keep, cheese: 1 } }).house.crowns).toBe(without.house.crowns);
+    expect(week(last({ week: 11 })).keep.cheese).toBe(0);
   });
 
   it('baths: nobody misses more than one week', () => {
