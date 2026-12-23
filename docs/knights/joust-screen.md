@@ -48,7 +48,8 @@ const screen = openJoust(document.body, {
 
 ## For step A6
 
-The house's settings need a "Tells in words" switch, saved with the rest and left unset until it is touched.
+The house's "Reading a rival" setting (`src/knights/ui/settings.ts`) is what it passes as `words`. It stays unset
+until the player picks, so bigger text turns the words on by itself.
 
 A competition's `Entrant` has no look. Your knights and the rival houses' riders can be found again
 by id, but a passing stranger (`wanderer-0` in `src/knights/tourney/field.ts`) loses theirs when the

@@ -8,7 +8,7 @@ import { openJoust, type JoustScreen, type Speed } from '../../joust';
 import { COMPETITION_NUMBERS, COMPETITIONS, currentJoust, type Bout, type Competition, type CompetitionResult } from '../../tourney';
 import { crowns, face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
-import { houseAudio } from '../settings';
+import { houseAudio, wordyTells } from '../settings';
 import { ORDINAL, plural } from '../words';
 
 /** Kept from one joust to the next. */
@@ -39,7 +39,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!m || !next) { show(); return; }
     let bluffed = false;
     joust = openJoust(node, {
-      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, speed, onSpeed: (s) => { speed = s; }, audio: houseAudio(),
+      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, speed, onSpeed: (s) => { speed = s; }, audio: houseAudio(), words: wordyTells(),
       tools: { start: [iconButton('‹', 'Back to the village', () => desk.home())] },
       onCall: (call, before) => {
         const old = desk.game(), sign = tellOf(before, 'right'), { game, joust: after } = rideCall(old, call), pass = after.passes[after.passes.length - 1]!;
