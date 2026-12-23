@@ -1,5 +1,6 @@
 // src/labs/knights/joust/state.ts — who is riding, on which seed, and how fast it plays. No DOM.
 import { isKnightId, KNIGHT_IDS } from '../../../art/knights';
+import { COMPETITION_IDS, type CompetitionId } from '../../../knights/tourney/content';
 import { SPEEDS, VIEWS, type Speed, type ViewId } from '../../../knights/joust';
 import { awayColours, startJoust, type Jouster, type JoustMatch } from '../../../match/joust';
 import { makeRng } from '../../../utils/rng';
@@ -12,7 +13,7 @@ export interface Bout { left: string; right: string; seed: number }
 const nextKnight = (id: string): string => (isKnightId(id) ? KNIGHT_IDS[(KNIGHT_IDS.indexOf(id) + 1) % KNIGHT_IDS.length]! : 'bram');
 
 /** What the address holds: who rides on which seed, and how it is being watched. */
-export interface Opening { bout: Bout; speed: Speed; view: ViewId }
+export interface Opening { bout: Bout; speed: Speed; view: ViewId; field: CompetitionId }
 
 /** Read `#joustlab?left=torra&right=bram&seed=12&speed=2&view=iso`. Bad values are ignored. */
 export function boutFromHash(hash: string, freshSeed: number): Opening {
@@ -22,11 +23,12 @@ export function boutFromHash(hash: string, freshSeed: number): Opening {
     bout: { left, right: right === left ? nextKnight(left) : right, seed: /^\d{1,9}$/.test(seed) ? Number(seed) : freshSeed },
     speed: SPEEDS.find((s) => String(s) === q.get('speed')) ?? 1,
     view: VIEWS.find((v) => v === q.get('view')) ?? 'side',
+    field: COMPETITION_IDS.find((c) => c === q.get('field')) ?? 'quarterday',
   };
 }
 
 /** Side-on is the default, so its address stays as it always was. */
-export const hashFor = (b: Bout, speed: Speed, view: ViewId = 'side'): string => `${JOUST_LAB_HASH}?left=${b.left}&right=${b.right}&seed=${b.seed}${speed === 1 ? '' : `&speed=${speed}`}${view === 'side' ? '' : `&view=${view}`}`;
+export const hashFor = (b: Bout, speed: Speed, view: ViewId = 'side', field: CompetitionId = 'quarterday'): string => `${JOUST_LAB_HASH}?left=${b.left}&right=${b.right}&seed=${b.seed}${speed === 1 ? '' : `&speed=${speed}`}${view === 'side' ? '' : `&view=${view}`}${field === 'quarterday' ? '' : `&field=${field}`}`;
 
 /** Swap a rider in. Picking the knight on the other side trades places: nobody rides against themselves. */
 export function seat(b: Bout, side: 'left' | 'right', id: string): Bout {

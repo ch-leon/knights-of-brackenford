@@ -5,6 +5,7 @@
 // through opens on the same joust, with the same tell, and no call can be taken back.
 import { HOUSES, type Figure, type HouseId } from '../../art/knights';
 import { CALL_INFO, callEdge, CALLS, habitsOf, other, passInfo, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import type { CompetitionId } from '../tourney/content';
 import { el } from '../../ui/dom';
 import { css } from './backdrop';
 import { plate, tap } from './hud';
@@ -38,6 +39,8 @@ export interface JoustScreenOptions {
   figures: Readonly<Record<Side, Figure>>;
   /** Small print under the pass, such as "Semi-final". */
   occasion?: string;
+  /** The competition it is part of, which decides the field. The ordinary tiltyard unless told otherwise. */
+  field?: CompetitionId;
   /** The player has made a call. Ride the pass, save it, and return the joust. Only then does it play. Null if it could not be saved: the call is asked for again. */
   onCall(call: Call, joust: JoustMatch): JoustMatch | null;
   /** What can be done once it is decided. The last one is the main button. */
@@ -57,7 +60,7 @@ export interface JoustScreen {
   joust(): JoustMatch;
   phase(): Phase;
   /** Bring on another joust. False if the curtain is already moving, and nothing changes. */
-  load(joust: JoustMatch, figures: Readonly<Record<Side, Figure>>, occasion?: string): boolean;
+  load(joust: JoustMatch, figures: Readonly<Record<Side, Figure>>, occasion?: string, field?: CompetitionId): boolean;
   /** Change camera where the film stands. */
   look(view: ViewId): void;
   /** Hold everything and clear the calls away, while something is open over the lists. */
@@ -82,7 +85,7 @@ const rideable = (m: JoustMatch): JoustMatch => { if (m.verdict) throw new Error
 
 export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen {
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let match = rideable(o.joust), before = match, { figures, occasion = '' } = o, speed: Speed = o.speed ?? 1;
+  let match = rideable(o.joust), before = match, { figures, occasion = '', field } = o, speed: Speed = o.speed ?? 1;
   let phase: Phase = 'call', replaying = false, paused = false, wantsSize = true, last = performance.now(), raf = 0, closed = false, said = '';
 
   // ── Scoreboard ───────────────────────────────────────────────────────────
@@ -112,7 +115,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   // ── The joust ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
   function dress(): void {
-    scene.dress(match, figures);
+    scene.dress(match, figures, field);
     for (const side of SIDES) { plates[side].dress(match, figures[side]); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
   }
   function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, match.seed, tellOf(match, 'right')?.sign); o.audio?.ready(); sync(); }
@@ -220,10 +223,10 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   raf = requestAnimationFrame(loop);
   return {
     root, joust: () => match, phase: () => phase,
-    load(joust, looks, now = occasion) {
+    load(joust, looks, now = occasion, at = field) {
       if (scene.cutting) return false;
       rideable(joust);
-      scene.cut(() => { match = before = joust; figures = looks; occasion = now; dress(); wait(); });
+      scene.cut(() => { match = before = joust; figures = looks; occasion = now; field = at; dress(); wait(); });
       return true;
     },
     look: (view) => scene.look(view),

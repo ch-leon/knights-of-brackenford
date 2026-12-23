@@ -4,6 +4,7 @@
 // The world is drawn at one pixel per art pixel, then enlarged in a single step, so the camera can
 // push in and pull out without ever drawing an art pixel twice.
 import { frameCount, livery, type Fidget, type State } from '../../art/knights';
+import type { CompetitionId } from '../tourney/content';
 import { SIDES, type JoustMatch, type Side } from '../../match/joust';
 import { css } from './backdrop';
 import { IsoView } from './isoView';
@@ -56,10 +57,10 @@ export class JoustScene {
   }
 
   /** Dress the yard and both riders for a match. */
-  dress(m: JoustMatch, figures: Cast['figures']): void {
-    const cast = castOf(m, figures), was = this.cast;
+  dress(m: JoustMatch, figures: Cast['figures'], field?: CompetitionId): void {
+    const cast = castOf(m, figures, field), was = this.cast;
     // The same two again: keep their pictures.
-    if (!was || SIDES.some((s) => was.figures[s] !== cast.figures[s] || was.houses[s] !== cast.houses[s])) this.cast = cast;
+    if (!was || was.field !== cast.field || SIDES.some((s) => was.figures[s] !== cast.figures[s] || was.houses[s] !== cast.houses[s])) this.cast = cast;
     this.costume();
   }
 
@@ -96,6 +97,7 @@ export class JoustScene {
     if (!fallen) return;
     for (let f = 2; f < frameCount('lanceCharge'); f++) this.queue.unshift(() => view.riderless(fallen, 'lanceCharge', f));
     for (let f = 0; f < 10; f++) this.queue.unshift(() => view.faller(fallen, f));
+    this.queue.unshift(...(view.aftermath?.(fallen) ?? []));
   }
   private begin(seed: number): void { this.bits.reset(seed); this.struck = false; this.hooves = 0; this.party = 0; }
 

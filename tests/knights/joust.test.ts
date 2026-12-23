@@ -424,9 +424,9 @@ describe('#joustlab', () => {
 
   it('reads a bout from the address, writes it back, and ignores nonsense', () => {
     const read = boutFromHash('#joustlab?left=iri&right=osric&seed=12&speed=2', 5);
-    expect(read).toEqual({ bout: { left: 'iri', right: 'osric', seed: 12 }, speed: 2, view: 'side' });
+    expect(read).toEqual({ bout: { left: 'iri', right: 'osric', seed: 12 }, speed: 2, view: 'side', field: 'quarterday' });
     expect(boutFromHash(hashFor(read.bout, read.speed), 5)).toEqual(read);
-    expect(boutFromHash('#joustlab?left=nobody&right=torra&seed=-1&speed=9', 5)).toEqual({ bout: { left: 'torra', right: 'cael', seed: 5 }, speed: 1, view: 'side' });
+    expect(boutFromHash('#joustlab?left=nobody&right=torra&seed=-1&speed=9', 5)).toEqual({ bout: { left: 'torra', right: 'cael', seed: 5 }, speed: 1, view: 'side', field: 'quarterday' });
   });
 
   it('never seats a knight against themselves', () => {
