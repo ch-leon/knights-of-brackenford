@@ -311,7 +311,7 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
   |---|---|---|
   | Bruised | You knocked them off last time, up to 4 weeks ago | Black eye, and a bandage or a dented helmet |
   | Smug | They are ahead, or level and they won the last one | A smirk and a rosette |
-  | Nervous | They are not ahead, and it is not yet bad blood | Wide eyes and a cold sweat |
+  | Nervous | They are not ahead, and it is not yet bad blood | Wide eyes and the shakes. Never sweat: in the lists that means easy to read |
   | Furious | They are not ahead, and it is bad blood or worse | Red in the face, with steam |
 
   The first that fits wins. Strangers, the Masked Stranger and anyone you have settled with look as they usually do.

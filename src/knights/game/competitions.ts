@@ -1,15 +1,15 @@
 // src/knights/game/competitions.ts — the season's competitions as the house lives them: what is on this
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
-import type { Figure, HouseId } from '../../art/knights';
+import { inTemper, type Figure, type HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
 import { applyResult, atHome, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { hasRoom, homeEarly } from '../keep';
 import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
-import { callOut, type RivalNews } from '../rivals';
+import { callOut, temperOf, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, isStranger, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, fieldFor, invite, isOver, isStranger, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import { asSeen, settleHats } from './hats';
@@ -175,15 +175,24 @@ export { isOver, nextJoust };
 
 /** Anyone who can turn up at a competition, with all it takes to draw them. */
 export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
-export function riderIn(game: Game, c: Competition, id: string): Rider {
-  const e = c.entrants.find((o) => o.id === id)!, { house } = game;
+export const riderIn = (game: Game, c: Competition, id: string): Rider => riderAs(game, c.offer, c.entrants.find((o) => o.id === id)!, c.mine.includes(id));
+
+/** Someone at this competition as they look on the day: rivals in the hats that have changed heads, and wearing what they think of you. */
+function riderAs(game: Game, offer: Offer, e: Entrant, mine: boolean): Rider {
+  const { id } = e, { house } = game;
   if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
-  const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
+  const known = (mine && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
-  const person = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
-  // The Masked Stranger leaves any hat they won at home: it would give the game away.
-  const { look, mount } = c.offer.competition === 'stranger' && !c.mine.includes(id) ? person : asSeen(game, { ...person, id });
+  const person = known || { ...makeRecruit(branch(offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
+  // The Masked Stranger leaves any hat they won at home: it would give the game away. `temperOf` keeps their face straight too.
+  const { look, mount } = offer.competition === 'stranger' && !mine ? person : inTemper(asSeen(game, { ...person, id }), temperOf(game.rivals, offer, e));
   return { id, name: e.name, title: person.title, house: e.house, look, mount };
+}
+
+/** Who else will be there if you send these knights: the same people, looking the same, that entering brings. */
+export function othersAt(game: Game, offer: Offer, ids: readonly string[]): Rider[] {
+  const places = COMPETITION_NUMBERS[offer.competition].riders - Math.max(ids.length, seatsFor(game, offer)[0]);
+  return fieldFor(offer, comers(game, offer, ids), places, game.house.colours).map((e) => riderAs(game, offer, e, false));
 }
 
 export function checkCompetitions(v: unknown): string | null {

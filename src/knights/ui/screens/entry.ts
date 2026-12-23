@@ -1,12 +1,14 @@
 // src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
+import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { chances, decreeNow, enterCompetition, feeFor, finishedIn, offerIn, prizesFor, seatsFor, toMine, whyNot, whyNotEnter, asSeen, type Desk, type Game, type OpenScreen } from '../../game';
+import { chances, decreeNow, enterCompetition, feeFor, finishedIn, offerIn, othersAt, prizesFor, seatsFor, toMine, whyNot, whyNotEnter, asSeen, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { turnOf } from '../../house';
 import { DECREES } from '../../liege';
-import { COMPETITION_NUMBERS, COMPETITIONS, suitability, type Offer } from '../../tourney';
+import { COMPETITION_NUMBERS, COMPETITIONS, isStranger, suitability, type Offer } from '../../tourney';
 import { crowns, face } from '../faces';
 import { mark } from '../marks';
 import { button, screen } from '../parts';
+import { MOOD_WORDS } from '../rivalMoods';
 import { twistNote } from '../twist';
 import { howMany, isBig, percent, plural, shapeOf, whoFor } from '../words';
 import { caseButton } from './stranger';
@@ -17,6 +19,13 @@ export function firstPick(game: Game, offer: Offer): string[] {
   if (free.length < numbers.enter[0]) return [];
   const best = [...free].sort((a, b) => suitability(numbers, b) - suitability(numbers, a)), torra = free.find((k) => k.id === 'torra');
   return (turnOf(game.house) === 1 && numbers.enter[0] === 1 && torra ? [torra] : best.slice(0, numbers.enter[0])).map((k) => k.id);
+}
+
+/** Somebody else who will be there. Their face shows their mood, so it is said as well for anybody who can't see it at this size. */
+function other(r: Rider): HTMLElement {
+  const temper = r.look.face?.temper;
+  return el('li', {}, face(r, r.house, 52), el('div', {}, el('b', { text: r.name }),
+    ...(isStranger(r) ? [] : [el('small', { text: HOUSES[r.house].name })]), ...(temper ? [el('small', { class: 'kh-mood', text: MOOD_WORDS[temper] })] : [])));
 }
 
 export function open(desk: Desk<Game>, about = ''): OpenScreen {
@@ -33,7 +42,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     if (picked.includes('pip')) desk.tell('pip');
     if (desk.saveNow()) desk.go('contest');
   };
-  const ride = button(onHorse ? 'Ride' : sport === 'melee' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } });
+  const ride = button(onHorse ? 'Ride' : sport === 'melee' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
 
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
@@ -50,15 +59,19 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     for (const c of cards) if (!c.why) c.node.setAttribute('aria-pressed', String(picked.includes(c.k.id)));
     const why = whyNotEnter(desk.game(), offer!, picked), cost = fee * picked.length;
     ride.block(why);
+    // Every knight you send takes somebody else's place.
+    others.replaceChildren(...othersAt(start, offer!, picked).map(other));
     total.replaceChildren(howMany(offer!.competition, seats), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));
   }
 
+  // Just the one of them fits under the notice, where nobody has to scroll to see it.
+  const alone = shape === 'duel', rivals = [el('h2', { class: 'kh-others-title', text: alone || shape === 'house' || shape === 'bridge' || sport === 'melee' ? 'Who are you up against?' : 'Who else is going?' }), others];
   const only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizesFor(start, offer).map((p) => el('li', {}, el('span', { text: p.for }), el('span', { class: 'kh-pay' }, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [`${p.renown} renown`] : [])))));
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
-      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])),
-      el('div', {}, el('h2', { text: onHorse ? 'Who rides?' : sport === 'melee' ? 'Who fights?' : 'Who goes?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
+      el('div', {}, el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])), ...(alone ? rivals : [])),
+      el('div', {}, el('h2', { text: onHorse ? 'Who rides?' : sport === 'melee' ? 'Who fights?' : 'Who goes?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node)), ...(alone ? [] : rivals)))],
     left: [total], right: [ride.node],
   });
   show();

@@ -52,6 +52,10 @@ Anything else about rivals joins it as a `RivalPart` in `src/knights/ui/rivalPar
 how they look today, a line under a rider or a house, a page of its own beside the houses, or a button to another screen.
 Moods (`rivalMoods.ts`) and the race to the Grand Tourney (`rivalRace.ts`, opened by `desk.go('rivals', 'race')`) are the two so far.
 
+Everywhere else, `riderIn(game, competition, id)` gives back anyone at a competition ready to draw: in the hat they won,
+and wearing their mood. The joust, the board, the dare and the other sports all draw what it returns. The entry screen lists who else is going with
+`othersAt(game, offer, ids)`, which is always who really turns up. Every knight you send takes one of their places.
+
 ## Playing it
 
 Open `#house`. Three slots, each with its own save. The file for each screen loads when it is first opened, and none of
