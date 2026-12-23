@@ -29,7 +29,7 @@ export function saveOf(game: Game): HouseChange {
 const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
 export function checkHouse(v: unknown): string | null {
   if (!isRecord(v)) return 'not an object';
-  const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record)
+  const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record) && Array.isArray(k.namesAnswered)
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],

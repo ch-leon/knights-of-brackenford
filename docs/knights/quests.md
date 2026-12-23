@@ -63,5 +63,5 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
 - Can you call a knight home early? Now you can't.
-- What are land, patrons and renown worth in the main game? They only add up here.
-- A new knight is only counted. The recruit work should decide who turns up.
+- What are land, patrons and gear worth? They only add up in the lab. The [house](house.md#what-quests-bring-home) has a first
+  answer for each, and decides who a new knight is.

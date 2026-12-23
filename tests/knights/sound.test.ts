@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AHEAD, KnightsAudio, LATE, openKnightsAudio } from '../../src/knights/sound/engine';
 import { CROWD_HUSH, HUSH, LANDS, PULLED_UP, soundtrackFor, type JoustFilm } from '../../src/knights/sound/joust';
 import { KNIGHT_SOUNDS, type KnightSound } from '../../src/knights/sound/presets';
-import { riderAt, scriptFor } from '../../src/labs/knights/joust/script';
+import { riderAt, scriptFor } from '../../src/knights/joust/script';
 import { jouster, OUTCOMES, simulateJoust, type JoustMatch, type Outcome } from '../../src/match/joust';
 
 /** Real passes off the real sim and film, the first of each outcome. */

@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALL_FRAMES, FIDGETS, frameCount, knightFrame, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
 import { HEADINGS, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKey, isoKnightFrame, project, type IsoSpec } from '../../src/art/knights/iso';
 import { TILE_H, TILE_W } from '../../src/config';
-import { IsoView, isoSpot } from '../../src/labs/knights/joust/isoView';
-import { ISO_LANE } from '../../src/labs/knights/joust/isoYard';
-import { JoustScene } from '../../src/labs/knights/joust/scene';
-import { riderAt, scriptFor } from '../../src/labs/knights/joust/script';
-import { SideView } from '../../src/labs/knights/joust/sideView';
+import { IsoView, isoSpot } from '../../src/knights/joust/isoView';
+import { ISO_LANE } from '../../src/knights/joust/isoYard';
+import { JoustScene } from '../../src/knights/joust/scene';
+import { riderAt, scriptFor } from '../../src/knights/joust/script';
+import { SideView } from '../../src/knights/joust/sideView';
 import { boutFromHash, hashFor, matchFor } from '../../src/labs/knights/joust/state';
-import type { Moment, Plate } from '../../src/labs/knights/joust/view';
+import type { Moment, Plate } from '../../src/knights/joust/view';
 import { ridePass, SIDES, tellOf, type JoustMatch } from '../../src/match/joust';
 
 const opaque = (d: Uint8ClampedArray): number => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
@@ -50,7 +50,7 @@ describe('one film, two cameras', () => {
   };
   const open = (view: 'side' | 'iso'): JoustScene => {
     const scene = new JoustScene(fakeCanvas() as HTMLCanvasElement, false, view);
-    scene.resize(844, 390, 82, 290, 2); scene.dress(fall()); scene.play(fall());
+    scene.resize(844, 390, 82, 290, 2); scene.dress(fall(), { left: KNIGHTS.torra, right: KNIGHTS.bram }); scene.play(fall());
     return scene;
   };
 
@@ -69,7 +69,7 @@ describe('one film, two cameras', () => {
       const side = watch(SideView), iso = watch(IsoView);
       for (const view of ['side', 'iso'] as const) {
         const scene = new JoustScene(fakeCanvas() as HTMLCanvasElement, still, view);
-        scene.resize(844, 390, 82, 290, 2); scene.dress(m); scene.ready(m, 1, sign);
+        scene.resize(844, 390, 82, 290, 2); scene.dress(m, { left: KNIGHTS.torra, right: KNIGHTS.bram }); scene.ready(m, 1, sign);
         for (let t = 0; t < 1600; t += 100) { scene.tick(100, 16); scene.draw(); }
       }
       expect(iso).toEqual(side);
