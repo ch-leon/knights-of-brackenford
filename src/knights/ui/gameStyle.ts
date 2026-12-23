@@ -45,6 +45,7 @@ export const GAME_CSS = `
 .kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
 .kh:has(.jl) .kh-steward { left: var(--kn-side-l); max-width: 50%; transform: none; }
 .kh:has(.ml) .kh-steward { top: calc(88px + env(safe-area-inset-top, 0px)); bottom: auto; }
+@media (orientation: portrait) { .kh:has(.ml) .kh-steward { top: calc(166px + env(safe-area-inset-top, 0px)); } }
 .kh .kh-trouble { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); border-bottom: 2px solid var(--kn-bad); }
 
 /* The title */

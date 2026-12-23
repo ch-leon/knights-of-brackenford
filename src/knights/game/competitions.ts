@@ -7,7 +7,7 @@ import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import {
   COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, makeCall, nextJoust, outlook, playCall, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
-  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RivalHouse, type SportId,
+  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RivalHouse, type SportId,
 } from '../tourney';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -27,10 +27,11 @@ export interface CompetitionsState {
   finished: readonly Finished[];
 }
 
-/** The sports ui/screens/contest.ts can open. */
-const SHOWN: readonly SportId[] = ['joust', 'melee'];
+/** Sports with a screen to play them on. All but the joust need an opener in src/knights/ui/screens/contest.ts. */
+const ON_SCREEN: readonly SportId[] = ['joust', 'melee'];
+export const sportFor = (id: CompetitionId): SportId => COMPETITION_NUMBERS[id].sport ?? 'joust';
 /** Whether there is a screen to play it on. The rest stay off the calendar until there is. */
-export const playable = (id: CompetitionId): boolean => SHOWN.includes(COMPETITION_NUMBERS[id].sport ?? 'joust');
+export const playable = (id: CompetitionId): boolean => ON_SCREEN.includes(sportFor(id));
 const PLAYABLE = COMPETITION_IDS.filter(playable);
 
 const freshSeason = (house: HouseState): CompetitionsState => ({ season: house.season, calendar: seasonCalendar(house.seed, house.season, PLAYABLE), running: null, ridden: [], finished: [] });
@@ -125,9 +126,11 @@ export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatc
   const { competition, joust } = makeCall(running(game), call);
   return { game: carryOn(game, competition), joust };
 }
-
-/** Make a call in any sport. Save the game that comes back before showing what came of it. */
-export const playIn = (game: Game, call: string): Game => carryOn(game, playCall(running(game), call).competition);
+/** `rideCall` for any sport. */
+export function callIn(game: Game, call: string): { game: Game; bout: LiveBout } {
+  const { competition, bout } = playCall(running(game), call);
+  return { game: carryOn(game, competition), bout };
+}
 
 /** Prize-giving: the house is paid, and the competition put away, both or neither. */
 export function finish(game: Game): { game: Game; result: CompetitionResult } {

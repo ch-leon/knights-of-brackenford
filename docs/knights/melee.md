@@ -1,10 +1,11 @@
 # The melee
 
 Four against four on foot ([bible](bible.md), section 9). The names, numbers and jokes are drafts.
-Play it at `#meleelab`. On the season's calendar it is [The Great Muddy Melee](competitions.md).
+Play it at `#meleelab`, or in the [house game](house-game.md) when [The Great Muddy Melee](competitions.md) comes round.
 
 - Rules: `src/knights/melee/`. Every number is in `tuning.ts` and every word in `words.ts`.
-- Tests: `tests/knights/melee.test.ts`, and `meleeCalendar.test.ts` for its place in the season.
+- Screen: `src/knights/melee/screen/`. The lab in `src/labs/knights/melee/` opens the same one.
+- Tests: `tests/knights/melee.test.ts`, `meleeScreen.test.ts`, and `meleeCalendar.test.ts` for its place in the season.
   The bots that check the balance are in `meleeBots.ts` beside them.
 
 ## How it goes
@@ -78,8 +79,12 @@ Rerun it with `MELEE_SURVEY=2500 npx vite-node tests/knights/meleeBots.ts`.
 
 ## The screen
 
-Pick your four from the eight named knights and the other four are against you. The address holds the teams,
-where yours stand and the seed, so a good fight can be sent to someone. The whole field is always in shot, and
+`openMelee()` takes the melee as `currentMelee()` gives it, how to draw everybody, and `onCall`. It asks `onCall`
+to make and save each call before showing it, and asks again if it gets null back. Opened part way, it waits for
+Play. Yours have cream underfoot and theirs have red, because two houses can both be green.
+
+In the lab, pick your four from the eight named knights and the other four are against you. The address holds the
+teams, where yours stand and the seed, so a good fight can be sent to someone. The whole field is always in shot, and
 the fight doesn't stop for you: a shout is heard at the start of the next beat, about two seconds at most. Tap it
 again to change your mind.
 

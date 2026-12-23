@@ -53,7 +53,8 @@ it is in the football game's first load.
 
 - **Season 1 opens the same way for everybody:** Trial by Joust in week 1, the Pig Fair Tilt in week 2
   ([first ten minutes](first-ten-minutes.md)).
-- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides.
+- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides. To add one that
+  isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
 - **Walk out halfway and your knights finish without you** when the week ends.
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.
