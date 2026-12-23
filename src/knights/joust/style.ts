@@ -58,10 +58,12 @@ export const JOUST_CSS = `
 .jl-foot { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; pointer-events: none; }
 .jl-foot > .jl-dock { pointer-events: auto; }
 /* Under the hooves, so it never covers a head. */
-.jl-caller {
+.jl .jl-caller {
   align-self: center; max-width: calc(100% - max(16px, var(--l) + var(--r) + 16px)); padding: 3px 16px 4px;
   background: var(--gold); color: #2a1c10; font: 400 21px/1.1 "Jersey 10", "Inter", sans-serif; text-align: center; border-radius: 8px 8px 0 0; white-space: nowrap; pointer-events: none;
 }
+
+.jl .jl-spoken { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .jl-dock {
   box-sizing: border-box; min-height: calc(72px + var(--b)); padding: 6px max(8px, var(--r)) calc(6px + var(--b)) max(8px, var(--l));
@@ -75,7 +77,8 @@ export const JOUST_CSS = `
 .jl-face-of b { font: 400 23px/20px "Jersey 10", "Inter", sans-serif; }
 .jl-face-of i { margin-left: 6px; font: 500 12px/14px "Inter", system-ui, sans-serif; color: var(--gold); }
 .jl-face-of small { font-size: 12px; line-height: 14px; font-weight: 500; white-space: nowrap; }
-.jl-gain { color: #a5e08a; } .jl-risk { color: #ffb59b; }
+.jl button.jl-call:disabled { border-style: dashed; border-color: currentColor; opacity: .6; cursor: default; }
+.jl .jl-gain { color: #a5e08a; } .jl .jl-risk { color: #ffb59b; }
 
 .jl-ride { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); font: 400 22px/1.1 "Jersey 10", "Inter", sans-serif; }
 .jl-chip:first-child { text-align: right; } .jl-vs { color: var(--soft); }
@@ -92,10 +95,11 @@ export const JOUST_CSS = `
 @media (max-width: 760px) { .jl-top { gap: 4px; } .jl-mid { width: 96px; } .jl-house { display: none; } }
 /* A small phone on its side: the calls take room from the prompt, so each still says what it beats on one line. */
 @media (max-width: 760px) and (orientation: landscape) { .jl-calls { gap: 6px; grid-template-columns: minmax(0, .6fr) repeat(3, minmax(0, 1.3fr)); } .jl-face-of b { font-size: 21px; white-space: nowrap; } .jl-face-of i { margin-left: 4px; font-size: 11px; } .jl-prompt b { font-size: 19px; } .jl-prompt { font-size: 12px; } }
+@media (max-width: 600px) and (orientation: landscape) { .jl-face-of b { font-size: 18px; } .jl-face-of i { margin-left: 3px; } .jl-calls .jl-call { padding: 0 4px; } }
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
   .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-width: 92px; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
-  .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
+  .jl .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }
   .jl-dock { min-height: calc(250px + var(--b)); align-content: center; }
 }

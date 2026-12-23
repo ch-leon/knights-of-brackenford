@@ -10,6 +10,12 @@ export const RIVALS_TUNING = {
   keeps: 0.5,
   /** Extra renown for settling a feud, by the level it had reached. A Matter of Honour pays 14 on its own. */
   settling: [0, 4, 8, 14] as const,
+  /** Who the Masked Stranger is: the chance of the baker, then of an old knight of yours if you have any. Otherwise it is a rival. */
+  stranger: { baker: 0.1, old: 0.35 },
+  /** Jousts against a house, all three of its riders together, before you hear a rumour of how they ride, and before you are told plainly. */
+  learn: { rumour: 2, habit: 6 },
+  /** How often a rival with a hat dares yours to ride for it, by feud level. Higher puts more hats on the wrong heads. */
+  dares: [0, 0.35, 0.6, 0.85] as const,
   /** Weeks a rival stays bandaged after you knock them off. A big tourney comes every 4. */
   bruisedFor: 4,
   /** The feud level at which a rival who isn't ahead stops being nervous of you and is furious instead. */

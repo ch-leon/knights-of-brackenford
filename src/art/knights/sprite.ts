@@ -5,8 +5,8 @@
 import type { PixelBuffer } from '../pixel';
 import { Brush } from './brush';
 import { drawKnight } from './body';
-import { frameCount, wrapFrame, type Fidget, type State } from './clips';
-import { drawArc, drawDust, drawSparkles, drawSpeedLines, drawTurf } from './effects';
+import { frameCount, wrapFrame, type Fidget, type Nerves, type State } from './clips';
+import { drawArc, drawDust, drawNerves, drawSparkles, drawSpeedLines, drawTurf } from './effects';
 import { REACH } from './gear';
 import { drawHorse, seatAt } from './horse';
 import { livery, type HouseId } from './palette';
@@ -34,10 +34,12 @@ export interface SpriteSpec {
   jolted?: boolean;
   /** What a waiting rider is giving away. Only shows in the mounted idle. */
   fidget?: Fidget;
+  /** Their nervous habit, if they have one. Shows while they wait, whatever they are giving away. */
+  nerves?: Nerves;
 }
 
 export function spriteKey(s: SpriteSpec): string {
-  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}`;
+  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
 }
 
 /** Paint a frame. Sixty or so parts, so callers that animate should cache by spriteKey(). */
@@ -76,6 +78,8 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
   const at = drawKnight(b, knight, colours, pose, seat, mounted
     ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem }, tic === 'horse')
     : undefined);
+
+  if (s.nerves && mounted && s.state === 'idle') { const what = s.nerves; b.at(at.head[0], at.head[1], 0, () => drawNerves(b, what, f)); }
 
   const arc = s.state === 'slash' ? SLASH_ARC[f] : undefined;
   if (arc) back.at(at.shoulder[0] + 4, at.shoulder[1] + 1, 0, () => drawArc(back, REACH[knight.look.weapon] + 11, ...arc));

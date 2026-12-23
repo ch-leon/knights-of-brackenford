@@ -66,9 +66,9 @@ const deliver = (s: NeighboursState, { id, house, details, offer }: Draft, turn:
 
 // ── Starting, and the week ─────────────────────────────────────────────────
 
-/** Deal the seven neighbours out to the seven rival houses, with one letter already on the mat. The same house always gets the same ones. */
-export function startNeighbours(h: HouseState): NeighboursState {
-  const rng = branch(h.seed, 'neighbours'), who = rng.shuffle(NEIGHBOUR_IDS), turn = turnOf(h);
+/** Deal the seven neighbours out to the seven rival houses, with one letter already on the mat. The same house always gets the same ones. `turn` is when that letter is first seen, if the post starts later than the house. */
+export function startNeighbours(h: HouseState, turn = turnOf(h)): NeighboursState {
+  const rng = branch(h.seed, 'neighbours'), who = rng.shuffle(NEIGHBOUR_IDS);
   const s: NeighboursState = { neighbours: rivalHouses(h.seed, 1, h.colours).map(({ house }, i) => ({ house, who: who[i]!, feeling: 0 })), post: [], met: [], past: {} };
   const first = s.neighbours.flatMap((n) => draftsFor(s, h, n, ['quiet'], turn)).filter((d) => !d.offer);
   return deliver(s, rng.pick(first), turn);

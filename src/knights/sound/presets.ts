@@ -62,6 +62,8 @@ export const KNIGHT_SOUNDS = {
   clankLow: { tones: metal([530, 1290, 2210], 0.2, 0.26), noises: [knock(1500, 1, 0, 0.03, 0.4)] },
   clankMid: { tones: metal([880, 1970, 3240], 0.17, 0.2), noises: [knock(2400, 1, 0, 0.025, 0.4)] },
   clankHigh: { tones: metal([1420, 3110, 4700], 0.14, 0.16), noises: [knock(3600, 1, 0, 0.02, 0.35)] },
+  // Hollow, so it stands out from the rest of the armour.
+  helmet: { tones: metal([690, 1010, 1730, 2540], 0.28, 0.34), noises: [knock(1900, 1.2, 0, 0.03, 0.5)] },
   roll: { tones: metal([1180, 2660], 0.15, 0.07), noises: [knock(2900, 2, 0, 0.015, 0.25)] },
   settle: { tones: metal([1340, 2930, 4380], 0.16, 0.6), noises: [] },
   // The crowd's one-shots. The murmur under them is the engine's.

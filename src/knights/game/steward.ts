@@ -17,21 +17,30 @@ export const LINES = {
   wages: "Wages. They want them every week. I've asked.",
   calendar: 'Two things on, four knights. You do the sums.',
   knockout: "Win and you go again. That's the catch.",
+  melee: 'Everybody in, on foot. Guard the flag, mind your toes.',
   knights: 'They get better if you leave them at home. So would I.',
+  odd: 'No horses, no lances, and somehow we still need the bandages.',
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',
+  quests: 'People with problems. They have heard we are cheap.',
+  hiring: 'Five strangers at the gate, all free to start today. Ask yourself why.',
   poor: 'Steady. Knights get funny when the purse is empty.',
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
+  post: 'Letters. The neighbours have learnt our address. I blame the goose.',
+  liege: 'His lordship has had an idea. Sit down before you read it.',
+  rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
+  lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;
 
 export interface StewardState { said: readonly string[] }
 
+export const hasSaid = (game: Pick<Game, 'steward'>, id: LineId): boolean => game.steward.said.includes(id);
 /** The line, if it hasn't been said in this house, and the game with it said. */
 export function hear(game: Game, id: LineId): { game: Game; text: string } | null {
   const { said } = game.steward;
-  return said.includes(id) ? null : { text: LINES[id], game: { ...game, steward: { said: [...said, id] } } };
+  return hasSaid(game, id) ? null : { text: LINES[id], game: { ...game, steward: { said: [...said, id] } } };
 }
 
 export const steward: System<Game, 'steward'> = {

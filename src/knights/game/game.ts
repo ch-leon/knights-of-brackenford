@@ -1,5 +1,6 @@
 // src/knights/game/game.ts — a whole game from its systems: starting one, turning its week, and in and out of a save.
 import { isHouseId, STAT_IDS } from '../../art/knights';
+import { FEELINGS } from '../bonds';
 import { endWeek, newHouse, NO_SPOILS, SEASON, type HouseState, type NewHouse } from '../house';
 import type { HouseChange, SectionChecks } from '../save';
 import { firstProblem, isRecord } from './system';
@@ -30,6 +31,7 @@ const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >=
 export function checkHouse(v: unknown): string | null {
   if (!isRecord(v)) return 'not an object';
   const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record) && (k.namesAnswered === undefined || Array.isArray(k.namesAnswered))
+    && (k.bond === undefined || (isRecord(k.bond) && typeof k.bond.with === 'string' && FEELINGS.some((f) => f === (k.bond as Record<string, unknown>).feeling)))
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],
