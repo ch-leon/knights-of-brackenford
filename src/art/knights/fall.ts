@@ -17,9 +17,9 @@ export const FALL_SIZE = { w: 112, h: 104, x: 56, y: 56 } as const;
 /** Four in the air, one flat, one bounce, then lying there with four frames of stars going round. */
 const TURN = [-22, -48, -72, -92, -88, -98, -90, -90, -90, -90] as const;
 export const FALL_FRAMES = TURN.length;
-const LANDED = 4, DAZED = 6;
+export const LANDED = 4, DAZED = 6;
 
-function fallPose(frame: number): Pose {
+export function fallPose(frame: number): Pose {
   const airborne = frame < LANDED, wild = frame % 2 ? 1 : -1;
   const base = poseAt('idle', 0, false);
   if (airborne) {

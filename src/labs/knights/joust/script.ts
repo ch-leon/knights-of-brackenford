@@ -114,31 +114,34 @@ function fallAt(x: number, dir: 1 | -1, since: number): NonNullable<RiderAt['fal
 
 export interface Camera { x: number; /** Art pixels to show between the caller and the riders' feet. */ tall: number }
 
-/** A rider with a raised sword is about 100 tall. */
-const CLOSE = 102, WIDE = 134;
+/** How a view frames the same shots: room left ahead of a rider, and the height of a tight shot, the clash and a wide shot. */
+export interface Framing { lead: number; close: number; clash: number; wide: number }
+/** Side-on. A rider with a raised sword is about 100 tall. */
+export const SIDE_ON: Framing = { lead: 96, close: 102, clash: 102, wide: 134 };
 
 /** Before the first call the camera finds the rival, then comes back to the player's rider. */
-export function waitingCamera(ms: number, opening: boolean, still: boolean): Camera {
-  const home = -START + 96, away = START - 96;
-  return { x: opening && !still ? mix(away, home, smooth((ms - 500) / 1500)) : home, tall: CLOSE + 4 };
+export function waitingCamera(ms: number, opening: boolean, still: boolean, f: Framing = SIDE_ON): Camera {
+  const home = -START + f.lead, away = START - f.lead;
+  return { x: opening && !still ? mix(away, home, smooth((ms - 500) / 1500)) : home, tall: f.close + 4 };
 }
 
 /** Off the player's end, down the barrier to the rival, then in on the clash and out after it. */
-export function cameraAt(s: Script, t: number): Camera {
-  if (s.still) return { x: 0, tall: WIDE };
+export function cameraAt(s: Script, t: number, f: Framing = SIDE_ON): Camera {
+  const { lead, close, clash, wide } = f;
+  if (s.still) return { x: 0, tall: wide };
   const now = motionTime(s, t), left = riderAt(s, 'left', t), right = riderAt(s, 'right', t);
   const shots: { from: number; over: number; at: Camera }[] = [
-    { from: -1, over: 1, at: { x: left.x + 96, tall: CLOSE + 4 } },
-    { from: 650, over: 750, at: { x: right.x - 96, tall: CLOSE + 8 } },
-    { from: 1500, over: 900, at: { x: (left.x + right.x) / 2, tall: CLOSE } },
+    { from: -1, over: 1, at: { x: left.x + lead, tall: close + 4 } },
+    { from: 650, over: 750, at: { x: right.x - lead, tall: close + 8 } },
+    { from: 1500, over: 900, at: { x: (left.x + right.x) / 2, tall: clash } },
   ];
   const { fallen, edge } = s.pass, follow = s.winner ?? edge;
   if (fallen) {
     const body = (fallen === 'left' ? left : right).fall;
-    if (body) shots.push({ from: s.contact, over: 500, at: { x: body.x, tall: CLOSE } });
+    if (body) shots.push({ from: s.contact, over: 500, at: { x: body.x, tall: close } });
   }
-  if (follow) shots.push({ from: s.contact + (fallen ? 1300 : 350), over: 900, at: { x: (follow === 'left' ? left : right).x, tall: s.winner === 'left' ? CLOSE : CLOSE + 16 } });
-  else shots.push({ from: s.contact + 250, over: 900, at: { x: s.meet, tall: WIDE } });
+  if (follow) shots.push({ from: s.contact + (fallen ? 1300 : 350), over: 900, at: { x: (follow === 'left' ? left : right).x, tall: s.winner === 'left' ? close : close + 16 } });
+  else shots.push({ from: s.contact + 250, over: 900, at: { x: s.meet, tall: wide } });
   let cam = shots[0]!.at;
   for (const shot of shots.slice(1)) {
     const p = smooth((now - shot.from) / shot.over);
