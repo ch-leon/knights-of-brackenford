@@ -5,12 +5,12 @@
 import type { PixelBuffer } from '../pixel';
 import { Brush } from './brush';
 import { drawKnight } from './body';
-import { frameCount, wrapFrame, type State } from './clips';
-import { drawArc, drawDust, drawSparkles, drawSpeedLines } from './effects';
+import { frameCount, wrapFrame, type Fidget, type State } from './clips';
+import { drawArc, drawDust, drawSparkles, drawSpeedLines, drawTurf } from './effects';
 import { REACH } from './gear';
 import { drawHorse, seatAt } from './horse';
 import { livery, type HouseId } from './palette';
-import { poseAt, SLASH_ARC } from './pose';
+import { fidget, poseAt, SLASH_ARC } from './pose';
 import { KNIGHTS, type Coat, type Emblem, type Figure, type KnightId } from './roster';
 
 export type Mode = 'foot' | 'mounted';
@@ -32,10 +32,12 @@ export interface SpriteSpec {
   snapped?: boolean;
   /** Rocked back in the saddle by a hit. */
   jolted?: boolean;
+  /** What a waiting rider is giving away. Only shows in the mounted idle. */
+  fidget?: Fidget;
 }
 
 export function spriteKey(s: SpriteSpec): string {
-  return `knight-${s.knight}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}`;
+  return `knight-${s.knight}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}`;
 }
 
 /** Paint a frame. Sixty or so parts, so callers that animate should cache by spriteKey(). */
@@ -49,7 +51,7 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
   const mounted = s.mode === 'mounted', f = wrapFrame(s.state, s.frame);
   // Dust, streaks and blade trails go on their own layer behind the figure, so faces stay clear.
   const b = new Brush(size.w, size.h, size.x, size.y), back = new Brush(size.w, size.h, size.x, size.y);
-  const pose = poseAt(s.state, f, mounted);
+  const tic = mounted && s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, mounted);
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
@@ -68,9 +70,11 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
   }
   if (s.state === 'walk' && f % 4 === 1) drawDust(back, mounted ? -20 : -8, 0, 0.25, 0.7);
 
-  const seat = mounted ? seatAt(s.state, f) : undefined;
+  if (tic === 'horse') drawTurf(back, (behind, up) => [-behind, -up], f);
+
+  const seat = mounted ? seatAt(s.state, f, tic === 'horse') : undefined;
   const at = drawKnight(b, knight, colours, pose, seat, mounted
-    ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem })
+    ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem }, tic === 'horse')
     : undefined);
 
   const arc = s.state === 'slash' ? SLASH_ARC[f] : undefined;

@@ -1,6 +1,6 @@
 // src/labs/knights/joust/view.ts — what a camera angle has to bring. scene.ts owns the film and its
 // clock; a view only turns a moment of that film into pixels, so any view can take over mid-pass.
-import type { HouseId, KnightId, State } from '../../../art/knights';
+import type { Fidget, HouseId, KnightId, State } from '../../../art/knights';
 import type { Side } from '../../../match/joust';
 import { css } from './backdrop';
 import { GOLD } from '../../../art/knights/palette';
@@ -13,8 +13,8 @@ export const DEFAULT_VIEW = 'iso';
 export type ViewId = (typeof VIEWS)[number];
 
 export interface Cast { knights: Readonly<Record<Side, KnightId>>; houses: Readonly<Record<Side, HouseId>> }
-/** How the lance and the rider are after the hit. */
-export interface Worn { snapped?: boolean; jolted?: boolean }
+/** How the lance and the rider are after the hit, or what they give away before it. */
+export interface Worn { snapped?: boolean; jolted?: boolean; fidget?: Fidget }
 /** Where the camera looks, in the view's own world pixels, and how many of them fit above that point. */
 export interface Shot { x: number; y: number; tall: number }
 /** The world canvas: its size, and where the world's (0, 0) falls on it. */
@@ -45,7 +45,7 @@ export interface JoustView {
 }
 
 /** What to draw a horse and rider wearing at this moment of the film. */
-export const wornBy = (r: RiderAt): Worn => ({ ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}) });
+export const wornBy = (r: RiderAt): Worn => ({ ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}), ...(r.fidget ? { fidget: r.fidget } : {}) });
 
 /** The white star where the lances meet. */
 export function drawBurst(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
