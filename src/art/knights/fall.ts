@@ -10,7 +10,7 @@ import { drawSparkles } from './effects';
 import { drawShield } from './gear';
 import { livery, type HouseId } from './palette';
 import { poseAt, type Pose } from './pose';
-import { KNIGHTS, type Emblem, type KnightId } from './roster';
+import { figureOf, type Emblem, type Someone } from './roster';
 
 export const FALL_SIZE = { w: 112, h: 104, x: 56, y: 56 } as const;
 
@@ -35,8 +35,8 @@ export function fallPose(frame: number): Pose {
   };
 }
 
-export function fallFrame(id: KnightId, house: HouseId, frame: number): PixelBuffer {
-  const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = KNIGHTS[id];
+export function fallFrame(who: Someone, house: HouseId, frame: number): PixelBuffer {
+  const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = figureOf(who);
   const b = new Brush(FALL_SIZE.w, FALL_SIZE.h, FALL_SIZE.x, FALL_SIZE.y);
   // Turn about the belt, which sits a hip's height above their feet.
   b.at(0, 0, TURN[f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, livery(house), fallPose(f)); }));

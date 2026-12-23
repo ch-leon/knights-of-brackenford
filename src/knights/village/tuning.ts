@@ -17,11 +17,17 @@ export const VILLAGE = {
   maxFootpath: 2,
   /** Empty tiles allowed between two buildings that still count as neighbours. 0 means touching. */
   neighbourGap: 0,
+  /** Energy of a knight who has just joined, mended or come home. */
+  homeEnergy: 80,
   /** Tiles a second, plus this much for each point of Speed. */
   walkBase: 1.1,
   walkPerSpeed: 0.006,
-  /** Stats stop here. */
+  /** Stats stop here, unless whoever is training has a lower ceiling of their own. */
   statCap: 99,
+  /** Lessons in one stat that make a point of it. Fewer trains faster. */
+  lessonsPerPoint: 2,
+  /** The most lessons a knight can take in a day, so a town full of yards can't finish anyone in a season. A day here is a week in the house. */
+  lessonsPerDay: 6,
 } as const;
 
 /** How a knight chooses where to go. Each building's chance is these multiplied together. */
@@ -59,29 +65,31 @@ export interface Trade {
 }
 
 const none = { seconds: 0, tires: 0, places: 0, gives: {} } as const;
+// What work pays is set against wages (src/knights/house/tuning.ts). Four knights in the lab's small town make
+// about 30 a day, so with the keep's 40 a house still has to ride for some of its 86.
 export const TRADES: Readonly<Record<BuildingId, Trade>> = {
   // It comes with the village, once. It pays the dawn coins.
   keep: { cost: 0, ...none },
 
-  pellYard: { cost: 90, places: 3, seconds: 6, tires: 14, gives: { stats: { strength: 1 } } },
-  sparringRing: { cost: 120, places: 2, seconds: 7, tires: 16, gives: { stats: { melee: 1 } } },
-  archeryButts: { cost: 120, places: 3, seconds: 7, tires: 14, gives: { stats: { archery: 1 } } },
-  tiltyard: { cost: 320, places: 2, seconds: 10, tires: 22, gives: { stats: { speed: 1, defense: 1 } } },
+  pellYard: { cost: 90, places: 3, seconds: 6, tires: 14, gives: { lessons: { strength: 1 } } },
+  sparringRing: { cost: 120, places: 2, seconds: 7, tires: 16, gives: { lessons: { melee: 1 } } },
+  archeryButts: { cost: 120, places: 3, seconds: 7, tires: 14, gives: { lessons: { archery: 1 } } },
+  tiltyard: { cost: 320, places: 2, seconds: 10, tires: 22, gives: { lessons: { speed: 1, defense: 1 } } },
 
   barracks: { cost: 130, places: 4, seconds: 9, tires: 0, gives: { rest: 70 } },
   messHall: { cost: 120, places: 4, seconds: 6, tires: 0, gives: { rest: 40 } },
   infirmary: { cost: 140, places: 2, seconds: 8, tires: 0, gives: { rest: 100 } },
-  chapel: { cost: 160, places: 4, seconds: 7, tires: 4, gives: { stats: { piety: 1 } } },
+  chapel: { cost: 160, places: 4, seconds: 7, tires: 4, gives: { lessons: { piety: 1 } } },
 
-  smithy: { cost: 140, places: 2, seconds: 8, tires: 14, gives: { coins: 14 } },
-  fletcher: { cost: 110, places: 2, seconds: 7, tires: 10, gives: { coins: 10 } },
-  armoury: { cost: 140, places: 2, seconds: 7, tires: 12, gives: { stats: { defense: 1 } } },
-  stables: { cost: 150, places: 3, seconds: 7, tires: 14, gives: { stats: { speed: 1 } } },
+  smithy: { cost: 140, places: 2, seconds: 8, tires: 14, gives: { coins: 7 } },
+  fletcher: { cost: 110, places: 2, seconds: 7, tires: 10, gives: { coins: 5 } },
+  armoury: { cost: 140, places: 2, seconds: 7, tires: 12, gives: { lessons: { defense: 1 } } },
+  stables: { cost: 150, places: 3, seconds: 7, tires: 14, gives: { lessons: { speed: 1 } } },
 
-  field: { cost: 50, places: 2, seconds: 6, tires: 12, gives: { coins: 6 } },
-  market: { cost: 130, places: 3, seconds: 5, tires: 8, gives: { coins: 10 } },
-  mill: { cost: 120, places: 2, seconds: 7, tires: 10, gives: { coins: 9 } },
-  tavern: { cost: 120, places: 3, seconds: 6, tires: 0, gives: { coins: 4, rest: 25 } },
+  field: { cost: 50, places: 2, seconds: 6, tires: 12, gives: { coins: 3 } },
+  market: { cost: 130, places: 3, seconds: 5, tires: 8, gives: { coins: 5 } },
+  mill: { cost: 120, places: 2, seconds: 7, tires: 10, gives: { coins: 4 } },
+  tavern: { cost: 120, places: 3, seconds: 6, tires: 0, gives: { coins: 2, rest: 25 } },
 
   garden: { cost: 60, places: 2, seconds: 4, tires: 0, gives: { rest: 15 } },
   statue: { cost: 50, ...none },
@@ -98,14 +106,14 @@ export interface BonusRule {
 
 /** Side by side, these help each other. Each rule counts once for a building, however many neighbours fit it. */
 export const BONUSES: readonly BonusRule[] = [
-  { id: 'arms', name: 'Arms row', a: 'smithy', b: 'armoury', toA: { coins: 4 }, toB: { stats: { defense: 1 } } },
-  { id: 'arrows', name: 'Fresh arrows', a: 'fletcher', b: 'archeryButts', toA: { coins: 3 }, toB: { stats: { archery: 1 } } },
-  { id: 'horses', name: 'Warm horses', a: 'stables', b: 'tiltyard', toA: { quicker: 0.2 }, toB: { stats: { speed: 1 } } },
-  { id: 'drill', name: 'Drill square', a: 'pellYard', b: 'sparringRing', toA: { stats: { strength: 1 } }, toB: { stats: { melee: 1 } } },
+  { id: 'arms', name: 'Arms row', a: 'smithy', b: 'armoury', toA: { coins: 2 }, toB: { lessons: { defense: 1 } } },
+  { id: 'arrows', name: 'Fresh arrows', a: 'fletcher', b: 'archeryButts', toA: { coins: 2 }, toB: { lessons: { archery: 1 } } },
+  { id: 'horses', name: 'Warm horses', a: 'stables', b: 'tiltyard', toA: { quicker: 0.2 }, toB: { lessons: { speed: 1 } } },
+  { id: 'drill', name: 'Drill square', a: 'pellYard', b: 'sparringRing', toA: { lessons: { strength: 1 } }, toB: { lessons: { melee: 1 } } },
   { id: 'supper', name: 'Hot supper', a: 'messHall', b: 'barracks', toA: { rest: 15 }, toB: { rest: 20 } },
-  { id: 'prayers', name: 'Kind prayers', a: 'chapel', b: 'infirmary', toA: { stats: { piety: 1 } }, toB: { quicker: 0.25 } },
-  { id: 'flour', name: 'Field to flour', a: 'mill', b: 'field', toA: { coins: 4 }, toB: { coins: 3 } },
-  { id: 'marketDay', name: 'Market day', a: 'tavern', b: 'market', toA: { coins: 3 }, toB: { coins: 4 } },
+  { id: 'prayers', name: 'Kind prayers', a: 'chapel', b: 'infirmary', toA: { lessons: { piety: 1 } }, toB: { quicker: 0.25 } },
+  { id: 'flour', name: 'Field to flour', a: 'mill', b: 'field', toA: { coins: 2 }, toB: { coins: 2 } },
+  { id: 'marketDay', name: 'Market day', a: 'tavern', b: 'market', toA: { coins: 2 }, toB: { coins: 2 } },
   { id: 'garden', name: 'Garden view', a: 'garden', b: 'visited', toB: { rest: 5, appeal: 1.3 } },
   { id: 'statue', name: 'Good example', a: 'statue', b: ['training', 'making'], toB: { quicker: 0.2 } },
   { id: 'banner', name: 'Rally point', a: 'banner', b: ['training', 'earning'], toB: { places: 1 } },
