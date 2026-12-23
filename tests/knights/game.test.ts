@@ -78,6 +78,13 @@ describe('competing', () => {
     expect(whyNot(game, onThisWeek(game)[1]!, 'torra')).toMatch(/^Busy/);
   });
 
+  it('takes your knights in with their own traits, and keeps them in the save', () => {
+    const traits = ['iron-seat', 'geese'], fresh = nextWeek(start()), { house } = fresh;
+    let g: Game = { ...fresh, house: { ...house, knights: house.knights.map((k) => (k.id === 'torra' ? { ...k, traits } : k)) } };
+    g = must(enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']));
+    for (const game of [g, saved(g)]) expect(game.competitions.running!.entrants.find((e) => e.id === 'torra')!.traits).toEqual(traits);
+  });
+
   it('can be left at any pass and picked up at the same one', () => {
     let g = start(); g = must(enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']));
     const a = rideCall(g, 'high'), b = rideCall(saved(a.game), 'spur'), c = rideCall(a.game, 'spur');
@@ -120,6 +127,15 @@ describe('a season', () => {
 describe('the list of systems', () => {
   it('has no two screens or sections with one name', () => {
     for (const ids of [SCREENS.map((s) => s.id), SYSTEMS.map((s) => s.id)]) expect(new Set(ids).size).toBe(ids.length);
+  });
+  it('opens a house saved before quests paid in full, and turns its season', () => {
+    const { sections } = saveOf(start()), { land: _, patrons: __, waiting: ___, ...old } = sections.house as Game['house'];
+    expect(checkHouse(old)).toBeNull();
+    let g = gameFrom({ ...sections, house: old })!;
+    expect(g).toEqual(start());
+    for (let i = 0; i < SEASON.weeks; i++) g = nextWeek(g);
+    expect(g.house.season).toBe(2);
+    for (const bad of [{ land: -1 }, { waiting: 2 }, { patrons: { 'the uncle': 'lots' } }]) expect(checkHouse({ ...start().house, ...bad })).not.toBeNull();
   });
   it('starts a system fresh when an older save has never heard of it, and refuses rubbish', () => {
     const { sections } = saveOf(start()), { crier: _, ...older } = sections;

@@ -23,6 +23,10 @@ export const HEADGEAR = [
 ] as const;
 export type Headgear = (typeof HEADGEAR)[number];
 
+/** How a rival feels about you. It takes over their usual expression, and nobody is born with one: see `inTemper`. */
+export const TEMPERS = ['bruised', 'smug', 'nervous', 'furious'] as const;
+export type Temper = (typeof TEMPERS)[number];
+
 export interface Face {
   skin: Skin;
   hair: HairStyle;
@@ -34,6 +38,15 @@ export interface Face {
   headgear: Headgear;
   /** Old enough to show it. Portraits only: a sprite has no room for wrinkles. */
   lined?: true;
+  temper?: Temper;
+}
+
+/** The same person in this temper, or as they usually are. Nothing else about them changes, and the original is left alone. */
+export function inTemper<T extends { look: { face?: Face } }>(who: T, temper: Temper | null): T {
+  const { face } = who.look;
+  if (!face || (face.temper ?? null) === temper) return who;
+  const { temper: _was, ...usual } = face;
+  return { ...who, look: { ...who.look, face: temper ? { ...usual, temper } : usual } };
 }
 
 /** Nothing of the person shows, so two of these are told apart by their colours alone. */
