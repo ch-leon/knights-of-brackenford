@@ -9,6 +9,7 @@ on:
     branches: [main]
     paths:
       - 'src/match/**'
+      - '!src/match/joust/**' # Knights: this measures rugby matches
       - 'src/sim/**'
       - 'src/data/**'
       - 'balance/plans/**'

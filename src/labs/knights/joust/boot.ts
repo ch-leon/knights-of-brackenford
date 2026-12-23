@@ -1,9 +1,9 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: ride a joust, one call at a time.
 //
 // Saves nothing. The address carries the bout, so a good one can be sent to someone:
-// #joustlab?left=torra&right=bram&seed=12, and &view=iso for the isometric camera.
+// #joustlab?left=torra&right=bram&seed=12, and &view=side for the side-on camera.
 import { HOUSES, KNIGHTS, type HouseId } from '../../../art/knights';
-import { CALL_INFO, callEdge, CALLS, likelyCall, other, passInfo, ridePass, SIDES, type Call, type JoustMatch, type Side } from '../../../match/joust';
+import { CALL_INFO, callEdge, CALLS, habitsOf, jouster, other, passInfo, ridePass, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../../match/joust';
 import { button, h, knightPicker, labLink, reloadOnHop } from '../controls';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from '../route';
 import { KNIGHTS_LAB_CSS } from '../style';
@@ -18,6 +18,12 @@ import { VIEWS, type ViewId } from './view';
 /** Choosing a call, watching the pass, then reading how it went. */
 type Phase = 'call' | 'ride' | 'after';
 const CALLED: Readonly<Record<Call, string>> = { high: 'aims high', brace: 'sets the shield', spur: 'spurs on' };
+const TRUMPS: Readonly<Record<Call, string>> = { high: 'beats a set shield', brace: 'beats a spur', spur: 'beats a high aim' };
+const LIKES: Readonly<Record<Call, string>> = { high: 'Likes to aim high', brace: 'Likes to set the shield', spur: 'Likes to spur on' };
+const READS: Readonly<Record<Habits['face'], string>> = { open: 'Easy to read', fair: 'Bluffs now and then', poker: 'Bluffs a lot' };
+const knownFor = (r: Jouster): string => { const { favourite, face } = habitsOf(r); return `${LIKES[favourite]}. ${READS[face]}.`; };
+/** How long the first shot stays on the player's rider before the rival's tell is read out. */
+const INTRO = 1100;
 
 export interface JoustLab { root: HTMLElement; match(): JoustMatch; phase(): Phase; stop(): void }
 
@@ -42,7 +48,7 @@ export function bootJoustLab(): JoustLab {
   const prompt = h('b'), read = h('span');
   const callButtons = CALLS.map((c) => {
     const { name, gain, risk } = CALL_INFO[c];
-    return button(h('span', { class: 'jl-face-of' }, h('b', { text: name }), h('small', { class: 'jl-gain', text: gain }), h('small', { class: 'jl-risk', text: risk })), () => ride(c), { class: 'jl-call', attrs: { 'data-call': c, 'aria-label': `${name}. ${gain}. ${risk}.` } });
+    return button(h('span', { class: 'jl-face-of' }, h('b', {}, name, h('i', { text: TRUMPS[c] })), h('small', { class: 'jl-gain', text: gain }), h('small', { class: 'jl-risk', text: risk })), () => ride(c), { class: 'jl-call', attrs: { 'data-call': c, 'aria-label': `${name}. It ${TRUMPS[c]}. ${gain}. ${risk}.` } });
   });
   const callDock = h('div', { class: 'jl-dock jl-calls' }, h('p', { class: 'jl-prompt' }, prompt, read), ...callButtons);
   const chips = { left: h('span', { class: 'jl-chip' }), right: h('span', { class: 'jl-chip' }) };
@@ -78,7 +84,7 @@ export function bootJoustLab(): JoustLab {
     scene.dress(match);
     for (const side of SIDES) { plates[side].dress(match); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
   }
-  function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, bout.seed); sync(); }
+  function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, bout.seed, tellOf(match, 'right')?.sign); sync(); }
   function ride(call: Call): void {
     if (phase !== 'call' || scene.cutting) return;
     before = match; match = ridePass(match, { left: call }); roll();
@@ -94,7 +100,7 @@ export function bootJoustLab(): JoustLab {
   function showDraft(): void {
     for (const side of SIDES) {
       const k = KNIGHTS[draft[side]]; pick[side].show(k.id);
-      about[side].textContent = `${k.title}, ${k.order}. Melee ${k.stats.melee}, strength ${k.stats.strength}, speed ${k.stats.speed}, defense ${k.stats.defense}, piety ${k.stats.piety}.`;
+      about[side].textContent = `${k.title}, ${k.order}. Melee ${k.stats.melee}, strength ${k.stats.strength}, speed ${k.stats.speed}, defense ${k.stats.defense}, piety ${k.stats.piety}. ${knownFor(jouster(k.id))}`;
     }
     seedText.textContent = `Seed ${draft.seed}`;
   }
@@ -107,16 +113,19 @@ export function bootJoustLab(): JoustLab {
   /** Has the pass been settled on screen yet? Until it has, the scoreboard keeps the old score. */
   const settled = (): boolean => phase !== 'ride' || replaying || (scene.film !== null && scene.time >= scene.film.contact);
 
+  /** Did the rival's tell for the pass just called point the wrong way? */
+  const bluffed = (): boolean => tellOf(before, 'right')?.suggests !== match.passes[match.passes.length - 1]!.calls.right;
+
   function line(): string {
     const pass = match.passes[match.passes.length - 1];
     if (phase === 'call' || !pass || !scene.film) {
-      const { suddenDeath, number } = passInfo(match);
-      return suddenDeath ? 'All square. The better pass wins it.' : number === 1 ? `${name('left')} of ${HOUSES[KNIGHTS[bout.left].house].name} against ${name('right')}.` : `${match.score.left} to ${match.score.right}, with ${4 - number === 1 ? 'one pass' : `${4 - number} passes`} to ride.`;
+      if (match.passes.length === 0 && !still && scene.time < INTRO) return `${name('left')} of ${HOUSES[KNIGHTS[bout.left].house].name} against ${name('right')}.`;
+      return tellOf(match, 'right')!.line;
     }
     if (phase === 'after') return match.verdict?.text ?? pass.headline;
     if (scene.time >= scene.film.contact) return pass.headline;
     const spoken = openCalls(scene.time), side = spoken[spoken.length - 1]!;
-    return scene.time > 1900 ? 'Here they come!' : `${name(side)} ${CALLED[pass.calls[side]]}.`;
+    return scene.time > 2200 ? 'Here they come!' : `${name(side)} ${CALLED[pass.calls[side]]}${side === 'left' ? '.' : bluffed() ? '. That was a bluff!' : ', just as it looked.'}`;
   }
 
   /** Bring the words up to date. Called every frame, so it only touches what has changed. */
@@ -147,10 +156,10 @@ export function bootJoustLab(): JoustLab {
     for (const v of VIEWS) viewFaces[v].classList.toggle('is-on', v === view);
     viewButton.setAttribute('aria-label', view === 'side' ? 'Side-on view. Tap for isometric.' : 'Isometric view. Tap for side-on.');
     prompt.textContent = `Your call, ${name('left')}`;
-    read.textContent = `${name('right')} will likely ${{ high: 'aim high', brace: 'set the shield', spur: 'spur on' }[likelyCall(match, 'right')]}.`;
+    read.textContent = `${name('right')}: ${knownFor(match.riders.right).replace(/^L/, 'l')}`;
     if (phase === 'after') {
       const pass = match.passes[match.passes.length - 1]!, side = verdict?.winner ?? pass.edge;
-      why.replaceChildren(...pass.reasons.map((r) => h('li', { text: r.text, attrs: { 'data-for': r.favours ?? 'none' } })));
+      why.replaceChildren(...pass.reasons.map((r, i) => h('li', { text: i ? r.text : `${r.text} ${name('right')}'s tell was ${bluffed() ? 'a bluff' : 'true'}.`, attrs: { 'data-for': r.favours ?? 'none' } })));
       why.setAttribute('aria-label', side ? `Why it went to ${name(side)} and not ${name(other(side))}` : 'Why it was even');
     }
     onward.textContent = verdict ? 'Rematch' : passInfo(match).suddenDeath ? 'Sudden death' : 'Next pass';
