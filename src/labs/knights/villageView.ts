@@ -1,6 +1,6 @@
 // src/labs/knights/villageView.ts — the village tab: the clock, the Build tray, placing, and
 // looking at a building or a knight. The rules are src/knights/village; this only asks and shows.
-import { building, GROUP_NAMES, GROUPS, HOUSES, isKnightId, KNIGHTS, PORTRAITS, SEASON_NAMES, seasonOf, sunsetOf, STAT_ICONS, STAT_IDS, STAT_NAMES, YEAR_WEEKS, type BuildingId, type HouseId } from '../../art/knights';
+import { building, GROUP_NAMES, GROUPS, HOUSES, isKnightId, KNIGHTS, PORTRAITS, STAT_ICONS, STAT_IDS, STAT_NAMES, type BuildingId, type HouseId } from '../../art/knights';
 import {
   advance, BONUSES, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, dayPart, effectWords, gainWords, move, offerOf, openSpots, place, placedOf, refundFor,
   refusalWords, remove, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell, type Village,
@@ -8,6 +8,7 @@ import {
 import { button, choice, h, housePicker, picture } from './controls';
 import { startTown, TOWN_NAMES, TOWNS, townFromHash, type Town } from './villageStart';
 import { VillageStage, type Ghost } from './villageStage';
+import { SEASON_NAMES, seasonOf, sunsetOf, YEAR_WEEKS } from '../../art/knights';
 import { HOUR_NAMES, HOURS, yearFromHash, type Hour } from './villageYear';
 
 const PACES = [0, 1, 3] as const;
