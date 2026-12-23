@@ -4,7 +4,7 @@ import { figureKey, isKnightId, KNIGHTS, PORTRAITS, portraitArt, type Figure, ty
 import { makeRecruit, ORDERS, TIERS, type Order, type Recruit, type Tier } from '../../knights/people';
 import { toCanvas } from './canvas';
 
-export interface Person extends Figure { id: string; name: string; title: string; order: string; stats: Readonly<Record<StatId, number>>; house: HouseId }
+export interface Person extends Figure { id: string; name: string; title: string; order: string; stats: Readonly<Record<StatId, number>>; house: HouseId; traits?: readonly string[] }
 
 /** "r1z-solid-Archer": the three things makeRecruit() needs to bring the same person back. */
 export const hiredId = (r: Pick<Recruit, 'seed' | 'tier' | 'order'>): string => `r${r.seed.toString(36)}-${r.tier}-${r.order}`;
