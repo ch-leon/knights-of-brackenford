@@ -1,5 +1,5 @@
-// src/art/knights/village/layout.ts — the map: what stands where, what the ground is, and the
-// order to draw it in. A set piece for the lab, not a save format.
+// src/art/knights/village/layout.ts — the map: the roads, a full town to start from, and the order
+// to draw things in. A set piece for the lab, not a save format.
 //
 // Projection is the inherited one (src/world/iso.ts gridToScreen). Only the grid's size differs.
 import { TILE_H, TILE_W } from '../../../config';
@@ -15,7 +15,7 @@ export const VILLAGE_H = 16;
 export type Ground = 'grass' | 'dirt' | 'cobble';
 
 // '=' dirt road, '#' cobbles, '.' grass. One character a tile; gx across, gy down.
-const GROUND = [
+export const VILLAGE_ROADS = [
   '..................',
   '..................',
   '..................',
@@ -60,17 +60,17 @@ export const DECOR_PLACEMENTS: readonly DecorPlacement[] = [
 ];
 
 export function groundAt(gx: number, gy: number): Ground {
-  const c = GROUND[gy]?.[gx];
+  const c = VILLAGE_ROADS[gy]?.[gx];
   return c === '=' ? 'dirt' : c === '#' ? 'cobble' : 'grass';
 }
 
 const STEP: Readonly<Record<Side, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-/** Sides of a paved tile that meet something else, and so need a curb or a grass fringe. */
-export function groundEdges(gx: number, gy: number): Side[] {
-  const here = groundAt(gx, gy);
+/** Sides of a paved tile that meet something else, and so need a curb or a grass fringe. `at` lets footpaths join in. */
+export function groundEdges(gx: number, gy: number, at: (gx: number, gy: number) => Ground = groundAt): Side[] {
+  const here = at(gx, gy);
   if (here === 'grass') return [];
   return SIDES.filter((s) => {
-    const next = groundAt(gx + STEP[s][0], gy + STEP[s][1]);
+    const next = at(gx + STEP[s][0], gy + STEP[s][1]);
     // Roads run on past the edge of the map, and dirt runs straight up to the cobbles' curb.
     if (gx + STEP[s][0] < 0 || gx + STEP[s][0] >= VILLAGE_W || gy + STEP[s][1] >= VILLAGE_H) return false;
     return here === 'cobble' ? next !== 'cobble' : next === 'grass';
@@ -129,26 +129,6 @@ export function drawOrder<T extends Drawn>(items: readonly T[]): T[] {
     for (const j of next[k]) waits[j]--;
   }
   return out;
-}
-
-/** Where household members walk: loops of tile centres along the roads. */
-export const WALKS: readonly (readonly (readonly [number, number])[])[] = [
-  [[0.5, 9.5], [8.5, 9.5], [8.5, 4.6], [0.5, 4.5], [8.5, 4.6], [8.5, 9.5]],
-  [[16.5, 9.4], [8.4, 9.4], [8.4, 14.5], [8.4, 9.4]],
-  [[16.5, 4.5], [9.6, 4.8], [9.4, 5.5], [9.6, 4.8]],
-  [[8.6, 14.5], [8.6, 9.6], [16.5, 9.6], [8.6, 9.6]],
-];
-
-/** A point `t` (in tiles walked) along a closed walk, and which way it is heading on screen. */
-export function walkAt(path: readonly (readonly [number, number])[], t: number): { gx: number; gy: number; right: boolean } {
-  const legs = path.map((p, i) => { const q = path[(i + 1) % path.length]; return { p, q, d: Math.hypot(q[0] - p[0], q[1] - p[1]) }; });
-  const total = legs.reduce((s, l) => s + l.d, 0);
-  let d = ((t % total) + total) % total;
-  for (const { p, q, d: len } of legs) {
-    if (d <= len && len > 0) { const k = d / len, dx = q[0] - p[0], dy = q[1] - p[1]; return { gx: p[0] + dx * k, gy: p[1] + dy * k, right: dx - dy > 0 }; }
-    d -= len;
-  }
-  return { gx: path[0][0], gy: path[0][1], right: true };
 }
 
 /** Where a placement's top corner is on the world plane. */
