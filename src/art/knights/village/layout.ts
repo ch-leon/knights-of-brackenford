@@ -59,6 +59,16 @@ export const DECOR_PLACEMENTS: readonly DecorPlacement[] = [
   spot('oak', 0.4, 10.6, 7), spot('oak', 0.5, 13.5, 1), spot('pine', 1.5, 14.6, 2), spot('oak', 2.8, 13.8, 3), spot('oak', 3.6, 15.4, 4), spot('pine', 7.4, 12.5, 5), spot('bush', 7.4, 15.3, 3), spot('oak', 9.6, 15.3, 7), spot('pine', 12.9, 15.4, 1), spot('oak', 16.6, 15.2, 5), spot('oak', 17.4, 10.5, 2), spot('rock', 5.4, 15.5), spot('bush', 16.6, 14.5, 2),
 ];
 
+/** A string of bunting, on poles at both ends. `stage` is the first of buntingOf()'s stages it goes up in. */
+export interface BuntingPlacement { gx: number; gy: number; along: 'x' | 'y'; tiles: number; stage: number }
+const strings = (stage: number, gy: number, ...from: number[]): BuntingPlacement[] => from.map((gx) => ({ gx, gy, along: 'x', tiles: 2, stage }));
+/** All of it hangs over roads, where nothing can be built: the square, then the main street, then the rest. */
+export const BUNTING_PLACEMENTS: readonly BuntingPlacement[] = [
+  ...strings(1, 4.08, 7, 9), ...strings(1, 5.92, 7, 9), { gx: 7.06, gy: 4.08, along: 'y', tiles: 1.75, stage: 1 }, { gx: 10.94, gy: 4.08, along: 'y', tiles: 1.75, stage: 1 },
+  ...strings(2, 4.08, 1, 3, 5, 11, 13, 15),
+  ...strings(3, 9.08, 0, 2, 4, 6, 9, 11, 13, 15), ...[7.5, 10.7, 12.4, 14.1].map((gy): BuntingPlacement => ({ gx: 8.02, gy, along: 'x', tiles: 0.94, stage: 3 })),
+];
+
 export function groundAt(gx: number, gy: number): Ground {
   const c = VILLAGE_ROADS[gy]?.[gx];
   return c === '=' ? 'dirt' : c === '#' ? 'cobble' : 'grass';
