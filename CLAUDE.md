@@ -1,26 +1,111 @@
-# NRL Sim — notes for agents
+# Knights of Brackenford: notes for agents
 
-> **This is Knights of Brackenford, a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim).**
-> Read the [game bible](docs/knights/bible.md) first. Bring NRL Sim work across only
-> when Knights will use it (bible section 5). The NRL Sim text below is unchanged from the parent until the club shell is cut over.
+A pixel-art management sim for phones, played in landscape: run a house of knights, build
+the village around your keep, and send your knights to tourneys. Phaser 3 + TypeScript,
+with DOM menus over the top.
 
-A Kairosoft-style rugby league club sim: Phaser 3 + TypeScript, all art generated
-in code. Read `docs/ARCHITECTURE.md` for structure and conventions, `README.md` for
-running it.
+The repo is a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim), a rugby league club
+sim. **The rugby game is still here, still opens at the front page and still has to run**
+until stage C of the cut-over plan deletes it. New work is for Knights.
 
-Follow AGENTS.md for the development process (issues, build, check, prove, play-test, merge,
-release). Deploys and releases (dev site, prod tags, rollback) are in `docs/deployment.md`;
-never push a `vX.Y.Z` tag unless Leon has said that build is the release.
+Read these before you build anything:
 
-Game text follows [docs/hub/tone.md](docs/hub/tone.md): cheeky footy-lifestyle humour is welcome (about 12+); gambling stays flavour text only, and paid random rewards are never allowed.
+1. [Game bible](docs/knights/bible.md): what the game is, and what Leon has decided.
+2. [Cut-over plan](docs/knights/cutover-plan.md): the steps from rugby to Knights, in order.
+3. The page in `docs/knights/` for the part you are changing.
 
-## Checks (what CI runs on every PR)
+`AGENTS.md` covers how work moves: issues, checks, play-testing and merging. `README.md`
+covers running the game and the labs.
+
+## Where things go
+
+New Knights code goes in the Knights folders. Each session keeps to its own part, because
+several usually work at once.
+
+| Folder | What belongs there |
+|---|---|
+| `src/knights/house/` | The house, its knights, money, healing, the week and the season (plan step A1) |
+| `src/knights/tourney/` | Competitions, the season calendar, rival houses, prizes (A2) |
+| `src/knights/contest/` | The odd contests that aren't jousts, such as the pie-off |
+| `src/knights/save/` | The house save (A3) |
+| `src/knights/joust/` | The joust as a game screen (A5) |
+| `src/knights/ui/` | House screens and the parts they share (A6) |
+| `src/knights/village/` | Village rules: land, buildings, what knights do there |
+| `src/knights/quests/` | Quests |
+| `src/knights/people/` | Knights for hire: names, looks, traits, the hiring board |
+| `src/knights/crier/` | The Brackenford Crier, the week's news sheet |
+| `src/match/joust/` | The rules of a joust, its calls and its dice (A4) |
+| `src/art/knights/` | All Knights art. `assets/` holds PNGs; the rest is drawn in code |
+| `src/labs/knights/` | The Knights labs |
+| `tests/knights/` | Knights tests, and the bots that check balance |
+| `docs/knights/` | Knights docs, usually one page per system |
+
+A folder listed here but missing from `main` is in an open pull request, or not started.
+Look before you create it.
+
+**Files that sessions collide on.** Keep edits to these small, and check whether an open
+pull request already touches them:
+
+- `src/main.ts` and `src/labs/knights/route.ts`: every new route goes through them.
+- `src/match/joust/`: one pull request at a time.
+- `docs/knights/bible.md` and `docs/knights/cutover-plan.md`.
+
+**Everything else under `src/` belongs to the rugby game, or is shared with it.** Section 1
+of the plan marks each system Keep, Rename, Rebuild or Remove. Until stage C:
+
+- Edit an existing rugby or shared file only where you have to.
+- Use the "Keep" files where they are, such as `src/utils/`, `src/core/storage/` and
+  `src/ui/dom.ts`. Don't import the rugby state, week, save or economy into Knights code:
+  loading any one of them loads the whole rugby club.
+- Don't delete rugby code early. The stage C steps remove it in order.
+- NRL Sim is a separate game. Bring its work across only when Knights will use it (bible
+  section 5), and never push to it.
+
+## Checks
 
 ```bash
+npx vitest run tests/knights             # Knights tests: seconds, run them as you work
 npx tsc --noEmit -p tsconfig.tools.json  # Node scripts, Vite and Capacitor config
-npx vitest run                          # unit tests
-npm run build                           # check the game and tests, then bundle
+npx vitest run                           # every unit test, rugby included: slow
+npm run build                            # check the game and tests, then bundle
 ```
+
+`.github/workflows/ci.yml` says what runs on a pull request.
+
+A few tests read every file in `src/`, Knights included. `tests/moneyGuard.test.ts`,
+`tests/ordinalGuard.test.ts`, `tests/brandGuard.test.ts` and `tests/layoutPrefGuard.test.ts`
+fail on hand-written `$` amounts, "1st" / "2nd" suffixes, the rugby game's name, and
+hand-rolled view preferences.
+
+## Conventions
+
+- Match the surrounding code: comment density, naming, the vocabulary of that game.
+- Knights rules are plain data in and plain data out: no drawing, page or storage code.
+- In a rules folder, numbers go in `tuning.ts` and player-facing words in `content.ts` or
+  `words.ts`. `index.ts` is what other folders import.
+- Everything random goes through `src/utils/rng.ts`, never `Math.random`: same seed, same
+  result. Another dice roll can reshuffle every seed, so give a new decision its own dice
+  (as `src/knights/quests/dice.ts` does) and compare averages over many seeds.
+- Save keys for Knights start with `brackenford-`. Never read or write a rugby save.
+- Measure balance with the bots in `tests/knights/` (`tourneyBots.ts`, `questBots.ts`),
+  not a throwaway script. When a number changes, update the table in its `docs/knights/` page.
+- Labs never open in a release build.
+
+Game text is cheeky, in a medieval village with light fantasy (bible section 10). The limits in
+[docs/hub/tone.md](docs/hub/tone.md) still apply: about 12+, gambling stays flavour text only,
+and paid random rewards are never allowed. Its footy voice and examples are for the rugby game.
+
+## Where things are decided
+
+- The bible marks each section **Decided**, **Draft** or **Open**. Change something Decided
+  only with Leon's say-so, and log it in the table at the bottom.
+- Your own proposals go in as Draft, and questions for Leon as Open. Say so plainly when
+  something is a first guess.
+- Update the `docs/knights/` page, and the plan if a step changes, in the pull request that
+  changes the game.
+- `docs/hub/`, `docs/project/`, `docs/specs/`, `docs/status/`, `docs/plans/`,
+  `docs/ARCHITECTURE.md` and `docs/deployment.md` describe the rugby game. Use them to
+  understand code you are bringing across, not as direction for Knights.
 
 ## Screenshots
 
@@ -28,53 +113,12 @@ Don't commit screenshots. Use the webkit job's per-shard `e2e-webkit-<group>` ar
 (kept 7 days), or drag images into the PR description. Only the reference sets in
 `docs/screenshots/18/` and `docs/screenshots/broadcast-quiet/` live in the repo.
 
-## Where things are decided
+## If you have to change the rugby match
 
-- Start at the [project hub](docs/hub/README.md) and use the [project library](docs/project/README.md)
-  to find design research, proposals, review discussions and historical records.
-- Record new design decisions and their evidence in the relevant spec or the
-  [decision log](docs/project/records/decision-log/README.md). Keep the spec,
-  feature summary and roadmap in step in the PR that changes them. When a
-  proposal is still open or an experiment is default-off, say so explicitly.
-- Use this repo's issues and PRs for live delivery status. Keep verified
-  findings in `docs/status/` and follow the [maintenance guide](docs/project/maintenance.md)
-  when reviewing or updating the project.
-- `docs/specs/` holds one spec per ticket. The live match sim's design is
-  `BAK-207-live-match-sim.md` (architecture) and `BAK-208-match-rules-and-skills.md`
-  (rules, traits, tactics, fatigue). BAK-208 is a living doc: its delivery table (§9)
-  says what has shipped, and each mechanic ships as its own PR with lab sign-off.
-- `docs/specs/BAK-208-tuning.md` lists every match-sim knob: its name, file, current
-  value and what moving it does.
-- The match lab (`/#lab`) is where a person watches the sim and signs a mechanic off.
-
-## Balance experiments — the harness exists, use it
-
-Do not write throwaway scripts to measure the match sim. There is a harness for
-that (`balance/README.md`):
-
-- Every knob in the tuning reference can be overridden by name (`wrestle.gripBase`,
-  `fatigue.runCost`, `presets.defence.rush.lineSpeed`, …) without editing code;
-  `npm run balance -- --list` prints them all with their values.
-- A **plan** (`balance/plans/*.json`) lists scenarios (who plays whom: ratings,
-  stats, clubs, tactics, traits, starting legs) and variants (overrides, or a sweep
-  of values). `npm run balance -- --plan <file> --jobs <cores>` plays every variant on
-  every scenario over many seeds and writes `report.md`, with the §7 targets marked
-  and changes beyond luck starred. `--resume` continues a stopped run.
-- Runs are kept on the **`balance-log`** branch (`scripts/balance-log.sh publish
-  <run>`); its `INDEX.md` lists every run with a link to its report.
-- `.github/workflows/balance.yml` re-runs `balance/plans/standard.json` on every
-  match-code change to `main` and compares it with the previous run.
-
-To write scenarios or run an experiment, follow the `balance-experiments` skill
-(`.claude/skills/balance-experiments/SKILL.md`).
-
-## Conventions
-
-- Match the surrounding code: comment density, naming, the footy vocabulary.
-- Every match-sim number belongs in the tuning reference; when one changes, update
-  its row and the spec section it came from.
-- The sim is deterministic: same seed, same match. Adding a dice roll reshuffles every
-  seed's match, so compare averages over many seeds, not one seed against itself.
+- Every number is listed in `docs/specs/BAK-208-tuning.md`. When one changes, update its
+  row and the spec section it came from.
+- Measure it with the balance harness (`balance/README.md` and the `balance-experiments`
+  skill), not a throwaway script. That harness knows only rugby.
 
 ## Cloud environment
 
