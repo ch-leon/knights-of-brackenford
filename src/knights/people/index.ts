@@ -1,6 +1,7 @@
 // src/knights/people/index.ts — knights for hire: who they are, what they cost and where you meet
 // them. No drawing code and no DOM. The eight named knights stay in src/art/knights/roster.ts.
 export { boardAt, nextWeek, openBoard, type Candidate, type HiringBoard } from './board';
+export { EARNED_NAMES, earnedBy, knownAs, type Deed, type Deeds, type EarnedName, type EarnedNameId } from './earned';
 export {
   alike, confusable, hiringFee, keyStats, makeHousehold, makeRecruit, makeUnlike, overallAs, weeklyWage, type Recruit, type RecruitOptions, type Stats,
 } from './recruit';

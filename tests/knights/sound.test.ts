@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { AHEAD, KnightsAudio, LATE, openKnightsAudio } from '../../src/knights/sound/engine';
 import { CROWD_HUSH, HUSH, LANDS, PULLED_UP, soundtrackFor, type JoustFilm } from '../../src/knights/sound/joust';
 import { KNIGHT_SOUNDS, type KnightSound } from '../../src/knights/sound/presets';
-import { riderAt, scriptFor } from '../../src/labs/knights/joust/script';
+import { riderAt, scriptFor } from '../../src/knights/joust/script';
 import { jouster, OUTCOMES, simulateJoust, type JoustMatch, type Outcome } from '../../src/match/joust';
 
 /** Real passes off the real sim and film, the first of each outcome. */
@@ -15,7 +15,7 @@ for (let seed = 1; films.size < OUTCOMES.length && seed < 4000; seed++) {
 }
 const film = (o: Outcome) => films.get(o)!.script;
 const plain = (outcome: Outcome, more: Partial<JoustFilm> = {}): JoustFilm =>
-  ({ pass: { outcome, calls: { left: 'high', right: 'high' }, fallen: outcome === 'unhorse' ? 'right' : null }, contact: 2700, stop: 100, winner: null, ...more });
+  ({ pass: { outcome, calls: { left: 'high', right: 'high' }, fallen: outcome === 'unhorse' ? 'right' : null }, contact: 2700, stop: 100, slow: false, winner: null, ...more });
 
 describe('the joust soundtrack', () => {
   it('has a film of every outcome to work from', () => expect([...films.keys()].sort()).toEqual([...OUTCOMES].sort()));
@@ -207,7 +207,7 @@ describe('what it loads', () => {
   it('never pulls in the rugby game', () => {
     const imports = (file: string): string[] => [...readFileSync(file, 'utf8').matchAll(/from '([^']+)'/g)].map((m) => m[1]!);
     expect(imports('src/fx/mixer.ts')).toEqual([]);
-    const allowed = ['../../fx/mixer', '../../match/joust', '../../utils/rng', './engine', './joust', './presets'];
+    const allowed = ['../../fx/mixer', '../../match/joust', '../../utils/rng', '../joust/script', './engine', './joust', './presets'];
     for (const f of readdirSync('src/knights/sound')) for (const i of imports(`src/knights/sound/${f}`)) expect(allowed).toContain(i);
   });
 });

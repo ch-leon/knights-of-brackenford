@@ -1,36 +1,37 @@
 // src/labs/knights/joust/state.ts — who is riding, on which seed, and how fast it plays. No DOM.
-import { isKnightId, KNIGHT_IDS, KNIGHTS, type KnightId } from '../../../art/knights';
-import { jouster, rivalHouse, startJoust, type JoustMatch } from '../../../match/joust';
+import { isKnightId, KNIGHT_IDS } from '../../../art/knights';
+import { COMPETITION_IDS, type CompetitionId } from '../../../knights/tourney/content';
+import { DEFAULT_VIEW, SPEEDS, VIEWS, type Speed, type ViewId } from '../../../knights/joust';
+import { awayColours, startJoust, type Jouster, type JoustMatch } from '../../../match/joust';
 import { makeRng } from '../../../utils/rng';
+import { personOf, type Person } from '../folk';
 import { JOUST_LAB_HASH } from '../route';
-import { DEFAULT_VIEW, VIEWS, type ViewId } from './view';
 
-export const SPEEDS = [1, 1.5, 2] as const;
-export type Speed = (typeof SPEEDS)[number];
+/** Riders are ids that personOf() knows: a named knight's, or a hired one's. */
+export interface Bout { left: string; right: string; seed: number }
 
-export interface Bout { left: KnightId; right: KnightId; seed: number }
-
-const nextKnight = (id: KnightId): KnightId => KNIGHT_IDS[(KNIGHT_IDS.indexOf(id) + 1) % KNIGHT_IDS.length]!;
+const nextKnight = (id: string): string => (isKnightId(id) ? KNIGHT_IDS[(KNIGHT_IDS.indexOf(id) + 1) % KNIGHT_IDS.length]! : 'bram');
 
 /** What the address holds: who rides on which seed, and how it is being watched. */
-export interface Opening { bout: Bout; speed: Speed; view: ViewId }
+export interface Opening { bout: Bout; speed: Speed; view: ViewId; field: CompetitionId }
 
 /** Read `#joustlab?left=torra&right=bram&seed=12&speed=2&view=side`. Bad values are ignored. */
 export function boutFromHash(hash: string, freshSeed: number): Opening {
   const q = new URLSearchParams(hash.split('?')[1] ?? ''), seed = q.get('seed') ?? '';
-  const l = q.get('left'), r = q.get('right'), left = isKnightId(l) ? l : 'torra', right = isKnightId(r) ? r : 'bram';
+  const left = personOf(q.get('left'))?.id ?? 'torra', right = personOf(q.get('right'))?.id ?? 'bram';
   return {
     bout: { left, right: right === left ? nextKnight(left) : right, seed: /^\d{1,9}$/.test(seed) ? Number(seed) : freshSeed },
     speed: SPEEDS.find((s) => String(s) === q.get('speed')) ?? 1,
     view: VIEWS.find((v) => v === q.get('view')) ?? DEFAULT_VIEW,
+    field: COMPETITION_IDS.find((c) => c === q.get('field')) ?? 'quarterday',
   };
 }
 
-/** The usual view and speed are left out, which keeps the address short. */
-export const hashFor = (b: Bout, speed: Speed, view: ViewId = DEFAULT_VIEW): string => `${JOUST_LAB_HASH}?left=${b.left}&right=${b.right}&seed=${b.seed}${speed === 1 ? '' : `&speed=${speed}`}${view === DEFAULT_VIEW ? '' : `&view=${view}`}`;
+/** The usual view, speed and field are left out, which keeps the address short. */
+export const hashFor = (b: Bout, speed: Speed, view: ViewId = DEFAULT_VIEW, field: CompetitionId = 'quarterday'): string => `${JOUST_LAB_HASH}?left=${b.left}&right=${b.right}&seed=${b.seed}${speed === 1 ? '' : `&speed=${speed}`}${view === DEFAULT_VIEW ? '' : `&view=${view}`}${field === 'quarterday' ? '' : `&field=${field}`}`;
 
 /** Swap a rider in. Picking the knight on the other side trades places: nobody rides against themselves. */
-export function seat(b: Bout, side: 'left' | 'right', id: KnightId): Bout {
+export function seat(b: Bout, side: 'left' | 'right', id: string): Bout {
   const far = side === 'left' ? 'right' : 'left';
   return { ...b, [side]: id, [far]: b[far] === id ? b[side] : b[far] };
 }
@@ -38,6 +39,11 @@ export function seat(b: Bout, side: 'left' | 'right', id: KnightId): Bout {
 /** The next seed along: a short number, easy to read out. */
 export const nextSeed = (seed: number): number => makeRng(seed + 1).int(1, 99999);
 
+/** Anyone as the joust knows them. */
+export const riding = ({ id, name, stats: s }: Person, house: Person['house']): Jouster =>
+  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } });
+
 export function matchFor(b: Bout): JoustMatch {
-  return startJoust({ seed: b.seed, left: jouster(b.left), right: jouster(b.right, rivalHouse(b.right, KNIGHTS[b.left].house)) });
+  const left = personOf(b.left)!, right = personOf(b.right)!;
+  return startJoust({ seed: b.seed, left: riding(left, left.house), right: riding(right, awayColours(right.house, left.house)) });
 }
