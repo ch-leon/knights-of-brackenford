@@ -80,14 +80,9 @@ mostly won before the fight, and their units are controlled indirectly.
   [knights-of-brackenford-standalone](https://github.com/ch-leon/knights-of-brackenford-standalone).
   It is kept for reference only.
 
-**Draft: build order.**
-
-1. **The joust.** Build it beside the rugby match, in `src/match/joust/`, and play it
-   in the match lab. Leon watches it and signs it off. The match is the biggest unknown,
-   so it comes first, as with basketball.
-2. **The cut-over.** Reskin the club shell to the house (section 6), in landscape.
-3. **The village.** Add the Kairosoft layer (section 8).
-4. **Melee, then archery.**
+**Decided** (23 December 2026): build the house game new, beside the rugby one, then switch
+over and delete rugby. The [cut-over plan](cutover-plan.md) has the steps. NRL Sim's systems
+come across one at a time, when Knights needs them.
 
 ## 6. From club to house
 
@@ -118,12 +113,18 @@ mostly won before the fight, and their units are controlled indirectly.
 **Decided** (23 December 2026): a house has **about 12 knights** as its starting point,
 not NRL Sim's 30, so each one matters.
 
+**Decided** (23 December 2026):
+
+- A knight's card shows **all six stats**.
+- A knight **can change class**, for money or with a special item.
+- **Horses have stats.**
+- **Nobody dies.** A knight can be hurt, in a tourney or on a quest, and heals in the infirmary.
+- Money is called **crowns** for now.
+
 **Open.** To write together:
 
-- Does every class see all six stats, or (as in NRL Sim) only the four that matter for its role?
-- Do knights change class as they level, like Dungeon Village 2's jobs?
-- Do horses matter? Are they gear, or a second character with stats?
-- Can knights be badly hurt or killed, or is it always "carried to the infirmary"?
+- Does a class change cost crowns, a special item, or either?
+- Which stats does a horse have, and what do they change?
 
 ## 8. The village (the Kairosoft layer)
 
@@ -166,18 +167,29 @@ empty-handed**.
 - Do villagers live there too, or only your household?
 - Does the village grow in land (Ninja Village's land deeds) as well as in buildings?
 
-## 9. The tourney
+## 9. Tourneys and competitions
 
-**Draft.**
+**Decided** (23 December 2026): there are **a lot of different types of tourneys and
+competitions to enter**. This is where Knights differs most from NRL Sim, which has one
+fixture a week. The backbone is an eight-rider knockout every fourth week, and the season
+ends in a Grand Tourney.
 
-- **The joust:** two riders, three passes. Built first.
-- **The melee:** teams on foot. This is closest to NRL Sim's match.
-- **Archery:** a target contest.
+**Draft: what makes them different.** Each competition is a row of data that mixes these, so
+adding one is cheap.
+
+- **The sport:** the joust (built), then the melee (teams on foot) and archery.
+- **The shape:** a knockout, a one-off duel, house against house, everyone rides everyone, or
+  holding a bridge against all comers.
+- **Who may enter:** anyone, only the young, only some classes, or only houses with enough renown.
+- **What it pays:** mostly crowns, mostly renown, or a gamble on finishing first.
+
+Several can fall in the same week. A knight can only be in one place, so choosing is the game.
 
 **Open.**
 
-- What can you do live in a joust? A lance aim, a shield set, a spur?
-- Is a season one circuit of tourneys, or tourneys mixed with quests and court events?
+- What can you do live in a joust? A lance aim, a shield set, a spur? (These three are built.)
+- Which odd ones do you want? A pie-eating contest, a dragon race and a court poetry slam all
+  fit light fantasy and the cheeky tone, but each needs its own small game.
 
 ## 10. World and tone
 
@@ -221,3 +233,8 @@ and monsters are fair game for a joke, and the limits in NRL Sim's
 | 2026-12-23 | A house has about 12 knights to start with | Leon |
 | 2026-12-23 | A failed quest sends the knight home hurt and empty-handed | Leon |
 | 2026-12-23 | The tone is cheeky | Leon |
+| 2026-12-23 | Cards show all six stats; knights can change class for money or an item; horses have stats; money is "crowns" for now | Leon |
+| 2026-12-23 | Build the house game new, beside the rugby one, then switch over and delete rugby | Leon |
+| 2026-12-23 | The main tourney is an eight-rider knockout every fourth week, ending in a Grand Tourney | Leon |
+| 2026-12-23 | Nobody dies; knights are only hurt | Leon |
+| 2026-12-23 | A lot of different types of tourneys and competitions to enter | Leon |
