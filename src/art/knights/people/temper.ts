@@ -35,8 +35,12 @@ export function complexion(face: Face): Ramp {
 // ── At sprite size ─────────────────────────────────────────────────────────
 
 /** Bandage on the brow: after the hair, before any hat. */
-export function smallBandage(b: Brush, face: Face, where: 'brow' | 'over'): void {
-  if (face.temper !== 'bruised' || BANDAGE[face.headgear] !== where) return;
+export function smallBandage(b: Brush, face: Face, where: 'brow' | 'over', behind = false): void {
+  const { headgear } = face, brow = BANDAGE[headgear] === 'brow';
+  // From behind, a hood would cover it completely, so there it is tied round the outside.
+  const at = behind && (headgear === 'hood' || headgear === 'coif' || headgear === 'wrap') ? 'over' : BANDAGE[headgear];
+  if (face.temper !== 'bruised' || at !== where) return;
+  if (behind) { knot(b, brow ? 0 : -4); return; }
   const y = where === 'brow' ? 0 : face.headgear === 'greathelm' ? -2 : -4;
   b.limb(CREAM, [-11.5, y - 1], [0, y - 5], 1.9); b.limb(CREAM, [0, y - 5], [11.5, y - 7], 1.9); b.stamp();
   b.line(CREAM[1], -7, y - 4, -5, y - 1); b.line(CREAM[1], 2, y - 7, 4, y - 4);
@@ -44,25 +48,36 @@ export function smallBandage(b: Brush, face: Face, where: 'brow' | 'over'): void
   b.stamp(null);
 }
 
+/** The same bandage from behind, where it is tied. */
+function knot(b: Brush, y: number): void {
+  b.limb(CREAM, [-12, y - 5], [0, y - 2], 1.9); b.limb(CREAM, [0, y - 2], [12, y - 4], 1.9); b.stamp();
+  b.limb(CREAM, [3, y - 1], [0, y + 6], 1.6, 1.2); b.limb(CREAM, [4, y - 1], [9, y + 5], 1.6, 1.2); b.stamp(); b.ball(CREAM, 3.5, y - 2, 2.6); b.stamp();
+}
+
 const SLITS: Readonly<Record<Temper, readonly string[]>> = {
   bruised: ['.........ww', 'kk.......wk'], smug: ['...........', 'wk.......wk'], nervous: ['ww.......ww', 'wk.......wk'], furious: ['r.........r', 'rr.......rr'],
 };
 
-/** Everything outside the face: over the hat, last of all. */
-export function smallTrimmings(b: Brush, face: Face, c: Livery, m: Mood): void {
+/** Everything outside the face: over the hat, last of all. A rival rides away from us in the joust, so it has to work from behind. */
+export function smallTrimmings(b: Brush, face: Face, c: Livery, m: Mood, behind = false): void {
   const { temper, headgear } = face;
   if (!temper) return;
   const closed = CLOSED.has(headgear);
-  if (closed && !m.blink) b.grid(SLITS[temper], { w: 0xffffff, k: 0x55506a, r: 0xff5a3c }, 6.5, -0.4);
+  if (closed && !m.blink && !behind) b.grid(SLITS[temper], { w: 0xffffff, k: 0x55506a, r: 0xff5a3c }, 6.5, -0.4);
   b.stamp(null);
   switch (temper) {
     case 'bruised': {
       const dent = DENTS[headgear]?.[0];
       if (dent) { const [x, y] = dent; b.grid(['.kkk..', 'kkddw.', '.dkkdw', '..www.'], { k: IRON[0], d: IRON[1], w: 0xe8ecf6 }, x, y); b.stamp(null); }
-      smallBandage(b, face, 'over');
+      smallBandage(b, face, 'over', behind);
       return;
     }
     case 'smug':
+      if (behind) {
+        // One on the back too, for anyone they have just beaten.
+        b.limb(c.trim, [2, 8], [0, 14], 1.5); b.limb(c.trim, [4, 8], [6, 14], 1.5); b.stamp(); b.ball(GOLD, 3, 6, 4); b.stamp(); b.ball(c.cloth, 3, 6, 1.8); b.stamp(null);
+        return;
+      }
       // A smirk is lost across a field, and inside a helm, so they have pinned on a rosette as well.
       b.limb(c.trim, [-9, 7], [-11, 12], 1.4); b.limb(c.trim, [-8, 7], [-6, 12], 1.4); b.stamp(); b.ball(GOLD, -8.5, 6, 3.6); b.stamp(); b.ball(c.cloth, -8.5, 6, 1.6); b.stamp(null);
       return;

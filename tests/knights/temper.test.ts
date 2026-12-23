@@ -1,8 +1,9 @@
 // Rivals who wear the result: which temper a history puts them in, and that you can see it on anybody.
 import { describe, expect, it } from 'vitest';
-import { figureFrame, portraitArt, TEMPERS, wearing } from '../../src/art/knights';
+import { figureFrame, figureKey, portraitArt, TEMPERS, wearing } from '../../src/art/knights';
 import { Brush } from '../../src/art/knights/brush';
 import { livery } from '../../src/art/knights/palette';
+import { drawFaceBack } from '../../src/art/knights/people/back';
 import { HEADGEAR, type Face } from '../../src/art/knights/people/face';
 import { drawFace } from '../../src/art/knights/people/head';
 import { fightingTalk, newLedger, noteCompetition, RIVALS_TUNING as T, temperOf, type RivalLedger } from '../../src/knights/rivals';
@@ -66,21 +67,22 @@ describe('which temper they are in', () => {
 const print = (buf: { data: Uint8ClampedArray }): string => { let h = 2166136261; for (const v of buf.data) h = Math.imul(h ^ v, 16777619) >>> 0; return String(h); };
 
 describe('wearing it', () => {
-  it('shows on every hat, closed helms included, close up and in the saddle', () => {
+  it('shows on every hat, closed helms included, close up, in the saddle and from behind', () => {
     for (const headgear of HEADGEAR) {
-      const small = new Set<string>(), large = new Set<string>();
+      const small = new Set<string>(), large = new Set<string>(), behind = new Set<string>();
       for (const temper of [undefined, ...TEMPERS]) {
-        const face: Face = { ...ANN.look.face, headgear, ...(temper ? { temper } : {}) }, b = new Brush(72, 72, 36, 40);
-        drawFace(b, face, 'steel', livery('emerald'), { blink: false, shout: false, sway: 0 });
+        const face: Face = { ...ANN.look.face, headgear, ...(temper ? { temper } : {}) }, b = new Brush(72, 72, 36, 40), back = new Brush(72, 72, 36, 40), still = { blink: false, shout: false, sway: 0 };
+        drawFace(b, face, 'steel', livery('emerald'), still); drawFaceBack(back, face, 'steel', livery('emerald'), still); behind.add(print(back.out));
         small.add(print(b.out)); large.add(print(portraitArt({ ...ANN.look, face }, 'emerald')));
       }
-      expect(small.size, headgear).toBe(TEMPERS.length + 1); expect(large.size, headgear).toBe(TEMPERS.length + 1);
+      expect(small.size, headgear).toBe(TEMPERS.length + 1); expect(large.size, headgear).toBe(TEMPERS.length + 1); expect(behind.size, headgear).toBe(TEMPERS.length + 1);
     }
   });
 
   it('changes nothing but the face, and comes off again', () => {
     const was = JSON.stringify(ANN), smug = wearing(ANN, 'smug');
     expect(smug.look.face.temper).toBe('smug'); expect(JSON.stringify(ANN)).toBe(was); expect(wearing(smug, null)).toEqual(ANN); expect(wearing(ANN, null)).toBe(ANN);
+    expect(figureKey(smug)).not.toBe(figureKey(ANN));
     const spec = { house: ANN.house, mode: 'mounted', state: 'idle', frame: 0 } as const;
     expect(print(figureFrame(smug, spec))).not.toBe(print(figureFrame(ANN, spec)));
   });
