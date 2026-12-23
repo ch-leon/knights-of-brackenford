@@ -11,9 +11,10 @@ export function doubles(): (tap: Tap) => boolean {
   let last: Tap | null = null;
   return (tap) => {
     const was = last, soon = was !== null && tap.at - was.at < DOUBLE.ms && Math.hypot(tap.x - was.x, tap.y - was.y) < DOUBLE.px;
-    // Tapping one button quickly is fine. An ignored tap still counts, so a third can't slip through.
+    // Tapping one button quickly is fine. The wait runs from the last tap that counted: if an ignored one
+    // started it again, somebody tapping away at a button would never get through.
     const stray = soon && was.on !== tap.on;
-    last = stray ? { ...tap, on: was.on } : tap;
+    if (!stray) last = tap;
     return stray;
   };
 }

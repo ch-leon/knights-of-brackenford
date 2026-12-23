@@ -20,6 +20,12 @@ describe('a double tap', () => {
     const stray = doubles();
     expect([0, 120, 240].map((ms) => stray({ ...spot, at: 1000 + ms, on: 'Another' }))).toEqual([false, false, false]);
   });
+  it('lets somebody tapping away at one spot through once the wait is over', () => {
+    const stray = doubles();
+    expect(stray({ ...spot, at: 1000, on: 'Skip' })).toBe(false);
+    // Four taps a second on the button that took its place: only the ones inside the wait are ignored.
+    expect([250, 500, 750, 1000].map((ms) => stray({ ...spot, at: 1000 + ms, on: 'Carry on' }))).toEqual([true, false, false, false]);
+  });
   it('leaves two thumbs on two buttons alone', () => {
     const stray = doubles();
     stray({ ...spot, at: 1000, on: 'Torra' });
