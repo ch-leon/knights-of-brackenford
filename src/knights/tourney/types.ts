@@ -22,7 +22,16 @@ export interface Prize {
 }
 
 /** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
-export interface Offer { id: string; competition: CompetitionId; season: number; week: number; seed: number }
+export interface Offer {
+  id: string;
+  competition: CompetitionId;
+  season: number;
+  week: number;
+  seed: number;
+  /** Held at your own place: what it is called there, and what it pays. Read it through offer.ts. */
+  hosted?: HostedTerms;
+}
+export interface HostedTerms { title: string; pitch: string; level: number; prizes: readonly Prize[] }
 
 export interface Bout {
   /** "Semi-final", "Third challenger". */

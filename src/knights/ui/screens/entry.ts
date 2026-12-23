@@ -2,7 +2,7 @@
 import { el } from '../../../ui/dom';
 import { chances, enterCompetition, finishedIn, offerIn, toMine, whyNot, whyNotEnter, type Desk, type Game, type OpenScreen } from '../../game';
 import { turnOf } from '../../house';
-import { COMPETITION_NUMBERS, COMPETITIONS, suitability, type Offer } from '../../tourney';
+import { numbersOf, suitability, textOf, type Offer } from '../../tourney';
 import { crowns, face } from '../faces';
 import { mark } from '../marks';
 import { button, screen } from '../parts';
@@ -10,7 +10,7 @@ import { howMany, isBig, percent, plural, shapeOf, whoFor } from '../words';
 
 /** Who to have picked already: the best of those who can go. On the first day that is Torra, who is sensible. */
 export function firstPick(game: Game, offer: Offer): string[] {
-  const numbers = COMPETITION_NUMBERS[offer.competition], free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
+  const numbers = numbersOf(offer), free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
   if (free.length < numbers.enter[0]) return [];
   const best = [...free].sort((a, b) => suitability(numbers, b) - suitability(numbers, a)), torra = free.find((k) => k.id === 'torra');
   return (turnOf(game.house) === 1 && numbers.enter[0] === 1 && torra ? [torra] : best.slice(0, numbers.enter[0])).map((k) => k.id);
@@ -19,7 +19,7 @@ export function firstPick(game: Game, offer: Offer): string[] {
 export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const start = desk.game(), offer = offerIn(start, about);
   if (!offer || finishedIn(start, offer.id)) throw new Error(`Nothing to enter called ${about}`);
-  const { house } = start, { title, pitch } = COMPETITIONS[offer.competition], { enter: [, most], fee, prizes } = COMPETITION_NUMBERS[offer.competition];
+  const { house } = start, { title, pitch } = textOf(offer), { enter: [, most], fee, prizes } = numbersOf(offer);
   let picked = firstPick(start, offer), closed = false;
 
   const enter = (): void => {
@@ -58,10 +58,10 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     left: [total], right: [ride.node],
   });
   show();
-  desk.tell(turnOf(house) === 1 ? 'rider' : isBig(offer) ? 'bigDay' : 'knockout');
+  desk.tell(turnOf(house) === 1 ? 'rider' : offer.hosted ? 'hostDay' : isBig(offer) ? 'bigDay' : 'knockout');
 
   // The odds take a moment, so they are worked out one knight at a time after the page is up.
-  const waiting = cards.filter((c) => !c.why), numbers = COMPETITION_NUMBERS[offer.competition];
+  const waiting = cards.filter((c) => !c.why), numbers = numbersOf(offer);
   const next = (): void => {
     const c = waiting.shift();
     if (closed || !c) return;

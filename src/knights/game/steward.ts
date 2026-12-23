@@ -21,6 +21,8 @@ export const LINES = {
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',
   poor: 'Steady. Knights get funny when the purse is empty.',
+  host: 'Strangers. On the lawn. Paying, you say? Which way should they park?',
+  hostDay: "Our own do. If one of ours wins, look surprised.",
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;

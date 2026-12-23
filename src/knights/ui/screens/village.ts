@@ -4,7 +4,7 @@ import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } 
 import { el } from '../../../ui/dom';
 import { canEnter, finishedIn, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
-import { COMPETITIONS } from '../../tourney';
+import { textOf } from '../../tourney';
 import {
   bonusesAt, bonusesOf, BUILDABLE, checkSpot, effectWords, friendsOf, gainWords, nameOf, offerOf, openSpots, pitch, placedOf, refundFor, refusalWords, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell,
 } from '../../village';
@@ -171,7 +171,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     const offers = on ? (running ? [running.offer] : onThisWeek(game).filter((o) => !finishedIn(game, o.id) && canEnter(game, o))) : [], now = `${house.season}/${house.week}/${running ? 'on/' : ''}${offers.map((o) => o.id).join()}`;
     if (now !== noticed) {
       noticed = now; notice.hidden = !offers.length;
-      notice.replaceChildren(el('h3', { text: running ? 'Waiting for you' : 'On this week' }), ...offers.map((o) => button(COMPETITIONS[o.competition].title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
+      notice.replaceChildren(el('h3', { text: running ? 'Waiting for you' : 'On this week' }), ...offers.map((o) => button(textOf(o).title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
       if (offers.length && turnOf(house) === 1 && !running) desk.tell('notice');
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);

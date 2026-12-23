@@ -2,6 +2,7 @@
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export * from './game';
+export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore } from './rivals';
 export { hear, LINES, type LineId, type StewardState } from './steward';

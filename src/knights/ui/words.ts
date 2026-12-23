@@ -24,11 +24,12 @@ export function howMany(id: CompetitionId): string {
   return few === most ? `Send ${plural(few, 'knight')}` : `Send ${few} to ${most} knights`;
 }
 /** The main events: the ones worth ringing on a calendar. */
-export const isBig = (o: Pick<Offer, 'competition'>): boolean => o.competition === 'quarterday' || o.competition === 'grand';
+export const isBig = (o: Pick<Offer, 'competition' | 'hosted'>): boolean => o.hosted !== undefined || o.competition === 'quarterday' || o.competition === 'grand';
 
 /** "Torra: Won it". One for each knight, best first; a house's knights share one. */
 export function howItWent(game: Game, f: Finished): string {
   const name = (id: string): string => knightIn(game.house, id)?.name ?? 'Somebody who has left';
+  if (!f.finishes.length) return 'Nobody of yours rode';
   const same = f.finishes.every((o) => o.for === f.finishes[0]?.for);
   return same ? `${list(f.finishes.map((o) => name(o.knightId)))}: ${f.finishes[0]?.for ?? ''}` : f.finishes.map((o) => `${name(o.knightId)}: ${o.for}`).join('. ');
 }

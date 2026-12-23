@@ -3,8 +3,9 @@ import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
 import { confusable, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
 import { branch } from '../people/roll';
+import { numbersOf } from './offer';
 import { suitability } from './sports';
-import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
+import { TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
 
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
@@ -49,7 +50,7 @@ const entrant = ({ id, name, house, order, stats }: Entrant): Entrant => ({ id, 
 
 /** Someone passing through, good enough for this company and allowed to ride. */
 function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
-  const numbers = COMPETITION_NUMBERS[offer.competition], rng = branch(offer.seed, `wanderer ${n}`);
+  const numbers = numbersOf(offer), rng = branch(offer.seed, `wanderer ${n}`);
   let best: Recruit | null = null, gap = Infinity;
   for (let i = 0; i < 40 && gap > T.field.near; i++) {
     const r = makeRecruit(rng.int(0, 0x7fffffff), { order: rng.pick(numbers.orders ?? ORDERS.filter((o): o is Order => o !== 'Commander')) }), off = Math.abs(suitability(numbers, r) - numbers.level);
@@ -61,7 +62,7 @@ function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
 
 /** The other riders, for however many places you leave. Asking for fewer never changes who the rest are. */
 export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: number, yours: HouseId): Entrant[] {
-  const numbers = COMPETITION_NUMBERS[offer.competition], { level, shape } = numbers, rng = branch(offer.seed, 'field');
+  const numbers = numbersOf(offer), { level, shape } = numbers, rng = branch(offer.seed, 'field');
   // A grudge is personal: whoever it is with turns up, however good they are.
   const caller = offer.competition === 'grudge' && rivals.flatMap((h) => h.riders).find((r) => r.grudge && !barred(numbers, r));
   if (caller) return [entrant(caller)].slice(0, places);
@@ -80,7 +81,7 @@ export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: nu
 
 /** Everyone in their places. Your own knights are kept apart for as long as the draw allows. */
 export function drawFor(offer: Offer, mine: readonly Entrant[], others: readonly Entrant[]): Entrant[] {
-  const numbers = COMPETITION_NUMBERS[offer.competition], { shape, riders } = numbers, yours = mine.map(entrant);
+  const numbers = numbersOf(offer), { shape, riders } = numbers, yours = mine.map(entrant);
   if (shape === 'bridge') return [...yours, ...[...others].sort((a, b) => suitability(numbers, a) - suitability(numbers, b))];
   if (shape !== 'knockout') return [...yours, ...others];
   const rest = branch(offer.seed, 'draw').shuffle(others), apart = riders === 8 ? [0, 4, 2, 6] : [0, 2];

@@ -5,6 +5,8 @@ import type { Circuit } from '../tourney';
 import { circuit } from './circuit';
 import { competitions, type CompetitionsState } from './competitions';
 import { crier, type CrierState } from './crier';
+import type { Hosting } from '../hosting';
+import { hosting } from './hosting';
 import type { RivalLedger } from '../rivals';
 import { rivals } from './rivals';
 import { steward, type StewardState } from './steward';
@@ -17,6 +19,7 @@ export interface Game {
   village: Town;
   competitions: CompetitionsState;
   circuit: Circuit;
+  hosting: Hosting;
   crier: CrierState;
   rivals: RivalLedger;
   steward: StewardState;
@@ -26,7 +29,7 @@ export interface Game {
 type AnySystem = { [K in Exclude<keyof Game, 'house'>]: System<Game, K> }[Exclude<keyof Game, 'house'>];
 
 /** Steps that share a place in the week run in this order. Mornings run the other way, so the Crier reads what the competitions did before they clear it. */
-export const SYSTEMS: readonly AnySystem[] = [village, competitions, circuit, crier, rivals, steward];
+export const SYSTEMS: readonly AnySystem[] = [village, competitions, hosting, circuit, crier, rivals, steward];
 
 /** Every screen there is. The house's own come first. */
 export const SCREENS: readonly ScreenDef<Game>[] = [...HOUSE_SCREENS, ...SYSTEMS.flatMap((s) => s.screens ?? [])];

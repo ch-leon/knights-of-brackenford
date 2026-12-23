@@ -5,7 +5,7 @@ import { tellOf } from '../../../match/joust';
 import { finish, isOver, leaveThemToIt, nextJoust, rideCall, riderIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { knightIn } from '../../house';
 import { openJoust, type JoustScreen, type Speed } from '../../joust';
-import { COMPETITION_NUMBERS, COMPETITIONS, currentJoust, type Bout, type Competition, type CompetitionResult } from '../../tourney';
+import { COMPETITION_NUMBERS, currentJoust, textOf, type Bout, type Competition, type CompetitionResult } from '../../tourney';
 import { crowns, face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
@@ -39,7 +39,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!m || !next) { show(); return; }
     let bluffed = false;
     joust = openJoust(node, {
-      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, speed, onSpeed: (s) => { speed = s; }, audio: houseAudio(),
+      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? textOf(c.offer).title : next.label, speed, onSpeed: (s) => { speed = s; }, audio: houseAudio(),
       tools: { start: [iconButton('‹', 'Back to the village', () => desk.home())] },
       onCall: (call, before) => {
         const old = desk.game(), sign = tellOf(before, 'right'), { game, joust: after } = rideCall(old, call), pass = after.passes[after.passes.length - 1]!;
@@ -58,7 +58,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!isOver(running())) desk.set(toMine(desk.game()));
     const c = running();
     if (isOver(c)) { result(c); return; }
-    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right);
+    const { title } = textOf(c.offer), next = nextJoust(c)!, them = rider(c, next.right);
     node.replaceChildren(screen({
       title, back: { name: 'Back to the village', go: () => desk.home() }, status: [el('span', { text: next.label })],
       body: [board(c)],
@@ -68,9 +68,9 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function result(c: Competition): void {
-    const { game, result: r } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
+    const { game, result: r } = finish(desk.game()), { title } = textOf(c.offer);
     desk.set(game); desk.saveNow();
-    node.replaceChildren(screen({ title, body: [prizes(game, r), ...(c.bouts.length > 1 ? [board(c)] : [])], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
+    node.replaceChildren(screen({ title, body: [prizes(game, r), ...(c.bouts.length > 1 ? [board(c)] : [])], right: [c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 
