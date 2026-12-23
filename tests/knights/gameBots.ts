@@ -7,13 +7,17 @@ import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
 import { takeOn } from '../../src/knights/game/hiring';
 import type { Game } from '../../src/knights/game';
-import { atHome, buildAt, letGo, overallOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
+import { atHome, buildAt, letGo, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { bestFirst, chanceFor, questDef } from '../../src/knights/quests';
-import { COMPETITION_NUMBERS, currentJoust, rating, suitability, type Offer } from '../../src/knights/tourney';
+import { currentJoust, numbersOf, rating, suitability, type Offer } from '../../src/knights/tourney';
 import { counterTo, tellOf, type Call } from '../../src/match/joust';
 import { suggestSpot, TRADES } from '../../src/knights/village';
 import type { LodgerId } from '../../src/knights/lodgers';
 import type { RoomId } from '../../src/knights/keep';
+import { SPREAD_IDS, SPREADS } from '../../src/knights/feast';
+import { costOf, PURSES, type Plan as Show, type PurseId } from '../../src/knights/hosting';
+import { makeRng } from '../../src/utils/rng';
+import { careful } from './feastBots';
 import { WORTH_IT } from './liegeBots';
 
 export interface Plan {
@@ -31,10 +35,14 @@ export interface Plan {
   lodgers: 'all' | 'none' | readonly LodgerId[];
   /** What the liege is told. */
   liege: 'obey' | 'ignore' | 'choosy';
+  /** A tourney of their own each season: the best they can afford, or a cheap one that pays for itself. */
+  hosts: 'best' | 'cheap' | 'never';
+  /** A feast each season: the best food they can afford, and guests seated with care. */
+  feasts: boolean;
   /** Make the calls by answering the rival's tell. Otherwise the knights ride for themselves. */
   calls: boolean;
 }
-const SENSIBLE: Plan = { keep: 4, most: 12, dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', calls: true };
+const SENSIBLE: Plan = { keep: 4, most: 12, dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, calls: true };
 export const PLANS = {
   sensible: SENSIBLE,
   /** The same, but the knights choose their own calls. */
@@ -49,8 +57,12 @@ export const PLANS = {
   quester: { ...SENSIBLE, dare: -4 },
   /** Keeps nothing back. */
   spender: { ...SENSIBLE, keep: 0.5, dare: 16 },
+  /** Holds a small tourney every season, for the money. */
+  penny: { ...SENSIBLE, hosts: 'cheap' },
+  /** Never has anybody round. */
+  private: { ...SENSIBLE, hosts: 'never', feasts: false },
   /** Plays the first screens and never opens the others. */
-  plain: { ...SENSIBLE, quests: false, rooms: [], lodgers: 'none', liege: 'ignore' },
+  plain: { ...SENSIBLE, quests: false, rooms: [], lodgers: 'none', liege: 'ignore', hosts: 'never', feasts: false },
 } as const satisfies Readonly<Record<string, Plan>>;
 
 type Done = { ok: true; game: Game } | { ok: false };
@@ -65,10 +77,10 @@ export interface Rode { competition: string; season: number; place: number; crow
 
 function ride(game: Game, plan: Plan, rode: Rode[]): Game {
   // Dearest first, counting a point of renown as six crowns, as the quest and contest bots do.
-  const top = (o: Offer): number => { const p = COMPETITION_NUMBERS[o.competition].prizes[0]!; return p.crowns + 6 * p.renown; };
+  const top = (o: Offer): number => { const p = numbersOf(o).prizes[0]!; return p.crowns + 6 * p.renown; };
   for (const offer of [...G.onThisWeek(game)].sort((a, b) => top(b) - top(a))) {
     if (!G.canEnter(game, offer)) continue;
-    const n = COMPETITION_NUMBERS[offer.competition], [fewest, most] = G.seatsFor(game, offer);
+    const n = numbersOf(offer), [fewest, most] = G.seatsFor(game, offer);
     const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && suitability(n, k) >= n.level - plan.dare)
       .sort((a, b) => suitability(n, b) - suitability(n, a)).slice(0, most);
     let ids = able.map((k) => k.id);
@@ -137,6 +149,19 @@ function buy(game: Game, plan: Plan): Game {
   return done && done.ok && spare(done.game.house, plan.keep) >= 0 ? done.game : game;
 }
 
+/** Once the town is built: a tourney of their own, then a feast. */
+function entertain(game: Game, plan: Plan): Game {
+  if (NEXT.some((b) => !game.village.buildings.some((o) => o.id === b))) return game;
+  if (plan.hosts !== 'never' && G.isOpen(game, 'hosting') && !G.whyNoTourney(game)) {
+    const show = (purse: Show['purse']): Show => ({ event: 'pies', purse, gate: 'fair', extra: 'pies' }), best = (Object.keys(PURSES) as PurseId[]).sort((a, b) => PURSES[b].crowns - PURSES[a].crowns);
+    const one = (plan.hosts === 'cheap' ? best.slice(-1) : best).map(show).find((s) => !G.whyNotHold(game, s) && spare(game.house, plan.keep) >= costOf(s));
+    if (one) game = did(game, G.sendInvitations(game, one));
+  }
+  if (!plan.feasts || !G.isOpen(game, 'feast') || G.whyNoFeast(game)) return game;
+  const food = [...SPREAD_IDS].reverse().find((f) => spare(game.house, plan.keep) >= SPREADS[f].cost);
+  return food ? did(game, G.ringBell(careful(game, food, makeRng(game.house.seed + turnOf(game.house)), 120))) : game;
+}
+
 function chores(game: Game, plan: Plan): Game {
   const decree = G.mustAnswer(game) ? G.decreeNow(game) : null;
   if (decree) game = did(game, G.answerLiege(game, plan.liege === 'choosy' ? (WORTH_IT.includes(decree.id) ? 'obey' : 'ignore') : plan.liege));
@@ -166,7 +191,7 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     game = chores({ ...game, house: each(game.house) }, plan);
     game = ride(game, plan, out.rode);
     if (plan.quests) game = quest(game);
-    game = buy(grow(game, plan), plan);
+    game = entertain(buy(grow(game, plan), plan), plan);
     game = G.nextWeek(game);
     const { house } = game;
     for (const l of house.lastWeek!.lines) if (l.crowns) { const s = source(l.text, l.what); ledger[s] = (ledger[s] ?? 0) + l.crowns; }
