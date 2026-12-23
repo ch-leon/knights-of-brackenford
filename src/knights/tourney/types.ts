@@ -1,16 +1,14 @@
 // src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
-import type { Call, WonBy } from '../../match/joust';
-import type { Move } from '../contest';
 import type { Order } from '../people';
 import type { CompetitionId } from './content';
 import type { TwistId } from './twists';
 
-/** How a competition is run. The jousting ones are a few lines each in shapes.ts; `contest` is src/knights/contest/. */
+/** How a competition is run: who meets whom. All but `contest` are bouts of two, a few lines each in shapes.ts. A `contest` is one bout with everybody in it. */
 export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge', 'contest'] as const;
 export type Shape = (typeof SHAPES)[number];
-export type JoustShape = Exclude<Shape, 'contest'>;
+export type PairShape = Exclude<Shape, 'contest'>;
 
 /** All a competition needs to know about a rider, yours or anyone's. */
 export interface Entrant {
@@ -49,9 +47,10 @@ export interface Bout {
   left: string;
   right: string;
   winner: string;
-  by: WonBy;
+  /** How it was won, in the sport's own words. */
+  by: string;
   score: Readonly<{ left: number; right: number }>;
-  /** Who came off their horse, if anyone did. */
+  /** Who came off worst, if anyone did. In a joust, off their horse. */
   fallen: string | null;
   /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
   used?: Readonly<Record<string, readonly string[]>>;
@@ -64,15 +63,14 @@ export interface Competition {
   entrants: readonly Entrant[];
   /** Which of them are yours. */
   mine: readonly string[];
-  /** Finished jousts, in order. Always empty in an odd contest. */
+  /** Finished bouts, in order. Always empty in a `contest`, which is played again from its calls. */
   bouts: readonly Bout[];
-  /** Your calls so far in the joust being ridden now. */
-  calls: readonly Call[];
-  /** Your knight's moves so far in an odd contest, one a round. */
-  moves: readonly Move[];
+  /** Your calls so far in the bout being played now. Which ones there are is up to the sport. */
+  calls: readonly string[];
 }
 
 export interface Standing { id: string; place: number }
+/** Jousts only: other sports leave it at nought. */
 export interface JoustRecord { ridden: number; won: number; unhorsings: number }
 
 /** What a finished competition hands the house, to be applied once. The entry fee was paid on the way in. */

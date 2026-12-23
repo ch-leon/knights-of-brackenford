@@ -3,13 +3,14 @@
 Leon's call, 23 December 2026: **a lot of different types of tourneys and competitions to enter**
 ([bible](bible.md), section 9), **odd ones included**. These are the rules for them. The names, numbers
 and mix are drafts. Nothing here is connected to the main game. The four odd ones can be played now at
-`#contestlab`.
+`#contestlab`, on the screen the house game will use.
 
 - Rules: `src/knights/tourney/`. Every number is in `tuning.ts`, every word in `content.ts`. The odd
   contests' own games are in `src/knights/contest/`, set out the same way.
+- The odd contests' screen: `src/knights/contest/screen/`. How to open it is in [contest-screen.md](contest-screen.md).
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
+- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
   that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
 
 ## How a season works
@@ -37,8 +38,31 @@ beside the main event. A knight can only be in one place, so who goes where is t
 | Hold the Bridge | One knight against five, until they lose | 1 | Free | 320 crowns, 24 renown |
 | The Ogre's Toll Bridge | One knight against six, until they lose | 1, house renown 30 | Free | 800 crowns, 40 renown |
 
+Some are ridden on ground of their own, from a bridge to a rose garden:
+see [the joust screen](joust-screen.md#fields).
+
 To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of running one is a few lines in
-`shapes.ts`. The melee and archery will join the same calendar once each has rules of its own.
+`shapes.ts`.
+
+## Adding a sport
+
+Each competition has a **shape** (who meets whom) and a **sport** (what happens when they do). A row in
+`tuning.ts` names its sport, and is a joust if it doesn't. The [Popinjay](archery.md) joined this
+way, and the melee will once it has rules of its own.
+
+A sport is one entry in `sports.ts`, and comes in two kinds:
+
+- **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
+- **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
+  `contest` shape. The four odd ones and the Popinjay are these. Riders may take turns: `play()` carries on until you have
+  to choose again.
+
+It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
+might be hurt. The entry desk, the field, the draw, the prizes, the odds and reloading need no changes.
+`start()` is also told the day: which competition it is, and what each rider has already used up. What `result()`
+gives back as `used` is kept for their next bout.
+Only jousts count towards a knight's jousting record. `tests/knights/sports.test.ts` runs a made-up sport of
+each kind through every shape.
 
 ## The four odd ones
 
@@ -49,7 +73,7 @@ so the best jouster is rarely the best at these.
 |---|---|---|---|---|---|
 | The Great Pie-Off | 5 | Defense, Strength, Strength | Fullness climbs, and one bad pie finishes you. You keep your score | 5 | 140 crowns, 5 renown |
 | The Dragon Dash | 4 | Piety, Defense, Speed | Annoy the dragon too much and it wanders off with most of the lap, then forgives you | 15 | 190 crowns, 14 renown |
-| The Poetry Slam | 4 | Piety, Speed, Melee | The crowd wants something different each verse, and the same bit twice running scores a third less | Free | 40 crowns, 25 renown |
+| The Poetry Slam | 4 | Piety, Speed, Piety | The crowd wants something different each verse, and the same bit twice running scores a third less | Free | 40 crowns, 25 renown |
 | The Hat Shoot | 4 | Archery for all three | The wind picks your shot. A miss scores nothing and shakes your nerves | 5 | 170 crowns, 7 renown |
 
 They share one set of rules, so a fifth is a row of numbers and some jokes. Each round you see what is
@@ -101,6 +125,13 @@ of the eight in each row is in bold, and so is anyone level with them.
 - Twists only go on jousts. The other sports have no hook for them yet.
 - Horses drawn from a hat is left out until horses have stats.
 
+## Archery
+
+**The Popinjay:** one knight against five others, open to any house. Fee 5, first prize 170 crowns and 10
+renown. Six archers take turns at one wooden parrot, and whoever knocks off its last feather wins. It uses
+Archery, then Piety, then a little Strength, and nobody gets hurt. [Its own page](archery.md) has the rules
+and the balance.
+
 ## Who you meet
 
 Seven rival houses of three named riders each, the same people all career, improving a little every
@@ -145,7 +176,7 @@ often the trait mattered in an even joust.
 between rounds and signature moves later. The joust never asks where an effect came from.
 
 - **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
-  can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
+  can be used, and its rules. `asJouster()` in `src/knights/tourney/sports.ts` puts a rider's list together,
   so anything new adds to the list there.
 - **`Jouster.start`** is the state they ride in with: cracks, spurs and what is already used. A finished
   joust's `condition` is the same shape, so it can be handed straight to the next one.
@@ -165,6 +196,91 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `guess` | Their tell points anywhere, and means nothing |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
+## Rivals who remember you
+
+Rules in `src/knights/rivals/`, tests in `tests/knights/rivals.test.ts`. The numbers are drafts.
+
+The house keeps a ledger of every joust with each of the 21 rivals. Each meeting adds bad blood: 1 for a
+win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
+
+| Level | Called | Bad blood | Extra renown for settling it |
+|---|---|---|---|
+| 0 | No hard feelings | 0 | – |
+| 1 | A bit of needle | 4 | 4 |
+| 2 | Bad blood | 9 | 8 |
+| 3 | Sworn enemies | 15 | 14 |
+
+- **Before a joust** you see the record ("Fourth time this season. You have won none of them.") and a taunt
+  that fits the feud and who is ahead.
+- **A Matter of Honour** is with the rival you have the worst feud with, out of those who have beaten you.
+  That holds however good they are, so its difficulty changes as your grudges do. With no such feud, the
+  opponent is picked as before.
+- **Winning it settles the feud,** pays the extra renown and starts them again at 0. Losing makes it worse.
+  Beating them anywhere else doesn't settle it.
+- **Their face says it first.** `fightingTalk` also gives the rival's temper, and `inTemper(rival, temper)` draws it:
+
+  | Temper | When | What you see |
+  |---|---|---|
+  | Bruised | You knocked them off last time, up to 4 weeks ago | Black eye, and a bandage or a dented helmet |
+  | Smug | They are ahead, or level and they won the last one | A smirk and a rosette |
+  | Nervous | They are not ahead, and it is not yet bad blood | Wide eyes and a cold sweat |
+  | Furious | They are not ahead, and it is bad blood or worse | Red in the face, with steam |
+
+  The first that fits wins. Strangers, the Masked Stranger and anyone you have settled with look as they usually do.
+  See any crowd in any temper at `/#recruitlab?view=gallery&temper=smug`.
+- **Between seasons** bad blood halves. The record is kept for good.
+- **Not remembered:** the odd contests, which have no jousts in them, wandering knights, and the Masked Stranger, because that would give the game away.
+
+Bots rode 60 careers of five seasons with four knights who enter all they can. Each row is for knights
+who start at that quality.
+
+| Quality | Sworn enemies after season 1, 3, 5 | Feuds settled | Extra renown, on top of |
+|---|---|---|---|
+| 35 | 0.2, 1.2, 1.3 | 2.3 | 20 on 421 |
+| 45 | 0.2, 0.9, 1.0 | 3.2 | 24 on 634 |
+| 55 | 0.1, 0.7, 0.6 | 3.9 | 28 on 942 |
+| 65 | 0.0, 0.4, 0.3 | 4.7 | 29 on 1,259 |
+
+Rerun it with `RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts`.
+
+## The race to the Grand Tourney
+
+Rules in `src/knights/tourney/circuit.ts`, tests in `circuit.test.ts` and `gameCircuit.test.ts`. The numbers are drafts.
+
+Every competition gives points, to rivals as well as to your knights. The first seven in the table at the end
+of week 11 have a place in the Grand Tourney. The eighth place is always kept for a local hero.
+
+| Jousts won in one competition | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| Points for each star | 0 | 2 | 5 | 9 | 12 | 15 | 18 |
+
+- **A point for turning up,** once a competition, on top of those.
+- **Stars** are how hard it is: one for the Pig Fair, two from level 45, three from level 55 and for the Quarter-Day.
+- **Odd contests** go by place: 9, 5 and 2 for each star.
+- **What you skip is ridden without you.** Nobody is in two places in one week, and the eight best rivals left over
+  ride a knockout in the next county, worth two stars. Without it the best riders hardly score, because most of
+  what comes to you is too easy for them, and the Grand Tourney's field came out 10 rating points weaker.
+- **The Masked Stranger** never scores, because the table would say who they are. Your knight does.
+- **A tie goes to your knight.** The clerk drinks at your tavern.
+- **The local hero** is one of yours, whoever you choose, if none of your knights with a place is free to ride.
+  Otherwise it is somebody passing through. So missing out never ends a season early.
+- **If somebody with a place stays away,** it goes to the next in the table. Three of yours can ride at most.
+
+Four knights of the same quality took turns over 150 seasons of jousts, riding without calls:
+
+| Quality | Earned a place, entering all they can | Earned a place, entering one a week | Best knight finished | Wins the Grand Tourney |
+|---|---|---|---|---|
+| 30 | 9% | 1% | 12th | 0% |
+| 40 | 26% | 7% | 9th | 1% |
+| 50 | 61% | 29% | 7th | 4% |
+| 60 | 91% | 64% | 5th | 12% |
+| 70 | 100% | 83% | 3rd | 35% |
+
+The last two columns are for entering all they can. It takes about 56 points to come seventh.
+
+A new house that sends its best to everything, without calls, earned a place in 20 of 24 first seasons.
+Rerun the table with `RACE_SURVEY=150 npx vite-node tests/knights/circuitBots.ts`.
 
 ## Getting hurt
 
@@ -195,8 +311,9 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 | Ogre's Bridge | 0%, 18, 1 | 0%, 33, 2 | 1%, 63, 3 | 4%, 130, 6 | 12%, 223, 11 |
 | Pie-Off | 4%, 14, 1 | 13%, 30, 1 | 25%, 48, 2 | 41%, 67, 3 | 53%, 80, 3 |
 | Dragon Dash | 1%, −7, 1 | 5%, 13, 2 | 17%, 43, 4 | 37%, 83, 7 | 59%, 120, 10 |
-| Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 23%, 13, 9 | 48%, 23, 15 | 67%, 30, 19 |
+| Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 22%, 13, 9 | 45%, 22, 15 | 65%, 29, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
+| Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
@@ -204,22 +321,66 @@ Every one is the best choice in its week for some house, and none is always best
 These are for knights riding without your calls. Reading the rival should lift them once the calls
 matter (the cut-over plan's A4).
 
+## The report card
+
+`npm run contests` prints it in about half a minute. The table above uses riders whose stats are all equal.
+This one uses the knights you can really hire, so it can see one class doing worse than another:
+
+- **Who wins what:** first places for each class in each competition, with a star where a class is good at it.
+  "Good at it" means winning at least 10% more often than the average class allowed in, beyond luck.
+- **Worth the week?** How often each one is the best thing on, for a prospect, a solid hand and a star.
+- **Five seasons:** crowns, renown, wins and hurts for Torra, Cael, Pip and Aldous, who hire nobody and
+  improve as fast as the rivals do. It is a yardstick for the competitions. For the money and training of a real
+  house, see [house.md](house.md).
+
+Any new sport joins the card by joining the calendar. On 23 December 2026, with the fourteen jousts and the
+four odd ones:
+
+| Class | Wins against the average class | Good at |
+|---|---|---|
+| Commander | 129% | 16 of the 17 it may enter |
+| Squire | 122% | 8 of 16 |
+| Paladin | 119% | 14 of 17 |
+| Templar | 106% | 5 of 17 |
+| Crusader | 104% | 8 of 17 |
+| Archer | 75% | The Hat Shoot |
+| Berserker | 73% | The Great Pie-Off |
+| Cleric | 72% | The Poetry Slam |
+
+**The rule:** every class has a competition it is good at. `reportCard.test.ts` fails if one doesn't. Clerics had
+none until the Poetry Slam's daft move was changed from Melee to Piety, which took them from 18% of first places
+there to 41%.
+
 ## For the other pieces
 
 - **The house (A1)** gets one plain result from `settle()`: crowns, renown, experience, hurts and each
   knight's record. Its `id` never changes, so apply each id once. The fee is paid on entry.
+- **The ledger** is the house's to keep. Start with `newLedger()`, pass the rivals through `callOut()` before
+  `enter()`, and call `noteCompetition()` beside `settle()`, adding its `renown` to the house. Save both
+  results together. Noting the same competition twice does nothing. `outlook()` leaves the extra renown out,
+  so show it from `fightingTalk()`, which also has the words for before a joust.
+- **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
+  competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
+  the words before a joust.
+- **The race** is the `circuit` section of the house game (`src/knights/game/circuit.ts`). It moves on as each week
+  ends, and puts news in the diary when a knight gains or loses a place. Screens draw `raceIn(game)` for the table,
+  `pointsShort()` for "3 points short", and `starsOf()` for what a competition is worth. `whyNot()` and
+  `whyNotEnter()` already refuse a knight with no place.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
-  pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
+  pass: a reload replays the same pass. Every sport works this way: `calls` is all that is kept of an
+  unfinished bout.
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for
-  honest odds before you do, `nextJoust()` and `makeCall()` to ride, and
-  `currentContest()` and `makeMove()` for the odd ones. `nextJoust()` is null in an odd contest, so ask
-  `isOver()` whether it has finished.
+  honest odds before you do, then the same four for every sport: `skipToMine()`, `currentBout()`, `playCall()`
+  and `isOver()`. `currentBout().sport` says which view to show, and `sportOf()` lists the calls.
+  `nextJoust()` names the next bout of two and is null in a `contest`. `makeCall()` and `makeMove()` are
+  `playCall()` for a joust and an odd contest, with their own types.
 
 ## Open, for Leon
 
 - Are these the right four odd ones, and which come next?
-- Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
+- Do the odd contests' scenes suit them? Pies are eaten at a table, dragons are ridden, poems have a stage and hats have scarecrows. They are drafts.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
 - Are twists on a third of jousts the right amount, and may the Grand Tourney have one? It can now.
-- Does losing to the same rival again and again start a feud?
+- Is seven places and a local hero the right split, and should the hero be your choice or the best of yours?
+- Should beating a rival in a big final settle a feud too, or only A Matter of Honour?

@@ -14,8 +14,8 @@ const openToAll = (id: CompetitionId): boolean => {
   return !c.renown && !c.orders && c.noBetterThan === undefined && c.enter[0] === 1;
 };
 
-/** Twists only bend jousts: not the odd contests, nor a row that names another sport. */
-const isJoust = (id: CompetitionId): boolean => { const row = COMPETITION_NUMBERS[id]; return row.shape !== 'contest' && (!('sport' in row) || row.sport === 'joust'); };
+/** Twists only bend jousts. */
+const isJoust = (id: CompetitionId): boolean => (COMPETITION_NUMBERS[id].sport ?? 'joust') === 'joust';
 
 /** Deals out the season's twists, on dice of their own so nothing else on the calendar moves. None comes twice until all have been. */
 function withTwists(offers: readonly Offer[], seed: number, season: number): Offer[] {
