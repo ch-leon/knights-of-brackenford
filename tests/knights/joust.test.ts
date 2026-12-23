@@ -7,7 +7,7 @@ import {
 import { bareheaded, FALL_FRAMES, fallFrame, HELMET_SIZE, helmetFrame, helmetTurn, KNIGHTS, KNIGHT_IDS, knightFrame, spriteKey } from '../../src/art/knights';
 import { joustLabRequested } from '../../src/labs/knights/route';
 import { cameraAt, clipFrame, filmTime, motionTime, riderAt, scriptFor, shakeAt, START } from '../../src/knights/joust/script';
-import { boutFromHash, hashFor, seat } from '../../src/labs/knights/joust/state';
+import { boutFromHash, hashFor, matchFor, seat, traitWords } from '../../src/labs/knights/joust/state';
 
 const setup = (seed: number): JoustSetup => ({ seed, left: jouster('torra'), right: jouster('bram') });
 const even = (seed: number): JoustSetup => ({ seed, left: jouster('hesper'), right: { ...jouster('hesper'), id: 'twin', name: 'Twin' } });
@@ -432,5 +432,14 @@ describe('#joustlab', () => {
   it('never seats a knight against themselves', () => {
     expect(seat({ left: 'torra', right: 'bram', seed: 1 }, 'left', 'bram')).toEqual({ left: 'bram', right: 'torra', seed: 1 });
     expect(seat({ left: 'torra', right: 'bram', seed: 1 }, 'right', 'iri')).toEqual({ left: 'torra', right: 'iri', seed: 1 });
+  });
+});
+
+describe('traits in the joust lab', () => {
+  const effectsFor = (left: string, right: string): string[][] => { const { riders } = matchFor({ left, right, seed: 3 }); return [riders.left, riders.right].map((r) => (r.effects ?? []).map((e) => e.name)); };
+  it('gives the named knights the ones they join the house with, and says so', () => {
+    expect(effectsFor('torra', 'pip')).toEqual([['Iron Seat'], ['Giant Killer']]);
+    expect(effectsFor('aldous', 'iri')).toEqual([[], []]);
+    expect(traitWords(KNIGHTS.torra)).toMatch(/^ Iron Seat: /); expect(traitWords(KNIGHTS.aldous)).toBe('');
   });
 });
