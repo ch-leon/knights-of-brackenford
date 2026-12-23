@@ -11,8 +11,8 @@ const screen = openJoust(document.body, {
   joust: currentJoust(competition)!,              // fresh, or picked up part way
   figures: { left: yours, right: theirs },        // anyone with a look and a horse
   occasion: 'Semi-final',
-  onCall: (call) => {
-    const next = makeCall(competition, call);
+  onCall: (call, _joust, move) => {
+    const next = makeCall(competition, call, move);
     save(competition = next.competition);         // before the pass plays
     return next.joust;
   },
@@ -25,6 +25,8 @@ const screen = openJoust(document.body, {
 - **Calls.** The screen never rides a pass. It hands each call to `onCall`, which rides it, saves it
   and returns the joust. If it could not be saved, return null: the screen stays on the call
   and nothing has happened.
+- **Signature moves.** When the player's knight has one to spend (`askable()`), a button offers it. Armed, it
+  goes with the next call, as the third thing `onCall` is given. Pass it on: a pass ridden without it is refused.
 - **Resuming.** Open it with the saved joust. The pass, score and tell are the same as before. A
   joust that is already decided has nothing to ride, so the screen refuses it: show the result instead.
 - **Tells.** The player watches the rival instead of reading a label. The lance comes down level
@@ -43,6 +45,8 @@ const screen = openJoust(document.body, {
 - **The helmet.** Whatever comes off is drawn by `src/art/knights/helmet.ts`, which also draws its
   owner without it. Hoods, coifs and head wraps stay on. The faces under the named knights' helmets
   are drafts.
+- **Traits.** Whatever is in the pass's `fired` pops up under the rider it belongs to, just after the
+  hit. A call the player's knight refuses (`allowedCalls()`) is greyed out and names the trait.
 - **The field.** Pass `field`, the competition's id, and it is ridden on that competition's ground.
   See below.
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
