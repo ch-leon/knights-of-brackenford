@@ -1,5 +1,6 @@
 // src/knights/game/system.ts — what a system hands the game: its part of the save, its share of the week
 // and its screens. The list of them is systems.ts, and docs/knights/house-game.md says how to add one.
+import type { BuildingId } from '../../art/knights/village/catalogue';
 import type { HasHouse, HouseState, WeekStep } from '../house';
 
 /** What a screen can ask of the game around it. src/knights/ui/shell.ts is the real one. */
@@ -39,6 +40,8 @@ export interface ScreenDef<G> {
   label: string;
   /** `home` gets a button beside the village. `inside` is reached from another screen. */
   place: 'home' | 'inside';
+  /** A building whose panel in the village has a button to it. */
+  at?: BuildingId;
   /** Leave its button out until this is true. */
   when?(game: G): boolean;
   /** Its file, fetched the first time it is opened, so the rules never load any drawing code. */

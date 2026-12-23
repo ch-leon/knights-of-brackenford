@@ -5,7 +5,7 @@ import { closeTopMost, installBack } from '../../ui/back';
 import { initLandscapeGuard } from '../../ui/orientation';
 import { applyTextSize } from '../../ui/textSize';
 import { GAME_CSS } from './gameStyle';
-import { settings } from './settings';
+import { houseAudio, settings } from './settings';
 import { openGame } from './shell';
 import { ensureHouseStyles } from './style';
 import { openTitle } from './title';
@@ -17,7 +17,7 @@ export function bootHouse(): void {
   ensureHouseStyles();
   const style = document.createElement('style'), host = document.createElement('div');
   style.textContent = GAME_CSS; document.head.append(style); document.body.append(host);
-  applyTextSize(settings().textSize);
+  applyTextSize(settings().textSize); houseAudio();
   initLandscapeGuard({ onBlock: () => {}, onUnblock: () => {} });
   back();
   const title = (): void => openTitle(host, (house, game) => openGame(host, house, game, title));
