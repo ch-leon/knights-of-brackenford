@@ -1,6 +1,6 @@
 // src/knights/game/game.ts — a whole game from its systems: starting one, turning its week, and in and out of a save.
 import { isHouseId, STAT_IDS } from '../../art/knights';
-import { endWeek, newHouse, SEASON, type HouseState, type NewHouse } from '../house';
+import { endWeek, newHouse, NO_SPOILS, SEASON, type HouseState, type NewHouse } from '../house';
 import type { HouseChange, SectionChecks } from '../save';
 import { firstProblem, isRecord } from './system';
 import { SYSTEMS, type Game } from './systems';
@@ -29,7 +29,7 @@ export function saveOf(game: Game): HouseChange {
 const isCount = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
 export function checkHouse(v: unknown): string | null {
   if (!isRecord(v)) return 'not an object';
-  const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record)
+  const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record) && (k.namesAnswered === undefined || Array.isArray(k.namesAnswered))
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],
@@ -37,6 +37,8 @@ export function checkHouse(v: unknown): string | null {
     [isCount(v.week) && (v.week as number) >= 1 && (v.week as number) <= SEASON.weeks, 'no such week'],
     [Array.isArray(v.knights) && v.knights.length > 0 && v.knights.every(knight), 'a knight is missing something'],
     [isRecord(v.hurt) && isRecord(v.busy) && Array.isArray(v.applied) && isRecord(v.diary) && isRecord(v.tally) && Array.isArray(v.seasons), 'the books are missing'],
+    // Missing altogether is fine: that house was saved before there were any.
+    [(v.land === undefined || isCount(v.land)) && (v.waiting === undefined || Array.isArray(v.waiting)) && (v.patrons === undefined || (isRecord(v.patrons) && Object.values(v.patrons).every(isCount))), 'what quests won makes no sense'],
   );
 }
 
@@ -45,5 +47,5 @@ export const CHECKS: SectionChecks = { house: checkHouse, ...Object.fromEntries(
 
 /** The game a save holds, or null if it has no house in it. */
 export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | null {
-  return sections.house === undefined ? null : furnish(sections.house as HouseState, sections);
+  return sections.house === undefined ? null : furnish({ ...NO_SPOILS, ...(sections.house as HouseState) }, sections);
 }

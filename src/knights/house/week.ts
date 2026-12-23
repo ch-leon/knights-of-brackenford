@@ -8,8 +8,9 @@
 import type { Rng } from '../../utils/rng';
 import { diceFor } from '../quests/dice';
 import { healer, overslept, trainingRate } from './habits';
-import { atHome, change, giveXp, knightIn, newTally, note, turnOf, wageBill } from './house';
+import { atHome, change, giveXp, knightIn, newTally, note, remember, turnOf, wageBill } from './house';
 import { askingWage } from './knight';
+import { fillBeds, payGifts, payRent } from './spoils';
 import { SEASON, TRAINING, WAGES } from './tuning';
 import type { HouseState, Line } from './types';
 import { WORDS } from './words';
@@ -59,7 +60,7 @@ function payWages(h: HouseState): HouseState {
   let next = h;
   if (back) next = change(next, { crowns: -back }, WORDS.backPay, 'wages');
   if (now) next = change(next, { crowns: -now }, WORDS.wages(h.knights.length), 'wages');
-  if (owed) next = change(next, { renown: -WAGES.renownLost }, WORDS.unpaid(owed), 'wages');
+  if (owed) next = h.knights.reduce((now, k) => remember(now, k.id, ['unpaid']), change(next, { renown: -WAGES.renownLost }, WORDS.unpaid(owed), 'wages'));
   return { ...next, owed };
 }
 
@@ -75,8 +76,9 @@ function review(h: HouseState): HouseState {
 
 function houseSteps<G extends HasHouse>(): WeekStep<G>[] {
   const step = (id: string, when: WeekPlace, run: (h: HouseState, at: Moment) => HouseState): WeekStep<G> => ({ id, when, run: (g, at) => ({ ...g, house: run(g.house, at) }) });
-  return [step('training', 'training', train), step('healing', 'healing', heal), step('wages', 'wages', payWages),
-    step('wage-review', 'season', (h, at) => (at.lastOfSeason ? review(h) : h))];
+  return [step('rent', 'village', payRent), step('training', 'training', train), step('healing', 'healing', heal), step('wages', 'wages', payWages),
+    step('wage-review', 'season', (h, at) => (at.lastOfSeason ? review(h) : h)),
+    step('patrons', 'season', (h, at) => (at.lastOfSeason ? payGifts(h) : h)), step('beds', 'season', fillBeds)];
 }
 
 /** Every step a week will run, in order. */
