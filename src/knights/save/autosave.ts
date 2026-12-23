@@ -13,6 +13,7 @@ export interface Autosave {
   changed(): void;
   /** Save before going on: before each joust pass, and with a competition's result. */
   now(): SaveResult;
+  /** Stop, after saving any change still waiting. Call it before closing the house. */
   stop(): void;
 }
 
@@ -53,6 +54,7 @@ export function startAutosave(house: OpenHouse, collect: () => HouseChange, onPr
     },
     now,
     stop() {
+      if (queued) now();
       stopped = true;
       page.doc.removeEventListener('visibilitychange', onVisibility);
       page.win.removeEventListener('pagehide', onPagehide);

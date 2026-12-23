@@ -98,13 +98,13 @@ function isFull(error: unknown): boolean {
 }
 
 /**
- * Ask for a lock, and ask again if it is taken. Browsers let go of one a moment after the house
+ * Ask for a lock, and ask again if it is refused. Browsers let go of one a moment after the house
  * is closed or its page reloads, and that moment is not another tab.
  */
-async function patiently<T>(ask: () => Promise<T>, taken: (answer: T) => boolean): Promise<T> {
+async function patiently<T>(ask: () => Promise<T>, refused: (answer: T) => boolean): Promise<T> {
   for (let tries = 1; ; tries++) {
     const answer = await ask();
-    if (!taken(answer) || tries === 4) return answer;
+    if (!refused(answer) || tries === 4) return answer;
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
@@ -186,11 +186,13 @@ export interface HouseSavesOptions {
   now?: () => number;
 }
 
+/** Make one for the page and keep it. */
 export class HouseSaves {
   private readonly checks: SectionChecks;
   private readonly storage: () => StorageLike | null;
   private readonly now: () => number;
   private current: OpenHouse | null = null;
+  private last: Promise<unknown> = Promise.resolve();
 
   constructor(options: HouseSavesOptions = {}) {
     this.checks = options.checks ?? {};
@@ -212,7 +214,28 @@ export class HouseSaves {
   }
 
   /** Load a house to play it. Any other house open in this page is closed. */
-  async open(slot: Slot): Promise<OpenResult> {
+  open(slot: Slot): Promise<OpenResult> {
+    return this.inTurn(() => this.openNow(slot));
+  }
+
+  /** Put a new house in an empty slot, and save it at once. It never replaces a house. */
+  start(slot: Slot, first: HouseChange): Promise<StartResult> {
+    return this.inTurn(() => this.startNow(slot, first));
+  }
+
+  /** Delete whatever is in the slot, for good. Refused while another tab has it open. */
+  delete(slot: Slot): Promise<DeleteResult> {
+    return this.inTurn(() => this.deleteNow(slot));
+  }
+
+  /** One at a time, in the order asked: a double tap must not start two houses or share a lock. */
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const result = this.last.then(work);
+    this.last = result.catch(() => undefined);
+    return result;
+  }
+
+  private async openNow(slot: Slot): Promise<OpenResult> {
     const before = readSlot(this.storage(), slot, this.checks);
     if (before.status !== 'ready') return failed(before.status, 'detail' in before ? before.detail : undefined);
     const refused = await this.claim(slot);
@@ -229,8 +252,7 @@ export class HouseSaves {
     return { ok: true, house, summary, sections, lastPlayed: savedAt, recovered: read.recovered };
   }
 
-  /** Put a new house in an empty slot, and save it at once. It never replaces a house. */
-  async start(slot: Slot, first: HouseChange): Promise<StartResult> {
+  private async startNow(slot: Slot, first: HouseChange): Promise<StartResult> {
     const occupied = (read: SlotRead): Failed<'occupied' | 'newer' | 'blocked'> | null =>
       read.status === 'empty' ? null
         : read.status === 'newer' || read.status === 'blocked' ? failed(read.status, read.detail) : failed('occupied');
@@ -245,40 +267,55 @@ export class HouseSaves {
       return occupied(read) ?? failed('blocked');
     }
     const house = this.adopt(slot, storage, read.texts, 'a', null);
-    const saved = house.save(first);
-    if (!saved.ok) {
+    // Both copies from the start, so that a copy of an older house, put back from an iPhone's
+    // backup, can never fill a gap beside this one.
+    for (let n = 0; n < COPIES.length; n++) {
+      const saved = house.save(first);
+      if (saved.ok) continue;
+      try { this.clear(storage, slot); } catch { /* the reason to report is the save's */ }
       house.close();
       return saved;
     }
     return { ok: true, house };
   }
 
-  /** Delete whatever is in the slot, for good. Refused while another tab has it open. */
-  async delete(slot: Slot): Promise<DeleteResult> {
+  private clear(storage: StorageLike, slot: Slot): void {
+    for (const copy of COPIES) storage.removeItem(houseSaveKey(slot, copy));
+  }
+
+  private async deleteNow(slot: Slot): Promise<DeleteResult> {
     const result = await patiently(() => withSlotWriter(slot, HOUSE_LOCK_NAMESPACE, (): DeleteResult => {
       const storage = this.storage();
       if (!storage) return failed('blocked', 'no storage');
       try {
-        for (const copy of COPIES) storage.removeItem(houseSaveKey(slot, copy));
+        this.clear(storage, slot);
         const left = readTexts(storage, slot);
-        return left.a === null && left.b === null ? { ok: true } : failed('blocked', 'the save is still there');
+        if (left.a !== null || left.b !== null) return failed('blocked', 'the save is still there');
+        // Before anything else can run: an autosave already waiting would put the house back.
+        if (this.current?.slot === slot) this.current.close();
+        return { ok: true };
       } catch (error) {
         return failed('blocked', String(error));
       }
     }), (answer) => answer.status === 'busy');
     if (!('value' in result)) return failed(result.status === 'busy' ? 'busy' : 'blocked', `lock ${result.status}`);
-    if (result.value.ok && this.current?.slot === slot) this.current.close();
     return result.value;
   }
 
   /** Take the slot's lock. Success has already let go of the house that was open before. */
   private async claim(slot: Slot): Promise<Failed<'busy' | 'blocked'> | null> {
-    const lock = await patiently(() => acquireSlotWriterSession(slot, HOUSE_LOCK_NAMESPACE), (answer) => answer === 'busy');
-    if (lock !== 'acquired' && lock !== 'unsupported') return failed(lock === 'busy' ? 'busy' : 'blocked', `lock ${lock}`);
-    const previous = this.current;
-    this.current = null; // so that closing it does not give up the lock just taken
-    previous?.close();
-    return null;
+    const lock = await patiently(async () => {
+      const answer = await acquireSlotWriterSession(slot, HOUSE_LOCK_NAMESPACE);
+      if (answer !== 'acquired' && answer !== 'unsupported') return answer;
+      // Closing the last house while this waited can have let go of the new lock too.
+      if (!canWriteSlot(slot, HOUSE_LOCK_NAMESPACE)) return 'cancelled';
+      // Hand over at once, so that closing the last house from here on leaves the lock alone.
+      const previous = this.current;
+      this.current = null;
+      previous?.close();
+      return answer;
+    }, (answer) => answer !== 'acquired' && answer !== 'unsupported');
+    return lock === 'acquired' || lock === 'unsupported' ? null : failed(lock === 'busy' ? 'busy' : 'blocked', `lock ${lock}`);
   }
 
   private adopt(slot: Slot, storage: StorageLike, texts: Texts, target: Copy, saved: SavedHouse | null): OpenHouse {

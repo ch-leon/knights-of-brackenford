@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as rugby from '../../src/core/storageKeys';
 import type { StorageLike } from '../../src/core/storage/local';
 import { fileForKey, isMirroredKey, mirroredStorage, NativeMirror, startNativeMirror, type NativeFiles } from '../../src/core/storage/nativeMirror';
-import { slotWriterLockName } from '../../src/core/storage/writerSession';
+import { releaseAllSlotWriterLeases, slotWriterLockName } from '../../src/core/storage/writerSession';
 import { cyrb53 } from '../../src/utils/hash';
 import { HouseSaves, SAVE_VERSION, startAutosave, type HouseChange, type OpenHouse, type SectionChecks, type Slot } from '../../src/knights/save';
 import { HOUSE_LOCK_NAMESPACE, houseSaveKey, isHouseSaveKey } from '../../src/knights/save/keys';
 import { UPGRADES } from '../../src/knights/save/upgrades';
+import { COMPETITION_NUMBERS, enter, isOver, makeCall, rivalHouses, seasonCalendar, settle, skipToMine, type Competition } from '../../src/knights/tourney';
+import { CALLS } from '../../src/match/joust';
 import { installLocks } from '../helpers/writerLocks';
+import { flat, RICH } from './tourneyBots';
 
 interface Fake extends StorageLike { map: Map<string, string>; touched: Set<string>; writes: number }
 
@@ -26,6 +29,8 @@ function fakeStorage(entries: Iterable<[string, string]> = []): Fake {
 }
 
 const quota = (): never => { throw Object.assign(new Error('no room'), { name: 'QuotaExceededError' }); };
+
+const tick = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
 let clock = 1000;
 let storage: Fake;
@@ -85,7 +90,7 @@ describe('house save: round trips and slots', () => {
     const saves = tab();
     expect(saves.list()).toEqual([1, 2, 3].map((slot) => ({ slot, status: 'empty' })));
     const house = await started(saves, 2);
-    expect(house.save(change(4))).toEqual({ ok: true, revision: 2 });
+    expect(house.save(change(4))).toEqual({ ok: true, revision: 3 });
     expect(saves.list()).toEqual([
       { slot: 1, status: 'empty' },
       { slot: 2, status: 'ready', summary: change(4).summary, lastPlayed: clock, recovered: false },
@@ -284,15 +289,18 @@ describe('house save: full or blocked storage', () => {
     vi.spyOn(storage, 'setItem').mockImplementationOnce(quota);
     expect(house.save(change(3))).toMatchObject({ ok: false, reason: 'full', message: expect.stringContaining('no room') });
     expect(storage.map).toEqual(before);
-    expect(house.save(change(3))).toEqual({ ok: true, revision: 3 });
+    expect(house.save(change(3))).toEqual({ ok: true, revision: 4 });
   });
 
-  it('reports it for a new house too, and leaves the slot empty and free', async () => {
-    vi.spyOn(storage, 'setItem').mockImplementationOnce(quota);
+  it.each([0, 1])('reports it for a new house too, and leaves the slot empty and free (after %i writes)', async (written) => {
+    const { held } = installLocks();
+    const real = storage.setItem;
+    vi.spyOn(storage, 'setItem').mockImplementation((k, v) => (storage.writes < written ? real(k, v) : quota()));
     const saves = tab();
     expect(await saves.start(1, change())).toMatchObject({ ok: false, reason: 'full' });
     expect(saves.list()[0].status).toBe('empty');
-    expect((await tab().start(1, change())).ok).toBe(true);
+    await tick();
+    expect(held.size).toBe(0);
   });
 
   it.each<[string, () => StorageLike | null]>([
@@ -346,8 +354,77 @@ describe('house save: two tabs', () => {
     const house = await started(tab());
     expect([...held]).toEqual([lock]);
     house.close();
-    await new Promise((r) => setTimeout(r, 0));
+    await tick();
     expect(held.size).toBe(0);
+  });
+
+  it('gives up the lock when what it finds behind it cannot be opened or started', async () => {
+    (await started(tab())).close();
+    await tick();
+    const good = new Map(storage.map);
+    const { held, request } = installLocks();
+    const grant = request.getMockImplementation()!;
+    // Another tab gets its work in between the first look and the lock.
+    const meanwhile = (work: () => void): void => {
+      request.mockImplementationOnce((name, options, callback) => { work(); return grant(name, options, callback); });
+    };
+    meanwhile(() => storage.map.clear());
+    expect(await tab().open(1)).toMatchObject({ ok: false, reason: 'empty' });
+    await tick();
+    expect(held.size).toBe(0);
+    meanwhile(() => { for (const [key, text] of good) storage.map.set(key, text); });
+    expect(await tab().start(1, change(9))).toMatchObject({ ok: false, reason: 'occupied' });
+    await tick();
+    expect(held.size).toBe(0);
+    expect(storage.map).toEqual(good);
+    meanwhile(() => { storage.map.set(houseSaveKey(1, 'a'), rewritten(good.get(houseSaveKey(1, 'a'))!, { revision: 50, summary: change(8).summary })); });
+    expect((await opened(tab())).summary.week).toBe(8);
+  });
+
+  it('does not save once its lock is gone', async () => {
+    const house = await started(tab());
+    releaseAllSlotWriterLeases();
+    expect(house.save(change(2))).toMatchObject({ ok: false, reason: 'closed' });
+  });
+
+  it('closes the house before, even where the browser has no locks', async () => {
+    vi.stubGlobal('navigator', {});
+    const saves = tab();
+    const first = await started(saves, 1);
+    await started(saves, 2);
+    expect(first.save(change(2))).toMatchObject({ ok: false, reason: 'closed' });
+  });
+
+  it('a double tap on Start makes one house, and it can save', async () => {
+    const saves = tab();
+    const [one, two] = await Promise.all([saves.start(1, change(1)), saves.start(1, change(1))]);
+    expect(two).toMatchObject({ ok: false, reason: 'occupied' });
+    expect(one.ok && one.house.save(change(2)).ok).toBe(true);
+  });
+
+  it('a double tap on Delete cannot reach a house started after it', async () => {
+    const saves = tab();
+    (await started(saves)).close();
+    const [, , fresh] = await Promise.all([saves.delete(1), saves.delete(1), saves.start(1, change(5))]);
+    expect(fresh.ok && fresh.house.save(change(6)).ok).toBe(true);
+    expect(saves.list()[0]).toMatchObject({ status: 'ready', summary: { week: 6 } });
+  });
+
+  it.each([1, 2] as const)('closing a house while slot %i opens does not cost the new one its lock', async (slot) => {
+    const saves = tab();
+    (await started(saves, 2)).close();
+    const first = await started(saves, 1);
+    const opening = saves.open(slot);
+    first.close();
+    const result = await opening;
+    expect(result.ok && result.house.save(change(2)).ok).toBe(true);
+
+    const again = saves.open(slot); // and once more, closing a moment later
+    await Promise.resolve();
+    await Promise.resolve();
+    if (result.ok) result.house.close();
+    const second = await again;
+    expect(second.ok && second.house.save(change(3)).ok).toBe(true);
   });
 
   it('waits out a lock that is just being let go, as after a reload', async () => {
@@ -376,25 +453,36 @@ describe('house save: two tabs', () => {
 });
 
 describe('house save: leaving in the middle of a competition', () => {
-  interface Joust { seed: number; calls: number[]; paid: boolean }
-  const passResult = (joust: Joust, pass: number): string => cyrb53(`${joust.seed}/${pass}/${joust.calls[pass]}`);
+  const setOut = (): Competition => {
+    const offer = seasonCalendar(3, 1).find((o) => COMPETITION_NUMBERS[o.competition].shape === 'knockout')!;
+    const knights = Array.from({ length: COMPETITION_NUMBERS[offer.competition].enter[0] }, (_, i) => flat(`k${i}`, 60, offer.competition));
+    const entry = enter(offer, RICH, knights, rivalHouses(3, 1, RICH.house));
+    if (!entry.ok) throw new Error(entry.message);
+    return skipToMine(entry.competition);
+  };
 
-  it('never loses or replays a pass, wherever the game stops', async () => {
-    for (let stopAt = 0; stopAt < 4; stopAt++) {
-      storage = fakeStorage();
-      const joust: Joust = { seed: 77, calls: [], paid: false };
-      const house = await started(tab(), 1, change(4, { competitions: joust }));
-      const watched: string[] = [];
-      for (let pass = 0; pass <= stopAt; pass++) {
-        joust.calls.push(pass * 3);
-        const saved = house.save({ summary: change(4).summary, sections: { competitions: joust } });
-        expect(saved.ok).toBe(true); // the call is stored before the pass is shown
-        watched.push(passResult(joust, pass));
-      }
-      house.close(); // the app dies here
-      const back = (await opened(tab())).sections.competitions as Joust;
-      expect(back.calls.map((_, pass) => passResult(back, pass))).toEqual(watched);
+  it('never loses or replays a pass of a real competition, though the game stops after every one', async () => {
+    const plan = (pass: number) => CALLS[pass % CALLS.length];
+    let straight = setOut();
+    let passes = 0;
+    for (; !isOver(straight); passes++) straight = skipToMine(makeCall(straight, plan(passes)).competition);
+    expect(passes).toBeGreaterThan(2);
+
+    (await started(tab(), 1, change(4, { competitions: setOut() }))).close();
+    for (let pass = 0; pass < passes; pass++) {
+      const { house, sections } = await opened(tab());
+      const called = makeCall(sections.competitions as Competition, plan(pass));
+      // The call is stored before its pass is shown, and the app dies during the pass.
+      expect(house.save({ summary: change(4).summary, sections: { competitions: called.competition } }).ok).toBe(true);
+      house.close();
+      const back = await opened(tab());
+      const stored = back.sections.competitions as Competition;
+      expect(stored).toEqual(called.competition);
+      back.house.save({ summary: change(4).summary, sections: { competitions: skipToMine(stored) } });
+      back.house.close();
     }
+    const end = (await opened(tab())).sections.competitions as Competition;
+    expect(settle(end)).toEqual(settle(straight));
   });
 
   it('pays the prize and marks it paid in the same write, or does neither', async () => {
@@ -424,7 +512,6 @@ describe('house save: autosave', () => {
     const win = Object.assign(new EventTarget(), { location: { reload } });
     return { doc, win, reload };
   }
-  const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
   const week = (): number | undefined => {
     const [slot] = tab().list();
     return slot.status === 'ready' ? slot.summary.week : undefined;
@@ -436,13 +523,13 @@ describe('house save: autosave', () => {
     const auto = startAutosave(house, () => change(at), vi.fn(), page());
     const before = storage.writes;
     for (at = 2; at < 6; at++) auto.changed();
-    await settle();
+    await tick();
     expect([week(), storage.writes - before]).toEqual([6, 1]);
     at = 7;
     auto.changed();
     expect(auto.now().ok).toBe(true);
     expect(week()).toBe(7);
-    await settle();
+    await tick();
     expect(storage.writes - before).toBe(2);
     auto.stop();
   });
@@ -464,12 +551,49 @@ describe('house save: autosave', () => {
     expect(p.reload).toHaveBeenCalledOnce();
   });
 
+  it('cannot bring back a house that was just deleted', async () => {
+    const saves = tab();
+    const auto = startAutosave(await started(saves), () => change(2), vi.fn(), page());
+    const deleting = saves.delete(1);
+    auto.changed();
+    expect(await deleting).toEqual({ ok: true });
+    auto.changed();
+    await tick();
+    expect(saves.list()[0].status).toBe('empty');
+  });
+
+  it('saves a waiting change when stopped, then nothing more', async () => {
+    const house = await started(tab());
+    const p = page();
+    let at = 2;
+    const auto = startAutosave(house, () => change(at), vi.fn(), p);
+    auto.changed();
+    auto.stop();
+    expect(week()).toBe(2);
+    at = 3;
+    auto.changed();
+    p.doc.visibilityState = 'hidden';
+    p.doc.dispatchEvent(new Event('visibilitychange'));
+    p.win.dispatchEvent(new Event('pagehide'));
+    await tick();
+    expect(week()).toBe(2);
+  });
+
+  it('does not reload a page that is only shown for the first time', async () => {
+    const p = page();
+    startAutosave(await started(tab()), () => change(2), vi.fn(), p);
+    p.win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
+    p.win.dispatchEvent(new Event('pagehide'));
+    p.win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
+    expect(p.reload).not.toHaveBeenCalled();
+  });
+
   it('tells the game about every save that fails', async () => {
     const onProblem = vi.fn();
     const auto = startAutosave(await started(tab()), () => change(2), onProblem, page());
     vi.spyOn(storage, 'setItem').mockImplementationOnce(quota);
     auto.changed();
-    await settle();
+    await tick();
     expect(onProblem.mock.calls).toEqual([[expect.objectContaining({ reason: 'full' })]]);
   });
 });
@@ -565,6 +689,21 @@ describe('house save: the iPhone backup', () => {
     });
     expect(boot.start).toBe('active');
     expect((await opened(tab({}, back), 2)).summary.week).toBe(2);
+  });
+
+  it('cannot put an old house back beside a new one', async () => {
+    const { api } = files();
+    const mirror = new NativeMirror(api, vi.fn());
+    const old = await started(tab({}, mirroredStorage(storage, mirror)), 1, change(30));
+    for (let week = 31; week < 36; week++) old.save(change(week));
+    old.close();
+    await mirror.idle();
+    // A launch where the backup did not load: the old house goes and a new one starts, unseen by it.
+    const saves = tab();
+    await saves.delete(1);
+    (await started(saves, 1, change(1))).close();
+    await startNativeMirror({ ios: true, storage, keys: () => [...storage.map.keys()], loadFiles: async () => api, install: () => {}, log: vi.fn() });
+    expect((await opened(tab())).summary.week).toBe(1);
   });
 
   it('backs up the six house keys and no lookalike', () => {
