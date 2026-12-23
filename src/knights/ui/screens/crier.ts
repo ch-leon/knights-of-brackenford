@@ -1,7 +1,7 @@
 // src/knights/ui/screens/crier.ts — the week's paper, and the week's books under it.
 import { el } from '../../../ui/dom';
 import type { Story } from '../../crier';
-import { latest, type Desk, type Game, type OpenScreen } from '../../game';
+import { homeThisWeek, latest, type Desk, type Game, type OpenScreen } from '../../game';
 import { answerName, knightIn, nameOffers, wageBill, WAGES, type Line } from '../../house';
 import { crowns, face } from '../faces';
 import { button, change, screen, toned } from '../parts';
@@ -53,6 +53,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     body: [...(summary ? [summary] : []), el('div', { class: 'kn-card kn-paper kh-paper' }, story(paper.lead, true), ...paper.others.map((s) => story(s)),
       el('div', { class: 'kh-ads' }, ...paper.ads.map((a) => el('p', { text: a.text })))), names,
     el('section', { class: 'kn-card kh-books' }, el('h2', { text: 'The books' }), el('p', { class: 'kh-row' }, el('span', {}, 'Purse ', crowns(c.to)), change(c.to - c.from, 'crowns'), change(r.to - r.from, 'renown')), el('ul', {}, ...books(start)))],
+    left: homeThisWeek(start).length ? [button('Home from a quest', () => desk.go('quests')).node] : [],
     right: [button(year ? `Start season ${house.season}` : 'Back to work', () => desk.home(), { kind: 'main' }).node],
   });
   if (year) desk.tell('season');

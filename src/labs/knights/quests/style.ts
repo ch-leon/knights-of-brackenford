@@ -33,6 +33,8 @@ export const QUEST_LAB_CSS = `
 .ql-tag { flex: none; padding: 2px 7px; border-radius: 4px; background: var(--kind); color: #1a1420; font-size: 12px; line-height: 15px; font-weight: 700; }
 .ql-from { font-size: 12px; color: var(--soft); white-space: nowrap; }
 .ql-pitch { font-size: 14px; line-height: 19px; max-width: 72ch; }
+.ql-tag.is-part { background: var(--raised); color: var(--text); }
+.ql-recall { font-size: 13px; line-height: 18px; max-width: 72ch; color: var(--soft); } .ql-recall b { color: var(--gold); font-weight: 600; }
 .ql-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 10px; font-size: 13px; line-height: 18px; }
 .ql-facts dt { color: var(--soft); }
 
@@ -63,6 +65,7 @@ export const QUEST_LAB_CSS = `
 .ql-tale[data-won="false"] .ql-faces img { filter: saturate(.45) brightness(.8); }
 .ql-tale h2 { font-size: 27px; line-height: 26px; } .ql-tale header p { font-size: 13px; color: var(--soft); }
 .ql-tale > p { font-size: 15px; line-height: 22px; }
+.ql-tale > p.ql-more { font-size: 13px; color: var(--gold); }
 .ql-spoils { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .ql-spoils li { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 10px; border-radius: 6px; background: var(--ink); font-weight: 600; }
 .ql-spoils span { display: inline-block; } .ql-spoils span::first-letter { text-transform: uppercase; }
@@ -70,6 +73,15 @@ export const QUEST_LAB_CSS = `
 .ql-spoils li.is-hurt { color: #ffb59b; }
 .ql-tale footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--soft); font-size: 12px; }
 .kl.ql .ql-tale footer button { min-width: 120px; font-size: 15px; }
+
+/* The postcard: beside the facts of a trip, and beside the whole story once they are home. Each is a whole
+   number of screen pixels to a painted one on a phone (6px is the frame). */
+.ql-card-away { float: right; width: 262px; margin: 0 0 4px 12px; } .ql-quest:has(.ql-card-away) { display: block; } .ql-quest:has(.ql-card-away) > * + * { margin-top: 5px; }
+.ql-card-away canvas, .ql-postcard canvas { display: block; width: 100%; aspect-ratio: 256 / 160; image-rendering: pixelated; border: 3px solid #f4ead2; border-radius: 3px; box-sizing: border-box; }
+@media (min-width: 700px) and (orientation: landscape) {
+  .ql-tale:has(.ql-postcard) { width: min(800px, 100%); grid-template-columns: 390px minmax(0, 1fr); column-gap: 16px; align-content: start; }
+  .ql-tale:has(.ql-postcard) > :not(.ql-postcard) { grid-column: 2; } .ql-postcard { grid-row: 1 / span 4; }
+}
 
 /* Safari with its bars showing: the pitch and facts scroll, the knights and Send stay put. */
 @media (orientation: landscape) and (max-height: 372px) { .kl.ql button.ql-knight { height: 84px; } .ql-knight img { width: 38px; height: 38px; } }
