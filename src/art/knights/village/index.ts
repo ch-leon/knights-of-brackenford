@@ -20,3 +20,4 @@ export function villageTextures(house: HouseId, season: Season = 'summer'): { ke
   return BUILDING_IDS.map((id) => ({ key: `village-${house}-${id}${season === 'summer' ? '' : `-${season}`}`, buf: buildingArt(id, livery(house), season).buf }));
 }
 export { emptyRoomArt, ROOM_ART, roomArt } from './rooms';
+export { FEAST_ART, feastArt } from './feast';

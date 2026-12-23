@@ -1,7 +1,7 @@
 // src/knights/neighbours/neighbours.ts — who writes, when, and what your answer does. Pure: everything takes the
 // game and gives back a new one.
 //
-// A feeling belongs to a house and only your answers move it. Results never do: beating or losing to a house only
+// A feeling belongs to a house, and only your answers and your table (src/knights/feast/) move it. Results never do: beating or losing to a house only
 // decides which letter it sends. What riders remember about each other is src/knights/rivals/'s business.
 import type { HouseId } from '../../art/knights/palette';
 import { change, knightIn, letGo, note, overallOf, turnOf, whereabouts, type HouseState, type WeekStep } from '../house';
@@ -96,6 +96,9 @@ export function hearResult(s: NeighboursState, c: Competition): NeighboursState 
 const moved = (s: NeighboursState, house: HouseId, by: number): NeighboursState => ({
   ...s, neighbours: s.neighbours.map((n) => (n.house === house ? { ...n, feeling: Math.max(FEELING_LIMITS[0], Math.min(FEELING_LIMITS[1], n.feeling + by)) } : n)),
 });
+
+/** Something other than a letter has moved how a house feels, such as who it sat beside at your feast. Never a result. */
+export const warm = moved;
 
 /** The letters' week: the unanswered give up on you, and somebody may write. Hand it to `endWeek()`. */
 export function neighboursStep<G extends HasNeighbours>(): WeekStep<G> {

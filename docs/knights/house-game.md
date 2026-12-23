@@ -89,6 +89,7 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 8 | Rooms in the keep |
 | 9 | The liege's first decree |
 | 10 | Lodgers, unless a quest brings one home sooner |
+| 11 | [Feasts](feast.md) |
 | 12 | The Grand Tourney |
 
 - **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he

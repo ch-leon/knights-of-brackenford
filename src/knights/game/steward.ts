@@ -30,6 +30,7 @@ export const LINES = {
   liege: 'His lordship has had an idea. Sit down before you read it.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
   lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
+  feast: 'Eight chairs. Sit the wrong two together and I\u2019ll need the big mop.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

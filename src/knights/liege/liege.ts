@@ -30,7 +30,7 @@ export const startLiege = (house: Pick<HouseState, 'seed' | 'season' | 'week'>, 
 export const isOut = ({ house, liege: { decree } }: HasLiege): boolean => decree.season === house.season && house.week >= decree.from;
 
 /** Move his favour, inside its limits. `by` is what really moved, for the line that says so. */
-function please(liege: LiegeState, points: number): { liege: LiegeState; by: number } {
+export function please(liege: LiegeState, points: number): { liege: LiegeState; by: number } {
   const favour = Math.max(0, Math.min(FAVOUR.most, liege.favour + points));
   return { liege: { ...liege, favour }, by: favour - liege.favour };
 }
