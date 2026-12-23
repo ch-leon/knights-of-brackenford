@@ -1,0 +1,64 @@
+# Quests
+
+**Draft.** The rules built for `#questlab`, for Leon to play and change. What Leon has already
+decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in the main game yet.
+
+- Rules: `src/knights/quests/`. Every number is in `tuning.ts`, every word in `content.ts`.
+- Lab: `src/labs/knights/quests/`, opened at `#questlab` (`#questlab?seed=12` replays one game).
+- Tests: `tests/knights/quests.test.ts`. The bots that check the balance are in `questBots.ts` beside it.
+
+## How it works
+
+1. **The board.** Three quests to start, then about one a week, four at most. Each stays for two or
+   three weeks and says who is asking: your liege, a villager, or a village event.
+2. **Who goes.** Each quest uses two of the six stats. A knight is Ideal, Good, Fair or Poor for it,
+   and the lab says why. Extra knights help a little. The chance shown is exactly the chance rolled,
+   and it always sits between 5% and 95%.
+3. **Being away.** A knight on a quest can't ride in a tourney. Before you send them, you see which
+   tourney they'd miss and what it would have earned.
+4. **Coming home.** Success pays exactly what the board promised. Failure means hurt for a few weeks
+   and nothing to show for it, for everyone who went. Nobody dies.
+
+A quest that was missed or failed can come back after 8 weeks, and one that was done after 30.
+
+## The four kinds
+
+Each pays something the others don't. To change a kind, change its row in `tuning.ts`.
+
+| Kind | Who goes | Away | If it fails | What only it pays |
+|---|---|---|---|---|
+| Search | 1 or 2 | 1 to 3 weeks | Hurt 2 weeks | Gear |
+| War | 2 to 4 | 3 to 6 weeks | Hurt 3 or 4 weeks | Land, and the most coins |
+| Court | 1 | 2 to 4 weeks | Hurt 1 or 2 weeks | A patron, or on two quests a new knight |
+| Monster | 1 to 3 | 1 to 3 weeks | Hurt 3 weeks | The most renown for the time |
+
+## The stand-in tourney
+
+There is no real tourney to miss yet, so `tourney.ts` holds a simple one every four weeks. Every fit
+knight at home rides and earns by their stats, with no dice. It exists so being away has a price. The
+main game's tourneys replace it.
+
+## Is each kind worth it?
+
+Bots played 300 seeds of 30 weeks. To compare kinds they had to put a price on land, gear, patrons,
+new knights and renown. Those prices are the test's own guess, not a rule.
+
+| Kind | Won | Gain over never questing | Best pick on the board, in total | Best pick for each week a knight is away |
+|---|---|---|---|---|
+| Search | 75% | 16% | 21% | 59% |
+| War | 70% | 20% | 67% | 4% |
+| Court | 58% | 14% | 40% | 61% |
+| Monster | 74% | 20% | 47% | 32% |
+
+The last two columns count only the boards that offered that kind and at least one other. A house that
+takes all four gains 68%. So wars pay most but tie up the most knights, and mixing beats any one kind.
+Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
+
+## Open, for Leon
+
+- Should turning down your liege cost you something? Now, every quest can be ignored for free.
+- When several knights fail together, should all of them come home hurt? Now they do.
+- Should a knight get better, or gain a trait, from a quest?
+- Can you call a knight home early? Now you can't.
+- What are land, patrons and renown worth in the main game? They only add up here.
+- A new knight is only counted. The recruit work should decide who turns up.
