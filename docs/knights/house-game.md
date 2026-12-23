@@ -36,6 +36,16 @@ A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)
   a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
 - **The village is always underneath,** and stops while another screen is up.
 
+## The Rivals page
+
+`src/knights/ui/screens/rivals.ts` is the one page about the seven rival houses: riders, records, feuds and how
+each house rides. Its button arrives once you have met a rival. `rivalBook(game)` holds the facts, and it opens at
+the rival a Matter of Honour would be with, or the house you have met most. `desk.go('rivals', id)` opens it at a
+house or a rider.
+
+Anything else about rivals joins it as a `RivalPart` in `src/knights/ui/rivalParts.ts`, so nobody needs a second page:
+how they look today, a line under a rider or a house, a page of its own beside the houses, or a button to another screen.
+
 ## Playing it
 
 Open `#house`. Three slots, each with its own save. The file for each screen loads when it is first opened, and none of

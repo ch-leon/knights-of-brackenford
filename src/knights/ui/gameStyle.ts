@@ -72,6 +72,11 @@ export const GAME_CSS = `
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
 .kh .kh-traits { display: flex; flex-wrap: wrap; gap: 6px; } .kh .kh-traits li { padding: 3px 10px; border: 1px solid var(--kn-line); border-radius: 99px; }
 
+/* The rivals: a stripe of their colours down each house, and three riders in the one you have open */
+.kh .kh-flag { box-shadow: inset 6px 0 0 var(--cloth), inset 9px 0 0 var(--trim); } .kh .kh-pick.kh-flag { padding-left: 18px; }
+.kh .kh-rivals { display: grid; gap: 10px; } .kh .kh-rivals > .kh-flag { padding-left: 22px; display: grid; gap: 4px; }
+.kh .kh-foes { display: grid; gap: 10px; } .kh .kh-foes > li { display: flex; gap: 12px; } .kh .kh-foes > li > div { flex: 1; min-width: 0; display: grid; gap: 3px; align-content: start; }
+
 /* The calendar */
 .kh .kh-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .kh .kh-offer { display: grid; gap: 6px; align-content: start; } .kh .kh-offer .kn-btn { margin-left: auto; }
 .kh .kh-weeks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }

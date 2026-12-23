@@ -27,5 +27,7 @@ export const rivals: System<Game, 'rivals'> = {
   id: 'rivals',
   fresh: (house) => newLedger(house.season),
   check: (v) => (isRecord(v) ? firstProblem([Number.isInteger(v.season), 'no season'], [Array.isArray(v.noted), 'nothing noted'], [isRecord(v.rivals) && Object.values(v.rivals).every(isRecordOfOne), 'a rival has been smudged']) : 'not an object'),
+  // Its button waits until you have met somebody.
+  screens: [{ id: 'rivals', label: 'Rivals', place: 'home', when: (game) => Object.keys(game.rivals.rivals).length > 0, load: () => import('../ui/screens/rivals') }],
   morning: (game) => (game.rivals.season === game.house.season ? game : { ...game, rivals: asOf(game.rivals, game.house.season) }),
 };

@@ -1,6 +1,6 @@
 // src/knights/rivals/index.ts — rivals who remember you. No drawing, no saving, not in the main game yet.
 export { FEUD_NAMES } from './content';
-export { fightingTalk, type FightingTalk } from './talk';
+export { fightingTalk, ridingOf, type FightingTalk, type Riding } from './talk';
 export * from './ledger';
 export { dealStyles, STYLE_IDS, STYLES, styleEffects, type RidingStyle, type StyleId } from './styles';
 export { RIVALS_TUNING } from './tuning';

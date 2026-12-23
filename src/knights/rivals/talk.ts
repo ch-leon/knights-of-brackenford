@@ -8,6 +8,9 @@ import { STYLES } from './styles';
 import { RIVALS_TUNING as T } from './tuning';
 import type { FeudLevel, RivalLedger, RivalRecord } from './types';
 
+/** What you know of how a house rides. It has a name once you know it properly, and is only a rumour until then. */
+export interface Riding { name: string | null; text: string }
+
 export interface FightingTalk {
   feud: FeudLevel;
   /** "Third time this season. You have won none of them." */
@@ -15,7 +18,7 @@ export interface FightingTalk {
   /** What the rival has to say. */
   taunt: string;
   /** How their house rides, as far as you have found out: nothing, then a rumour, then the plain habit. */
-  riding: { name: string | null; text: string } | null;
+  riding: Riding | null;
   /** Extra renown for winning this one. Only A Matter of Honour can pay it. */
   renown: number;
 }
@@ -37,8 +40,9 @@ function recordLine({ met, won, metNow, wonNow }: RivalRecord): string {
   return met === 1 ? `You met once, in another season. ${won ? 'You won.' : 'You lost.'}` : `First time this season, but you have met ${met === 2 ? 'twice' : `${count(met)} times`} before. ${wins(won, met)}`;
 }
 
-/** What you know of a house's riding after this many jousts against it. The style only gets its name once you know it properly. */
-function ridingAfter(met: number, style: Entrant['style']): FightingTalk['riding'] {
+/** What you have found out about how this rival's house rides, or null if that is nothing yet. */
+export function ridingOf(ledger: RivalLedger, { id, style }: Pick<Entrant, 'id' | 'style'>): Riding | null {
+  const met = metHouse(ledger, id);
   if (!style || met < T.learn.rumour) return null;
   return met < T.learn.habit ? { name: null, text: STYLES[style].rumour } : { name: STYLES[style].name, text: STYLES[style].habit };
 }
@@ -50,5 +54,5 @@ export function fightingTalk(ledger: RivalLedger, offer: Offer, rival: Pick<Entr
   const standing: Standing = r.won * 2 > r.met ? 'behind' : r.won * 2 < r.met ? 'ahead' : 'level';
   const lines = feud ? TAUNTS[feud][standing] : r.settled ? SETTLED : STRANGERS;
   const taunt = branch(offer.seed, `taunt ${rival.id}`).pick(lines).replace(/{rival}/g, rival.name);
-  return { feud, record: recordLine(r), taunt, riding: ridingAfter(metHouse(now, rival.id), rival.style), renown: offer.competition === 'grudge' ? settlingPays(now, rival.id) : 0 };
+  return { feud, record: recordLine(r), taunt, riding: ridingOf(now, rival), renown: offer.competition === 'grudge' ? settlingPays(now, rival.id) : 0 };
 }
