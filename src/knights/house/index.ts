@@ -2,6 +2,7 @@
 export * from './house';
 export { askingWage, hiredKnight, namedKnight, overallOf } from './knight';
 export * from './questing';
-export { HOUSE, NAMED_ROOM, SEASON, TRAINING, WAGES } from './tuning';
+export { overheard, type Overheard } from './supper';
+export { HOUSE, NAMED_ROOM, SEASON, SUPPER, TRAINING, WAGES } from './tuning';
 export * from './types';
 export { endWeek, WEEK_ORDER, weekSteps, type HasHouse, type Moment, type WeekPlace, type WeekStep } from './week';

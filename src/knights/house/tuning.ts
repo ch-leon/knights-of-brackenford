@@ -42,3 +42,15 @@ export const WAGES = {
 export const NAMED_ROOM: Readonly<Record<KnightId, number>> = {
   torra: 14, cael: 10, pip: 34, iri: 14, hesper: 12, bram: 10, osric: 6, aldous: 8,
 };
+
+/** What gets talked about at supper. The words are in supperWords.ts. */
+export const SUPPER = {
+  /** A line stays away for this many weeks, while there is another to use. */
+  memory: 16,
+  /** A line written for this very competition, quest or knight comes up this many times as often as one that would do for anybody. */
+  own: 3,
+  /** How often each thing is what they talk about, against whatever else happened. `stat`, `quiet` and `empty` only come up when nothing else did. */
+  weight: {
+    fell: 10, won: 8, contest: 8, questWon: 8, questLost: 8, unpaid: 6, joined: 6, left: 6, lost: 5, mixed: 5, backPay: 4, fit: 3, raise: 2, stat: 3, quiet: 2, empty: 1,
+  },
+} as const;

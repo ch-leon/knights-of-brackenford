@@ -72,7 +72,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
 - **Screens (A6):** keep one game object with a `house` on it, plus whatever else there is. Use `send()` before
   a competition so nobody is in two places, `spend()` for the fee, `applyResult()` when it is over, and `endWeek()`
-  for the button. `house.lastWeek` is the summary.
+  for the button. `house.lastWeek` is the summary, and [`overheard()`](supper.md) is the joke under it.
 - **Village:** it keeps a purse and stats of its own. In the main game those have to be the house's: use
   `change()` for crowns and `giveStat()` for training. A visit gives a whole point every few seconds, which is far more
   than a week's training here, so that needs slowing down.
