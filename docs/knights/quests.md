@@ -3,8 +3,10 @@
 **Draft.** The rules built for `#questlab`, for Leon to play and change. What Leon has already
 decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in the main game yet.
 
-- Rules: `src/knights/quests/`. Every number is in `tuning.ts`, every word in `content.ts`.
-- Lab: `src/labs/knights/quests/`, opened at `#questlab` (`#questlab?seed=12` replays one game).
+- Rules: `src/knights/quests/`. Every number is in `tuning.ts`, every word in `content.ts`,
+  except the later parts of stories, which are in `stories.ts`.
+- Lab: `src/labs/knights/quests/`, opened at `#questlab` (`#questlab?seed=12` replays one game,
+  `#questlab?seed=12&after=siege-failure` opens on what follows that ending).
 - Tests: `tests/knights/quests.test.ts`. The bots that check the balance are in `questBots.ts` beside it.
 
 ## How it works
@@ -21,6 +23,24 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in th
 
 A quest that was missed or failed can come back after 6 weeks, and one that was done after 18.
 If the board would be bare, the one that has rested longest comes back early.
+
+## Quests that come back
+
+Five quests start a story. The next part depends on how the last one ended, says who went last time and
+what happened to them, and goes to the front of the queue 4 weeks later, once everyone has healed.
+
+| First part | If they won | If they failed | Then, either way |
+|---|---|---|---|
+| Siege of a very small castle | The pond declares independence | The baron has moved on to beds | Baron Crumb would like a word |
+| The duke's turn to invade | The duke has packed more socks | The duke is staying for a bit | The duke needs a hobby |
+| One griffin, slightly used | The griffin has laid an egg | The griffin has a taste for hats | Nobody has been robbed in days |
+| Two hundred years late | They are very happy, very loudly | The sighing now rhymes | |
+| The dragon is getting married | Somebody has to hold the baby | A thank-you note, of sorts | |
+
+- A failed first part no longer comes back to be tried again. The story moves on instead.
+- A part that is ignored comes back like any other quest, after 6 weeks. The story waits for it.
+- A story that is over rests for 30 weeks. Then it can start again, with a new pitch for its first part.
+- Later parts pay the same kinds of thing as the rest of their kind, and the last ones pay a little more.
 
 ## The four kinds
 
@@ -46,13 +66,13 @@ new knights and renown. Those prices are the test's own guess, not a rule.
 
 | Kind | Won | Gain over never questing | Best pick on the board, in total | Best pick for each week a knight is away |
 |---|---|---|---|---|
-| Search | 75% | 19% | 21% | 60% |
-| War | 71% | 21% | 67% | 3% |
-| Court | 59% | 14% | 40% | 62% |
-| Monster | 72% | 23% | 47% | 30% |
+| Search | 73% | 22% | 21% | 60% |
+| War | 69% | 22% | 67% | 3% |
+| Court | 60% | 18% | 40% | 62% |
+| Monster | 71% | 23% | 47% | 30% |
 
 The last two columns count only the boards that offered that kind and at least one other. A house that
-takes all four gains 75%. So wars pay most but tie up the most knights, and mixing beats any one kind.
+takes all four gains 74%. So wars pay most but tie up the most knights, and mixing beats any one kind.
 Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 
 ## Open, for Leon
@@ -62,6 +82,7 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 - Should turning down your liege cost you something? Now, every quest can be ignored for free.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
+- Should ignoring a story ever end it, or change it? Now it waits for you for ever.
 - Can you call a knight home early? Now you can't.
 - What are land, patrons and renown worth in the main game? They only add up here.
 - A new knight is only counted. The recruit work should decide who turns up.
