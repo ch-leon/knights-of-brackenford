@@ -30,10 +30,10 @@ export interface HouseKnight extends Figure {
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
-  /** What they have done here that people might name them after. Jousts are on `record`. */
-  deeds: Deeds;
+  /** What they have done here that people might name them after. Jousts are on `record`. Nothing yet, for somebody new or from an older save. */
+  deeds?: Deeds;
   /** Earned names the player has said yes or no to, so nobody is asked twice. */
-  namesAnswered: readonly EarnedNameId[];
+  namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
   /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
@@ -82,14 +82,14 @@ export interface HouseState {
   busy: Readonly<Record<string, Errand & { freeFrom: number }>>;
   /** Wages not paid yet. While there are any, nobody trains and nobody new will join. */
   owed: number;
+  /** Experience each knight has had from the village's yards this week. It comes out of their week's training, so nobody is trained twice. */
+  taught?: Readonly<Record<string, number>>;
   /** Fields won in wars. Each pays rent every week. */
   land: number;
   /** Who backs the house, and the crowns each sends at a season's end. */
   patrons: Readonly<Record<string, number>>;
   /** Promised knights with no bed yet, first come first. They cost nothing until they move in. */
   waiting: readonly Recruit[];
-  /** Experience each knight has had from the village's yards this week. It comes out of their week's training, so nobody is trained twice. */
-  taught?: Readonly<Record<string, number>>;
   /** Every competition already paid out, so none is paid twice. */
   applied: readonly string[];
   /** This week so far: what the house opened with, and everything since. */
