@@ -2,7 +2,7 @@
 // face.ts. Same frame as ../heads.ts: the origin is the middle of the skull, facing right in
 // three-quarter view.
 import type { Brush, Vec } from '../brush';
-import { drawHead, type Mood } from '../heads';
+import { drawHat, drawHead, type Mood } from '../heads';
 import { CREAM, FUR, GOLD, IRON, SILVER, type Livery, type Ramp } from '../palette';
 import type { Metal } from '../roster';
 import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, SKIN_TONES, type Face, type Headgear } from './face';
@@ -237,4 +237,13 @@ export function drawFace(b: Brush, face: Face, metal: Metal, c: Livery, m: Mood)
   features(p); mouthAndBeard(p);
   HATS[face.headgear]?.(p);
   b.stamp(null);
+}
+
+/** Headgear that a hard fall knocks off. A hood, a coif and a wrap are tied on. */
+export const COMES_OFF: ReadonlySet<Headgear> = new Set<Headgear>(['cap', 'kettle', 'nasal', 'sallet', 'crested', 'horned', 'antlers', 'winglet', 'circlet', 'chaplet', 'pot', 'greathelm', 'bascinet']);
+/** Draw a hired knight's headgear with nobody in it, where the head would be. */
+export function drawHeadgear(b: Brush, face: Face, metal: Metal, c: Livery, m: Mood): void {
+  if (CLOSED.has(face.headgear)) { drawHat(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', c, m); return; }
+  const p: Paint = { b, face, skin: SKIN_TONES[face.skin], hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m };
+  BEHIND[face.headgear]?.(p); HATS[face.headgear]?.(p); b.stamp(null);
 }

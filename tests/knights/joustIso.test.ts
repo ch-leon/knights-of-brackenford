@@ -1,6 +1,6 @@
 // The isometric camera on the joust: its switch, its art, and that it shows the same film as side-on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FALL_FRAMES, FIDGETS, frameCount, knightFrame, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
+import { FALL_FRAMES, FIDGETS, frameCount, knightFrame, NERVES, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
 import { HEADINGS, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKey, isoKnightFrame, project, type IsoSpec } from '../../src/art/knights/iso';
 import { TILE_H, TILE_W } from '../../src/config';
 import { IsoView, isoSpot } from '../../src/knights/joust/isoView';
@@ -35,7 +35,8 @@ describe('the Side / Iso switch', () => {
   it('is kept in the address without changing the bout, and is left out for the usual view', () => {
     expect(hashFor(bout, 1, 'iso')).toBe('#joustlab?left=torra&right=bram&seed=2');
     expect(hashFor(bout, 1, 'side')).toBe('#joustlab?left=torra&right=bram&seed=2&view=side');
-    for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view });
+    for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view, words: false });
+    expect(boutFromHash(hashFor(bout, 1, 'iso', true), 9).words).toBe(true);
   });
 });
 
@@ -57,8 +58,8 @@ describe('one film, two cameras', () => {
   it('puts both riders at the same place, pose and moment in either view', () => {
     const side = watch(SideView), iso = watch(IsoView), a = open('side'), b = open('iso');
     expect(a.film).toEqual(b.film);
-    for (let t = 0; t < 6000; t += 100) for (const s of [a, b]) { s.tick(100, 16); s.draw(); }
-    expect(side).toHaveLength(60);
+    for (let t = 0; t < 7000; t += 100) for (const s of [a, b]) { s.tick(100, 16); s.draw(); }
+    expect(side).toHaveLength(70);
     expect(iso).toEqual(side);
     expect(iso.some((m) => m.riders.right.fall) && iso.some((m) => m.riders.left.state === 'cheer') && iso.some((m) => m.burst)).toBe(true);
   });
@@ -69,11 +70,11 @@ describe('one film, two cameras', () => {
       const side = watch(SideView), iso = watch(IsoView);
       for (const view of ['side', 'iso'] as const) {
         const scene = new JoustScene(fakeCanvas() as HTMLCanvasElement, still, view);
-        scene.resize(844, 390, 82, 290, 2); scene.dress(m, { left: KNIGHTS.torra, right: KNIGHTS.bram }); scene.ready(m, 1, sign);
+        scene.resize(844, 390, 82, 290, 2); scene.dress(m, { left: KNIGHTS.torra, right: KNIGHTS.bram }); scene.ready(m, 1, { fidget: sign, nerves: 'sweats' });
         for (let t = 0; t < 1600; t += 100) { scene.tick(100, 16); scene.draw(); }
       }
       expect(iso).toEqual(side);
-      for (const seen of side) { expect(seen.riders.right.fidget).toBe(sign); expect(seen.riders.left.fidget).toBeUndefined(); }
+      for (const seen of side) { expect(seen.riders.right.fidget).toBe(sign); expect(seen.riders.left.fidget).toBeUndefined(); expect(seen.riders.right.nerves).toBe('sweats'); expect(seen.riders.left.nerves).toBeUndefined(); }
       if (still) expect(new Set(side.map((seen) => seen.riders.right.frame))).toEqual(new Set([3]));
       vi.restoreAllMocks();
     }
@@ -150,6 +151,25 @@ describe('the isometric riders', () => {
       const shapes = [undefined, ...FIDGETS].map((f) => shape(draw(3, f)));
       shapes.forEach((a, i) => shapes.slice(i + 1).forEach((b) => expect(a.filter((on, k) => on !== b[k]).length, `${knight} ${view}`).toBeGreaterThan(350)));
     }
+  });
+
+  it('shows each tell and nervous habit from both ends, in every frame, and never crops one', () => {
+    const inside = (d: Uint8ClampedArray, w: number, h: number): boolean => { for (let x = 0; x < w; x++) if (d[x * 4 + 3] || d[((h - 1) * w + x) * 4 + 3]) return false; for (let y = 0; y < h; y++) if (d[y * w * 4 + 3] || d[(y * w + w - 1) * 4 + 3]) return false; return true; };
+    const { w, h } = ISO_SIZE, side = SIZES.mounted;
+    for (const knight of ['torra', 'bram', 'aldous'] as const) for (const nerves of NERVES) for (const fidget of FIDGETS) for (let frame = 0; frame < 8; frame++) {
+      const base = { knight, house: 'emerald', state: 'idle', frame, fidget } as const, at = `${knight} ${nerves} ${fidget} ${frame}`;
+      for (const heading of HEADINGS) {
+        const plain = isoKnightFrame({ ...base, heading }).data, shown = isoKnightFrame({ ...base, heading, nerves }).data;
+        expect(inside(shown, w, h), `${at} ${heading}`).toBe(true);
+        expect(opaque(shown) - opaque(plain), `${at} ${heading}`).toBeGreaterThan(40);
+      }
+      const plain = knightFrame({ ...base, mode: 'mounted' }).data, shown = knightFrame({ ...base, mode: 'mounted', nerves }).data;
+      expect(inside(shown, side.w, side.h), at).toBe(true); expect(opaque(shown) - opaque(plain), at).toBeGreaterThan(40);
+    }
+    const spec: IsoSpec = { knight: 'torra', house: 'emerald', heading: 'away', state: 'idle', frame: 3, fidget: 'seat' };
+    expect(new Set([isoKey(spec), ...NERVES.map((nerves) => isoKey({ ...spec, nerves }))]).size).toBe(3);
+    // Only while they wait: nobody whistles through a charge.
+    expect(isoKnightFrame({ ...spec, state: 'lanceCharge', nerves: 'whistles' }).data).toEqual(isoKnightFrame({ ...spec, state: 'lanceCharge' }).data);
   });
 
   it('gives each direction, house, broken lance and hit its own picture and key', () => {

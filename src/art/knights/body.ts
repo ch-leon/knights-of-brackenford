@@ -137,8 +137,8 @@ export function quiver(b: Brush, neck: Vec): void {
   });
 }
 
-/** Points other drawings need: the shoulder a blade swings round, and where the hand ended up. */
-export interface Anchors { shoulder: Vec; hand: Vec }
+/** Points other drawings need: the shoulder a blade swings round, and where the hand and head ended up. */
+export interface Anchors { shoulder: Vec; hand: Vec; head: Vec }
 
 /**
  * Draw the knight. With a `seat` they ride: `steed` is called once the parts behind the horse are
@@ -202,5 +202,5 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
   if (!pose.behind) held();
   arm(b, k, nearShoulder, near, false);
-  return { shoulder: nearShoulder, hand: near };
+  return { shoulder: nearShoulder, hand: near, head };
 }
