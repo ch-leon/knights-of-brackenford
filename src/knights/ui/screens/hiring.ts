@@ -57,7 +57,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       ...(may.ok && squeezed && free <= house.waiting.length ? [toned('bad', `${squeezed.name} was promised a bed, and this could be it.`)] : []),
       ...traitList(r.traits),
       statList(r),
-      el('p', { class: 'kn-soft', text: `What a ${r.order} needs most: ${list(keyStats(r.order).slice(0, 3).map((s) => STAT_NAMES[s]))}. Archery makes no difference in a joust.` }),
+      el('p', { class: 'kn-soft', text: `${r.order}s need these most: ${list(keyStats(r.order).slice(0, 3).map((s) => STAT_NAMES[s]))}. Archery makes no difference in a joust.` }),
     );
     const go = button(`Take on ${r.name}`, () => take(r), { kind: 'main', note: `${r.fee} crowns now, ${r.wage} a week` });
     go.block(may.ok ? null : may.message);
