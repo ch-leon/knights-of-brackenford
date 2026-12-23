@@ -74,6 +74,33 @@ Every one is the best choice in its week for some house, and none is always best
 These are for knights riding without your calls. Reading the rival should lift them once the calls
 matter (the cut-over plan's A4).
 
+## The report card
+
+`npm run contests` prints it in about half a minute. The table above uses riders whose stats are all equal.
+This one uses the knights you can really hire, so it can see one class doing worse than another:
+
+- **Who wins what:** first places for each class in each competition, with a star where a class is good at it.
+  "Good at it" means winning at least 10% more often than the average class allowed in, beyond luck.
+- **Worth the week?** How often each one is the best thing on, for a prospect, a solid hand and a star.
+- **Five seasons:** crowns, renown, wins and hurts for Torra, Cael, Pip and Aldous, who hire nobody and
+  improve as fast as the rivals do. It is a yardstick until the house rules (A1) say how knights learn.
+
+Any new sport joins the card by joining the calendar. On 23 December 2026, with nothing but jousts:
+
+| Class | Wins against the average class | Good at |
+|---|---|---|
+| Commander | 133% | 13 of the 13 it may enter |
+| Paladin | 122% | 11 of 13 |
+| Crusader | 114% | 9 of 13 |
+| Squire | 111% | 6 of 12 |
+| Templar | 109% | 3 of 13 |
+| Berserker | 81% | None |
+| Cleric | 68% | None |
+| Archer | 60% | None |
+
+**The rule:** every class has a competition it is good at. The test for it is in `reportCard.test.ts`. It waits
+until a competition uses Archery, then switches itself on.
+
 ## For the other pieces
 
 - **The house (A1)** gets one plain result from `settle()`: crowns, renown, experience, hurts and each
