@@ -19,6 +19,20 @@ The stats a class needs come up most, and nothing goes past the knight's ceiling
 **Being hurt** works one way, whatever did it. A knight hurt for two weeks misses the next two whole weeks.
 A second knock never makes it shorter. Nobody dies.
 
+**Light duties** are one gentle job a week for a hurt knight. You choose it, and are asked again each week.
+
+| Job | What it brings |
+|---|---|
+| Mind the tavern | 8 crowns |
+| Coach a beginner | One more point that week for a knight who is at home and at least 10 overall below the coach |
+| Write their memoirs | 1 renown |
+
+Each is less than a fit knight's week, and none of them slows the healing. The job is paid when the week ends. If the pupil
+rides out in the meantime, the lesson is lost. While wages are owed there are no lessons.
+
+In 60 bot houses over 6 seasons, a house had three or four hurt weeks a season to fill. Spending every one of them in the
+tavern changed what it had saved by about 3% at most, and spending them on memoirs added about 2% to its renown.
+
 **Wages** go out every week, to the hurt and the away too. At the end of a season, a knight who has got
 better asks for more: about a third of the gap between what they earn and what a stranger as good would ask. So bringing on
 your own is cheaper than hiring.
@@ -78,6 +92,8 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   than a week's training here, so that needs slowing down.
 - **Quests:** `sendOnQuest()` and `questsStep()` connect them. Crowns, renown and hurts come to the house. Gear, land
   and patrons stay on the quests' own list until something uses them.
+- **Light duties:** `infirmary()` lists each hurt knight, their weeks left, their job and who they could coach. `askDuty()` in
+  `src/knights/game/` sets the job, or clears it with `null`.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
 - **Traits do nothing yet,** apart from the two that change a wage.
 
