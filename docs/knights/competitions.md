@@ -97,17 +97,17 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
 - **Winning it settles the feud,** pays the extra renown and starts them again at 0. Losing makes it worse.
   Beating them anywhere else doesn't settle it.
 - **Between seasons** bad blood halves. The record is kept for good.
-- **Not remembered:** wandering knights, and the Masked Stranger, because that would give the game away.
+- **Not remembered:** the odd contests, which have no jousts in them, wandering knights, and the Masked Stranger, because that would give the game away.
 
 Bots rode 60 careers of five seasons with four knights who enter all they can. Each row is for knights
 who start at that quality.
 
 | Quality | Sworn enemies after season 1, 3, 5 | Feuds settled | Extra renown, on top of |
 |---|---|---|---|
-| 35 | 0.6, 2.3, 2.1 | 3.9 | 38 on 442 |
-| 45 | 0.4, 1.4, 1.3 | 5.0 | 46 on 637 |
-| 55 | 0.3, 0.9, 1.0 | 6.1 | 51 on 918 |
-| 65 | 0.1, 0.5, 0.5 | 6.9 | 51 on 1,207 |
+| 35 | 0.2, 1.2, 1.3 | 2.3 | 20 on 421 |
+| 45 | 0.2, 0.9, 1.0 | 3.2 | 24 on 634 |
+| 55 | 0.1, 0.7, 0.6 | 3.9 | 28 on 942 |
+| 65 | 0.0, 0.4, 0.3 | 4.7 | 29 on 1,259 |
 
 Rerun it with `RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts`.
 
