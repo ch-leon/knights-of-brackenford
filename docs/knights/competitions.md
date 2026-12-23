@@ -124,7 +124,7 @@ is won back. **Only hats can be staked,** never crowns, horses or anything else,
   the house it came from. Any of your knights can bring yours home, and any rider of theirs can take theirs back.
 - **Between seasons** hats stay where they are. If a knight leaves your house, any hat they won goes back.
 - **How it looks:** a won hat keeps its old house's colours. Whoever lost theirs goes bareheaded. The named knights have
-  faces for this in `src/art/knights/people/trophy.ts`.
+  faces for this in `src/art/knights/people/under.ts`.
 
 A house that rides all it can with its four starting knights, and always says yes, gets about 9 dares in five seasons.
 It wins 6 and loses 3, and ends each season with one to three hats on the wrong heads. Rerun it with
