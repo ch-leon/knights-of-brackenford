@@ -1,7 +1,7 @@
 # The melee
 
 Four against four on foot ([bible](bible.md), section 9). The names, numbers and jokes are drafts.
-It is on the season's calendar as [The Great Muddy Melee](competitions.md). It has no game screen yet.
+Play it at `#meleelab`. On the season's calendar it is [The Great Muddy Melee](competitions.md).
 
 - Rules: `src/knights/melee/`. Every number is in `tuning.ts` and every word in `words.ts`.
 - Tests: `tests/knights/melee.test.ts`, and `meleeCalendar.test.ts` for its place in the season.
@@ -75,6 +75,16 @@ Rerun it with `MELEE_SURVEY=2500 npx vite-node tests/knights/meleeBots.ts`.
 - **The calendar** plays it through `currentBout()` and `playCall()` like any other sport. Before you have
   placed your four, the match's `melee` is null: show `rumourAt()` and each knight's `formOn()`, then call
   `playCall()` with `placingCall()`. `against` is where the rivals really stand, so keep it off the screen.
+
+## The screen
+
+Pick your four from the eight named knights and the other four are against you. The address holds the teams,
+where yours stand and the seed, so a good fight can be sent to someone. The whole field is always in shot, and
+the fight doesn't stop for you: a shout is heard at the start of the next beat, about two seconds at most. Tap it
+again to change your mind.
+
+It borrows the stands, dust and confetti from the joust. Everyone wears their side's colours, and lying down uses
+the joust's fall. There is no bow drawn yet, so guards loose arrows without one.
 
 ## Open, for Leon
 
