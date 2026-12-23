@@ -132,8 +132,8 @@ export interface Year {
 
 /**
  * The four starters, never hiring, sent each week wherever the odds shown at the entry desk are best. They
- * improve exactly as fast as the rivals do, so what changes from year to year is the competitions. The house
- * rules (cut-over plan, A1) will say how knights really learn; this is only a yardstick.
+ * improve exactly as fast as the rivals do, so what changes from year to year is the competitions.
+ * houseBots.ts is the one that plays by the real house rules, with training and hiring.
  */
 export function career(seed: number, seasons = 5, tries = 5): Year[] {
   const team = STARTERS.map((id) => { const k = KNIGHTS[id]; return { id, name: k.name, order: k.order as Order, stats: k.stats as Stats }; });
