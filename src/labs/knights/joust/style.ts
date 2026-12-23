@@ -53,6 +53,7 @@ export const JOUST_LAB_CSS = `
 .kl.jl button.jl-call { height: 60px; padding: 0 6px; border-color: var(--gold); }
 .jl-face-of { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; justify-items: center; }
 .jl-face-of b { font: 400 23px/20px "Jersey 10", "Inter", sans-serif; }
+.jl-face-of i { margin-left: 6px; font: 500 12px/14px "Inter", system-ui, sans-serif; color: var(--gold); }
 .jl-face-of small { font-size: 12px; line-height: 14px; font-weight: 500; white-space: nowrap; }
 .jl-gain { color: #a5e08a; } .jl-risk { color: #ffb59b; }
 
