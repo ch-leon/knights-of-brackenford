@@ -107,7 +107,7 @@ export const JOUST_CSS = `
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
   .jl-bent { max-width: 49%; }
-  .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
+  .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-width: 92px; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }
   .jl-caller { white-space: normal; width: 100%; max-width: 100%; border-radius: 0; }
   .jl-calls, .jl-after { grid-template-columns: minmax(0, 1fr); } .jl-buttons button { flex: 1; }
   .jl-dock { min-height: calc(250px + var(--b)); align-content: center; }
