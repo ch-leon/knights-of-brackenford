@@ -10,8 +10,8 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
 - The odd contests' screen: `src/knights/contest/screen/`. How to open it is in [contest-screen.md](contest-screen.md).
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts`, `contest.test.ts` and
-  `meleeCalendar.test.ts` in `tests/knights/`. The bots that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
+- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts`, `contest.test.ts`,
+  `meleeCalendar.test.ts` and `siegeCalendar.test.ts` in `tests/knights/`. The bots that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
 
 ## How a season works
 
@@ -55,7 +55,7 @@ A sport is one entry in `sports.ts`, and comes in two kinds:
 
 - **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
 - **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
-  `contest` shape. The four odd ones, the Popinjay and the melee are these. Riders may take turns: `play()`
+  `contest` shape. The four odd ones, the Popinjay, the melee and the castle are these. Riders may take turns: `play()`
   carries on until you have to choose again.
 
 A row marked `asHouse` is house against house: the rivals all come from one other house, and yours is paid
@@ -143,6 +143,18 @@ crowns and 3 renown for the laundry. You say where your four stand, then there i
 shout, or nothing. Each time a knight is floored there is a 10% chance of a week in the infirmary, so about
 one trip in three brings somebody home hurt. [Its own page](melee.md) has the rules and the balance.
 
+## The Wooden Castle
+
+**The Wooden Castle:** five of yours storm a castle made of planks, and five from one other house hold it. Open to
+any house with five knights to send, and built once a season at most. Fee 5 each. Taking it pays 420 crowns and 28
+renown, and leaving it standing pays 50 crowns and 4 renown. You give all five a job, then there is a call for each
+beat: a shout, or nothing. Each time a knight is put out of it there is an 8% chance of a week in the infirmary.
+It is a day out for Archers and Berserkers. [Its own page](siege.md) has the rules and the balance. All draft.
+
+`yearly: true` on a row in `tuning.ts` is what keeps it to once a season. It turns up in about 97 seasons in 100.
+A season has the same number of competitions as before, so the others give way a little: the melee now misses 4
+seasons in 100, and a season has about 16 jousts where it had 17.
+
 ## Who you meet
 
 Seven rival houses of three named riders each, the same people all career, improving a little every
@@ -215,8 +227,8 @@ often the trait mattered in an even joust.
 
 ### Bending the joust's rules from anywhere else
 
-`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
-between rounds and signature moves later. The joust never asks where an effect came from.
+`src/match/joust/effects.ts` is the one way in, for traits and signature moves now, and for horses, twists of
+the day and the tent between rounds later. The joust never asks where an effect came from.
 
 - **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
   can be used, and its rules. `asJouster()` in `src/knights/tourney/sports.ts` puts a rider's list together,
@@ -240,6 +252,40 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `lean` | Which call they are likely to make when left to themselves. Never pops up |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
+**Something the rider asks for** has `asked` on its effect and is off until then. A call carries it as plain
+text, `high+long-goodbye`, so a list of calls is still all a save needs. `askable(match, side)` says what
+the button can offer and with which calls. Asking spends it even if nothing comes of it, and the pop-up
+then has `flop`. Riders nobody is calling for ask when `asked` holds, which throws no die.
+
+## Signature moves
+
+A knight who keeps winning the same way earns a move with a name. It bends one thing for one pass, once a
+competition, and you choose when. Rivals have them too. Every joust won counts towards exactly one move.
+
+Each cell is wins in a hundred more than the same rider without the move, measured as for the traits above.
+"Reads" also spends the move at the first chance. "Worked" is how often it was used and changed something,
+in even jousts.
+
+| Move | Earned by | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Worked |
+|---|---|---|---:|---:|---:|---:|---:|
+| The Long Goodbye | 5 falls from Aim high | With Aim high, any solid hit is a fall | +10 | +8 | +11 | +6 | 25% |
+| The Runaway Wardrobe | 3 falls from Spur on | With Spur on, a scrape or a broken lance cracks the shield | +7 | +6 | +7 | +4 | 35% |
+| Closed for Lunch | 2 falls from Set shield | With Set shield, the rival can do no better than a scrape | +5 | +5 | +5 | +3 | 25% |
+| The Unwanted Encore | 3 wins in sudden death or by the judges | From the last pass on, out-calling the rival is worth three times as much | +4 | +9 | +4 | +2 | 19% |
+| The Second Breakfast | 2 wins on points from behind | When behind, a broken lance scores four | +4 | +4 | +4 | +3 | 13% |
+| The Tin Opener | 2 wins on points with two cracked shields | A scrape cracks the shield instead | +7 | +6 | +8 | +4 | 28% |
+| Nobody Home | 4 wins on points with the rival on one or none | A lance that would break on them misses instead | +7 | +6 | +7 | +5 | 30% |
+| The Sensible Option | 10 other wins on points | A miss breaks the lance anyway | +6 | +5 | +6 | +4 | 26% |
+
+- The rows are in `src/knights/people/moves.ts`. The first move takes about 12 wins, whoever the knight is.
+- The best three or four rivals have a move from the first day, each a different one. The rest earn theirs: in
+  twelve careers where a house of three entered all it could, 4 to 6 of the 21 had one after the first season and 8 to
+  15 after the fifth.
+- `makeCall(competition, call, move)` spends it. `CompetitionResult.ways` says how everybody won. The
+  house adds up your knights' in `applyResult`, gives them the move and puts it in the week's news. The game
+  adds up the rivals' in `rivalWays`, and `withMoves` hands theirs out.
+- The joust screen has a button for it. A knight you leave to ride alone uses theirs without being told.
 
 ## The tent between rounds
 
@@ -441,6 +487,7 @@ joust reads, or for the others the average of the stats they use. The eight name
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 | Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
 | Muddy Melee (four knights) | 4%, 32, 4 | 10%, 47, 5 | 26%, 93, 8 | 52%, 166, 12 | 78%, 239, 16 |
+| Wooden Castle (five knights) | 1%, 27, 4 | 7%, 52, 6 | 35%, 153, 12 | 69%, 280, 21 | 91%, 362, 26 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
@@ -473,6 +520,10 @@ four odd ones:
 | Archer | 75% | The Hat Shoot |
 | Berserker | 73% | The Great Pie-Off |
 | Cleric | 72% | The Poetry Slam |
+
+The Wooden Castle was added after that table. On its own, over 150 castles a class, Berserkers win 35% more often than
+the average class and Archers 15% more, so both now have two. Clerics win 22% less often when all five are Clerics,
+but one Cleric in a mixed five is the best swap there is ([siege.md](siege.md)).
 
 **The rule:** every class has a competition it is good at. `reportCard.test.ts` fails if one doesn't. Clerics had
 none until the Poetry Slam's daft move was changed from Melee to Piety, which took them from 18% of first places
@@ -513,6 +564,7 @@ there to 41%.
 - Do the odd contests' scenes suit them? Pies are eaten at a table, dragons are ridden, poems have a stage and hats have scarecrows. They are drafts.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
+- A knight keeps the first signature move they earn. Should a later one be able to replace it?
 - Are twists on a third of jousts the right amount, and may the Grand Tourney have one? It can now.
 - Is seven places and a local hero the right split, and should the hero be your choice or the best of yours?
 - Should beating a rival in a big final settle a feud too, or only A Matter of Honour?

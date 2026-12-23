@@ -9,6 +9,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 | Names, bynames, horses, villages | `src/knights/people/names.ts` |
 | Traits and what they say | `src/knights/people/traits.ts` |
 | What a contest trait does in a joust | `src/knights/people/joustTraits.ts` |
+| Oaths: what each says, what breaks it and who asks for it | `src/knights/people/oaths.ts` (numbers: `OATHS` in `tuning.ts`) |
 | One-line backgrounds | `src/knights/people/backgrounds.ts` |
 | What each class tends to wear | `src/knights/people/looks.ts` |
 | How a rival's mood shows: bandages, steam, rosettes | `src/art/knights/people/temper.ts` (when: `src/knights/rivals/temper.ts`) |
@@ -25,6 +26,26 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 - **Knights a quest promised** are listed under the board while they wait for a bed. They have no fee, and move in at the end of
   the week if there is one. The screen warns you before you hire into the bed they were promised.
 - **Sending a knight away** is on Your knights. It says what it saves, and why not if they are hurt or busy.
+
+## Oaths with small print
+
+**Draft.** From week 14, the second of season two, three strangers in five want one thing in writing. Swear to it and 30% comes off the fee, or pay in full and promise
+nothing. There are 15, such as "I will not ride for a goose". Rules: `src/knights/people/oaths.ts` says
+what breaks each, and `src/knights/game/oaths.ts` does the hiring, the week and the arguments. Tests: `oaths.test.ts`.
+
+- **The game checks it itself,** each week after the competitions and the wages. The week they join doesn't count.
+- **You are warned first.** The entry page and the quest board say when a knight you picked would have their oath broken, and
+  Knights has a dot when one is about to be. Their page on Your knights shows the oath and how it stands.
+- **Breaking one** costs 3 renown, and they don't train for 3 weeks, or 2 with a friend at home to talk them round. If it was about another
+  knight and neither has a tie, the two are Not Speaking. One war is one argument, but an Archer who stays is a new one after each sulk.
+- **Paying the crowns you saved** ends the sulk and the oath, at any time.
+- **Keeping one** to a season's end pays 5 renown, if it was sworn, or last broken, at least 8 weeks before.
+- **Two earned names:** of the Small Print, for two seasons kept, and the Wronged, for three arguments.
+- **Traits lean on who asks for what:** Works for Pie is five times as likely to want to be home for the Pie-Off. The offer comes from the
+  recruit's own seed, so it is not saved with the board. A sworn one is saved on the knight (`oath`).
+- **You can't swear what is already untrue,** such as no Archers in a house with Cael in it.
+
+Open, for Leon: should your first four knights be able to ask for one too? Is a one-off saving enough, or should the wage be lower as well?
 
 ## How it works
 

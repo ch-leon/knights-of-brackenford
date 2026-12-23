@@ -74,6 +74,8 @@ export interface PassResult {
   reasons: readonly Reason[];
   /** The effects that changed this pass, for the pop-ups. Empty when none did. */
   fired: readonly Fired[];
+  /** The id of what each rider asked for, if anyone did: a signature move. */
+  asked?: Readonly<Partial<Record<Side, string>>>;
 }
 
 export type WonBy = 'unhorsing' | 'points' | 'sudden death' | 'judges';

@@ -3,7 +3,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
 import { afterCompetition, forget, type Changed } from '../bonds';
-import { knownAs, type Deed, type EarnedNameId, type Recruit } from '../people';
+import { addWays, knownAs, moveEarned, moveOf, type Deed, type EarnedNameId, type Recruit, type Ways } from '../people';
 import { hurtWeeksFor, renownHabit, sulkingHabit } from '../people/habits';
 import { diceFor } from '../quests/dice';
 import { hiredKnight, learn, namedKnight, raiseStat } from './knight';
@@ -199,5 +199,17 @@ export function applyResult(h: HouseState, r: CompetitionResult, title: string =
     next = giveXp(next, id, lost ? Math.round(xp * sulkingHabit(knightIn(next, id)?.traits)) : xp, title, r.id);
   }
   for (const { knightId, weeks } of r.hurts) next = hurt(next, knightId, weeks, title);
-  return bonded(next, afterCompetition(next.knights, r.record, turnOf(next), diceFor(next.seed, turnOf(next), `bonds:${r.id}`)));
+  next = bonded(next, afterCompetition(next.knights, r.record, turnOf(next), diceFor(next.seed, turnOf(next), `bonds:${r.id}`)));
+  return countWays(next, r.ways ?? {});
+}
+
+/** Remember how they won. The first signature move that earns a knight is theirs for good, and the diary says so. */
+function countWays(h: HouseState, won: Readonly<Record<string, Ways>>): HouseState {
+  return Object.entries(won).reduce((next, [id, more]) => {
+    const k = knightIn(next, id);
+    if (!k) return next;
+    const ways = addWays(k.ways ?? {}, more), move = k.move ? undefined : moveOf(moveEarned(ways) ?? undefined);
+    if (!move) return swap(next, { ...k, ways });
+    return note(swap(next, { ...k, ways, move: move.id }), { what: 'news', knightId: id, text: WORDS.move(move.because.split('{name}').join(k.name), move.name, move.promise) });
+  }, h);
 }

@@ -68,15 +68,19 @@ it is in the football game's first load.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
 - **Closing the game anywhere is safe,** in the middle of a joust or any other contest included: each call is saved
   before it is shown.
+- **If the phone won't save, the house stays open** and says why. Try again, or close without saving and go back to the
+  last good save.
+  The message has a strip along the foot, and every page and contest ends above it, so it never covers Settings or Back.
 - **On an iPhone:** `npm run e2e:webkit -- --house-only` plays the first day in Safari's engine: finger sizes, the notch,
   sound on the first tap, three reloads in the middle of a joust, and Back. A pull request that only changes Knights code
   doesn't run it, so run it yourself after changing `boot.ts`, `shell.ts` or the styles.
 - **Quests:** at most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
+- **Postcards** of a win, a quest or the front page are made by a button on that page ([Postcards](postcards.md)).
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
 - **[A tourney of your own](hosting.md),** once a season, is behind the keep from the second season.
 - **Not here yet:** gear. It has rules, but no screen in this game.
-- **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
+- **A melee or a castle is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
   back to one part way waits for you to press Play.
 
 ## One new thing a week
@@ -99,6 +103,7 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 11 | [Feasts](feast.md) |
 | 12 | The Grand Tourney |
 | 13 | A tourney of your own: the first week of the second season |
+| 14 | Strangers who want an oath ([small print](recruits.md#oaths-with-small-print)) |
 
 - **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he
   says it as the screen first opens, and the dot goes. Something new inside a building has a row on the village's notice instead.

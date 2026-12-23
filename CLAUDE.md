@@ -6,7 +6,8 @@ with DOM menus over the top.
 
 The repo is a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim), a rugby league club
 sim. **The rugby game is still here, still opens at the front page and still has to run**
-until stage C of the cut-over plan deletes it. New work is for Knights.
+until stage C of the cut-over plan deletes it. New work is for Knights, whose game opens
+at `/#house`.
 
 Read these before you build anything:
 
@@ -29,6 +30,7 @@ several usually work at once.
 | `src/knights/tourney/` | Competitions, the season calendar, rival houses, prizes (A2) |
 | `src/knights/contest/` | The odd contests that aren't jousts, such as the pie-off |
 | `src/knights/archery/`, `src/knights/melee/` | The rules of archery, and of the four-a-side melee |
+| `src/knights/siege/` | The Wooden Castle: its rules and its screen |
 | `src/knights/rivals/` | Rival riders who remember you, and feuds with them |
 | `src/knights/neighbours/` | The lords and ladies of the rival houses, and their letters |
 | `src/knights/liege/` | Your liege, his decrees and his favour |
@@ -41,6 +43,7 @@ several usually work at once.
 | `src/knights/quests/` | Quests |
 | `src/knights/people/` | Knights for hire: names, looks, traits, the hiring board |
 | `src/knights/crier/` | The Brackenford Crier, the week's news sheet |
+| `src/knights/postcard/` | Pictures of big moments, to share or save |
 | `src/knights/sound/` | Knights sounds, generated in code |
 | `src/match/joust/` | The rules of a joust, its calls and its dice (A4) |
 | `src/art/knights/` | All Knights art. `assets/` holds PNGs; the rest is drawn in code |

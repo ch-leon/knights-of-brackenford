@@ -4,6 +4,7 @@ import { hire, turnOf, wageBill, type HouseState } from '../house';
 import { nextWeek as boardNextWeek, openBoard, type HiringBoard, type Known, type Recruit } from '../people';
 import { diceFor } from '../quests/dice';
 import { isOpen } from './opening';
+import { oathsStep } from './oaths';
 import { hasSaid } from './steward';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -43,7 +44,8 @@ export const hiring: System<Game, 'hiring'> = {
   fresh: (house) => openBoard(Math.floor(diceFor(house.seed, turnOf(house), 'hiring').next() * 4294967296), known(house), turnOf(house)),
   check: (v) => (isRecord(v) ? firstProblem([Number.isInteger(v.week) && Number.isFinite(v.dice), 'no week or dice'], [Array.isArray(v.candidates) && v.candidates.every(isCandidate), 'somebody on the board is missing something']) : 'not an object'),
   morning: (game) => ({ ...game, hiring: boardNextWeek(game.hiring, known(game.house)) }),
+  steps: [oathsStep],
   // The barracks can be pulled down, so Your knights has a button to it as well.
   screens: [{ id: 'hiring', label: 'Hire a knight', place: 'inside', at: 'barracks', when: (game) => isOpen(game, 'hiring'), hello: 'hiring',
-    notice: (game) => (isOpen(game, 'hiring') && !hasSaid(game, 'hiring') ? 'Knights for hire' : null), load: () => import('../ui/screens/hiring') }],
+    notice: (game) => (isOpen(game, 'hiring') && !hasSaid(game, 'hiring') ? 'Knights for hire' : isOpen(game, 'oaths') && !hasSaid(game, 'oaths') ? 'Knights with small print' : null), load: () => import('../ui/screens/hiring') }],
 };

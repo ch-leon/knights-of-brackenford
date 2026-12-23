@@ -1,7 +1,7 @@
 // src/knights/ui/screens/contest.ts — the competition you are in: where it has got to, your jousts, and the
 // prize-giving. It works everything out from the saved competition, so closing the game anywhere picks up here.
 import { el } from '../../../ui/dom';
-import { tellOf } from '../../../match/joust';
+import { tellOf, withAsk } from '../../../match/joust';
 import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { openContest } from '../../contest/screen';
 import { knightIn, weeksHurt } from '../../house';
@@ -9,8 +9,11 @@ import { afterBaths } from '../../keep';
 import type { RivalNews } from '../../rivals';
 import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
+import { JOB_INFO } from '../../siege';
+import { openSiege } from '../../siege/screen';
 import { openPopinjay } from '../../popinjay';
-import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
+import { competitionPostcard } from '../../postcard';
+import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, currentStorm, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
 import { face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
 import { talkCard } from '../rivalTalk';
@@ -51,7 +54,7 @@ const odd: Opener = ({ host, competition, rider, call, back, after }) => {
     contest: currentContest(c)!, figures, occasion: `Week ${c.offer.week}`, tools: { start: [back] },
     onCall: (move) => {
       const bout = call(move);
-      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' && bout.sport !== 'melee' ? bout.match : null;
+      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' && bout.sport !== 'melee' && bout.sport !== 'castle' ? bout.match : null;
     },
     endings: [{ label: 'Carry on', act: after }],
   });
@@ -72,8 +75,16 @@ const melee: Opener = ({ host, competition, rider, call, speed: at, onSpeed, bac
     endings: [{ label: 'Carry on', act: after }],
   });
 };
+const castle: Opener = ({ host, competition, rider, call, speed: at, onSpeed, back, after }) => {
+  const c = competition();
+  return openSiege(host, {
+    storm: currentStorm(c)!, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: textOf(c.offer).title, speed: at, onSpeed, tools: { start: [back] },
+    onCall: (order) => { const bout = call(order); return bout?.sport === 'castle' ? bout.match : null; },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
 /** One for each sport that isn't a joust and is `playable()` (src/knights/game/competitions.ts). */
-export const OPENERS: Partial<Record<SportId, Opener>> = { popinjay, melee, pies: odd, dragons: odd, poetry: odd, hats: odd };
+export const OPENERS: Partial<Record<SportId, Opener>> = { popinjay, melee, castle, pies: odd, dragons: odd, poetry: odd, hats: odd };
 
 export function open(desk: Desk<Game>): OpenScreen {
   const node = el('div', { class: 'kh-fill' });
@@ -147,8 +158,8 @@ export function open(desk: Desk<Game>): OpenScreen {
     playing = openJoust(node, {
       joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? textOf(c.offer).title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(), words: wordyTells(),
       tools: { start: [back()] },
-      onCall: (choice, before) => {
-        const sign = tellOf(before, 'right'), bout = call(choice);
+      onCall: (choice, before, move) => {
+        const sign = tellOf(before, 'right'), bout = call(withAsk(choice, move));
         if (bout?.sport !== 'joust') return null;
         const pass = bout.match.passes[bout.match.passes.length - 1]!;
         bluffed ||= sign !== null && sign.suggests !== pass.calls.right;
@@ -177,12 +188,14 @@ export function open(desk: Desk<Game>): OpenScreen {
     const { game, result: r, news } = finish(desk.game()), { title } = textOf(c.offer);
     desk.set(game); desk.saveNow();
     node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news), ...(c.bouts.length > 1 ? [board(c)] : [])],
-      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
+      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [...competitionPostcard(game, c), c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 
-  /** What one of your four did in the melee. */
+  /** What one of yours did in the melee, or at the castle. */
   function fought(c: Competition, id: string): string | null {
+    const stormer = currentStorm(c)?.siege?.men.find((k) => k.who.id === id);
+    if (stormer?.camp === 'storm') return `${JOB_INFO[stormer.job].name}. Put ${plural(stormer.floored, 'rival')} out of it${stormer.tended ? `, got ${plural(stormer.tended, 'friend')} back up` : ''}, and ended ${stormer.wind > 0 ? 'on their feet' : 'sat on the grass'}.`;
     const man = currentMelee(c)?.melee?.men.find((k) => k.who.id === id);
     return man ? `Floored ${plural(man.floored, 'rival')}${man.tended ? `, picked up ${plural(man.tended, 'friend')}` : ''}, and ended ${man.wind > 0 ? 'on their feet' : 'on the floor'}.` : null;
   }

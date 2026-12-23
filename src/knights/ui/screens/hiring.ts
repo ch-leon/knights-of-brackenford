@@ -1,12 +1,12 @@
 // src/knights/ui/screens/hiring.ts — knights for hire: who is at the gate down the left, one in full on the right.
 import { STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { afterHiring, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
+import { afterHiring, asksFor, hasSaid, hireSworn, isOpen, refusesOath, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
 import { hire, HOUSE, overallOf, type HouseState } from '../../house';
-import { keyStats, type Candidate, type Recruit } from '../../people';
+import { keyStats, OATHS, type Candidate, type Recruit } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
-import { statList, traitList } from '../people';
+import { oathWords, statList, traitList } from '../people';
 import { list, plural } from '../words';
 
 /** Where they would come among your own. */
@@ -20,8 +20,8 @@ export function open(desk: Desk<Game>): OpenScreen {
   let shown: string | null = desk.game().hiring.candidates[0]?.recruit.id ?? null, joined: Recruit | null = null;
   const rows = el('div', { class: 'kh-roster' }), card = el('section', { class: 'kn-card kh-knight', attrs: { 'aria-live': 'polite' } }), purse = el('span'), beds = el('span'), right = el('div', { class: 'kh-row' });
 
-  function take(r: Recruit): void {
-    const before = desk.game(), done = takeOn(before, r.id);
+  function take(r: Recruit, sworn = false): void {
+    const before = desk.game(), done = (sworn ? hireSworn : takeOn)(before, r.id);
     if (!done.ok) { desk.say(done.message); return; }
     joined = r; desk.set(done.game);
     // No fee is taken for somebody the save has never heard of.
@@ -43,27 +43,35 @@ export function open(desk: Desk<Game>): OpenScreen {
     );
     right.replaceChildren();
     if (joined) {
-      const { id, title, name, mount } = joined;
-      card.replaceChildren(el('div', { class: 'kh-who' }, face(joined, house.colours, 84), el('div', {}, el('h2', { text: `${title} has joined` }), el('p', { text: `${name} has picked a bed${mount.name ? `, and ${mount.name} has picked a fight with the other horses` : ' and is asking where the horse sleeps'}.` }))));
+      const { id, title, name, mount } = joined, oath = house.knights.find((k) => k.id === id)?.oath;
+      card.replaceChildren(el('div', { class: 'kh-who' }, face(joined, house.colours, 84), el('div', {}, el('h2', { text: `${title} has joined` }), el('p', { text: `${name} has picked a bed${mount.name ? `, and ${mount.name} has picked a fight with the other horses` : ' and is asking where the horse sleeps'}.` }))), ...(oath ? [el('h3', { text: 'You gave your word' }), oathWords(oath.id)] : []));
       right.append(button(`See ${name}`, () => desk.go('knights', id)).node);
       return;
     }
     if (!c) { card.replaceChildren(el('p', { text: 'The gate is quiet. Somebody new turns up every week.' })); return; }
-    const r = c.recruit, { bill, weeks } = afterHiring(house, r), may = hire(house, r), squeezed = house.waiting[0];
+    const r = c.recruit, oath = asksFor(desk.game(), r), may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(r, r.house, 84), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}, aged ${r.age}` }), el('p', { text: `Rated ${r.overall}, could reach ${r.potential}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} ${r.mount.name ? `Rides ${r.mount.name}` : 'Rides a horse with no name'}, a ${r.mount.coat}.` }))),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wages go from ', crowns(bill.from), ' to ', crowns(bill.to), ' a week'),
-        ...(may.ok ? [weeks < 2 ? toned('bad', weeks ? 'That leaves only 1 week of wages in the purse' : 'That leaves less than a week of wages in the purse') : el('span', { text: `That leaves ${weeks} weeks of wages in the purse` })] : []), el('span', { class: 'kn-soft', text: `${staying(c)}.` })),
-      ...(may.ok && squeezed && free <= house.waiting.length ? [toned('bad', `${squeezed.name} was promised a bed, and this could be it.`)] : []),
+        ...(can ? [weeks < 2 ? toned('bad', weeks ? 'That leaves only 1 week of wages in the purse' : 'That leaves less than a week of wages in the purse') : el('span', { text: `That leaves ${weeks} weeks of wages in the purse` })] : []), el('span', { class: 'kn-soft', text: `${staying(c)}.` })),
+      ...(can && squeezed && free <= house.waiting.length ? [toned('bad', `${squeezed.name} was promised a bed, and this could be it.`)] : []),
+      ...(oath ? [el('h3', { text: `Will come for ${oath.saved} crowns less, if you swear to this` }), oathWords(oath.id), el('p', { class: 'kn-soft', text: `Break it and they won’t train for ${OATHS.sulk} weeks, and the house loses ${OATHS.shame} renown.` })] : []),
       ...traitList(r.traits),
       statList(r),
       el('p', { class: 'kn-soft', text: `${r.order}s need these most: ${list(keyStats(r.order).slice(0, 3).map((s) => STAT_NAMES[s]))}. Archery makes no difference in a joust.` }),
     );
     const go = button(`Take on ${r.name}`, () => take(r), { kind: 'main', note: `${r.fee} crowns now, ${r.wage} a week` });
     go.block(may.ok ? null : may.message);
+    if (oath) {
+      const swear = button('Swear the oath', () => take(r, true), { note: `${oath.fee} crowns now, ${r.wage} a week` });
+      swear.block(mayOath?.ok ? refusesOath(desk.game(), oath, r) : mayOath?.message ?? null);
+      right.append(swear.node);
+    }
     right.append(go.node);
   }
   draw();
+  // On the very first visit he has something else to say.
+  if (isOpen(desk.game(), 'oaths') && hasSaid(desk.game(), 'hiring')) desk.tell('oaths');
   const node = screen({ title: 'Knights for hire', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse, beds], body: [el('div', { class: 'kh-split is-list' }, rows, card)], left: [button('Your knights', () => desk.go('knights')).node], right: [right] });
   return { node, changed: draw };
 }

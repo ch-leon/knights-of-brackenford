@@ -2,13 +2,14 @@
 //
 // Saves nothing but the sound being on or off. The address carries the bout, so a good one can be sent to someone:
 // #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=side for the side-on camera
-// and &field=pigfair for the field of any competition. &words=1 prints the rival's tells as well as showing them.
+// and &field=pigfair for the field of any competition. &words=1 prints the rival's
+// tells as well as showing them, and &move=long-goodbye lends your rider a signature move.
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
 import { COMPETITION_IDS, COMPETITIONS } from '../../../knights/tourney/content';
 import { makeRecruit } from '../../../knights/people';
 import { changeSettings, houseAudio, settings } from '../../../knights/ui/settings';
-import { ridePass, SIDES, type JoustMatch, type Side } from '../../../match/joust';
+import { ridePass, SIDES, withAsk, type JoustMatch, type Side } from '../../../match/joust';
 import { applyTextSize } from '../../../ui/textSize';
 import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../controls';
 import { faceOf, hiredId, personOf } from '../folk';
@@ -78,7 +79,7 @@ export function bootJoustLab(): JoustLab {
   document.head.append(style);
   const screen = openJoust(document.body, {
     joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), field, view, speed, audio: houseAudio(), words,
-    onCall: (left, joust) => ridePass(joust, { left }),
+    onCall: (left, joust, move) => ridePass(joust, { left: withAsk(left, move) }),
     onSpeed: (to) => { speed = to; share(); },
     endings: [{ label: 'New seed', act: () => rebook({ ...bout, seed: nextSeed(bout.seed) }) }, { label: 'Rematch', act: () => rebook(bout) }],
     tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [soundButton, viewButton, ridersButton] },

@@ -43,7 +43,7 @@ export const GAME_CSS = `
 
 /* Words that come and go */
 .kh .kh-say { position: absolute; z-index: 5; top: calc(60px + env(safe-area-inset-top, 0px)); left: 50%; max-width: min(420px, 60%); padding: 8px 14px; border: 1px solid var(--kn-line); border-radius: 10px; background: var(--kn-ink); pointer-events: none; }
-.kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
+.kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px) + var(--kh-trouble, 0px)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
 .kh :is(.kh-say, .kh-steward) { opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s 160ms; }
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 /* On a page the strip lies over the title bar, clear of everything there is to press or read below it. */
@@ -56,7 +56,12 @@ export const GAME_CSS = `
 @media (orientation: portrait) { .kh:has(.jl) .kh-steward { top: calc(110px + env(safe-area-inset-top, 0px)); max-width: 90%; } }
 .kh:has(.ml) .kh-steward { top: calc(88px + env(safe-area-inset-top, 0px)); bottom: auto; }
 @media (orientation: portrait) { .kh:has(.ml) .kh-steward { top: calc(166px + env(safe-area-inset-top, 0px)); } }
-.kh .kh-trouble { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); border-bottom: 2px solid var(--kn-bad); }
+.kh .kh-trouble { position: absolute; z-index: 6; inset: auto 0 0; display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 14px; padding: 4px var(--kn-side-r) calc(4px + env(safe-area-inset-bottom, 0px)) var(--kn-side-l); background: var(--kn-ink); border-top: 2px solid var(--kn-bad); }
+.kh .kh-trouble .kn-btn { flex: none; } .kh .kh-trouble > span { min-width: 0; line-height: 1.25; }
+@media (max-width: 700px) { .kh .kh-trouble { gap: 8px; } .kh .kh-trouble .kn-btn { max-width: 8.5em; padding: 4px 10px; } .kh .kh-trouble > span { font-size: var(--kn-text-small); } }
+/* Everything else ends above it, so it never covers a button. The shell keeps --kh-trouble at its height. */
+.kh > :is(.kh-over, .kh-village) { bottom: var(--kh-trouble, 0px); }
+.kh .kh-fill > :is(.jl, .oc, .pj) { height: calc(100dvh - var(--kh-trouble, 0px)); }
 
 /* The title */
 .kh .kh-front { position: absolute; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 10px var(--kn-side-r) 10px var(--kn-side-l); }
@@ -97,6 +102,7 @@ export const GAME_CSS = `
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
 .kh .kh-quirks { display: grid; gap: 8px; } .kh .kh-quirks li { display: flex; gap: 10px; align-items: center; } .kh .kh-quirks canvas { flex: none; width: 40px; height: 40px; image-rendering: pixelated; }
+.kh .kh-oath { display: grid; gap: 3px; } .kh .kh-oath q { font-style: italic; } .kh .kh-warned:not(:empty) { display: grid; gap: 4px; margin-bottom: 10px; }
 
 /* Strange lodgers */
 .kh .kh-lodgers { display: grid; gap: 12px; } .kh .kh-lodger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; } .kh .kh-lodger > div { display: grid; gap: 6px; }

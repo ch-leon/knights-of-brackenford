@@ -6,7 +6,7 @@ import { QUESTS, type News, type QuestId } from '../../src/knights/quests';
 import { COMPETITION_IDS, COMPETITION_NUMBERS, enter, rideOut, rivalHouses, settle, type Competition, type CompetitionId } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
-const KNIGHTS = [{ id: 'torra', name: 'Torra', title: 'Dame Torra Flint' }, { id: 'pip', name: 'Pip', title: 'Pip Underhill' }, { id: 'cael', name: 'Cael', title: 'Sir Cael Reed' }, { id: 'osric', name: 'Osric', title: 'Brother Osric Bell' }];
+const KNIGHTS = [{ id: 'torra', name: 'Torra', title: 'Dame Torra Flint' }, { id: 'pip', name: 'Pip', title: 'Pip Underhill' }, { id: 'cael', name: 'Cael', title: 'Sir Cael Reed' }, { id: 'osric', name: 'Osric', title: 'Brother Osric Bell' }, { id: 'bram', name: 'Bram', title: 'Bram Holt' }];
 const house = (over: Partial<CrierHouse> = {}, lines: readonly WeekLine[] = [], week = 1): CrierHouse =>
   ({ seed: 7, name: 'Brackenford', owed: 0, knights: KNIGHTS, lastWeek: { season: 1, week, crowns: { from: 400, to: 314 }, renown: { from: 0, to: 0 }, lines }, ...over });
 

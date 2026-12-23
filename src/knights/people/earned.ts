@@ -12,7 +12,7 @@ import type { CompetitionId } from '../tourney/content';
 /** Something worth counting. `lost` is finishing anywhere but first. The three about jousts come from the knight's record. */
 export type Deed =
   | `won:${CompetitionId}` | `lost:${CompetitionId}` | `did:${QuestId}` | `failed:${QuestId}`
-  | 'hurt' | 'unpaid' | 'failed-quest' | 'joust-won' | 'joust-lost' | 'unhorsing';
+  | 'hurt' | 'unpaid' | 'failed-quest' | 'oath-kept' | 'oath-broken' | 'joust-won' | 'joust-lost' | 'unhorsing';
 /** How often a knight has done each. Anything missing is never. */
 export type Deeds = Readonly<Partial<Record<Deed, number>>>;
 
@@ -60,6 +60,8 @@ export const EARNED_NAMES = [
   { id: 'good-sport', name: 'the Good Sport', deeds: ['joust-lost'], times: 25, because: '{name} has lost twenty-five jousts and shaken hands after every one. They have a lovely handshake now.' },
   { id: 'regular', name: 'of the Usual Bed', deeds: ['hurt'], times: 5, because: '{name} has been hurt five times. The infirmary has put their name on a bed, and on a mug.' },
   { id: 'waiting', name: 'the Still Waiting', deeds: ['unpaid'], times: 4, because: '{name} has gone four weeks without their full wages. They aren\'t angry. They have just written it down.' },
+  { id: 'small-print', name: 'of the Small Print', deeds: ['oath-kept'], times: 2, because: '{name} asked for one thing in writing, and has had it for two seasons. They read it out at breakfast.' },
+  { id: 'wronged', name: 'the Wronged', deeds: ['oath-broken'], times: 3, because: '{name} has been let down three times, and has a list. You are all of it.' },
 ] as const satisfies readonly EarnedName[];
 
 export type EarnedNameId = (typeof EARNED_NAMES)[number]['id'];
