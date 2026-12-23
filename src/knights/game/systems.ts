@@ -1,16 +1,16 @@
 // src/knights/game/systems.ts — the one list where a system joins the game. To add one: a field on Game,
 // and a line in SYSTEMS. Its save section, its week and its screens all follow from that line.
 import type { HouseState, Town } from '../house';
+import type { LiegeState } from '../liege';
+import type { NeighboursState } from '../neighbours';
+import type { RivalLedger } from '../rivals';
 import type { Circuit } from '../tourney';
 import { circuit } from './circuit';
 import { competitions, type CompetitionsState } from './competitions';
 import { crier, type CrierState } from './crier';
-import type { RivalLedger } from '../rivals';
-import { rivals } from './rivals';
-import type { NeighboursState } from '../neighbours';
 import { liege } from './liege';
-import type { LiegeState } from '../liege';
 import { neighbours } from './neighbours';
+import { rivals } from './rivals';
 import { steward, type StewardState } from './steward';
 import { HOUSE_SCREENS } from './screens';
 import type { ScreenDef, System } from './system';
