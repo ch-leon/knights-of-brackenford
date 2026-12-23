@@ -2,7 +2,8 @@
 // each competition is paid out, so a result and what the rivals make of it are always saved together.
 import { change, note, type HouseState } from '../house';
 import { asOf, fightingTalk, newLedger, noteCompetition, type FightingTalk, type RivalLedger, type RivalNews } from '../rivals';
-import { nextJoust, type Competition } from '../tourney';
+import { isStranger, nextJoust, type Competition } from '../tourney';
+import { strangerTalk } from './stranger';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -16,6 +17,7 @@ export function remember(house: HouseState, ledger: RivalLedger, c: Competition)
 /** What to say before the joust you are about to ride, or null if you aren't riding one or they are nobody you could know. */
 export function talkBefore(game: Game): FightingTalk | null {
   const c = game.competitions.running, next = c && nextJoust(c), them = next?.yours && c!.entrants.find((e) => e.id === next.right);
+  if (them && isStranger(them)) return strangerTalk(game);
   return them ? fightingTalk(game.rivals, c!.offer, them) : null;
 }
 

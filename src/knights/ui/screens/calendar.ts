@@ -7,6 +7,7 @@ import { crowns } from '../faces';
 import { button, screen, toned } from '../parts';
 import { twistNote } from '../twist';
 import { howItWent, isBig, shapeOf, whoFor } from '../words';
+import { caseButton } from './stranger';
 
 export function offerCard(desk: Desk<Game>, offer: Offer): HTMLElement {
   const game = desk.game(), { title, pitch } = COMPETITIONS[offer.competition], fee = feeFor(game, offer), prizes = prizesFor(game, offer);
@@ -15,7 +16,7 @@ export function offerCard(desk: Desk<Game>, offer: Offer): HTMLElement {
   return el('article', { class: `kn-card kn-paper kh-offer${isBig(offer) ? ' is-big' : ''}` },
     el('h2', { text: title }), el('p', { text: pitch }), ...(over ? [] : twistNote(offer)),
     el('p', { class: 'kn-soft', text: [shapeOf(offer.competition), whoFor(offer.competition)].filter(Boolean).join('. ') }),
-    el('div', { class: 'kh-row' }, ...(over ? [toned(over.finishes[0]?.place === 1 ? 'good' : 'mixed', howItWent(game, over))]
+    el('div', { class: 'kh-row' }, ...(over ? [toned(over.finishes[0]?.place === 1 ? 'good' : 'mixed', howItWent(game, over)), ...(offer.competition === 'stranger' ? [caseButton(desk, 'calendar')] : [])]
       : [el('span', {}, 'First prize ', prizes[0]!.crowns ? crowns(prizes[0]!.crowns) : `${prizes[0]!.renown} renown`), el('span', {}, ...(fee ? ['Fee ', crowns(fee)] : ['Free to enter'])), go.node])));
 }
 

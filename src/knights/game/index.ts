@@ -8,6 +8,7 @@ export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore } from './rivals';
+export { strangerCase, suspectFigure } from './stranger';
 export { hear, LINES, type LineId, type StewardState } from './steward';
 export { atSupper, type SupperState } from './supper';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';

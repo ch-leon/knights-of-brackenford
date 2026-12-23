@@ -39,7 +39,7 @@ function fromCompetition(c: Competition, house: string): Lead[] {
   if (!isOver(c) || !c.mine.length) return [];
   const id = c.offer.competition, { shape, riders } = COMPETITION_NUMBERS[id], result = settle(c), out: Lead[] = [];
   const event = COMPETITIONS[id].title.replace(/^The /, 'the '), mine = (who: string): boolean => c.mine.includes(who);
-  const nameOf = (who: string): string => c.entrants.find((e) => e.id === who)!.name;
+  const nameOf = (who: string): string => c.entrants.find((e) => e.id === who)!.name.replace(/^The /, 'the ');
   const { crowns, renown, most } = CRIER.prize, prize = Math.min(most, result.crowns / crowns + result.renown / renown);
   const add = (kind: StoryKind, who: string | null, words: Lead['words'] = {}, extra = 0): void => {
     const hurt = result.hurts.find((h) => h.knightId === who), name = who ? nameOf(who) : '';

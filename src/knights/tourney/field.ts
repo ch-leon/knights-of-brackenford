@@ -3,6 +3,7 @@ import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
 import { confusable, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
 import { branch } from '../people/roll';
+import { COMPETITIONS } from './content';
 import { suitability } from './sports';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
@@ -47,6 +48,11 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
 
 const entrant = ({ id, name, house, order, stats, traits }: Entrant): Entrant => ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}) });
 
+/** Whoever is under the mask. See src/knights/rivals/stranger.ts. */
+export const isStranger = ({ id }: Pick<Entrant, 'id'>): boolean => id === 'stranger';
+/** They ride as well as whoever the field would have sent, in borrowed black. Don't show their `order`: it is part of the disguise. */
+const masked = (e: Entrant, yours: HouseId): Entrant => ({ ...e, id: 'stranger', name: COMPETITIONS.stranger.title, house: yours === 'dragon' ? 'shadow' : 'dragon' });
+
 /** Someone passing through, good enough for this company and allowed to ride. */
 function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
   const numbers = COMPETITION_NUMBERS[offer.competition], rng = branch(offer.seed, `wanderer ${n}`);
@@ -75,7 +81,7 @@ export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: nu
   const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(suitability(numbers, r) - level) + rng.next() * T.field.wander }));
   const field = invited.length ? invited.slice(0, places) : queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
   while (field.length < places) field.push(wanderer(offer, field.length, yours));
-  return field;
+  return offer.competition === 'stranger' ? field.map((e) => masked(e, yours)) : field;
 }
 
 /** Everyone in their places. Your own knights are kept apart for as long as the draw allows. */

@@ -9,6 +9,7 @@ import { mark } from '../marks';
 import { button, screen } from '../parts';
 import { twistNote } from '../twist';
 import { howMany, isBig, percent, plural, shapeOf, whoFor } from '../words';
+import { caseButton } from './stranger';
 
 /** Who to have picked already: the best of those who can go. On the first day that is Torra, who is sensible. */
 export function firstPick(game: Game, offer: Offer): string[] {
@@ -56,7 +57,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
-      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse),
+      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])),
       el('div', {}, el('h2', { text: onHorse ? 'Who rides?' : 'Who goes?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
     left: [total], right: [ride.node],
   });

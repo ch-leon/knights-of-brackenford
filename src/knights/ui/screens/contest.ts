@@ -13,6 +13,7 @@ import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
 import { tentScreen } from '../tent';
 import { ORDINAL, plural } from '../words';
+import { caseButton } from './stranger';
 
 /** Kept from one joust to the next. */
 let speed: Speed = 1;
@@ -150,13 +151,14 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function result(c: Competition): void {
-    const { game, result: r } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
+    const { game, result: r, news } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
     desk.set(game); desk.saveNow();
-    node.replaceChildren(screen({ title, body: [prizes(game, r), ...(c.bouts.length > 1 ? [board(c)] : [])], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
+    node.replaceChildren(screen({ title, body: [prizes(game, r, news.map((n) => n.line)), ...(c.bouts.length > 1 ? [board(c)] : [])],
+      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 
-  function prizes({ house }: Game, r: CompetitionResult): HTMLElement {
+  function prizes({ house }: Game, r: CompetitionResult, talk: readonly string[]): HTMLElement {
     const best = r.finishes[0]!, { shape, riders } = COMPETITION_NUMBERS[r.competition], team = shape === 'house', jousting = sportFor(r.competition) === 'joust';
     return el('section', { class: `kn-card kn-paper kh-result${best.place === 1 ? ' is-won' : ''}` },
       ...(team ? [el('h2', { text: best.for })] : []),
@@ -166,6 +168,8 @@ export function open(desk: Desk<Game>): OpenScreen {
           el('p', { text: !jousting ? `${ORDINAL[f.place]} of ${riders}.` : `${team || !ORDINAL[f.place] ? '' : `${ORDINAL[f.place]} place. `}Won ${rode.won} of ${plural(rode.ridden, 'joust')}${rode.unhorsings ? `, and put ${rode.unhorsings} on the ground` : ''}.` }),
           el('p', {}, ...(r.xp[k.id] ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt.weeks, 'week')}`)] : [])));
       }),
+      // What the rivals make of it, or what the Stranger gave away.
+      ...talk.map((text) => el('p', { text })),
       el('p', { class: 'kn-big kh-winnings' }, crowns(r.crowns), el('span', { text: `${r.renown} renown` })));
   }
 
