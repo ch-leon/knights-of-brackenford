@@ -11,7 +11,7 @@ import { GROUND, supporter, type Prop } from '../../../art/knights/iso';
 import { CREAM, luma, WOOD, type Ramp } from '../../../art/knights/palette';
 import { mix, noise2, PixelBuffer } from '../../../art/pixel';
 import { TILE_H, TILE_W } from '../../../config';
-import type { Side } from '../../../match/joust';
+import { SIDES, type Side } from '../../../match/joust';
 import { makeRng } from '../../../utils/rng';
 import { gridToScreen } from '../../../world/iso';
 import { toCanvas } from '../canvas';
@@ -173,4 +173,35 @@ export function throng(long: number, deep: number, seed: number, beat: 0 | 1, co
     const at = l.p(f.u, f.v, 8), up = beat === 1 && f.up;
     supporter(l.buf, at.x, at.y, coat(i, f.roll), f.pick, up); extra?.(l, at, i, up);
   }));
+}
+
+// ── Where riders come down, and the weather ─────────────────────────────────
+
+/** The middle of the ground a fallen rider covers, and how much of it to dress. */
+export const FALL = { u: 118, v: 50, long: 150, deep: 46 } as const;
+/** Set out the same thing for each side to land in, at (u, v). `hit` is true for the one somebody is in. */
+export const atBothEnds = (fell: Side | null, lay: (u: number, v: number, hit: boolean, side: Side) => Piece[]): Piece[] =>
+  SIDES.flatMap((side) => lay(side === 'left' ? -FALL.u : FALL.u, side === 'left' ? FALL.v : -FALL.v, fell === side, side));
+/** Things scattered over that ground, back to front. The same spots every time. */
+export function strewn(n: number, seed: number, one: (i: number) => Prop): (u: number, v: number) => Piece[] {
+  const spots = Array.from({ length: n }, (_, i) => ({ du: ((i + 0.5) / n - 0.5) * (FALL.long - 24) + (noise2(i, seed, 171) - 0.5) * 14, dv: (i % 2 ? 1 : -1) * 9 + (noise2(i, seed, 172) - 0.5) * 8 })).sort((a, b) => a.du + a.dv - b.du - b.dv);
+  return (u, v) => spots.map((s, i) => stood(one(i), u + s.du, v + s.dv));
+}
+
+/** A soft pool of colour you can see through: mist, or light on the ground. */
+export function pool(long: number, deep: number, color: number, strength: number): Built {
+  const w = long + deep + 4, h = (long + deep) / 2 + 4, buf = new PixelBuffer(w, h);
+  new IsoPainter(buf, w / 2, h / 2).top(-long / 2, -deep / 2, long / 2, deep / 2, 0, 0, (u, v) => { const k = 1 - Math.hypot(u / (long / 2), v / (deep / 2)); return k <= 0 ? CLEAR : Math.ceil(k * 5); });
+  // Five flat steps, like everything else here, not a smooth fade.
+  for (let i = 0; i < buf.data.length; i += 4) {
+    const step = buf.data[i + 3] ? (buf.data[i] === 1 && buf.data[i + 1] === 2 ? 0 : buf.data[i + 2]!) : 0;
+    buf.data[i] = color >> 16; buf.data[i + 1] = (color >> 8) & 255; buf.data[i + 2] = color & 255; buf.data[i + 3] = Math.round((step / 5) * strength * 255);
+  }
+  return { image: toCanvas(buf), x: w / 2, y: h / 2 };
+}
+
+/** The same pictures by moonlight. */
+export function moonlit(pieces: readonly Piece[], dark = 0.5): Piece[] {
+  for (const { image } of pieces) { const ctx = image.getContext('2d')!; ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(24, 28, 74, ${dark})`; ctx.fillRect(0, 0, image.width, image.height); ctx.globalCompositeOperation = 'source-over'; }
+  return [...pieces];
 }

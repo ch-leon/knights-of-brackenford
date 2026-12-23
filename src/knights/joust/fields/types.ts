@@ -28,6 +28,8 @@ export interface SideLook {
   fleck: readonly number[];
   /** Nothing grows on a river. */
   flowers: boolean;
+  /** Ridden after dark. */
+  night?: boolean;
   /** The lanes: the middle, the lit edge, the dark edge and the grit. */
   lane: readonly [number, number, number];
   grit: readonly number[];

@@ -43,7 +43,7 @@ export function bootJoustLab(): JoustLab {
   };
   const anyone = { left: stranger('left'), right: stranger('right') };
   const about = { left: h('p', { class: 'jl-about' }), right: h('p', { class: 'jl-about' }) }, seedText = h('span', { class: 'jl-seed' });
-  // Where they ride: every competition by name, though not all have a field of their own yet.
+  // Where they ride: every competition by name.
   const fieldPick = h('select', { class: 'jl-field', attrs: { 'aria-label': 'Field' } }, ...COMPETITION_IDS.map((id) => h('option', { text: COMPETITIONS[id].title, attrs: { value: id } })));
   const panel = h('section', { class: 'jl-panel', attrs: { id: 'jl-panel', role: 'dialog', 'aria-label': 'Choose the riders', tabindex: '-1' } },
     h('div', { class: 'jl-corner' }, h('h2', { text: 'Your rider' }), pick.left.node, anyone.left.node, about.left), h('div', { class: 'jl-corner' }, h('h2', { text: 'Rival' }), pick.right.node, anyone.right.node, about.right),
