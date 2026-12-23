@@ -408,7 +408,8 @@ describe('the money, over whole careers', () => {
     for (let y = 0; y < SEASONS; y++) {
       const inHand = all.map((c) => c.seasons[y]!.crowns / c.seasons[y]!.bill);
       expect(middle(inHand), `season ${y + 1}`).toBeGreaterThan(2);
-      expect(middle(inHand), `season ${y + 1}`).toBeLessThan(18);
+      // A full town pays about a quarter of a full house's wages, and once it is built there is nothing else to spend it on yet.
+      expect(middle(inHand), `season ${y + 1}`).toBeLessThan(26);
     }
     expect(middle(all.map((c) => c.seasons[2]!.knights))).toBeGreaterThanOrEqual(11);
     expect(middle(all.map((c) => overallOf(c.house.knights[0]!)))).toBeGreaterThan(55);

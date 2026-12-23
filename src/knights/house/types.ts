@@ -88,6 +88,8 @@ export interface HouseState {
   patrons: Readonly<Record<string, number>>;
   /** Promised knights with no bed yet, first come first. They cost nothing until they move in. */
   waiting: readonly Recruit[];
+  /** Experience each knight has had from the village's yards this week. It comes out of their week's training, so nobody is trained twice. */
+  taught?: Readonly<Record<string, number>>;
   /** Every competition already paid out, so none is paid twice. */
   applied: readonly string[];
   /** This week so far: what the house opened with, and everything since. */
