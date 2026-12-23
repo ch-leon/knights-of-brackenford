@@ -4,13 +4,14 @@
 // ridden again from its dice and your calls so far, so reloading can't change a pass you have called.
 // The odd contests work the same way, from your moves.
 import type { HouseId } from '../../art/knights/palette';
-import { ridePass, simulateJoust, startJoust, type Call, type JoustMatch } from '../../match/joust';
+import { ridePass, simulateJoust, startJoust, SIDES, type Call, type Jouster, type JoustMatch } from '../../match/joust';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, playRound, ranking, startContest, type Contest, type Move } from '../contest';
 import { branch, chance } from '../people/roll';
 import { asJouster, barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
+import { lasting, outOfTheTent, pointless, squiresJob, wearOf } from './tent';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T } from './tuning';
-import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing } from './types';
+import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing, TentJob, Wear } from './types';
 
 /** What the entry desk asks about the house. */
 export interface Applicant { house: HouseId; crowns: number; renown: number }
@@ -71,13 +72,54 @@ export function isOver(c: Competition): boolean {
   return contest ? contestOver(contest) : nextJoust(c) === null;
 }
 
-const setupFor = (c: Competition, p: Pairing): Parameters<typeof startJoust>[0] =>
-  ({ seed: branch(c.offer.seed, `joust ${c.bouts.length}`).int(0, 0x7fffffff), left: asJouster(find(c, p.left)), right: asJouster(find(c, p.right)) });
+/** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
+const usedBy = (c: Competition, id: string): readonly string[] => [...c.bouts].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
+function setupFor(c: Competition, p: Pairing): Parameters<typeof startJoust>[0] {
+  const rider = (id: string): Jouster => outOfTheTent(c, p, asJouster(find(c, id), c.offer.week, usedBy(c, id)));
+  return { seed: branch(c.offer.seed, `joust ${c.bouts.length}`).int(0, 0x7fffffff), left: rider(p.left), right: rider(p.right) };
+}
 
 function record(c: Competition, p: Pairing, m: JoustMatch): Competition {
   const verdict = m.verdict!, last = m.passes[m.passes.length - 1]!, id = (side: 'left' | 'right'): string => p[side];
   const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: id(verdict.winner), by: verdict.by, score: m.score, fallen: last.fallen && id(last.fallen) };
-  return { ...c, bouts: [...c.bouts, bout], calls: [] };
+  const used = SIDES.flatMap((side) => { const spent = m.condition[side].used?.filter(lasting); return spent?.length ? [[p[side], spent] as const] : []; });
+  if (used.length) bout.used = Object.fromEntries(used);
+  const worn = SIDES.flatMap((side) => { const { cracks, spurs } = m.condition[side]; return cracks || spurs ? [[p[side], { cracks, spurs }] as const] : []; });
+  if (worn.length) bout.worn = Object.fromEntries(worn);
+  const { tent: _done, ...rest } = c;
+  return { ...rest, bouts: [...c.bouts, bout], calls: [] };
+}
+
+/** Your knight's tent before their next joust. */
+export interface Tent {
+  knight: Entrant;
+  rival: Entrant;
+  /** "Semi-final". */
+  label: string;
+  /** How each of them came back from their last joust, before any job is done. */
+  wear: Wear;
+  rivalWear: Wear;
+  /** What the rival's squire is doing about it. */
+  rivalJob: TentJob | null;
+  /** The job already chosen. It can be changed until the first call. */
+  chosen: TentJob | null;
+  /** The job that gets done if you never choose. */
+  squire: TentJob | null;
+}
+/** The tent, if you have a job to choose: your knight has ridden today, is up next, and has not been called yet. */
+export function tentNow(c: Competition): Tent | null {
+  const next = nextJoust(c);
+  if (!next?.yours || c.calls.length || !c.bouts.some((b) => b.left === next.left || b.right === next.left)) return null;
+  const wear = wearOf(c, next.left), rivalWear = wearOf(c, next.right);
+  return { knight: find(c, next.left), rival: find(c, next.right), label: next.label, wear, rivalWear, rivalJob: squiresJob(rivalWear), chosen: c.tent?.job ?? null, squire: squiresJob(wear) };
+}
+/** Spend the time on this. Save what comes back. If you never choose, the squire does the most pressing repair. */
+export function chooseJob(c: Competition, job: TentJob): Competition {
+  const tent = tentNow(c);
+  if (!tent) throw new Error('There is no time for that now');
+  const why = pointless(job, tent.wear);
+  if (why) throw new Error(why);
+  return { ...c, tent: { knight: tent.knight.id, job } };
 }
 
 /** The joust you are riding, as it stands. */
@@ -178,7 +220,7 @@ export interface Outlook {
 }
 /** An honest guess before you enter: the same riders, over and over, with other dice than the real ones. */
 export function outlook(competition: Competition, tries = 200): Outlook {
-  const { offer, mine } = competition, fresh = { ...competition, bouts: [], calls: [], moves: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
+  const { offer, mine } = competition, { tent: _none, ...entered } = competition, fresh = { ...entered, bouts: [], calls: [], moves: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
   for (let i = 0; i < tries; i++) {
     const r = settle(rideOut({ ...fresh, offer: { ...offer, seed: branch(offer.seed, `outlook ${i}`).int(0, 0x7fffffff) } }));
     sum.win += r.finishes[0]!.place === 1 ? 1 : 0; sum.crowns += r.crowns; sum.renown += r.renown; sum.hurt += r.hurts.length ? 1 : 0;

@@ -5,5 +5,6 @@ export { EARNED_NAMES, earnedBy, knownAs, type Deed, type Deeds, type EarnedName
 export {
   alike, confusable, hiringFee, keyStats, makeHousehold, makeRecruit, makeUnlike, overallAs, weeklyWage, type Recruit, type RecruitOptions, type Stats,
 } from './recruit';
+export { JOUST_TRAITS, joustEffects, SPRING_WEEKS } from './joustTraits';
 export { trait, TRAITS, type Trait } from './traits';
 export { BOARD, CLASSES, HOUSE_SIZE, ORDERS, TIERS, type Order, type Tier } from './tuning';

@@ -75,6 +75,108 @@ Rerun it with `CONTEST_SURVEY=2500 npx vite-node tests/knights/contestBots.ts`.
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
+## Traits in the joust
+
+Fifteen traits change how a knight jousts, yours or a rival's. Ten more points in one stat move an even
+joust by only one to three wins in a hundred, so a trait bends a rule and never adds to a stat. When one
+matters, the pass names it.
+
+Each cell is wins in a hundred, more or less, than the same rider without the trait: 16,000 jousts each,
+all five stats equal, in the first joust of a day. "Reads" is a rider who answers the tell. "Seen" is how
+often the trait mattered in an even joust.
+
+| Trait | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Seen |
+|---|---|---:|---:|---:|---:|---:|
+| Iron Seat | The first fall of the day is only a wobble | +6 | +7 | +5 | +5 | 17% |
+| Lucky Socks | One miss a day becomes a scrape | +8 | +7 | +6 | +5 | 55% |
+| Lone Wolf | Out-calling the rival is worth half as much again | +4 | +8 | +4 | +2 | 20% |
+| Carrot Pockets | Spurring never tires the horse, and a scrape on a spur breaks the lance | +3 | +3 | +3 | +2 | 32% |
+| Cool Head | From the last pass on, being out-called costs nothing | +3 | +2 | +2 | +2 | 14% |
+| Hothead | When behind: no set shield, and scrapes break the lance | +3 | +2 | +3 | +2 | 14% |
+| Daredevil | A cracked shield scores four | +2 | +2 | +2 | +1 | 25% |
+| Show-off | When ahead, scrapes break the lance | +2 | +2 | +2 | +1 | 15% |
+| Slow Burner | Good hits scrape in the first pass, scrapes break the lance from the last | +1 | +1 | +2 | 0 | 46% |
+| Fast Starter | The other way round | −1 | −2 | 0 | −2 | 46% |
+| Giant Killer | Halves a better rider's lead in every stat | 0 | 0 | +12 | 0 | 58%, as 40 v 60 |
+| Picks on Squires | Scrapes break the lance on a weaker rider, good hits scrape on a better one | 0 | 0 | −8 | +7 | 52%, as 40 v 60 |
+| Loose Stirrups | A cracked shield is a fall, unless they set it | −5 | −4 | −3 | −5 | 18% |
+| Wobbly Knees | From the last pass on, good hits scrape and their tell is always true | −5 | −5 | −3 | −5 | 26% |
+| Hay Fever | In weeks 1 to 3, one good hit a day only scrapes | −8 | −8 | −6 | −7 | 59% |
+
+- The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
+  what has been spent from joust to joust.
+- `outlook()` counts traits, so the odds before you enter are honest.
+
+### Bending the joust's rules from anywhere else
+
+`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
+between rounds and signature moves later. The joust never asks where an effect came from.
+
+- **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
+  can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
+  so anything new adds to the list there.
+- **`Jouster.start`** is the state they ride in with: cracks, spurs and what is already used. A finished
+  joust's `condition` is the same shape, so it can be handed straight to the next one.
+- **`PassResult.fired`** says which effects changed the pass, with the words for a pop-up.
+- **`allowedCalls(match, side)`** says which calls to grey out. A rider told to make a barred call makes
+  another one instead, and the effect says so.
+
+| Rule | Bends |
+|---|---|
+| `turn` | One outcome into another, for their lance or the one hitting them |
+| `worth` | What an outcome scores |
+| `bar` | Which calls they can make |
+| `edge` | What out-calling the rival, or being out-called, is worth |
+| `tire` | How fast spurring tires the horse |
+| `gap` | How much of a better rival's lead counts |
+| `tell` | How often their tell is true |
+
+A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
+## The tent between rounds
+
+Cracked shields and tired horses carry into a rider's next joust in the same competition. In between there
+is time for **one job**. Everything is as good as new again at the next competition.
+
+| Job | What it does | Worth most when |
+|---|---|---|
+| Mend the shield | Every crack goes | It is cracked |
+| Rest the horse | It is fresh again, and in the next joust one scrape on a spur breaks the lance | It has been spurred a lot, and you mean to spur again |
+| Calm the knight | In the next joust, the first time being out-called would change the hit, less than half of it counts | You don't trust yourself to read the rival |
+| Send Pip to spy | The rival's tell in the first pass is certain to be true | You read tells and the rival is hard to read |
+
+Wins in a hundred in the next joust, both riders at 50 in every stat, 10,000 jousts each. "Reads" is a
+rider who answers the tell.
+
+| They come in with | Rides | No job | Mend | Rest | Calm | Spy |
+|---|---|---:|---:|---:|---:|---:|
+| Nothing wrong | Without you | 50 | | | 54 | 50 |
+| Nothing wrong | Reads | 61 | | | 64 | 64 |
+| Horse spurred twice | Without you | 50 | | 52 | 54 | 50 |
+| Horse spurred twice | Reads | 59 | | 64 | 61 | 61 |
+| One crack | Without you | 44 | 50 | | 48 | 44 |
+| One crack | Reads | 54 | 61 | | 57 | 57 |
+| One crack, spurred twice | Without you | 43 | 50 | 46 | 47 | 43 |
+| One crack, spurred twice | Reads | 52 | 59 | 57 | 55 | 55 |
+
+- **Rivals carry wear too.** Their squire mends a cracked shield first and otherwise rests a tired horse.
+  Your own squire does the same if you never choose, and for any joust you leave to your knights.
+- **Rules** are in `src/knights/tourney/tent.ts`, numbers in `TENT_TUNING`. Each finished `Bout` keeps the
+  wear in `worn`, and the job sits in the competition's `tent` until that joust is over. No dice are thrown,
+  so a reload gives the same joust.
+- **For a screen:** `tentNow(competition)` is null unless there is a job to choose, which is before every
+  joust of your knight's but their first of the day. `chooseJob()` returns the competition to save, and can
+  be called again to change it until the first call. `pointless()` says why a job would be wasted.
+- **The screen** is `tentScreen()` in `src/knights/ui/tent.ts`. Nothing in the game opens it yet: it belongs
+  between the bracket and the joust. In the house game, `tentIn(game)` says when and `doJob(game, job)` keeps
+  the choice:
+
+  ```ts
+  const tent = tentIn(game);
+  if (tent) root.append(tentScreen({ tent, onJob: (job) => { save(game = doJob(game, job)); return tentIn(game); }, onRide: openTheJoust }));
+  ```
+- The odds in the table further down hardly moved: at most two wins in a hundred either way.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -129,4 +231,5 @@ matter (the cut-over plan's A4).
 - Are these the right four odd ones, and which come next?
 - Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
 - Is two or three things a week the right amount?
+- Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
 - Does losing to the same rival again and again start a feud?

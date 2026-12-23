@@ -6,8 +6,8 @@ import { applyResult, knightIn, send, spend, turnOf, whereabouts, type HouseKnig
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
-  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RivalHouse,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, enter, isOver, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow,
+  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RivalHouse, type Tent, type TentJob,
 } from '../tourney';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -118,6 +118,10 @@ const carryOn = (game: Game, c: Competition): Game => with_(game, game.house, { 
 export const toMine = (game: Game): Game => carryOn(game, skipToMine(running(game)));
 /** Let your knight ride the next joust, or the rest of this one, without you. */
 export const leaveThemToIt = (game: Game): Game => carryOn(game, rideNext(running(game)));
+/** The tent before your knight's next joust, or null when there is no job to choose. */
+export const tentIn = (game: Game): Tent | null => { const c = game.competitions.running; return c && tentNow(c); };
+/** Spend the time between two jousts on this. Save the game that comes back. */
+export const doJob = (game: Game, job: TentJob): Game => carryOn(game, chooseJob(running(game), job));
 /** Make your call. Save the game that comes back before showing the pass. */
 export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatch } {
   const { competition, joust } = makeCall(running(game), call);
