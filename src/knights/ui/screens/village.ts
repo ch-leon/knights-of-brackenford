@@ -166,7 +166,11 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   function changed(): void {
     const game = desk.game(), { house, competitions: { running } } = game, on = ready(game);
     purse.replaceChildren(crowns(house.crowns)); week.textContent = `Week ${house.week} of ${SEASON.weeks}`;
-    for (const h of homes) h.node.hidden = h.def.when?.(game) === false;
+    for (const { def, node: b } of homes) {
+      const waiting = def.waiting?.(game) ?? false;
+      b.hidden = def.when?.(game) === false; b.classList.toggle('is-waiting', waiting);
+      if (waiting) b.setAttribute('aria-label', `${def.label}, something to answer`); else b.removeAttribute('aria-label');
+    }
     next.node.hidden = !on; build.node.classList.toggle('kn-main', !on); build.node.classList.toggle('kn-plain', on);
     const offers = on ? (running ? [running.offer] : onThisWeek(game).filter((o) => !finishedIn(game, o.id) && canEnter(game, o))) : [], now = `${house.season}/${house.week}/${running ? 'on/' : ''}${offers.map((o) => o.id).join()}`;
     if (now !== noticed) {
@@ -174,7 +178,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       notice.replaceChildren(el('h3', { text: running ? 'Waiting for you' : 'On this week' }), ...offers.map((o) => button(COMPETITIONS[o.competition].title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
       if (offers.length && turnOf(house) === 1 && !running) desk.tell('notice');
     }
-    stage.follow(villageOf(game));
+    stage.follow(villageOf(game)); stage.setWeek(house.week);
     if (panel) fill();
     const g = stage.ghost;
     if (g) aim(g.gx, g.gy);
@@ -190,7 +194,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       let paid = false;
       for (const e of events) if (e.kind === 'leave') { stage.pop(e.resident, e.gains); if (e.gains.stats) stage.cast.cheer(e.resident, ms); paid ||= !!(e.gains.stats || e.gains.coins); }
       if (paid) desk.set({ ...game });
-      sun.style.transform = `scaleX(${weekPart(game).toFixed(3)})`;
+      sun.style.transform = `scaleX(${weekPart(game).toFixed(3)})`; stage.setTime(weekPart(game));
       if (panel) fill();
     }
     if (next.node.hidden && ready(desk.game())) changed();

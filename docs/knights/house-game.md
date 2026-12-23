@@ -31,8 +31,8 @@ A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)
 - **`place: 'home'`** gives it a button in the village's bottom left corner. There is room for about five at 844 wide.
   Use `when` to keep it away until it is needed.
 - **`at: 'keep'`** gives it a button when that building is tapped, which takes no room in the corner.
-- **`post`** gives an `inside` screen a row in the post bag, for somebody writing to you. The Post button is the letters
-  screen's, and one button serves everybody who writes.
+- **`post(game)`** instead gives an `inside` screen a row at the top of the Post page, for anyone who writes to you.
+  `waiting(game)` puts a dot on a `home` button.
 - **Build it from `screen()`, `button()` and `picker()`** in `src/knights/ui/`. One gold button at most, in the bottom right.
 - **The desk** is everything round it. `desk.set(game)` saves by itself. Call `desk.saveNow()` before showing the outcome of
   a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
@@ -44,7 +44,7 @@ Open `#house`. Three slots, each with its own save. The file for each screen loa
 it is in the football game's first load.
 
 - **The first day unfolds:** Build comes first, on a sparring ring already in its best place. The notice and Next week
-  come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
+  come after it, or after 20 seconds. Knights, Calendar, Crier and Post arrive in week 2.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
 - **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
 - **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
