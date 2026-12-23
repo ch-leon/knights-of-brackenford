@@ -7,6 +7,8 @@ export interface Desk<G> {
   game(): G;
   /** Put a changed game in place. It is saved by itself, right after this tap. */
   set(next: G): void;
+  /** Put it in place without saving yet, for what changes many times a second. The next save takes it along. */
+  keep(next: G): void;
   /** Save before going on, such as before a pass is shown. False if it could not be saved; the player has been told. */
   saveNow(): boolean;
   /** Go to a screen by its id. `about` is whatever that screen says it takes, such as a knight's id. */
@@ -15,8 +17,12 @@ export interface Desk<G> {
   home(): void;
   /** Finish this week and show the news. */
   nextWeek(): void;
-  /** A short line at the top that goes away by itself. */
+  /** A short line that goes away by itself. */
   say(text: string): void;
+  /** Have the steward say one of their lines (steward.ts), if this house hasn't heard it. */
+  tell(line: string): void;
+  /** Save, close the house and go back to the title. */
+  leave(): void;
 }
 
 /** A screen while it is up. */

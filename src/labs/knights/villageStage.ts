@@ -6,7 +6,7 @@
 import {
   behind, BOUNDS, building, BUILDING_IDS, buildingArt, cornerOf, DECOR_PLACEMENTS, decorArt, drawOrder, FLAG_FRAMES, flagArt, groundAt, groundEdges,
   lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
-  type BuildingId, type Drawn, type Ground, type HouseId, type Moving, type StatId,
+  type BuildingId, type Drawn, type Ground, type HouseId, type Moving, type Someone, type StatId,
 } from '../../art/knights';
 import { dirtEdge, dirtTile, grassTile, pathEdge, pathTile, SIDES, surroundTexture, type Side } from '../../art/grounds/tiles';
 import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type Check, type Gains, type NewBonus, type Placed, type Village } from '../../knights/village';
@@ -110,8 +110,9 @@ export class VillageStage {
   private lastMs = 0;
   private lastReal = 0;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly words: HTMLCanvasElement, house: HouseId, private village: Village) {
-    this.house = house; this.sprites = new Sprites(house, personOf);
+  /** `who` says what each resident looks like. */
+  constructor(readonly canvas: HTMLCanvasElement, readonly words: HTMLCanvasElement, house: HouseId, private village: Village, who: (id: string) => Someone | undefined = personOf) {
+    this.house = house; this.sprites = new Sprites(house, who);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (e) => this.up(e, end === 'pointerup'));
@@ -120,6 +121,8 @@ export class VillageStage {
     void document.fonts?.load(`20px ${FONT}`);
   }
 
+  /** The same village a moment later. */
+  follow(v: Village): void { this.village = v; }
   setVillage(v: Village): void { this.village = v; this.arranged = null; this.pops = []; this.selected = null; this.ghost = null; }
 
   setHouse(house: HouseId): void {
