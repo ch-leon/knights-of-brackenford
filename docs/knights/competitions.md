@@ -110,8 +110,8 @@ often the trait mattered in an even joust.
 
 ### Bending the joust's rules from anywhere else
 
-`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
-between rounds and signature moves later. The joust never asks where an effect came from.
+`src/match/joust/effects.ts` is the one way in, for traits and signature moves now, and for horses, twists of
+the day and the tent between rounds later. The joust never asks where an effect came from.
 
 - **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
   can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
@@ -134,6 +134,40 @@ between rounds and signature moves later. The joust never asks where an effect c
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
 
+**Something the rider asks for** has `asked` on its effect and is off until then. A call carries it as plain
+text, `high+long-goodbye`, so a list of calls is still all a save needs. `askable(match, side)` says what
+the button can offer and with which calls. Asking spends it even if nothing comes of it, and the pop-up
+then has `flop`. Riders nobody is calling for ask when `asked` holds, which throws no die.
+
+## Signature moves
+
+A knight who keeps winning the same way earns a move with a name. It bends one thing for one pass, once a
+competition, and you choose when. Rivals have them too. Every joust won counts towards exactly one move.
+
+Each cell is wins in a hundred more than the same rider without the move, measured as for the traits above.
+"Reads" also spends the move at the first chance. "Worked" is how often it was used and changed something,
+in even jousts.
+
+| Move | Earned by | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Worked |
+|---|---|---|---:|---:|---:|---:|---:|
+| The Long Goodbye | 5 falls from Aim high | With Aim high, any solid hit is a fall | +10 | +8 | +11 | +6 | 25% |
+| The Runaway Wardrobe | 3 falls from Spur on | With Spur on, a scrape or a broken lance cracks the shield | +7 | +6 | +7 | +4 | 35% |
+| Closed for Lunch | 2 falls from Set shield | With Set shield, the rival can do no better than a scrape | +5 | +5 | +5 | +3 | 25% |
+| The Unwanted Encore | 3 wins in sudden death or by the judges | From the last pass on, out-calling the rival is worth three times as much | +4 | +9 | +4 | +2 | 19% |
+| The Second Breakfast | 2 wins on points from behind | When behind, a broken lance scores four | +4 | +4 | +4 | +3 | 13% |
+| The Tin Opener | 2 wins on points with two cracked shields | A scrape cracks the shield instead | +7 | +6 | +8 | +4 | 28% |
+| Nobody Home | 4 wins on points with the rival on one or none | A lance that would break on them misses instead | +7 | +6 | +7 | +5 | 30% |
+| The Sensible Option | 10 other wins on points | A miss breaks the lance anyway | +6 | +5 | +6 | +4 | 26% |
+
+- The rows are in `src/knights/people/moves.ts`. The first move takes about 12 wins, whoever the knight is.
+- The best three or four rivals have a move from the first day, each a different one. The rest earn theirs: in
+  twelve careers where a house of three entered all it could, 4 to 6 of the 21 had one after the first season and 8 to
+  15 after the fifth.
+- `makeCall(competition, call, move)` spends it. `CompetitionResult.ways` says how everybody won. The
+  house adds up your knights' in `applyResult`, gives them the move and puts it in the week's news. The game
+  adds up the rivals' in `rivalWays`, and `withMoves` hands theirs out.
+- Not done yet: a button on the joust screen. Until there is one, a knight uses a move only in jousts you leave to them.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -147,20 +181,20 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 
 | Competition | Quality 30 | 40 | 50 | 60 | 70 |
 |---|---|---|---|---|---|
-| Quarter-Day | 1%, 15, 1 | 5%, 41, 2 | 11%, 77, 4 | 24%, 130, 6 | 40%, 196, 8 |
-| Grand | 0%, −19, 2 | 2%, 14, 3 | 4%, 64, 5 | 10%, 148, 8 | 22%, 279, 14 |
-| Squeaky Boots | 7%, 20, 1 | 16%, 33, 2 | too good | too good | too good |
-| Immovable | 1%, 7, 1 | 4%, 25, 1 | 11%, 53, 2 | 21%, 91, 4 | 38%, 145, 6 |
-| Pig Fair | 12%, 17, 1 | 23%, 30, 1 | 37%, 44, 1 | 52%, 59, 2 | 66%, 72, 2 |
-| Matter of Honour | 27%, 0, 4 | 38%, 0, 5 | 52%, 0, 7 | 66%, 0, 9 | 76%, 0, 11 |
-| Masked Stranger | 7%, 6, 4 | 12%, 11, 5 | 20%, 18, 7 | 31%, 28, 10 | 44%, 39, 13 |
-| Trial by Joust | 32%, 33, 0 | 44%, 39, 0 | 57%, 47, 1 | 70%, 54, 1 | 80%, 59, 1 |
-| Neighbourly (three knights) | 23%, 57, 5 | 40%, 86, 7 | 58%, 120, 9 | 77%, 153, 11 | 89%, 175, 13 |
-| Banners (three knights) | 10%, 64, 7 | 20%, 105, 9 | 34%, 166, 13 | 54%, 246, 18 | 72%, 322, 23 |
-| Cheese Round | 6%, 20, 1 | 15%, 40, 2 | 30%, 65, 3 | 48%, 90, 3 | 67%, 111, 4 |
-| Garden Party | 4%, 15, 3 | 11%, 26, 5 | 23%, 40, 7 | 40%, 57, 10 | 60%, 74, 12 |
-| Hold the Bridge | 0%, 17, 1 | 1%, 30, 2 | 5%, 56, 4 | 14%, 96, 7 | 28%, 141, 10 |
-| Ogre's Bridge | 0%, 18, 1 | 0%, 33, 2 | 1%, 63, 3 | 4%, 130, 6 | 12%, 223, 11 |
+| Quarter-Day | 1%, 13, 1 | 4%, 36, 2 | 11%, 72, 3 | 23%, 128, 6 | 40%, 194, 8 |
+| Grand | 0%, −22, 2 | 1%, 7, 3 | 4%, 54, 5 | 10%, 141, 8 | 21%, 271, 13 |
+| Squeaky Boots | 8%, 20, 1 | 16%, 33, 2 | too good | too good | too good |
+| Immovable | 1%, 6, 1 | 3%, 22, 1 | 9%, 50, 2 | 20%, 88, 4 | 35%, 138, 6 |
+| Pig Fair | 11%, 17, 1 | 22%, 29, 1 | 37%, 44, 1 | 51%, 58, 2 | 65%, 71, 2 |
+| Matter of Honour | 27%, 0, 4 | 38%, 0, 5 | 50%, 0, 7 | 64%, 0, 9 | 76%, 0, 11 |
+| Masked Stranger | 6%, 5, 3 | 9%, 8, 4 | 16%, 15, 6 | 26%, 23, 8 | 36%, 32, 11 |
+| Trial by Joust | 31%, 32, 0 | 42%, 38, 0 | 57%, 47, 1 | 70%, 53, 1 | 80%, 59, 1 |
+| Neighbourly (three knights) | 22%, 55, 5 | 39%, 85, 7 | 57%, 118, 9 | 75%, 151, 11 | 88%, 173, 13 |
+| Banners (three knights) | 8%, 57, 6 | 18%, 97, 9 | 31%, 152, 12 | 50%, 231, 17 | 69%, 308, 22 |
+| Cheese Round | 6%, 19, 1 | 15%, 38, 2 | 29%, 64, 3 | 48%, 90, 3 | 66%, 110, 4 |
+| Garden Party | 4%, 14, 3 | 10%, 25, 4 | 21%, 40, 7 | 39%, 57, 10 | 59%, 74, 12 |
+| Hold the Bridge | 0%, 16, 1 | 1%, 27, 2 | 5%, 53, 4 | 14%, 94, 7 | 28%, 140, 10 |
+| Ogre's Bridge | 0%, 18, 1 | 0%, 31, 2 | 0%, 57, 3 | 3%, 121, 6 | 11%, 215, 11 |
 | Pie-Off | 4%, 14, 1 | 13%, 30, 1 | 25%, 48, 2 | 41%, 67, 3 | 53%, 80, 3 |
 | Dragon Dash | 1%, −7, 1 | 5%, 13, 2 | 17%, 43, 4 | 37%, 83, 7 | 59%, 120, 10 |
 | Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 23%, 13, 9 | 48%, 23, 15 | 67%, 30, 19 |
@@ -189,4 +223,5 @@ matter (the cut-over plan's A4).
 - Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
+- A knight keeps the first signature move they earn. Should a later one be able to replace it?
 - Does losing to the same rival again and again start a feud?

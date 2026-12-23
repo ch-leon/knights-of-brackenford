@@ -4,7 +4,7 @@
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
-import type { Order, Stats } from '../people';
+import type { Order, Stats, Ways } from '../people';
 
 export interface JoustRecord { ridden: number; won: number; unhorsings: number }
 
@@ -28,6 +28,9 @@ export interface HouseKnight extends Figure {
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
+  /** How they have won their jousts, counted from the first one won here, and the signature move it has earned them (people/moves.ts). */
+  ways?: Ways;
+  move?: string;
   /** The turn they joined. */
   joined: number;
   /** Only the hired ones have these. */
@@ -97,6 +100,8 @@ export interface CompetitionResult {
   xp: Readonly<Record<string, number>>;
   hurts: readonly { knightId: string; weeks: number }[];
   record: Readonly<Record<string, JoustRecord>>;
+  /** How each rider won, yours or not. */
+  ways?: Readonly<Record<string, Ways>>;
 }
 
 /** A change to the house, or a plain reason why not. */

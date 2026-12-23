@@ -20,6 +20,7 @@ export const WORDS = {
   sold: (building: string): string => `The ${building} came down, and some of it was sold`,
   result: 'Competition',
   jousts: (name: string, ridden: number, won: number): string => `${name} rode ${ridden} and won ${won}`,
+  move: (because: string, move: string, promise: string): string => `${because} It has a name now: ${move}. Once a competition: ${promise}`,
   no: {
     stranger: 'Pick knights from your own house.',
     nobody: 'Pick who goes.',

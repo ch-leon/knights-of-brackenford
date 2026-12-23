@@ -4,8 +4,9 @@
 // ridden again from its dice and your calls so far, so reloading can't change a pass you have called.
 // The odd contests work the same way, from your moves.
 import type { HouseId } from '../../art/knights/palette';
-import { ridePass, simulateJoust, startJoust, SIDES, type Call, type Jouster, type JoustMatch } from '../../match/joust';
+import { ridePass, simulateJoust, startJoust, SIDES, withAsk, type Call, type Jouster, type JoustMatch } from '../../match/joust';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, playRound, ranking, startContest, type Contest, type Move } from '../contest';
+import { addWays, wayWon, type Ways } from '../people/moves';
 import { branch, chance } from '../people/roll';
 import { asJouster, barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
@@ -80,7 +81,7 @@ function setupFor(c: Competition, p: Pairing): Parameters<typeof startJoust>[0] 
 
 function record(c: Competition, p: Pairing, m: JoustMatch): Competition {
   const verdict = m.verdict!, last = m.passes[m.passes.length - 1]!, id = (side: 'left' | 'right'): string => p[side];
-  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: id(verdict.winner), by: verdict.by, score: m.score, fallen: last.fallen && id(last.fallen) };
+  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: id(verdict.winner), by: verdict.by, score: m.score, fallen: last.fallen && id(last.fallen), way: wayWon(m)! };
   const used = SIDES.flatMap((side) => { const spent = m.condition[side].used; return spent?.length ? [[p[side], spent] as const] : []; });
   if (used.length) bout.used = Object.fromEntries(used);
   return { ...c, bouts: [...c.bouts, bout], calls: [] };
@@ -92,12 +93,12 @@ export function currentJoust(c: Competition): JoustMatch | null {
   return next?.yours ? c.calls.reduce((m, left) => ridePass(m, { left }), startJoust(setupFor(c, next))) : null;
 }
 
-/** Make your call and ride the pass. Save what comes back before showing `joust`. */
-export function makeCall(c: Competition, call: Call): { competition: Competition; joust: JoustMatch } {
+/** Make your call and ride the pass. Give `move` the id of something `askable` offers to spend it on this one. Save what comes back before showing `joust`. */
+export function makeCall(c: Competition, call: Call, move?: string): { competition: Competition; joust: JoustMatch } {
   const before = currentJoust(c);
   if (!before) throw new Error('None of your knights is riding now');
-  const joust = ridePass(before, { left: call });
-  return { competition: joust.verdict ? record(c, nextJoust(c)!, joust) : { ...c, calls: [...c.calls, call] }, joust };
+  const left = withAsk(call, move), joust = ridePass(before, { left });
+  return { competition: joust.verdict ? record(c, nextJoust(c)!, joust) : { ...c, calls: [...c.calls, left] }, joust };
 }
 
 /** Let the next joust, or the rest of the one you are in, be ridden without you. In an odd contest, one round. */
@@ -135,12 +136,12 @@ export function prizeFor(offer: Offer, place: number): Prize | null {
   return COMPETITION_NUMBERS[offer.competition].prizes.find((p) => place <= p.place) ?? null;
 }
 
-interface Tally { places: Standing[]; record: Record<string, JoustRecord>; xp: Record<string, number>; hurts: { knightId: string; weeks: number }[] }
+interface Tally { places: Standing[]; record: Record<string, JoustRecord>; ways: Record<string, Ways>; xp: Record<string, number>; hurts: { knightId: string; weeks: number }[] }
 function contestTally(c: Competition, contest: Contest): Tally {
   const id = c.mine[0]!, places = ranking(contest), rounds = contest.rounds.filter((r) => r.turns.some((t) => t.id === id)).length;
   const hurt = Array.from({ length: mishapsOf(contest, id) }, (_, i) => chance(branch(c.offer.seed, `mishap ${i}`), CONTEST_NUMBERS[contest.id].hurt)).some(Boolean);
   const won = places[0]!.id === id;
-  return { places, record: { [id]: { ridden: 0, won: 0, unhorsings: 0 } }, xp: { [id]: rounds * T.contestXp.round + (won ? T.contestXp.won : 0) }, hurts: hurt ? [{ knightId: id, weeks: 1 }] : [] };
+  return { places, record: { [id]: { ridden: 0, won: 0, unhorsings: 0 } }, ways: {}, xp: { [id]: rounds * T.contestXp.round + (won ? T.contestXp.won : 0) }, hurts: hurt ? [{ knightId: id, weeks: 1 }] : [] };
 }
 
 function joustTally(c: Competition): Tally {
@@ -158,19 +159,22 @@ function joustTally(c: Competition): Tally {
     });
     if (weeks) hurts.push({ knightId: id, weeks });
   }
-  return { places: shapeOf(c)!.places(drawOf(c), c.bouts), record, xp, hurts };
+  // Somebody passing through is somebody else next time, so only people you will meet again are counted.
+  const ways: Record<string, Ways> = {};
+  for (const { winner, way } of c.bouts) if (way && (c.mine.includes(winner) || winner.startsWith('rival-'))) ways[winner] = addWays(ways[winner] ?? {}, { [way]: 1 });
+  return { places: shapeOf(c)!.places(drawOf(c), c.bouts), record, ways, xp, hurts };
 }
 
 /** The prize-giving. The same competition always gives the same result, so the house can check `id` and apply it once. */
 export function settle(c: Competition): CompetitionResult {
   if (!isOver(c)) throw new Error('This competition is still going');
-  const contest = currentContest(c), { places, record, xp, hurts } = contest ? contestTally(c, contest) : joustTally(c);
+  const contest = currentContest(c), { places, record, ways, xp, hurts } = contest ? contestTally(c, contest) : joustTally(c);
   const finishes = places.filter((s) => c.mine.includes(s.id)).sort((a, b) => a.place - b.place)
     .map(({ id, place }) => ({ knightId: id, place, for: prizeFor(c.offer, place)?.for ?? 'Went home early' }));
   // A house rides as one, so it is paid as one.
   const paid = (COMPETITION_NUMBERS[c.offer.competition].shape === 'house' ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
   const total = (what: 'crowns' | 'renown'): number => paid.reduce((n, p) => n + (p?.[what] ?? 0), 0);
-  return { id: c.offer.id, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
+  return { id: c.offer.id, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, ways, finishes };
 }
 
 export interface Outlook {

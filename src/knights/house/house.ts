@@ -2,7 +2,7 @@
 // function takes a house and gives back a new one. Every change leaves a line in the diary saying why.
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
-import type { Recruit } from '../people';
+import { addWays, moveEarned, moveOf, type Recruit, type Ways } from '../people';
 import { diceFor } from '../quests/dice';
 import { hiredKnight, learn, namedKnight, raiseStat } from './knight';
 import { HOUSE, SEASON } from './tuning';
@@ -134,5 +134,16 @@ export function applyResult(h: HouseState, r: CompetitionResult, title: string =
   }
   for (const [id, xp] of Object.entries(r.xp)) next = giveXp(next, id, xp, title, r.id);
   for (const { knightId, weeks } of r.hurts) next = hurt(next, knightId, weeks, title);
-  return next;
+  return countWays(next, r.ways ?? {});
+}
+
+/** Remember how they won. The first signature move that earns a knight is theirs for good, and the diary says so. */
+function countWays(h: HouseState, won: Readonly<Record<string, Ways>>): HouseState {
+  return Object.entries(won).reduce((next, [id, more]) => {
+    const k = knightIn(next, id);
+    if (!k) return next;
+    const ways = addWays(k.ways ?? {}, more), move = k.move ? undefined : moveOf(moveEarned(ways) ?? undefined);
+    if (!move) return swap(next, { ...k, ways });
+    return note(swap(next, { ...k, ways, move: move.id }), { what: 'news', knightId: id, text: WORDS.move(move.because.split('{name}').join(k.name), move.name, move.promise) });
+  }, h);
 }

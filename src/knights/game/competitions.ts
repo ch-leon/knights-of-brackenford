@@ -3,10 +3,10 @@
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
 import { applyResult, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
-import { makeRecruit } from '../people';
+import { addWays, makeRecruit, type Ways } from '../people';
 import { branch } from '../people/roll';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, withMoves,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RivalHouse,
 } from '../tourney';
 import { firstProblem, isRecord, type System } from './system';
@@ -25,6 +25,8 @@ export interface CompetitionsState {
   ridden: readonly Competition[];
   /** This season's, oldest first. */
   finished: readonly Finished[];
+  /** How the rivals have won, all career, by rider: what their signature moves are earned from. */
+  rivalWays?: Readonly<Record<string, Ways>>;
 }
 
 /** Whether there is a screen to play it on. The rest stay off the calendar until there is. */
@@ -37,7 +39,7 @@ type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
 const applicant = (h: HouseState): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown });
-const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats });
+const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.move ? { move: k.move } : {}) });
 
 let met: { key: string; houses: RivalHouse[] } | null = null;
 /** The seven rival houses this season. */
@@ -46,6 +48,9 @@ export function rivalsOf(h: Pick<HouseState, 'seed' | 'season' | 'colours'>): Ri
   if (met?.key !== key) met = { key, houses: rivalHouses(h.seed, h.season, h.colours) };
   return met.houses;
 }
+
+/** The same houses as they ride today, with every signature move they have earned. */
+const ridersNow = (game: Game): RivalHouse[] => withMoves(rivalsOf(game.house), game.competitions.rivalWays ?? {});
 
 export const offerIn = (game: Game, id: string): Offer | undefined => game.competitions.calendar.find((o) => o.id === id);
 /** What is on this week, the main event first. */
@@ -92,7 +97,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = COMPETITIONS[offer.competition];
-  const entry = enter(offer, applicant(house), ids.map((id) => entrantOf(house, knightIn(house, id)!)), rivalsOf(house));
+  const entry = enter(offer, applicant(house), ids.map((id) => entrantOf(house, knightIn(house, id)!)), ridersNow(game));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
@@ -103,7 +108,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
 /** The odds for these knights, or null if they can't enter. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enter(offer, applicant(house), knights.map((k) => entrantOf(house, k)), rivalsOf(house));
+  const entry = enter(offer, applicant(house), knights.map((k) => entrantOf(house, k)), ridersNow(game));
   return entry.ok ? outlook(entry.competition, tries) : null;
 }
 
@@ -118,9 +123,9 @@ const carryOn = (game: Game, c: Competition): Game => with_(game, game.house, { 
 export const toMine = (game: Game): Game => carryOn(game, skipToMine(running(game)));
 /** Let your knight ride the next joust, or the rest of this one, without you. */
 export const leaveThemToIt = (game: Game): Game => carryOn(game, rideNext(running(game)));
-/** Make your call. Save the game that comes back before showing the pass. */
-export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatch } {
-  const { competition, joust } = makeCall(running(game), call);
+/** Make your call, and spend `move` on it if you give one. Save the game that comes back before showing the pass. */
+export function rideCall(game: Game, call: Call, move?: string): { game: Game; joust: JoustMatch } {
+  const { competition, joust } = makeCall(running(game), call, move);
   return { game: carryOn(game, competition), joust };
 }
 
@@ -128,7 +133,9 @@ export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatc
 export function finish(game: Game): { game: Game; result: CompetitionResult } {
   const c = running(game), result = settle(c), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
   const house = applyResult(game.house, result, COMPETITIONS[c.offer.competition].title);
-  return { result, game: with_(game, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  const rivalWays = { ...game.competitions.rivalWays };
+  for (const [who, ways] of Object.entries(result.ways)) if (!c.mine.includes(who)) rivalWays[who] = addWays(rivalWays[who] ?? {}, ways);
+  return { result, game: with_(game, house, { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };
@@ -150,6 +157,7 @@ export function checkCompetitions(v: unknown): string | null {
   return firstProblem(
     [Number.isInteger(v.season), 'no season'], [offers.length > 0 && offers.every(known), 'no calendar, or something unknown on it'],
     [Array.isArray(v.ridden) && Array.isArray(v.finished), 'no results'],
+    [v.rivalWays === undefined || (isRecord(v.rivalWays) && Object.values(v.rivalWays).every(isRecord)), 'the rivals\' wins are broken'],
     [c === null || (isRecord(c) && known(c.offer) && ['entrants', 'mine', 'bouts', 'calls', 'moves'].every((k) => Array.isArray(c[k]))), 'the competition being ridden is broken'],
   );
 }

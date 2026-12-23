@@ -46,27 +46,52 @@ export interface Effect {
   when?: When;
   /** How many times it can matter. Counted in `Condition.used`, so it lasts as long as that is carried on. */
   uses?: number;
+  /**
+   * Only on when the rider asks for it, with a call: `high+long-goodbye`. Asking spends one of its `uses`
+   * whether or not it changes anything. A rider left to themselves asks as soon as this holds too.
+   */
+  asked?: When;
+  /** What the caller says when it was asked for and changed nothing. */
+  flop?: string;
   rules: readonly Rule[];
 }
 
-/** An effect that changed a pass. */
-export interface Fired { side: Side; id: string; name: string; text: string }
+/** An effect that changed a pass, or one that was asked for and didn't (`flop`). */
+export interface Fired { side: Side; id: string; name: string; text: string; flop?: true }
 
 const average = (s: Readonly<JoustStats>): number => (s.strength + s.speed + s.defense + s.melee + s.nerve) / 5;
 
-/** What is on for this rider in the pass about to be ridden. Leave `call` out before it is known: effects that need one are then off. */
-export function effectsOn(m: JoustMatch, side: Side, call?: Call): Effect[] {
-  const { effects = [] } = m.riders[side];
-  if (!effects.length) return [];
-  const number = m.passes.length + 1, lead = m.score[side] - m.score[other(side)], used = m.condition[side].used ?? [];
+/** Whether this is so for the pass about to be ridden. */
+function holds(m: JoustMatch, side: Side, w: When, call?: Call): boolean {
+  const number = m.passes.length + 1, lead = m.score[side] - m.score[other(side)];
   const better = average(m.riders[other(side)].stats) - average(m.riders[side].stats);
-  return effects.filter(({ id, uses, when: w = {} }) =>
-    (uses === undefined || used.filter((u) => u === id).length < uses)
-    && (!w.pass || (w.pass === 'first' ? number === 1 : number >= T.passes))
+  return (!w.pass || (w.pass === 'first' ? number === 1 : number >= T.passes))
     && (!w.rival || (w.rival === 'better' ? better > 0 : better < 0))
     && (!w.score || (w.score === 'behind' ? lead < 0 : lead > 0))
-    && (!w.calls || (call !== undefined && w.calls.includes(call))));
+    && (!w.calls || (call !== undefined && w.calls.includes(call)));
 }
+const unspent = (m: JoustMatch, side: Side, { id, uses }: Effect): boolean =>
+  uses === undefined || (m.condition[side].used ?? []).filter((u) => u === id).length < uses;
+
+/**
+ * What is on for this rider in the pass about to be ridden. Leave `call` out before it is known: effects
+ * that need one are then off. One that has to be asked for is on only when `asked` is its id.
+ */
+export function effectsOn(m: JoustMatch, side: Side, call?: Call, asked?: string): Effect[] {
+  return (m.riders[side].effects ?? []).filter((e) => (!e.asked || e.id === asked) && unspent(m, side, e) && holds(m, side, e.when ?? {}, call));
+}
+
+export interface Askable { effect: Effect; calls: Call[] }
+/** What this rider could ask for now, and the calls it goes with, for the button. Empty once it is spent or the match is over. */
+export function askable(m: JoustMatch, side: Side): Askable[] {
+  if (m.verdict) return [];
+  const open = allowedCalls(m, side);
+  return (m.riders[side].effects ?? []).filter((e) => e.asked && unspent(m, side, e))
+    .map((effect) => ({ effect, calls: open.filter((c) => holds(m, side, effect.when ?? {}, c)) })).filter((a) => a.calls.length > 0);
+}
+/** What a rider left to themselves asks for with this call, if anything. It throws no die. */
+export const ownAsk = (m: JoustMatch, side: Side, call: Call): string | undefined =>
+  askable(m, side).find(({ effect, calls }) => calls.includes(call) && holds(m, side, effect.asked!, call))?.effect.id;
 
 type Kind = Rule['kind'];
 export interface Found<K extends Kind> { effect: Effect; rule: Extract<Rule, { kind: K }> }
@@ -80,6 +105,6 @@ export function allowedCalls(m: JoustMatch, side: Side): Call[] {
   return open.length ? open : [...CALLS];
 }
 
-export function fired(m: JoustMatch, side: Side, { id, name, line }: Effect): Fired {
-  return { side, id, name, text: line.split('{name}').join(m.riders[side].name).split('{rival}').join(m.riders[other(side)].name) };
+export function fired(m: JoustMatch, side: Side, { id, name, line, flop = line }: Effect, flopped = false): Fired {
+  return { side, id, name, ...(flopped ? { flop: true as const } : {}), text: (flopped ? flop : line).split('{name}').join(m.riders[side].name).split('{rival}').join(m.riders[other(side)].name) };
 }
