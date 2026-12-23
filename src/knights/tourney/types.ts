@@ -60,6 +60,7 @@ export interface JoustRecord { ridden: number; won: number; unhorsings: number }
 export interface CompetitionResult {
   /** The offer's id: the same competition always has the same one. */
   id: string;
+  competition: CompetitionId;
   week: number;
   crowns: number;
   renown: number;

@@ -6,7 +6,7 @@ import { CLASSES, STAT_LIMITS } from '../people/tuning';
 import { NAMED_ROOM, TRAINING } from './tuning';
 import type { HouseKnight } from './types';
 
-const fresh = { xp: 0, record: { ridden: 0, won: 0, unhorsings: 0 } } as const;
+const fresh = { xp: 0, record: { ridden: 0, won: 0, unhorsings: 0 }, deeds: {}, namesAnswered: [] } as const;
 const perStat = (of: (s: StatId) => number): Stats => Object.fromEntries(STAT_IDS.map((s) => [s, of(s)])) as Record<StatId, number>;
 
 export function namedKnight(id: KnightId, joined: number): HouseKnight {

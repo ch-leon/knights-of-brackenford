@@ -1,31 +1,30 @@
-// src/labs/knights/joust/sideView.ts — the joust side-on, from the stands across the lists.
-import { FALL_SIZE, fallFrame, horseFrame, KNIGHTS, livery, SIZES, type State } from '../../../art/knights';
-import { CREAM, GOLD, WOOD } from '../../../art/knights/palette';
-import { other, SIDES, type Side } from '../../../match/joust';
-import { FrameCache } from '../canvas';
+// src/knights/joust/sideView.ts — the joust side-on, from the stands across the lists.
+import { FALL_SIZE, fallFrame, figureFrame, horseFrame, livery, SIZES, type State } from '../../art/knights';
+import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
+import { other, SIDES, type Side } from '../../match/joust';
+import { FrameCache } from './canvas';
 import { Backdrop, css, LANE } from './backdrop';
 import type { Particles } from './particles';
 import { cameraAt, facing, waitingCamera, type RiderAt, type Script } from './script';
-import { drawBurst, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
+import { drawBurst, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
 
 export class SideView implements JoustView {
   readonly id = 'side';
   private readonly frames = new FrameCache(360);
   private readonly yard = new Backdrop();
-  private cast: Cast = { knights: { left: 'torra', right: 'bram' }, houses: { left: 'lastlight-teal', right: 'dragon' } };
+  private cast!: Cast;
 
-  dress(cast: Cast): void { this.cast = cast; this.yard.dress(cast.houses.left, cast.houses.right); }
+  dress(cast: Cast): void { if (cast !== this.cast) this.frames.clear(); this.cast = cast; this.yard.dress(cast.houses.left, cast.houses.right); }
 
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement {
-    return this.frames.knight({ knight: this.cast.knights[side], house: this.cast.houses[side], state, frame, mode: 'mounted', ...worn });
+    return this.frames.get(riderKey(side, state, frame, worn), () => figureFrame(this.cast.figures[side], { house: this.cast.houses[side], state, frame, mode: 'mounted', ...worn }));
   }
   riderless(side: Side, state: State, frame: number): HTMLCanvasElement {
-    const knight = this.cast.knights[side], { mount, look } = KNIGHTS[knight], house = this.cast.houses[side];
-    return this.frames.get(`horse-${knight}-${house}-${state}-${frame}`, () => horseFrame(mount.coat, state, frame, house, look.emblem));
+    const { mount, look } = this.cast.figures[side], house = this.cast.houses[side];
+    return this.frames.get(`horse-${side}-${state}-${frame}`, () => horseFrame(mount.coat, state, frame, house, look.emblem));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
-    const knight = this.cast.knights[side], house = this.cast.houses[side];
-    return this.frames.get(`fall-${knight}-${house}-${frame}`, () => fallFrame(knight, house, frame));
+    return this.frames.get(`fall-${side}-${frame}`, () => fallFrame(this.cast.figures[side], this.cast.houses[side], frame));
   }
 
   shoot(s: Script, t: number): Shot { return { ...cameraAt(s, t), y: 0 }; }
