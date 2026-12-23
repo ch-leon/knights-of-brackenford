@@ -6,7 +6,7 @@ import {
 import { SEASON, whereabouts } from '../../src/knights/house';
 import { LETTER, letterAfter, nextPart, payFor, QUEST_IDS, QUEST_KINDS, QUEST_TUNING, questDef, rewardFor, type QuestId } from '../../src/knights/quests';
 import { comfortProblems } from '../../src/knights/ui/rules';
-import { questList, QUESTS_CSS, rewardWords } from '../../src/knights/ui/screens/quests';
+import { questList, QUESTS_CSS, rewardWords, termsFor } from '../../src/knights/ui/screens/quests';
 import { YARDSTICK } from './questBots';
 
 const start = (seed = 7): Game => newGame({ seed, name: 'Quest Test', colours: 'lastlight-teal' });
@@ -164,6 +164,21 @@ describe('letters from the road', () => {
       expect(ids.map((id) => best(id, 0.35)), kind).toContain('safe'); expect(ids.map((id) => best(id, 0.35)), kind).not.toContain('push');
     }
     expect(payFor('siege')).toEqual(rewardFor('siege'));
+  });
+});
+
+describe('the terms on the page', () => {
+  it('are the quest\'s own until enough are picked, then what this party would really get', () => {
+    const g = board(['siege', 'griffin']), traits: Readonly<Record<string, readonly string[]>> = { torra: ['thick-skull', 'no-direction'], aldous: ['good-nose'] };
+    const game: Game = { ...g, house: { ...g.house, knights: g.house.knights.map((k) => ({ ...k, traits: traits[k.id] ?? [] })) } };
+    const siege = questDef('siege'), search = questDef('griffin');
+    expect(termsFor('siege', outing(game, 'q0', ['torra']))).toEqual({ away: siege.weeks, pays: rewardFor('siege'), hurt: `Hurt for ${siege.hurt} weeks` });
+    const two = termsFor('siege', outing(game, 'q0', ['torra', 'aldous']));
+    expect(two.away).toBe(siege.weeks + 1);
+    expect(two.hurt).toMatch(/^Hurt: /); expect(two.hurt).toContain(`Torra for ${siege.hurt - 1}`); expect(two.hurt).toContain(`Aldous for ${siege.hurt} weeks`);
+    // What is shown is what is sent.
+    const [trip] = must(sendParty(game, 'q1', ['aldous'])).quests.out, one = termsFor('griffin', outing(game, 'q1', ['aldous']));
+    expect(one.pays).toEqual(payFor('griffin', undefined, trip!.extraCoins)); expect(one.pays).not.toEqual(rewardFor('griffin')); expect(one.away).toBe(search.weeks);
   });
 });
 
