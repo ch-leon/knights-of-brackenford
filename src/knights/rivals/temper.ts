@@ -1,5 +1,5 @@
 // src/knights/rivals/temper.ts — how a rival feels about you today, worn on their face. The drawing is
-// in src/art/knights/people/temper.ts: `wearing(rival, temper)` gives you somebody to draw.
+// in src/art/knights/people/temper.ts: `inTemper(rival, temper)` gives you somebody to draw.
 import type { Temper } from '../../art/knights/people/face';
 import type { Entrant, Offer } from '../tourney';
 import { isRival } from '../tourney/field';

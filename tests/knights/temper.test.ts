@@ -1,6 +1,6 @@
 // Rivals who wear the result: which temper a history puts them in, and that you can see it on anybody.
 import { describe, expect, it } from 'vitest';
-import { figureFrame, figureKey, portraitArt, TEMPERS, wearing } from '../../src/art/knights';
+import { figureFrame, figureKey, portraitArt, TEMPERS, inTemper } from '../../src/art/knights';
 import { Brush } from '../../src/art/knights/brush';
 import { livery } from '../../src/art/knights/palette';
 import { drawFaceBack } from '../../src/art/knights/people/back';
@@ -80,8 +80,8 @@ describe('wearing it', () => {
   });
 
   it('changes nothing but the face, and comes off again', () => {
-    const was = JSON.stringify(ANN), smug = wearing(ANN, 'smug');
-    expect(smug.look.face.temper).toBe('smug'); expect(JSON.stringify(ANN)).toBe(was); expect(wearing(smug, null)).toEqual(ANN); expect(wearing(ANN, null)).toBe(ANN);
+    const was = JSON.stringify(ANN), smug = inTemper(ANN, 'smug');
+    expect(smug.look.face.temper).toBe('smug'); expect(JSON.stringify(ANN)).toBe(was); expect(inTemper(smug, null)).toEqual(ANN); expect(inTemper(ANN, null)).toBe(ANN);
     expect(figureKey(smug)).not.toBe(figureKey(ANN));
     const spec = { house: ANN.house, mode: 'mounted', state: 'idle', frame: 0 } as const;
     expect(print(figureFrame(smug, spec))).not.toBe(print(figureFrame(ANN, spec)));

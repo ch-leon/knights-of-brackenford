@@ -62,7 +62,7 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
   opponent is picked as before.
 - **Winning it settles the feud,** pays the extra renown and starts them again at 0. Losing makes it worse.
   Beating them anywhere else doesn't settle it.
-- **Their face says it first.** `fightingTalk` also gives the rival's temper, and `wearing(rival, temper)` draws it:
+- **Their face says it first.** `fightingTalk` also gives the rival's temper, and `inTemper(rival, temper)` draws it:
 
   | Temper | When | What you see |
   |---|---|---|

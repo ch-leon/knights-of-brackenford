@@ -1,5 +1,5 @@
 // src/labs/knights/recruits/state.ts — what the recruit lab is showing, and its address. No DOM.
-import { MODES, STATES, TEMPERS, wearing, type Mode, type State, type Temper } from '../../../art/knights';
+import { MODES, STATES, TEMPERS, inTemper, type Mode, type State, type Temper } from '../../../art/knights';
 import { boardAt, HOUSE_SIZE, makeHousehold, ORDERS, type HiringBoard, type Order, type Recruit } from '../../../knights/people';
 import { makeRng } from '../../../utils/rng';
 import { RECRUIT_LAB_HASH } from '../route';
@@ -71,7 +71,7 @@ export function crowdFor(s: Pick<LabState, 'seed' | 'crowd' | 'order' | 'temper'
   if (s.crowd === 'eight') return [];
   const key = `${s.seed}/${s.crowd}/${s.order}`;
   if (crowd?.key !== key) crowd = { key, made: makeHousehold(makeRng(s.seed + GALLERY), CROWD_SIZE[s.crowd], s.order === 'all' ? {} : { order: s.order }) };
-  return s.temper ? crowd.made.map((r) => wearing(r, s.temper)) : crowd.made;
+  return s.temper ? crowd.made.map((r) => inTemper(r, s.temper)) : crowd.made;
 }
 /** Everyone whose card can be opened from here, in the order they are shown. */
 export const cast = (s: LabState): readonly Recruit[] => (s.view === 'board' ? boardFor(s).candidates.map((c) => c.recruit) : crowdFor(s));

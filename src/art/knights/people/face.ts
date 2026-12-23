@@ -23,7 +23,7 @@ export const HEADGEAR = [
 ] as const;
 export type Headgear = (typeof HEADGEAR)[number];
 
-/** How a rival feels about you. It takes over their usual expression, and nobody is born with one: see `wearing`. */
+/** How a rival feels about you. It takes over their usual expression, and nobody is born with one: see `inTemper`. */
 export const TEMPERS = ['bruised', 'smug', 'nervous', 'furious'] as const;
 export type Temper = (typeof TEMPERS)[number];
 
@@ -42,7 +42,7 @@ export interface Face {
 }
 
 /** The same person in this temper, or as they usually are. Nothing else about them changes, and the original is left alone. */
-export function wearing<T extends { look: { face?: Face } }>(who: T, temper: Temper | null): T {
+export function inTemper<T extends { look: { face?: Face } }>(who: T, temper: Temper | null): T {
   const { face } = who.look;
   if (!face || (face.temper ?? null) === temper) return who;
   const { temper: _was, ...usual } = face;

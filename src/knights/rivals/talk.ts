@@ -14,7 +14,7 @@ export interface FightingTalk {
   record: string;
   /** What the rival has to say. */
   taunt: string;
-  /** The face they say it with. Draw `wearing(rival, temper)`; null is how they usually look. */
+  /** The face they say it with. Draw `inTemper(rival, temper)`; null is how they usually look. */
   temper: Temper | null;
   /** Extra renown for winning this one. Only A Matter of Honour can pay it. */
   renown: number;
