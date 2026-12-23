@@ -3,6 +3,8 @@
 import type { HouseState, Town } from '../house';
 import { competitions, type CompetitionsState } from './competitions';
 import { crier, type CrierState } from './crier';
+import type { RivalLedger } from '../rivals';
+import { rivals } from './rivals';
 import { steward, type StewardState } from './steward';
 import { HOUSE_SCREENS } from './screens';
 import type { ScreenDef, System } from './system';
@@ -13,6 +15,7 @@ export interface Game {
   village: Town;
   competitions: CompetitionsState;
   crier: CrierState;
+  rivals: RivalLedger;
   steward: StewardState;
 }
 
@@ -20,7 +23,7 @@ export interface Game {
 type AnySystem = { [K in Exclude<keyof Game, 'house'>]: System<Game, K> }[Exclude<keyof Game, 'house'>];
 
 /** Steps that share a place in the week run in this order. Mornings run the other way, so the Crier reads what the competitions did before they clear it. */
-export const SYSTEMS: readonly AnySystem[] = [village, competitions, crier, steward];
+export const SYSTEMS: readonly AnySystem[] = [village, competitions, crier, rivals, steward];
 
 /** Every screen there is. The house's own come first. */
 export const SCREENS: readonly ScreenDef<Game>[] = [...HOUSE_SCREENS, ...SYSTEMS.flatMap((s) => s.screens ?? [])];
