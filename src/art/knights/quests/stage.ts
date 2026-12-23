@@ -75,10 +75,12 @@ export class Stage {
   }
 
   /** Draw something that faces right on its own sheet, with (0, 0) at its feet, then put it down facing either way. `sunk` leaves off whatever is below its feet. */
-  put(x: number, y: number, left: boolean, draw: (b: Brush) => void, sunk = false): void {
+  put(x: number, y: number, left: boolean, draw: (b: Brush) => void, sunk = false, alpha = 1): void {
     const b = new Brush(CARD.w, 200, CARD.w / 2, 170);
     draw(b); b.stamp(); this.b.stamp();
     if (sunk) b.out.data.fill(0, 170 * CARD.w * 4);
+    // Ghosts are only partly there.
+    if (alpha < 1) for (let i = 3; i < b.out.data.length; i += 4) b.out.data[i] = b.out.data[i]! * alpha;
     this.out.blit(left ? flipped(b.out) : b.out, Math.round(x) - CARD.w / 2 + (left ? 1 : 0), Math.round(y) - 170);
   }
 

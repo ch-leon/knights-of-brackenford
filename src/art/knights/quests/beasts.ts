@@ -135,6 +135,52 @@ export function goose(b: Brush, x: number, y: number, honk: boolean, left: boole
   b.grid(scarf ? rows.map((r, j) => (j >= 4 && j <= 6 ? r.replace(/w/g, 'c') : r)) : rows, { k: INK, w: 0xffffff, s: 0xc9cfdd, o: 0xf39a35, ...(scarf ? { c: scarf.cloth[3] } : {}) }, x, y - 6); b.stamp(null);
 }
 
+const TROLL: Ramp = [0x2f3a44, 0x4b5f62, 0x71897f, 0x9db39a, 0xd4dfbd];
+/** A paid-up member of the guild. `arms`: down by its sides, or up and waving. */
+export function troll(b: Brush, mood: Mood, arms: 'down' | 'up'): void {
+  const hair = MOSS;
+  for (const x of [-9, 9]) { b.limb(TROLL, [x, -14], [x, -4], 7, 6); b.limb(TROLL, [x, -3], [x + 7, -2.6], 4.4, 3.4); b.stamp(); }
+  b.limb(TROLL, [15, -44], arms === 'up' ? [26, -72] : [24, -16], 7, 6); b.ball(TROLL, arms === 'up' ? 27 : 25, arms === 'up' ? -76 : -11, 7); b.stamp();
+  b.ball(TROLL, 0, -32, 20, 22); b.stamp(); b.ball(TROLL, 3, -26, 13, 13, 0, 0.2); b.stamp(null);
+  b.poly(LEATHER, (x) => (x < 0 ? 3 : 1), -18, -20, 18, -20, 16, -5, 9, -9, 3, -4, -4, -9, -10, -4, -17, -7); b.stamp();
+  b.ball(TROLL, 3, -58, 15, 14); b.stamp(); b.ball(TROLL, -10, -58, 5, 7); b.stamp();
+  for (const [x, y] of [[-10, -68], [-4, -73], [4, -75], [11, -71]] as const) b.limb(hair, [x * 0.8, y + 5], [x * 1.3, y - 5], 4, 1.6);
+  b.stamp(); b.ball(TROLL, 19, -56, 6.5, 5.4, 0, 0.15); b.stamp();
+  eye(b, 7, -62, 5.2, mood === 'happy' ? 'calm' : mood, TROLL, [1.6, 0.4]);
+  if (mood === 'happy') { b.poly(DARK, 2, 1, -52, 17, -50, 12, -44, 5, -45); b.stamp(); } else { b.line(TROLL[0], 4, -46, 10, -49, 17, -47); b.stamp(null); }
+  for (const x of [5, 12]) b.poly(HORN, 3, x - 1.5, -46, x + 1.5, -46, x, -51);
+  b.stamp();
+  b.limb(TROLL, [-15, -44], arms === 'up' ? [-25, -72] : [-21, -17], 7, 6); b.ball(TROLL, arms === 'up' ? -26 : -21, arms === 'up' ? -76 : -11, 7); b.stamp();
+}
+
+const BONE: Ramp = [0x6f6880, 0xb3a9ae, 0xe8dfcf, 0xfbf6e6, 0xffffff];
+/** One of the previous owners. */
+export function skeleton(b: Brush, arms: 'down' | 'up' | 'wave'): void {
+  for (const x of [-4, 4]) { b.limb(BONE, [x, -16], [x * 1.2, -2], 1.5); b.limb(BONE, [x * 1.2, -1.4], [x * 1.2 + 4, -1.4], 1.5); b.ball(BONE, x * 1.1, -9, 2); }
+  b.ball(BONE, 0, -17, 6, 3); b.stamp(); b.limb(BONE, [0, -18], [0, -34], 1.4); b.stamp();
+  for (const y of [-31, -27, -23]) b.limb(BONE, [-6, y], [6, y], 1.2);
+  b.stamp();
+  const hands: readonly (readonly [Vec, Vec])[] = arms === 'up' ? [[[-10, -40], [-7, -53]], [[10, -40], [7, -53]]] : [[[-10, -25], [-9, -16]], arms === 'wave' ? [[11, -38], [14, -50]] : [[10, -25], [13, -17]]];
+  hands.forEach(([elbow, hand], i) => { b.limb(BONE, [i ? 6 : -6, -32], elbow, 1.4); b.limb(BONE, elbow, hand, 1.4); b.ball(BONE, hand[0], hand[1], 2); b.stamp(); });
+  b.ball(BONE, 1, -44, 9.4, 8.6); b.limb(BONE, [-2, -36], [6, -36], 3); b.stamp();
+  for (const x of [-2, 6]) b.ball(DARK, x, -44, 2.4, 3); b.dot(DARK[0], 2, -40); for (const x of [-3, 0, 3, 6]) b.line(BONE[0], x, -37, x, -35);
+  b.stamp(null); for (const x of [-2, 6]) b.dot(0x9fe8ff, x, -44); b.stamp(null);
+}
+
+const SHADE: Ramp = [0x4a6c9c, 0x7ba1c9, 0xaed0e6, 0xd8eef6, 0xffffff];
+/** Late for a wedding, by two hundred years. Paint with Stage.put's `alpha`. */
+export function ghost(b: Brush, who: 'lady' | 'groom', mood: Mood): void {
+  const lady = who === 'lady', w = lady ? 15 : 11;
+  b.poly(SHADE, (x) => (Math.floor(x / 4) % 3 === 0 ? 1 : x < 2 ? 3 : 2), -7, -44, 7, -44, w, -18, w + 3, -6, w - 4, -9, w - 8, -2, 0, -8, -w + 5, -1, -w + 1, -8, -w - 5, -3, -w, -18); b.stamp(SHADE[0]);
+  b.limb(SHADE, [5, -38], [17, -30], 3.4, 2.6); b.stamp(SHADE[0]);
+  b.ball(SHADE, 1, -53, 10, 10); b.stamp(SHADE[0]);
+  if (lady) { b.poly(SHADE, 3, 4, -65, -8, -64, -14, -48, -17, -20, -10, -24, -7, -46, -4, -56); b.stamp(SHADE[0]); for (const x of [-3, 2, 7]) b.ball(CREAM, x, -63, 2.6); b.stamp(SHADE[0]); }
+  else { b.poly(SHADE, 0, -7, -61, -6, -76, 8, -76, 9, -61); b.stamp(SHADE[0]); b.poly(SHADE, 1, -12, -62, 14, -62, 14, -59, -12, -59); b.stamp(SHADE[0]); b.poly(SHADE, 0, -1, -42, -1, -36, 9, -42, 9, -36); b.stamp(null); }
+  for (const x of [1, 7]) if (mood === 'happy') b.line(0x20335c, x - 2, -53, x, -55, x + 2, -53); else { b.ball([0x20335c, 0x20335c, 0x20335c, 0x20335c, 0x20335c], x, -53, 1.6, 2.6); if (mood === 'cross') b.line(0x20335c, x - 3, x < 4 ? -59 : -56, x + 2, x < 4 ? -56 : -59); }
+  if (mood === 'happy') b.line(0x20335c, 1, -48, 4, -46, 7, -48); else b.ball([0x20335c, 0x20335c, 0x20335c, 0x20335c, 0x20335c], 4, -47, 2, mood === 'cross' ? 3.4 : 2);
+  b.stamp(null);
+}
+
 const PLUME: Ramp = [0x4d3626, 0x7f5a35, 0xb88746, 0xdfb566, 0xf8e3a4];
 /** Eagle in front, lion behind, and somebody else's hat. */
 export function griffin(b: Brush, mood: Mood, spread: boolean, hat: boolean): void {
