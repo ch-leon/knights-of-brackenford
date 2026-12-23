@@ -32,7 +32,7 @@ export const CROWD_WAITING = 0.35;
 export const CROWD_HUSH = 0.03;
 /** The crowd holds its breath this long before the lances meet. */
 export const HUSH = 450;
-/** After the hold on the hit: the body lands, and the horses have pulled up. The view's film uses the same times. */
+/** Milliseconds of motion after the hit: the body lands, and the horses have pulled up. The view's film uses the same times. */
 export const LANDS = 640;
 export const PULLED_UP = 2400;
 
@@ -42,10 +42,12 @@ const STRIDE = { slow: 680, fast: 270, easy: 640 } as const;
 /** Three beats and a gap, the last the heaviest: a gallop. */
 const GALLOP: readonly (readonly [number, number])[] = [[0, 0.7], [0.2, 0.75], [0.4, 1]];
 
+/** When in the film a moment of the motion is seen: the picture holds on the hit. If the film ever slows down too, this is the one place to say so. */
+const seen = (film: JoustFilm, motion: number): number => (motion <= film.contact ? motion : motion + film.stop);
 const mix = (a: number, b: number, p: number): number => a + (b - a) * Math.min(1, Math.max(0, p));
 
 export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
-  const { contact, stop, pass, winner } = film, rng = makeRng(seed), cues: Cue[] = [];
+  const { contact, pass, winner } = film, rng = makeRng(seed), cues: Cue[] = [];
   const wobble = (by: number): number => 1 - by + rng.next() * by * 2;
   const add = (at: number, sound: KnightSound, gain = 1, pitch = 1, pan = 0): void => { cues.push({ at, sound, gain, pitch, pan }); };
 
@@ -66,7 +68,7 @@ export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
       const p = t / PULLED_UP, stride = mix(STRIDE.fast, STRIDE.easy, p);
       for (const [when, loud] of GALLOP) {
         const after = t + stride * when;
-        if (after < PULLED_UP) beat(contact + stop + after, loud * mix(0.5, 0.1, p), -from * p);
+        if (after < PULLED_UP) beat(seen(film, contact + after), loud * mix(0.5, 0.1, p), -from * p);
       }
       t += stride;
     }
@@ -80,14 +82,15 @@ export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
   ];
   if (pass.fallen) {
     // Nobody breathes until the body lands. Then everyone does, over the sound of armour.
-    const lands = contact + stop + LANDS, last = clatter(lands, pass.fallen === 'left' ? -0.35 : 0.35);
+    const lands = seen(film, contact + LANDS), last = clatter(lands, pass.fallen === 'left' ? -0.35 : 0.35);
     add(lands + 120, 'cheer', 1, wobble(0.04));
     crowd.push({ at: lands + 60, level: roar, over: 200 }, { at: lands + 1100, level: 0.12, over: 500 }, { at: last + 250, level: 0.6, over: 500 });
   } else {
     const well = pass.outcome === 'shatter' || pass.outcome === 'crack';
-    add(contact + stop + 90, well ? 'cheer' : 'ooh', well ? 0.75 : 0.8, wobble(0.04));
-    crowd.push({ at: contact + stop + 40, level: roar, over: 200 }, { at: contact + stop + 1500, level: winner ? 0.6 : CROWD_WAITING, over: 1200 });
-    if (winner) add(contact + stop + PULLED_UP - 300, 'cheer', 1, wobble(0.04), winner === 'left' ? 0.2 : -0.2);
+    const after = seen(film, contact + 1);
+    add(after + 90, well ? 'cheer' : 'ooh', well ? 0.75 : 0.8, wobble(0.04));
+    crowd.push({ at: after + 40, level: roar, over: 200 }, { at: after + 1500, level: winner ? 0.6 : CROWD_WAITING, over: 1200 });
+    if (winner) add(seen(film, contact + PULLED_UP - 300), 'cheer', 1, wobble(0.04), winner === 'left' ? 0.2 : -0.2);
   }
 
   /** Armour coming down, thinning out, then after a pause one piece that rolls, quickens and settles. Returns when it does. */
