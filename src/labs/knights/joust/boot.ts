@@ -1,13 +1,15 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: the joust screen with nobody's house at stake.
 //
-// Saves nothing. The address carries the bout, so a good one can be sent to someone:
+// Saves nothing but the sound being on or off. The address carries the bout, so a good one can be sent to someone:
 // #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=side for the side-on camera
 // and &field=pigfair for the field of any competition.
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
 import { COMPETITION_IDS, COMPETITIONS } from '../../../knights/tourney/content';
 import { makeRecruit } from '../../../knights/people';
+import { changeSettings, houseAudio, settings } from '../../../knights/ui/settings';
 import { ridePass, SIDES, type JoustMatch, type Side } from '../../../match/joust';
+import { applyTextSize } from '../../../ui/textSize';
 import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../controls';
 import { faceOf, hiredId, personOf } from '../folk';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from '../route';
@@ -32,6 +34,12 @@ export function bootJoustLab(): JoustLab {
     for (const v of VIEWS) viewFaces[v].classList.toggle('is-on', v === view);
     viewButton.setAttribute('aria-label', view === 'side' ? 'Side-on view. Tap for isometric.' : 'Isometric view. Tap for side-on.');
   }
+
+  // The house's own Sound setting: off here is off in the game, and the other way about.
+  applyTextSize(settings().textSize);
+  const soundButton = button('Sound', () => { changeSettings({ muted: !settings().muted }); showSound(); });
+  const showSound = (): void => soundButton.setAttribute('aria-pressed', String(!settings().muted));
+  showSound();
 
   // ── Who rides ────────────────────────────────────────────────────────────
   const ridersButton = button('Riders', () => showPanel(panel.hidden), { attrs: { 'aria-expanded': 'false', 'aria-controls': 'jl-panel' } });
@@ -68,11 +76,11 @@ export function bootJoustLab(): JoustLab {
   const style = h('style', { text: KNIGHTS_LAB_CSS + JOUST_LAB_CSS });
   document.head.append(style);
   const screen = openJoust(document.body, {
-    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), field, view, speed,
+    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), field, view, speed, audio: houseAudio(),
     onCall: (left, joust) => ridePass(joust, { left }),
     onSpeed: (to) => { speed = to; share(); },
     endings: [{ label: 'New seed', act: () => rebook({ ...bout, seed: nextSeed(bout.seed) }) }, { label: 'Rematch', act: () => rebook(bout) }],
-    tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [viewButton, ridersButton] },
+    tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [soundButton, viewButton, ridersButton] },
   });
   screen.root.classList.add('kl'); screen.root.append(panel);
   function rebook(to: Bout): void {
