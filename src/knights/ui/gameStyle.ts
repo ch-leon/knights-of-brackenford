@@ -41,9 +41,9 @@ export const GAME_CSS = `
 .kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
 .kh :is(.kh-say, .kh-steward) { opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s 160ms; }
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
-/* Clear of the building being placed, and of the rival who is giving something away */
+/* Clear of the building being placed, and in a joust of both the rival and the line that says what they are giving away */
 .kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
-.kh:has(.jl) .kh-steward { left: var(--kn-side-l); max-width: 50%; transform: none; }
+.kh:has(.jl) .kh-steward { top: calc(62px + env(safe-area-inset-top, 0px)); bottom: auto; left: var(--kn-side-l); max-width: 50%; transform: none; }
 .kh .kh-trouble { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); border-bottom: 2px solid var(--kn-bad); }
 
 /* The title */
@@ -54,7 +54,7 @@ export const GAME_CSS = `
 .kh .kh-slot { display: flex; flex-direction: column; gap: 8px; } .kh .kh-slot .kn-btn { width: 100%; } .kh .kh-slot > p + .kn-btn { margin-top: auto; }
 .kh .kh-slot.has-house { border-top: 10px solid var(--cloth); box-shadow: inset 0 3px 0 var(--trim); }
 .kh .kh-founding { position: absolute; inset: 0; } .kh .kh-founding > .kn-icon { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: var(--kn-side-l); }
-.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 372px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
+.kh .kh-found { position: absolute; top: 50%; left: calc(var(--kn-side-l) + 60px); width: 372px; max-width: calc(100% - 200px); max-height: calc(100% - 16px); overflow: hidden auto; transform: translateY(-50%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .kh .kh-found .kh-row { flex-wrap: nowrap; gap: 8px; } .kh .kh-found input { flex: 1; min-width: 0; }
 .kh .kh-swatches { display: grid; grid-template-columns: repeat(6, minmax(48px, 1fr)); gap: 8px; }
 .kh .kh-swatch { min-height: 48px; border: 2px solid var(--kn-ink); border-radius: 10px; background: linear-gradient(var(--cloth) 68%, var(--trim) 68%); cursor: pointer; } .kh .kh-swatch:is([aria-pressed="true"], :focus-visible) { outline: 3px solid var(--kn-text); outline-offset: 1px; }
 

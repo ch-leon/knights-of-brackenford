@@ -2,6 +2,7 @@
 // other screen comes up over it. This is the Desk that screens talk to (src/knights/game/system.ts).
 import { el } from '../../ui/dom';
 import { setBackLayer } from '../../ui/back';
+import { ROTATE_ON_CLASS } from '../../ui/orientation';
 import { hear, LINES, nextWeek, saveOf, SCREENS, type Desk, type Game, type LineId, type OpenScreen } from '../game';
 import { makeRecruit } from '../people';
 import { startAutosave, type OpenHouse } from '../save';
@@ -43,6 +44,8 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
         const view = file.open(desk, about);
         // It may have sent us straight on somewhere else as it opened.
         if (turn !== asked) { view.close?.(); return; }
+        // What was said in the village would cover the top of the page.
+        said.classList.remove('is-on');
         up = { id, view }; over.replaceChildren(view.node); village.cover(true);
         setBackLayer(view.node, () => desk.home());
         view.node.querySelector<HTMLElement>('.kn-body')?.focus({ preventScroll: true });
@@ -74,9 +77,9 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   const loop = (now: number): void => {
     if (closed) return;
     raf = requestAnimationFrame(loop);
-    // Nothing moves in the village while another page is over it.
+    // Nothing moves in the village while another page, or the card for a phone held upright, is over it.
     const passed = Math.min(250, Math.max(0, now - last)); last = now;
-    if (!up) village.frame(passed);
+    if (!up && !document.documentElement.classList.contains(ROTATE_ON_CLASS)) village.frame(passed);
   };
   raf = requestAnimationFrame(loop);
   desk.tell('village');
