@@ -69,6 +69,7 @@ it is in the football game's first load.
 - **Quests:** at most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
+- **[A tourney of your own](hosting.md),** once a season, is behind the keep from the second season.
 - **Not here yet:** gear. It has rules, but no screen in this game.
 - **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
   back to one part way waits for you to press Play.
@@ -91,6 +92,7 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 9 | The liege's first decree |
 | 10 | Lodgers, unless a quest brings one home sooner |
 | 12 | The Grand Tourney |
+| 13 | A tourney of your own: the first week of the second season |
 
 - **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he
   says it as the screen first opens, and the dot goes. Something new inside a building has a row on the village's notice instead.

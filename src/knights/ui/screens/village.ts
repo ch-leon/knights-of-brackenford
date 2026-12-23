@@ -4,7 +4,7 @@ import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } 
 import { el } from '../../../ui/dom';
 import { asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
-import { COMPETITIONS } from '../../tourney';
+import { textOf } from '../../tourney';
 import {
   bonusesAt, bonusesOf, BUILDABLE, checkSpot, effectWords, friendsOf, gainWords, nameOf, offerOf, openSpots, pitch, placedOf, refundFor, refusalWords, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell,
 } from '../../village';
@@ -181,7 +181,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     const offers = on ? (running ? [running.offer] : onThisWeek(game).filter((o) => !finishedIn(game, o.id) && canEnter(game, o))) : [], now = `${house.season}/${house.week}/${running ? 'on/' : ''}${offers.map((o) => o.id).join()}/${calls.map((c) => c.text).join()}`;
     if (now !== noticed) {
       noticed = now; notice.hidden = !offers.length && !calls.length;
-      notice.replaceChildren(...calls.map((c) => button(c.text, () => desk.go(c.id)).node), ...(offers.length ? [el('h3', { text: running ? 'Waiting for you' : 'On this week' })] : []), ...offers.map((o) => button(COMPETITIONS[o.competition].title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
+      notice.replaceChildren(...calls.map((c) => button(c.text, () => desk.go(c.id)).node), ...(offers.length ? [el('h3', { text: running ? 'Waiting for you' : 'On this week' })] : []), ...offers.map((o) => button(textOf(o).title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
     }
     // Only while the village is what you are looking at, or the line lands on some other page.
     if (!covered) {

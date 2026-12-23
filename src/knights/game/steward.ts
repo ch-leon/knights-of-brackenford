@@ -25,6 +25,8 @@ export const LINES = {
   quests: 'People with problems. They have heard we are cheap.',
   hiring: 'Five strangers at the gate, all free to start today. Ask yourself why.',
   poor: 'Steady. Knights get funny when the purse is empty.',
+  host: 'Strangers. On the lawn. Paying, you say? Which way should they park?',
+  hostDay: "Our own do. If one of ours wins, look surprised.",
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   post: 'Letters. The neighbours have learnt our address. I blame the goose.',
   liege: 'His lordship has had an idea. Sit down before you read it.',

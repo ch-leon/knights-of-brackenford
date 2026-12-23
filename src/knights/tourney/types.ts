@@ -52,7 +52,10 @@ export interface Offer {
   seed: number;
   /** The twist of the day, if it has one. See twists.ts. */
   twist?: TwistId;
+  /** Held at your own place: what it is called there, and what it pays. Read it through offer.ts. */
+  hosted?: HostedTerms;
 }
+export interface HostedTerms { title: string; pitch: string; level: number; prizes: readonly Prize[] }
 
 export interface Bout {
   /** "Semi-final", "Third challenger". */

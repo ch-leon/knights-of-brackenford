@@ -2,7 +2,7 @@
 // about him: these stand between the two, so without a decree everything passes through untouched.
 import { STAT_NAMES, type StatId } from '../../art/knights/roster';
 import type { CompetitionResult } from '../house';
-import { COMPETITION_NUMBERS, enter, outlook, refusal, type Applicant, type Competition, type Entrant, type Entry, type Offer, type Outlook, type RivalHouse } from '../tourney';
+import { enter, numbersOf, outlook, refusal, type Applicant, type Competition, type Entrant, type Entry, type Offer, type Outlook, type Prize, type RivalHouse } from '../tourney';
 import { WORDS, type DecreeId } from './content';
 import { DECREE_RULES, PLAIN, type Rules } from './tuning';
 import type { LiegeState } from './types';
@@ -36,21 +36,21 @@ export function ruleLines(id: DecreeId): RuleLine[] {
 // ── Competitions under a decree ────────────────────────────────────────────
 
 /** What each knight costs to enter. */
-export const feeUnder = (liege: LiegeState, offer: Offer): number => COMPETITION_NUMBERS[offer.competition].fee + rulesNow(liege).fee;
+export const feeUnder = (liege: LiegeState, offer: Offer): number => numbersOf(offer).fee + rulesNow(liege).fee;
 /** The fewest knights it takes, or null if the decree rules it out altogether. */
 export function fewestUnder(liege: LiegeState, offer: Offer): number | null {
-  const { most } = rulesNow(liege), [fewest] = COMPETITION_NUMBERS[offer.competition].enter;
+  const { most } = rulesNow(liege), [fewest] = numbersOf(offer).enter;
   return most && fewest > most ? null : fewest;
 }
 /** The fewest and most knights to show on the way in. A team event keeps its own numbers, as he has closed it anyway. */
 export function seatsUnder(liege: LiegeState, offer: Offer): readonly [fewest: number, most: number] {
-  const { most } = rulesNow(liege), [few, many] = COMPETITION_NUMBERS[offer.competition].enter;
+  const { most } = rulesNow(liege), [few, many] = numbersOf(offer).enter;
   return most && few <= most ? [few, Math.min(many, most)] : [few, many];
 }
 /** The prizes as they will be paid. */
-export function prizesUnder(liege: LiegeState, offer: Offer): (typeof COMPETITION_NUMBERS)[Offer['competition']]['prizes'][number][] {
+export function prizesUnder(liege: LiegeState, offer: Offer): Prize[] {
   const r = rulesNow(liege);
-  return COMPETITION_NUMBERS[offer.competition].prizes.map((p) => ({ ...p, crowns: Math.round(p.crowns * r.crowns), renown: Math.round(p.renown * r.renown) }));
+  return numbersOf(offer).prizes.map((p) => ({ ...p, crowns: Math.round(p.crowns * r.crowns), renown: Math.round(p.renown * r.renown) }));
 }
 
 type Hopeful = Pick<Entrant, 'id' | 'name' | 'order' | 'stats'>;
@@ -73,7 +73,7 @@ export function enterUnder(liege: LiegeState, offer: Offer, who: Applicant, knig
 
 /** tourney's outlook(), with the decree on top. Give it the competition from enterUnder(), so they already ride as they will. */
 export function outlookUnder(liege: LiegeState, c: Competition, tries?: number): Outlook {
-  const r = rulesNow(liege), plain = outlook(c, tries), knights = c.mine.length, { fee } = COMPETITION_NUMBERS[c.offer.competition];
+  const r = rulesNow(liege), plain = outlook(c, tries), knights = c.mine.length, { fee } = numbersOf(c.offer);
   return { ...plain, crowns: (plain.crowns + fee * knights) * r.crowns - feeUnder(liege, c.offer) * knights, renown: plain.renown * r.renown };
 }
 

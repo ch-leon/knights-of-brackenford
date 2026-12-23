@@ -10,7 +10,7 @@ import type { RivalNews } from '../../rivals';
 import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
 import { openPopinjay } from '../../popinjay';
-import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
+import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
 import { face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
 import { talkCard } from '../rivalTalk';
@@ -67,7 +67,7 @@ const popinjay: Opener = ({ host, competition, rider, call, speed: at, onSpeed, 
 const melee: Opener = ({ host, competition, rider, call, speed: at, onSpeed, back, after }) => {
   const c = competition();
   return openMelee(host, {
-    muster: currentMelee(c)!, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: COMPETITIONS[c.offer.competition].title, speed: at, onSpeed, tools: { start: [back] },
+    muster: currentMelee(c)!, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: textOf(c.offer).title, speed: at, onSpeed, tools: { start: [back] },
     onCall: (order) => { const bout = call(order); return bout?.sport === 'melee' ? bout.match : null; },
     endings: [{ label: 'Carry on', act: after }],
   });
@@ -145,7 +145,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!m || !next) { show(); return; }
     let bluffed = false;
     playing = openJoust(node, {
-      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(), words: wordyTells(),
+      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? textOf(c.offer).title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(), words: wordyTells(),
       tools: { start: [back()] },
       onCall: (choice, before) => {
         const sign = tellOf(before, 'right'), bout = call(choice);
@@ -164,7 +164,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     const c = running();
     if (isOver(c)) { result(c); return; }
     if (COMPETITION_NUMBERS[c.offer.competition].shape === 'contest') { play(c); return; }
-    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right), tent = tentIn(desk.game()) !== null, talk = talkCard(desk.game());
+    const { title } = textOf(c.offer), next = nextJoust(c)!, them = rider(c, next.right), tent = tentIn(desk.game()) !== null, talk = talkCard(desk.game());
     node.replaceChildren(screen({
       title, back: { name: 'Back to the village', go: () => desk.home() }, status: [el('span', { text: next.label })],
       body: [...hatNews(), ...(talk ? [talk] : []), board(c)],
@@ -174,10 +174,10 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function result(c: Competition): void {
-    const { game, result: r, news } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
+    const { game, result: r, news } = finish(desk.game()), { title } = textOf(c.offer);
     desk.set(game); desk.saveNow();
     node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news), ...(c.bouts.length > 1 ? [board(c)] : [])],
-      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
+      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 

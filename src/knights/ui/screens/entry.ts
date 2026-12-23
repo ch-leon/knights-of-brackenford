@@ -3,7 +3,7 @@ import { el } from '../../../ui/dom';
 import { chances, decreeNow, enterCompetition, feeFor, finishedIn, offerIn, prizesFor, seatsFor, toMine, whyNot, whyNotEnter, asSeen, type Desk, type Game, type OpenScreen } from '../../game';
 import { turnOf } from '../../house';
 import { DECREES } from '../../liege';
-import { COMPETITION_NUMBERS, COMPETITIONS, suitability, type Offer } from '../../tourney';
+import { numbersOf, suitability, textOf, type Offer } from '../../tourney';
 import { crowns, face } from '../faces';
 import { mark } from '../marks';
 import { button, screen } from '../parts';
@@ -13,7 +13,7 @@ import { caseButton } from './stranger';
 
 /** Who to have picked already: the best of those who can go. On the first day that is Torra, who is sensible. */
 export function firstPick(game: Game, offer: Offer): string[] {
-  const numbers = COMPETITION_NUMBERS[offer.competition], free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
+  const numbers = numbersOf(offer), free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
   if (free.length < numbers.enter[0]) return [];
   const best = [...free].sort((a, b) => suitability(numbers, b) - suitability(numbers, a)), torra = free.find((k) => k.id === 'torra');
   return (turnOf(game.house) === 1 && numbers.enter[0] === 1 && torra ? [torra] : best.slice(0, numbers.enter[0])).map((k) => k.id);
@@ -22,8 +22,8 @@ export function firstPick(game: Game, offer: Offer): string[] {
 export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const start = desk.game(), offer = offerIn(start, about);
   if (!offer || finishedIn(start, offer.id)) throw new Error(`Nothing to enter called ${about}`);
-  const { house } = start, { title, pitch } = COMPETITIONS[offer.competition], seats = seatsFor(start, offer), [, most] = seats, fee = feeFor(start, offer), decree = decreeNow(start);
-  const { shape, sport = 'joust' } = COMPETITION_NUMBERS[offer.competition], onHorse = sport === 'joust';
+  const { house } = start, { title, pitch } = textOf(offer), seats = seatsFor(start, offer), [, most] = seats, fee = feeFor(start, offer), decree = decreeNow(start);
+  const { shape, sport = 'joust' } = numbersOf(offer), onHorse = sport === 'joust';
   let picked = firstPick(start, offer), closed = false;
 
   const enter = (): void => {
@@ -63,13 +63,14 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   });
   show();
   if (turnOf(house) === 1) desk.tell('rider');
+  else if (offer.hosted) desk.tell('hostDay');
   else if (isBig(offer)) desk.tell('bigDay');
   else if (sport === 'melee') desk.tell('melee');
   else if (shape === 'knockout') desk.tell('knockout');
   else if (shape === 'contest') desk.tell('odd');
 
   // The odds take a moment, so they are worked out one knight at a time after the page is up.
-  const waiting = cards.filter((c) => !c.why), numbers = COMPETITION_NUMBERS[offer.competition];
+  const waiting = cards.filter((c) => !c.why), numbers = numbersOf(offer);
   const next = (): void => {
     const c = waiting.shift();
     if (closed || !c) return;

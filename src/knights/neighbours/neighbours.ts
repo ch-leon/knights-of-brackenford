@@ -6,7 +6,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import { change, knightIn, letGo, note, overallOf, turnOf, whereabouts, type HouseState, type WeekStep } from '../house';
 import { branch, chance } from '../people/roll';
-import { COMPETITIONS, rivalHouses, type Competition } from '../tourney';
+import { rivalHouses, textOf, type Competition } from '../tourney';
 import type { Rng } from '../../utils/rng';
 import { LETTER_IDS, LETTERS, NEIGHBOUR_IDS, NEIGHBOURS, type LetterId, type NeighbourId } from './content';
 import { FEELING_LIMITS, FEELINGS, LETTERS_TUNING as T } from './tuning';
@@ -79,7 +79,7 @@ export function startNeighbours(h: HouseState, turn = turnOf(h)): NeighboursStat
  * whoever won more of those jousts, or the last of them if it was even. Hired strangers don't count, whatever they wear.
  */
 export function hearResult(s: NeighboursState, c: Competition): NeighboursState {
-  const met = new Map(s.met.map((m) => [m.house, m] as const)), title = COMPETITIONS[c.offer.competition].title;
+  const met = new Map(s.met.map((m) => [m.house, m] as const)), title = textOf(c.offer).title;
   for (const { house } of s.neighbours) {
     const faced = c.bouts.flatMap((b) => {
       const mine = c.mine.find((id) => id === b.left || id === b.right), other = c.entrants.find((e) => e.id === (mine === b.left ? b.right : b.left));
