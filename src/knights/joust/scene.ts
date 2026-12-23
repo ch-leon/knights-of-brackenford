@@ -3,7 +3,7 @@
 //
 // The world is drawn at one pixel per art pixel, then enlarged in a single step, so the camera can
 // push in and pull out without ever drawing an art pixel twice.
-import { frameCount, livery, type Fidget, type State } from '../../art/knights';
+import { frameCount, livery, type State } from '../../art/knights';
 import type { CompetitionId } from '../tourney/content';
 import { SIDES, type JoustMatch, type Side } from '../../match/joust';
 import { css } from './backdrop';
@@ -11,6 +11,7 @@ import { IsoView } from './isoView';
 import { Particles } from './particles';
 import { motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
 import { SideView } from './sideView';
+import type { Showing } from './tells';
 import { castOf, DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
 
 const WIPE = 230;
@@ -28,7 +29,7 @@ export class JoustScene {
   private script: Script | null = null;
   private t = 0;
   private opening = true;
-  private rival: Fidget | null = null;
+  private rival: Showing = {};
   private struck = false;
   private hooves = 0;
   private party = 0;
@@ -78,13 +79,13 @@ export class JoustScene {
   }
 
   /** Back to both riders waiting, the rival giving away whatever they are giving away. */
-  ready(m: JoustMatch, seedBits: number, rival: Fidget | null = null): void {
+  ready(m: JoustMatch, seedBits: number, rival: Showing = {}): void {
     this.script = null; this.t = 0; this.opening = m.passes.length === 0; this.rival = rival; this.begin(seedBits);
     this.expectFidget();
   }
   private expectFidget(): void {
     const { view, rival } = this;
-    if (rival) for (let f = 0; f < frameCount('idle'); f++) this.queue.unshift(() => view.rider('right', 'idle', f, { fidget: rival }));
+    if (rival.fidget || rival.nerves) for (let f = 0; f < frameCount('idle'); f++) this.queue.unshift(() => view.rider('right', 'idle', f, rival));
   }
 
   /** Film the last pass of `m`. */
@@ -152,7 +153,7 @@ export class JoustScene {
 
     const since = s ? this.t - s.contact : -1, roused = s !== null && since > 0 && s.pass.outcome !== 'miss' && (since < 2200 || s.winner !== null);
     const beat = this.still ? (roused ? 1 : 0) : Math.floor(this.t / (roused ? 170 : 620)) % 2;
-    const at = (side: Side) => (s ? riderAt(s, side, this.t) : waiting(side, this.still ? 0 : this.t, (side === 'right' && this.rival) || undefined));
+    const at = (side: Side) => (s ? riderAt(s, side, this.t) : waiting(side, this.still ? 0 : this.t, side === 'right' ? this.rival : {}));
     const lit = s && since >= 0 && since < Math.max(170, s.stop + 60) && s.pass.outcome !== 'miss';
     this.view.paint({ ctx, w, h, ox, oy, shot: cam }, {
       riders: { left: at('left'), right: at('right') }, beat: beat ? 1 : 0, bits: this.bits,

@@ -12,6 +12,7 @@ import { plate, tap } from './hud';
 import { JoustScene } from './scene';
 import { openCalls, type Script } from './script';
 import { JOUST_CSS } from './style';
+import { lesson, showing } from './tells';
 import type { ViewId } from './view';
 
 export const SPEEDS = [1, 1.5, 2] as const;
@@ -51,6 +52,8 @@ export interface JoustScreenOptions {
   onSpeed?(speed: Speed): void;
   /** Isometric unless told otherwise. */
   view?: ViewId;
+  /** Print what the rival gives away, as well as showing it. Off unless told otherwise; tellsInWords() has the rule. A screen reader always gets the words. */
+  words?: boolean;
   /** Extra buttons either end of the scoreboard. */
   tools?: { start?: readonly Node[]; end?: readonly Node[] };
 }
@@ -63,6 +66,8 @@ export interface JoustScreen {
   load(joust: JoustMatch, figures: Readonly<Record<Side, Figure>>, occasion?: string, field?: CompetitionId): boolean;
   /** Change camera where the film stands. */
   look(view: ViewId): void;
+  /** Print tells in words, or leave them to be seen. */
+  words(on: boolean): void;
   /** Hold everything and clear the calls away, while something is open over the lists. */
   pause(on: boolean): void;
   close(): void;
@@ -72,7 +77,8 @@ const CALLED: Readonly<Record<Call, string>> = { high: 'aims high', brace: 'sets
 const TRUMPS: Readonly<Record<Call, string>> = { high: 'beats a set shield', brace: 'beats a spur', spur: 'beats a high aim' };
 const LIKES: Readonly<Record<Call, string>> = { high: 'Likes to aim high', brace: 'Likes to set the shield', spur: 'Likes to spur on' };
 const READS: Readonly<Record<Habits['face'], string>> = { open: 'Easy to read', fair: 'Bluffs now and then', poker: 'Bluffs a lot' };
-export const knownFor = (r: Jouster): string => { const { favourite, face } = habitsOf(r); return `${LIKES[favourite]}. ${READS[face]}.`; };
+const likes = (r: Jouster): string => `${LIKES[habitsOf(r).favourite]}.`;
+export const knownFor = (r: Jouster): string => `${likes(r)} ${READS[habitsOf(r).face]}.`;
 /** How long the first shot stays on the player's rider before the rival's tell is read out. */
 const INTRO = 1100;
 
@@ -86,13 +92,14 @@ const rideable = (m: JoustMatch): JoustMatch => { if (m.verdict) throw new Error
 export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen {
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let match = rideable(o.joust), before = match, { figures, occasion = '', field } = o, speed: Speed = o.speed ?? 1;
-  let phase: Phase = 'call', replaying = false, paused = false, wantsSize = true, last = performance.now(), raf = 0, closed = false, said = '';
+  let phase: Phase = 'call', wordy = o.words ?? false, replaying = false, paused = false, wantsSize = true, last = performance.now(), raf = 0, closed = false, said = '';
 
   // ── Scoreboard ───────────────────────────────────────────────────────────
   const plates = { left: plate('left'), right: plate('right') }, badge = el('b', { class: 'jl-badge' }), sub = el('span', { class: 'jl-sub' });
   const speedButton = tap('1×', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!; o.onSpeed?.(speed); sync(); });
   const top = el('header', { class: 'jl-top' }, ...(o.tools?.start ?? []), plates.left.node, el('div', { class: 'jl-mid' }, badge, sub), plates.right.node, speedButton, ...(o.tools?.end ?? []));
-  const caller = el('p', { class: 'jl-caller', attrs: { 'aria-live': 'polite' } });
+  // Two copies of the caller: one to look at, and one for a screen reader, which can't watch the rider.
+  const caller = el('p', { class: 'jl-caller', attrs: { 'aria-hidden': 'true' } }), spoken = el('p', { class: 'jl-spoken', attrs: { 'aria-live': 'polite' } });
 
   // ── The dock: calls, then the two calls as ridden, then why ──────────────
   const prompt = el('b'), read = el('span');
@@ -110,7 +117,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const afterDock = el('div', { class: 'jl-dock jl-after' }, why, el('div', { class: 'jl-buttons' }, again, onward, ...endings));
 
   const canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, o.view);
-  const root = el('main', { class: 'jl' }, stage, top, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
+  const root = el('main', { class: 'jl' }, stage, top, spoken, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
 
   // ── The joust ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
@@ -118,7 +125,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     scene.dress(match, figures, field);
     for (const side of SIDES) { plates[side].dress(match, figures[side]); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
   }
-  function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, match.seed, tellOf(match, 'right')?.sign); o.audio?.ready(); sync(); }
+  function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, match.seed, showing(match, 'right')); o.audio?.ready(); sync(); }
   function ride(call: Call): void {
     if (phase !== 'call' || paused || scene.cutting) return;
     const after = o.onCall(call, match);
@@ -136,11 +143,12 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   /** Did the rival's tell for the pass just called point the wrong way? */
   const bluffed = (): boolean => tellOf(before, 'right')?.suggests !== match.passes[match.passes.length - 1]!.calls.right;
 
-  function line(): string {
+  /** What the caller says. `full` puts the tell in words. */
+  function line(full: boolean): string {
     const pass = match.passes[match.passes.length - 1];
     if (phase === 'call' || !pass || !scene.film) {
       if (match.passes.length === 0 && !still && scene.time < INTRO) return `${name('left')} of ${HOUSES[match.riders.left.house as HouseId].name} against ${name('right')}.`;
-      return tellOf(match, 'right')!.line;
+      return full ? tellOf(match, 'right')!.line : `Watch ${name('right')}: the lance, the seat, the horse.`;
     }
     if (phase === 'after') return match.verdict?.text ?? pass.headline;
     if (scene.time >= scene.film.contact) return pass.headline;
@@ -150,10 +158,10 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
 
   /** Bring the words up to date. Called every frame, so it only touches what has changed. */
   function speak(): void {
-    const text = line(), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${shown.length}|${settled()}|${phase}`;
+    const text = line(wordy), aloud = line(true), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${aloud}|${shown.length}|${settled()}|${phase}`;
     if (key === said) return;
     said = key;
-    caller.textContent = text;
+    caller.textContent = text; spoken.textContent = aloud;
     const m = settled() ? match : before, pass = match.passes[match.passes.length - 1];
     const decided = settled() ? match.verdict : null;
     for (const side of SIDES) {
@@ -163,21 +171,22 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     }
     const beat = pass && shown.length === 2 ? callEdge(pass.calls.left, pass.calls.right) : null;
     versus.textContent = beat === null ? 'against' : beat > 0 ? 'beats' : beat < 0 ? 'loses to' : 'matches';
-    canvas.setAttribute('aria-label', `The lists. ${text}`);
+    canvas.setAttribute('aria-label', `The lists. ${aloud}`);
   }
 
   function sync(): void {
     const info = passInfo(phase === 'call' ? match : before), { verdict } = match;
-    callDock.hidden = paused || phase !== 'call'; rideDock.hidden = paused || phase !== 'ride'; afterDock.hidden = paused || phase !== 'after'; caller.hidden = paused;
+    callDock.hidden = paused || phase !== 'call'; rideDock.hidden = paused || phase !== 'ride'; afterDock.hidden = paused || phase !== 'after'; caller.hidden = spoken.hidden = paused;
     badge.textContent = replaying && phase === 'ride' ? 'Replay' : verdict && phase === 'after' ? `${name(verdict.winner)} wins` : info.label;
     badge.classList.toggle('is-hot', info.suddenDeath || (verdict !== null && phase === 'after'));
     sub.textContent = occasion; sub.hidden = !occasion;
     speedButton.textContent = `${speed}×`; speedButton.setAttribute('aria-label', `Speed ${speed} times. Tap to change.`);
     prompt.textContent = `Your call, ${name('left')}`;
-    read.textContent = `${name('right')}: ${knownFor(match.riders.right).replace(/^L/, 'l')}`;
+    // How far to trust them is there to be seen, so it is only printed for someone who wants words.
+    read.replaceChildren(el('span', { text: `${name('right')}: ${(wordy ? knownFor(match.riders.right) : likes(match.riders.right)).replace(/^L/, 'l')}`, attrs: { 'aria-hidden': 'true' } }), el('span', { class: 'jl-spoken', text: `${name('right')}: ${knownFor(match.riders.right)}` }));
     if (phase === 'after') {
       const pass = match.passes[match.passes.length - 1]!, side = verdict?.winner ?? pass.edge;
-      why.replaceChildren(...pass.reasons.map((r, i) => el('li', { text: i ? r.text : `${r.text} ${name('right')}'s tell was ${bluffed() ? 'a bluff' : 'true'}.`, attrs: { 'data-for': r.favours ?? 'none' } })));
+      why.replaceChildren(...pass.reasons.map((r, i) => el('li', { text: i ? r.text : `${r.text} ${lesson(before, 'right', bluffed())}`, attrs: { 'data-for': r.favours ?? 'none' } })));
       why.setAttribute('aria-label', side ? `Why it went to ${name(side)} and not ${name(other(side))}` : 'Why it was even');
     }
     onward.textContent = passInfo(match).suddenDeath ? 'Sudden death' : 'Next pass';
@@ -230,6 +239,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
       return true;
     },
     look: (view) => scene.look(view),
+    words(on) { wordy = on; sync(); },
     pause(on) { paused = on; sync(); },
     close() {
       if (closed) return;

@@ -44,7 +44,9 @@ export const GAME_CSS = `
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 /* Clear of the building being placed, and of the rival who is giving something away */
 .kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
-.kh:has(.jl) .kh-steward { left: var(--kn-side-l); max-width: 50%; transform: none; }
+/* Over the lists the caller sits above the buttons and the rival waits on the right, so the steward goes top left. */
+.kh:has(.jl) .kh-steward { left: var(--kn-side-l); top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; max-width: 50%; transform: none; }
+@media (orientation: portrait) { .kh:has(.jl) .kh-steward { top: calc(110px + env(safe-area-inset-top, 0px)); max-width: 90%; } }
 .kh:has(.ml) .kh-steward { top: calc(88px + env(safe-area-inset-top, 0px)); bottom: auto; }
 @media (orientation: portrait) { .kh:has(.ml) .kh-steward { top: calc(166px + env(safe-area-inset-top, 0px)); } }
 .kh .kh-trouble { position: absolute; z-index: 6; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 14px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); border-bottom: 2px solid var(--kn-bad); }

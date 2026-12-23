@@ -12,7 +12,7 @@ import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, curren
 import { crowns, face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
 import { button, change, iconButton, screen, toned } from '../parts';
-import { houseAudio } from '../settings';
+import { houseAudio, wordyTells } from '../settings';
 import { tentScreen } from '../tent';
 import { ORDINAL, plural } from '../words';
 import { caseButton } from './stranger';
@@ -139,7 +139,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!m || !next) { show(); return; }
     let bluffed = false;
     playing = openJoust(node, {
-      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(),
+      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(), words: wordyTells(),
       tools: { start: [back()] },
       onCall: (choice, before) => {
         const sign = tellOf(before, 'right'), bout = call(choice);
