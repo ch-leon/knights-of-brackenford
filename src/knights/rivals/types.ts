@@ -17,8 +17,8 @@ export interface RivalRecord {
   owed: boolean;
   /** Feuds you have settled with them. */
   settled: number;
-  /** When you last met. */
-  last: { season: number; week: number };
+  /** When you last met, whether your knight won it, and whether the rival ended it in the mud. */
+  last: { season: number; week: number; won?: boolean; fell?: boolean };
 }
 
 /** The house's memory. Save it with the house. */

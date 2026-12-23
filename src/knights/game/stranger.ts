@@ -42,7 +42,7 @@ const COUNT = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh'
 export function strangerTalk(game: Game): FightingTalk {
   const { meeting, clues, suspects } = strangerCase(game, true), left = suspects.length;
   const record = `${COUNT[meeting - 1] ?? 'Yet another'} meeting. ${left === 1 ? 'It can only be one person now.' : `It could still be any of ${left} people.`}`;
-  return { feud: 0, record, taunt: clues[clues.length - 1]!, renown: 0 };
+  return { feud: 0, record, taunt: clues[clues.length - 1]!, temper: null, renown: 0 };
 }
 
 /** All there is to see of anybody in a great helm, so it says nothing about who. */

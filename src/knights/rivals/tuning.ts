@@ -12,4 +12,8 @@ export const RIVALS_TUNING = {
   settling: [0, 4, 8, 14] as const,
   /** Who the Masked Stranger is: the chance of the baker, then of an old knight of yours if you have any. Otherwise it is a rival. */
   stranger: { baker: 0.1, old: 0.35 },
+  /** Weeks a rival stays bandaged after you knock them off. A big tourney comes every 4. */
+  bruisedFor: 4,
+  /** The feud level at which a rival who isn't ahead stops being nervous of you and is furious instead. */
+  furiousFrom: 2,
 } as const;
