@@ -47,7 +47,7 @@ describe('which field', () => {
 
   it('is kept in the lab\'s address, and ignored if there is no such competition', () => {
     const bout = { left: 'torra', right: 'bram', seed: 2 };
-    expect(hashFor(bout, 1, 'iso', 'pigfair')).toBe('#joustlab?left=torra&right=bram&seed=2&view=iso&field=pigfair');
+    expect(hashFor(bout, 1, 'iso', 'pigfair')).toBe('#joustlab?left=torra&right=bram&seed=2&field=pigfair');
     expect(boutFromHash(hashFor(bout, 1, 'iso', 'pigfair'), 9).field).toBe('pigfair');
     expect(boutFromHash('#joustlab?field=car-park', 9).field).toBe('quarterday');
   });
