@@ -40,3 +40,6 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 - **Trait effects are words only**, apart from the two that change a wage. The tourney, quests and
   village have to read them.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.
+- **The isometric joust does not know hired faces yet.** `src/art/knights/iso/` draws a recruit without
+  errors, but with their class's stock head: the front view skips `look.face`, and the back view has
+  only the eight's heads. Recruits need heads seen from behind before they can ride there.
