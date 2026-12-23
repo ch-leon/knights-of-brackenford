@@ -4,7 +4,7 @@
 // which rides it, saves it, and hands back the joust as it then stands. So a reload part way
 // through opens on the same joust, with the same tell, and no call can be taken back.
 import { HOUSES, type Figure, type HouseId } from '../../art/knights';
-import { CALL_INFO, callEdge, CALLS, habitsOf, other, passInfo, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import { allowedCalls, CALL_INFO, callEdge, CALLS, effectsOn, habitsOf, other, passInfo, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
 import type { CompetitionId } from '../tourney/content';
 import { el } from '../../ui/dom';
 import { css } from './backdrop';
@@ -79,6 +79,11 @@ const LIKES: Readonly<Record<Call, string>> = { high: 'Likes to aim high', brace
 const READS: Readonly<Record<Habits['face'], string>> = { open: 'Easy to read', fair: 'Bluffs now and then', poker: 'Bluffs a lot' };
 const likes = (r: Jouster): string => `${LIKES[habitsOf(r).favourite]}.`;
 export const knownFor = (r: Jouster): string => `${likes(r)} ${READS[habitsOf(r).face]}.`;
+/** What stops the player making this call now, by name, such as "Wet Paint". Null if nothing does. */
+export function barredBy(m: JoustMatch, call: Call): string | null {
+  if (allowedCalls(m, 'left').includes(call)) return null;
+  return effectsOn(m, 'left').find((e) => e.rules.some((r) => r.kind === 'bar' && r.call === call))!.name;
+}
 /** How long the first shot stays on the player's rider before the rival's tell is read out. */
 const INTRO = 1100;
 
@@ -127,7 +132,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   }
   function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, match.seed, showing(match, 'right')); o.audio?.ready(); sync(); }
   function ride(call: Call): void {
-    if (phase !== 'call' || paused || scene.cutting) return;
+    if (phase !== 'call' || paused || scene.cutting || !allowedCalls(match, 'left').includes(call)) return;
     const after = o.onCall(call, match);
     // Whoever was asked may have closed the screen.
     if (!after || closed) return;
@@ -181,6 +186,11 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     badge.classList.toggle('is-hot', info.suddenDeath || (verdict !== null && phase === 'after'));
     sub.textContent = occasion; sub.hidden = !occasion;
     speedButton.textContent = `${speed}×`; speedButton.setAttribute('aria-label', `Speed ${speed} times. Tap to change.`);
+    if (phase === 'call') CALLS.forEach((c, i) => {
+      const b = callButtons[i]!, why = barredBy(match, c), { name: called, gain, risk } = CALL_INFO[c];
+      b.disabled = why !== null; b.querySelector('.jl-gain')!.textContent = why ? 'Not now' : gain; b.querySelector('.jl-risk')!.textContent = why ?? risk;
+      b.setAttribute('aria-label', why ? `${called}. Not now: ${why}.` : `${called}. It ${TRUMPS[c]}. ${gain}. ${risk}.`);
+    });
     prompt.textContent = `Your call, ${name('left')}`;
     // How far to trust them is there to be seen, so it is only printed for someone who wants words.
     read.replaceChildren(el('span', { text: `${name('right')}: ${(wordy ? knownFor(match.riders.right) : likes(match.riders.right)).replace(/^L/, 'l')}`, attrs: { 'aria-hidden': 'true' } }), el('span', { class: 'jl-spoken', text: `${name('right')}: ${knownFor(match.riders.right)}` }));
