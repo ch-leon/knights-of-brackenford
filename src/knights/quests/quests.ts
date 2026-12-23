@@ -21,9 +21,14 @@ export function startQuests(seed: number): QuestState {
 
 // ── The board ──────────────────────────────────────────────────────────────
 
-/** Quests that could turn up now: not on the board, not being done, and not seen lately. */
-const waiting = (state: QuestState): QuestId[] => QUEST_IDS.filter((id) => (state.resting[id] ?? 0) <= state.week
-  && !state.offers.some((o) => o.questId === id) && !state.out.some((e) => e.offer.questId === id));
+/** Quests that could turn up now: not on the board, not being done, and not seen lately. A bare board can't be fussy, so then it is whichever has rested longest. */
+function waiting(state: QuestState): QuestId[] {
+  const free = QUEST_IDS.filter((id) => !state.offers.some((o) => o.questId === id) && !state.out.some((e) => e.offer.questId === id));
+  const until = (id: QuestId): number => state.resting[id] ?? 0, rested = free.filter((id) => until(id) <= state.week);
+  if (rested.length || state.offers.length) return rested;
+  const soonest = Math.min(...free.map(until));
+  return free.filter((id) => until(id) === soonest);
+}
 
 /** Pick a kind by how often it turns up, then one of its quests. Nothing happens if every quest is resting. */
 function postOffer(state: QuestState, dice: Rng, skip: readonly QuestKind[] = []): QuestState {

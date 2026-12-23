@@ -27,6 +27,8 @@ export function bootQuestLab(): QuestLab {
   let tab: Tab = 'board', chosen: string | null = null, picked: string[] = [], lastTapped: string | null = null, tales: Tale[] = [], told = 0;
   /** The last thing that happened, said under the knights until one of them is tapped. */
   let note = '';
+  /** Why the last tap did nothing. */
+  let nudge = '';
 
   // ── Top: the week, the takings, Next week ────────────────────────────────
   const week = h('h1'), tourney = h('span');
@@ -67,12 +69,14 @@ export function bootQuestLab(): QuestLab {
     const ids = tab === 'board' ? state.offers.map((o) => o.id) : state.out.map((e) => e.offer.id);
     if (!chosen || !ids.includes(chosen)) choose(ids[0] ?? null); else sync();
   }
-  function choose(id: string | null): void { chosen = id; picked = []; lastTapped = null; quest.scrollTop = 0; sync(); }
+  function choose(id: string | null): void { chosen = id; picked = []; lastTapped = null; nudge = ''; quest.scrollTop = 0; sync(); }
   function tap(id: string): void {
     const offer = offerNow();
     if (!offer) return;
-    if (whereabouts(state, id).at === 'home') picked = togglePick(picked, id, questDef(offer.questId).party[1]);
-    lastTapped = id; sync();
+    const most = questDef(offer.questId).party[1], had = picked.includes(id);
+    picked = togglePick(picked, id, most); lastTapped = id;
+    nudge = had || picked.includes(id) ? '' : `No more than ${most} on this one. Tap somebody to leave them behind.`;
+    sync();
   }
   function depart(): void {
     const offer = offerNow(), sent = offer && sendQuest(state, HOUSE, offer.id, picked);
@@ -84,7 +88,7 @@ export function bootQuestLab(): QuestLab {
   function turn(): void {
     if (tales.length) return;
     state = endWeek(state, HOUSE);
-    tales = state.news.filter((n): n is Tale => n.kind === 'returned' || n.kind === 'tourney'); told = 0; note = boardNews(state.news);
+    tales = state.news.filter((n): n is Tale => n.kind === 'returned' || n.kind === 'tourney'); told = 0; note = boardNews(state.news); lastTapped = null; nudge = '';
     settle();
     if (tales.length) veil.querySelector<HTMLElement>('.ql-tale')?.focus({ preventScroll: true });
   }
@@ -140,7 +144,7 @@ export function bootQuestLab(): QuestLab {
     const say = (text: string, cls?: string): void => { lines.push(h('span', { text, ...(cls ? { class: cls } : {}) })); };
     if (offer) {
       const about = HOUSE.find((k) => k.id === lastTapped);
-      if (about) say(`${about.name}: ${reasonFor(offer.questId, about).text}`); else say(note);
+      if (nudge) say(nudge); else if (about) say(`${about.name}: ${reasonFor(offer.questId, about).text}`); else say(note);
       if (seen?.ok) {
         const { party, weeksAway } = seen.preview, cost = costOfAbsence(party, weeksAway);
         if (cost.tourneys.length) say(`Misses ${cost.tourneys.length === 1 ? 'a tourney' : `${cost.tourneys.length} tourneys`} worth ${cost.coins} coins, ${cost.renown} renown.`, 'is-cost'); else say('Back before the next tourney.');

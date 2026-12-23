@@ -48,7 +48,7 @@ const quests = {
     pitch: 'The abbey has lost its holiest relic, a toe. The monks are sure it was there at breakfast.',
     why: { piety: 'You\'ll know the real toe when you feel it. Apparently.', speed: 'A pedlar left in a hurry, and so should you.' },
     success: '{party} caught up with a pedlar carrying twelve toes and picked the right one first go. The monks wept. The pedlar has been asked to think about his life.',
-    failure: '{party} chased the pedlar into a bog, which the pedlar knew well and they did not. The toe is still at large. So is one of their boots.',
+    failure: '{party} chased the pedlar into a bog, which the pedlar knew well and they did not. They came home with a twisted knee and a shocking cold. The toe is still at large.',
     gear: { name: 'Saint Odd\'s spare chalice', like: 'chalice' },
   },
   well: {
@@ -88,7 +88,7 @@ const quests = {
     kind: 'war', source: 'liege', title: 'Siege of a very small castle',
     pitch: 'Baron Crumb has locked his gate and declared himself a king. His kingdom is one tower and a pond. Your liege wants it back, with the pond.',
     why: { strength: 'The ram weighs more than the castle.', defense: 'He throws furniture.' },
-    success: 'The baron ran out of furniture. {party} took the gate, then the tower, then a rest, because that was all of it. Your liege kept the pond and gave you the fields.',
+    success: 'The baron ran out of furniture. {party} took the gate, then the tower, then a rest, because that was all of it. Your liege kept the pond and gave you the field.',
     failure: '{party} got a ladder up on the first day. A wardrobe came down on the second. They were carted home, and the baron has started on the beds.',
   },
   trolls: {
@@ -126,7 +126,7 @@ const quests = {
     pitch: 'Lady Wenna is marrying over the hills and needs an escort. She says she packs light. It\'s eleven chests and a harp.',
     why: { defense: 'There are bandits on the hill road, and the harp is slow.', piety: 'The aunts are coming too. It will take patience.' },
     success: '{party} got the bride, the aunts, eleven chests and most of the harp over the hills in time. The aunts have never been listened to so nicely. They\'d like to support your house.',
-    failure: 'The bandits never turned up. The harp came off the cart on the steep bit, and {party} tried to catch it. Lady Wenna got married without them, and without a harp.',
+    failure: 'The bandits never turned up. The harp came off the cart on the steep bit, and {party} tried to catch it. That\'s a lot of bruises in the key of G. Lady Wenna got married without them.',
     patron: 'Lady Wenna\'s aunts',
   },
   champion: {
@@ -157,7 +157,7 @@ const quests = {
     pitch: 'The Duchess of Marl is holding a contest of courtesy for her niece\'s hand. The niece has asked, in private, for somebody to win it and go home.',
     why: { speed: 'There is dancing. There is so much dancing.', piety: 'The manners are judged by four bishops.' },
     success: '{lead} won the dancing, the manners and the napkin folding, wished the niece all the best, and left. The niece caught up at the second milestone with a sword and a packed lunch, asking about beds.',
-    failure: '{lead} got through the manners and most of the napkins. Then came the dancing. Two bishops and a candlestick went over, all on the same foot. The niece is still looking for a way out.',
+    failure: '{lead} got through the manners and most of the napkins. Then came the dancing. Two bishops and a candlestick came down on the same toes, and they were {lead}\'s. The niece is still looking for a way out.',
   },
   ghost: {
     kind: 'court', source: 'villager', title: 'Two hundred years late',
@@ -174,7 +174,7 @@ const quests = {
     pitch: 'There\'s something in the woods. It\'s big, it hums, and it has eaten every left shoe in the village.',
     why: { archery: 'Nobody who got close came back with both shoes.', strength: 'By the footprints, it won\'t be pushed around.' },
     success: '{party} ran it out of the woods and over the county line, and it coughed up forty shoes on the way. Your house is all the village talks about. That, and whose shoe is whose.',
-    failure: '{party} found it. It was bigger than the humming suggested. They came home with cracked ribs, on one shoe each.',
+    failure: '{party} found it. It was bigger than the humming suggested. They came home with cracked ribs and no left shoes.',
   },
   cellar: {
     kind: 'monster', source: 'villager', title: 'Dragon, small, indoors',
@@ -188,7 +188,7 @@ const quests = {
     pitch: 'Your liege\'s hedge maze has started biting. Four gardeners are up a statue, and there\'s a garden party coming.',
     why: { melee: 'Think of it as pruning something that prunes back.', speed: 'The paths close up behind you.' },
     success: '{party} cut a path to the statue, a path back, and, since they were there, a rather good peacock. The gardeners are down. Your liege is telling everyone.',
-    failure: '{party} went in by the gate and came out over the top. The gardeners shouted advice throughout. The garden party has been moved indoors, and so have they, to bed.',
+    failure: '{party} went in by the gate and came out over the top. The gardeners shouted advice throughout. {party} came home full of thorns, and the garden party has been moved indoors.',
   },
   serpent: {
     kind: 'monster', source: 'villager', title: 'The lake has a landlord',

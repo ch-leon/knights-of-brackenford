@@ -40,9 +40,9 @@ export const QUEST_TUNING = {
     most: 4,
     /** Chances of no, one and two new offers in a week. An empty board always gets one. */
     arrivals: [0.25, 0.55, 0.2],
-    /** Weeks before the same quest can come back, after it lapsed or failed, and after it was done. */
-    restMissed: 8,
-    restDone: 30,
+    /** Weeks before the same quest can come back, after it lapsed or failed, and after it was done. Too long, and a busy house runs out of quests. */
+    restMissed: 6,
+    restDone: 18,
   },
   odds: {
     /** Chance gained for each point of suitability over the target. */

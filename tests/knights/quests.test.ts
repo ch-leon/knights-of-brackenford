@@ -56,6 +56,23 @@ describe('the quest board', () => {
     expect([...sources].sort()).toEqual(['event', 'liege', 'villager']);
   });
 
+  it('never runs dry, even for a house that takes everything it can', () => {
+    let posted = 0;
+    for (const seed of seeds(40)) {
+      let state = startQuests(seed);
+      for (let w = 0; w < 60; w++) {
+        for (const o of state.offers) {
+          const home = atHome(state, HOUSE).map((k) => k.id), sent = sendQuest(state, HOUSE, o.id, home.slice(0, questDef(o.questId).party[0]));
+          if (sent.ok) state = sent.state;
+        }
+        state = nextWeek(state);
+        expect(state.offers.length).toBeGreaterThan(0);
+        posted += state.news.filter((n) => n.kind === 'arrived').length;
+      }
+    }
+    expect(posted / (40 * 60)).toBeGreaterThan(0.8);
+  });
+
   it('takes an offer down after its last week, says so, and rests it before it comes back', () => {
     for (const id of ['griffin', 'geese'] as const) {
       let state = board(id);

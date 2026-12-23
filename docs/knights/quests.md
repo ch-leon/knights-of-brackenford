@@ -14,12 +14,13 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in th
 2. **Who goes.** Each quest uses two of the six stats. A knight is Ideal, Good, Fair or Poor for it,
    and the lab says why. Extra knights help a little. The chance shown is exactly the chance rolled,
    and it always sits between 5% and 95%.
-3. **Being away.** A knight on a quest can't ride in a tourney. Before you send them, you see which
-   tourney they'd miss and what it would have earned.
+3. **Being away.** A knight on a quest can't ride in a tourney. Before you send them, you see how
+   many tourneys they'd miss and what those would have earned.
 4. **Coming home.** Success pays exactly what the board promised. Failure means hurt for a few weeks
    and nothing to show for it, for everyone who went. Nobody dies.
 
-A quest that was missed or failed can come back after 8 weeks, and one that was done after 30.
+A quest that was missed or failed can come back after 6 weeks, and one that was done after 18.
+If the board would be bare, the one that has rested longest comes back early.
 
 ## The four kinds
 
@@ -45,13 +46,13 @@ new knights and renown. Those prices are the test's own guess, not a rule.
 
 | Kind | Won | Gain over never questing | Best pick on the board, in total | Best pick for each week a knight is away |
 |---|---|---|---|---|
-| Search | 75% | 16% | 21% | 59% |
-| War | 70% | 20% | 67% | 4% |
-| Court | 58% | 14% | 40% | 61% |
-| Monster | 74% | 20% | 47% | 32% |
+| Search | 75% | 19% | 21% | 60% |
+| War | 71% | 21% | 67% | 3% |
+| Court | 59% | 14% | 40% | 62% |
+| Monster | 72% | 23% | 47% | 30% |
 
 The last two columns count only the boards that offered that kind and at least one other. A house that
-takes all four gains 68%. So wars pay most but tie up the most knights, and mixing beats any one kind.
+takes all four gains 75%. So wars pay most but tie up the most knights, and mixing beats any one kind.
 Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 
 ## Open, for Leon
