@@ -35,8 +35,29 @@ const screen = openJoust(document.body, {
 - **The helmet.** Whatever comes off is drawn by `src/art/knights/helmet.ts`, which also draws its
   owner without it. Hoods, coifs and head wraps stay on. The faces under the named knights' helmets
   are drafts.
+- **The field.** Pass `field`, the competition's id, and it is ridden on that competition's ground.
+  See below.
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
   waiting, and when the screen closes (`JoustAudio`).
+
+## Fields
+
+`src/knights/joust/fields/` has one file for each kind of field. Each brings its ground, its crowd and
+something to fall into, and reacts when somebody does. `fieldOf()` in `index.ts` says who rides where.
+
+| Competition | Where | What you land in |
+|---|---|---|
+| The Pig Fair Tilt | Mud and hurdles, with farmers and the evicted pigs looking on | A wallow, sometimes occupied |
+| The Duke's Garden Party | Gravel, hedges and topiary, with everyone in a hat | The roses. The Duke faints |
+| The Grand Tourney | Sand and gold, the King and Queen, every house's banner | The royal buffet |
+| Hold the Bridge | A stone bridge, with a crowd that came by boat | The river |
+| The Ogre's Toll Bridge | The same, mossier, with his booth and his slippers | The river |
+| Everything else | The ordinary tiltyard | The grass |
+
+To add one, write a `Field` (`types.ts`) from the parts in `kit.ts` and list it in `index.ts`. Keep
+anything in `near` low or well off to the side, so it never hides a rider: a test checks this. A field changes
+nothing about the joust itself. Side-on is a plainer picture of the same places, because the game is
+ridden in isometric. To look at one, open `#joustlab?field=pigfair`, or tap Riders in the lab.
 
 ## For step A6
 

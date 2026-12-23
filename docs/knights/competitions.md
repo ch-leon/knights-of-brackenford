@@ -37,6 +37,9 @@ beside the main event. A knight can only be in one place, so who goes where is t
 | Hold the Bridge | One knight against five, until they lose | 1 | Free | 320 crowns, 24 renown |
 | The Ogre's Toll Bridge | One knight against six, until they lose | 1, house renown 30 | Free | 800 crowns, 40 renown |
 
+Some are ridden on ground of their own, from a bridge to a rose garden:
+see [the joust screen](joust-screen.md#fields).
+
 To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of running one is a few lines in
 `shapes.ts`.
 
