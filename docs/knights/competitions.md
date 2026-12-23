@@ -157,6 +157,9 @@ matter (the cut-over plan's A4).
   `enter()`, and call `noteCompetition()` beside `settle()`, adding its `renown` to the house. Save both
   results together. Noting the same competition twice does nothing. `outlook()` leaves the extra renown out,
   so show it from `fightingTalk()`, which also has the words for before a joust.
+- **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
+  competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
+  the words before a joust.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
   pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for
