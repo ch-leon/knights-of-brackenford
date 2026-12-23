@@ -1,5 +1,5 @@
 // src/labs/knights/recruits/state.ts — what the recruit lab is showing, and its address. No DOM.
-import { MODES, STATES, type Mode, type State } from '../../../art/knights';
+import { MODES, STATES, TEMPERS, wearing, type Mode, type State, type Temper } from '../../../art/knights';
 import { boardAt, HOUSE_SIZE, makeHousehold, ORDERS, type HiringBoard, type Order, type Recruit } from '../../../knights/people';
 import { makeRng } from '../../../utils/rng';
 import { RECRUIT_LAB_HASH } from '../route';
@@ -22,6 +22,8 @@ export interface LabState {
   order: Order | 'all';
   /** Everyone in one house's colours, as they would be once hired. */
   matching: boolean;
+  /** Everyone as rivals with a history with you, or null for their usual faces. */
+  temper: Temper | null;
   /** Whose card is open: a place on the board or in the gallery. */
   open: number | null;
   mode: Mode;
@@ -38,7 +40,7 @@ export function stateFromHash(hash: string): LabState {
   const s: LabState = {
     view: oneOf(VIEWS, get('view')) ?? 'board', seed: inRange(Number(get('seed') ?? 1), 0, LAST_SEED), week: inRange(Number(get('week') ?? 1), 1, LAST_WEEK),
     crowd: oneOf(CROWDS, get('crowd')) ?? 'crowd', picture: oneOf(PICTURES, get('picture')) ?? 'face', order: oneOf(ORDERS, get('order')) ?? 'all',
-    matching: get('matching') === '1', open: null, mode: oneOf(MODES, get('mode')) ?? 'foot', action: oneOf(STATES, get('action')) ?? 'idle',
+    matching: get('matching') === '1', temper: oneOf(TEMPERS, get('temper')) ?? null, open: null, mode: oneOf(MODES, get('mode')) ?? 'foot', action: oneOf(STATES, get('action')) ?? 'idle',
   };
   const open = Number(get('open') ?? NaN);
   return { ...s, open: Number.isInteger(open) && open >= 0 && open < cast(s).length ? open : null };
@@ -51,6 +53,7 @@ export function hashFor(s: LabState): string {
     q.set('crowd', s.crowd); q.set('picture', s.picture);
     if (s.order !== 'all') q.set('order', s.order);
     if (s.matching) q.set('matching', '1');
+    if (s.temper) q.set('temper', s.temper);
   }
   if (s.open !== null) { q.set('open', String(s.open)); q.set('mode', s.mode); q.set('action', s.action); }
   return `${RECRUIT_LAB_HASH}?${q}`;
@@ -64,11 +67,11 @@ export function boardFor(s: Pick<LabState, 'seed' | 'week'>): HiringBoard {
   if (board?.key !== key) board = { key, made: boardAt(s.seed, s.week) };
   return board.made;
 }
-export function crowdFor(s: Pick<LabState, 'seed' | 'crowd' | 'order'>): Recruit[] {
+export function crowdFor(s: Pick<LabState, 'seed' | 'crowd' | 'order' | 'temper'>): Recruit[] {
   if (s.crowd === 'eight') return [];
   const key = `${s.seed}/${s.crowd}/${s.order}`;
   if (crowd?.key !== key) crowd = { key, made: makeHousehold(makeRng(s.seed + GALLERY), CROWD_SIZE[s.crowd], s.order === 'all' ? {} : { order: s.order }) };
-  return crowd.made;
+  return s.temper ? crowd.made.map((r) => wearing(r, s.temper)) : crowd.made;
 }
 /** Everyone whose card can be opened from here, in the order they are shown. */
 export const cast = (s: LabState): readonly Recruit[] => (s.view === 'board' ? boardFor(s).candidates.map((c) => c.recruit) : crowdFor(s));

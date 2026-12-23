@@ -10,4 +10,8 @@ export const RIVALS_TUNING = {
   keeps: 0.5,
   /** Extra renown for settling a feud, by the level it had reached. A Matter of Honour pays 14 on its own. */
   settling: [0, 4, 8, 14] as const,
+  /** Weeks a rival stays bandaged after you knock them off. A big tourney comes every 4. */
+  bruisedFor: 4,
+  /** The feud level at which a rival who isn't ahead stops being nervous of you and is furious instead. */
+  furiousFrom: 2,
 } as const;

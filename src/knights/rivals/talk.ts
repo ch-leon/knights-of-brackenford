@@ -1,9 +1,11 @@
 // src/knights/rivals/talk.ts — what is said before a joust: the record between you, and what they think of it.
 import { branch } from '../people/roll';
+import type { Temper } from '../../art/knights/people/face';
 import type { Entrant, Offer } from '../tourney';
 import { isRival } from '../tourney/field';
 import { SETTLED, STRANGERS, TAUNTS, type Standing } from './content';
 import { asOf, feudOf, recordOf, settlingPays } from './ledger';
+import { temperOf } from './temper';
 import type { FeudLevel, RivalLedger, RivalRecord } from './types';
 
 export interface FightingTalk {
@@ -12,6 +14,8 @@ export interface FightingTalk {
   record: string;
   /** What the rival has to say. */
   taunt: string;
+  /** The face they say it with. Draw `wearing(rival, temper)`; null is how they usually look. */
+  temper: Temper | null;
   /** Extra renown for winning this one. Only A Matter of Honour can pay it. */
   renown: number;
 }
@@ -40,5 +44,5 @@ export function fightingTalk(ledger: RivalLedger, offer: Offer, rival: Pick<Entr
   const standing: Standing = r.won * 2 > r.met ? 'behind' : r.won * 2 < r.met ? 'ahead' : 'level';
   const lines = feud ? TAUNTS[feud][standing] : r.settled ? SETTLED : STRANGERS;
   const taunt = branch(offer.seed, `taunt ${rival.id}`).pick(lines).replace(/{rival}/g, rival.name);
-  return { feud, record: recordLine(r), taunt, renown: offer.competition === 'grudge' ? settlingPays(now, rival.id) : 0 };
+  return { feud, record: recordLine(r), taunt, temper: temperOf(now, offer, rival), renown: offer.competition === 'grudge' ? settlingPays(now, rival.id) : 0 };
 }
