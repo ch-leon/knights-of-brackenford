@@ -4,4 +4,5 @@ export { latest, type CrierState } from './crier';
 export * from './game';
 export { hear, LINES, type LineId, type StewardState } from './steward';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';
+export { postRows, postWaiting, type PostRow } from './post';
 export { SCREENS, SYSTEMS, type Game } from './systems';

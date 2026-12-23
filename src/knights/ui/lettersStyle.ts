@@ -1,4 +1,4 @@
-// src/knights/ui/lettersStyle.ts — what the letters screen adds to the shared stylesheet. 844×390 first:
+// src/knights/ui/lettersStyle.ts — what the Post page adds to the shared stylesheet. 844×390 first:
 // two columns that scroll on their own, or one above the other on an upright phone.
 export const LETTERS_CSS = `
 .kn-body:has(> .kn-lt) { overflow: hidden; padding-block: 0; }
@@ -6,6 +6,7 @@ export const LETTERS_CSS = `
 .kn-lt-list, .kn-lt-page { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-block: 10px; display: grid; align-content: start; gap: var(--kn-size-gap); scrollbar-width: thin; scrollbar-color: var(--kn-line) transparent; }
 .kn-lt-page:focus { outline: none; }
 .kn .kn-lt-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 10px; justify-items: start; align-items: center; padding: 5px 10px; text-align: left; }
+.kn .kn-lt-other { grid-template-columns: minmax(0, 1fr); border-style: double; border-width: 3px; }
 .kn .kn-lt-row b { font: 400 var(--kn-text-name)/1 var(--kn-pixel); }
 .kn .kn-lt-row small { display: flex; flex-wrap: wrap; gap: 0 10px; }
 .kn .kn-lt-row strong { color: var(--kn-gold); }

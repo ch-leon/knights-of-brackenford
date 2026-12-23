@@ -1,19 +1,19 @@
-// src/labs/knights/joust/isoYard.ts — the lists laid out on the village's grid: its lawn and dirt
+// src/knights/joust/isoYard.ts — the lists laid out on the village's grid: its lawn and dirt
 // tiles, the barrier down the middle, the stands beyond it, and each house's camp at its own end.
 //
 // Measured in the grounds painter's units (src/art/grounds/iso3d.ts): u runs down the lane and v
 // toward the viewer, 32 to a tile, with (0, 0) at the middle of the barrier.
-import { dirtEdge, dirtTile, grassTile, surroundTexture } from '../../../art/grounds/tiles';
-import { IsoPainter, pmod, UNIT } from '../../../art/grounds/iso3d';
-import { OUTLINE } from '../../../art/grounds/palette';
-import { KNIGHTS, lawnVariant, livery, type KnightId, type Livery } from '../../../art/knights';
-import { GROUND, oak, pavilion, shrub, standard, supporter, type Prop } from '../../../art/knights/iso';
-import { CREAM, GOLD, luma, WOOD } from '../../../art/knights/palette';
-import { mix, PixelBuffer } from '../../../art/pixel';
-import type { Side } from '../../../match/joust';
-import { makeRng } from '../../../utils/rng';
-import { gridToScreen } from '../../../world/iso';
-import { toCanvas } from '../canvas';
+import { dirtEdge, dirtTile, grassTile, surroundTexture } from '../../art/grounds/tiles';
+import { IsoPainter, pmod, UNIT } from '../../art/grounds/iso3d';
+import { OUTLINE } from '../../art/grounds/palette';
+import { lawnVariant, livery, type Livery } from '../../art/knights';
+import { GROUND, oak, pavilion, shrub, standard, supporter, type Prop } from '../../art/knights/iso';
+import { CREAM, GOLD, luma, WOOD } from '../../art/knights/palette';
+import { mix, PixelBuffer } from '../../art/pixel';
+import type { Side } from '../../match/joust';
+import { makeRng } from '../../utils/rng';
+import { gridToScreen } from '../../world/iso';
+import { toCanvas } from './canvas';
 import { BARRIER } from './backdrop';
 import { START } from './script';
 import type { Cast } from './view';
@@ -107,15 +107,15 @@ export class IsoYard {
   private near: readonly [Piece[], Piece[]] = [[], []];
   private worn = '';
 
-  dress({ houses, knights }: Cast): void {
-    const key = `${houses.left}/${houses.right}/${knights.left}/${knights.right}`;
+  dress({ houses, figures }: Cast): void {
+    const key = `${houses.left}/${houses.right}/${figures.left.look.emblem}/${figures.right.look.emblem}`;
     if (key === this.worn) return;
     this.worn = key;
     this.surround ??= toCanvas(surroundTexture()); this.ground ??= this.lay();
-    const c = { left: livery(houses.left), right: livery(houses.right) }, arms = (id: KnightId) => KNIGHTS[id].look.emblem;
+    const c = { left: livery(houses.left), right: livery(houses.right) };
     const fence = barrier(c), rail = railing(170), { long, front, step, rows } = STAND;
     this.tilting = put(fence.image, fence, -TILT, -3);
-    const flag = (side: Side, u: number, v: number, beat: 0 | 1): Piece => stood(standard(c[side], arms(knights[side]), beat ? 1.6 : -0.6), u, v);
+    const flag = (side: Side, u: number, v: number, beat: 0 | 1): Piece => stood(standard(c[side], figures[side].look.emblem, beat ? 1.6 : -0.6), u, v);
     const set = (beat: 0 | 1): [Piece[], Piece[]] => [
       [
         ...[-470, -390, 420].map((u, i) => stood(oak(i), u, -190 + (i % 2) * 30)),
