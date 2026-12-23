@@ -304,7 +304,7 @@ One PR each. Copy the file from `nrl/main`, cut the rugby, connect it to the hou
 | D1 | Hiring and oaths up to 12 knights, with more knight looks | D2 |
 | D2 | Quests, including failure: home hurt and empty-handed | D1 |
 | D3 | Arms, armour and horses, read by the joust | D4 |
-| D4 | Liege lord and season goals | D3 |
+| D4 | Liege lord and season goals. His [decrees](liege.md) are built as rules, with a lab at `#liegelab`; the goals are not | D3 |
 | D5 | Patrons, renown and feast days | D6 |
 | D6 | Household officers and event cards | D5 |
 | D7 | Tutorial, guide and sound | On its own, last |

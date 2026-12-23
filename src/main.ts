@@ -104,7 +104,7 @@ import { announcePlaytest, applyPlaytestPreset, bootCareerNamespace, freshPlayte
 import { currentCareerMode } from './labs/coordinateSwitch';
 import { syncDevMarker } from './labs/marker';
 import { devBootTarget, e2eHooksOn } from './labs/flags';
-import { joustLabRequested, knightsLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
+import { joustLabRequested, knightsLabRequested, liegeLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
 import { loadPlayerArt, loadPortraitArt } from './labs/playerArt';
 import { startAnalytics, track } from './analytics';
 import { dockTab } from './analytics/events';
@@ -165,6 +165,11 @@ async function boot(): Promise<void> {
   // Knights for hire, in its own chunk (src/labs/knights/recruits/).
   if (recruitLabRequested(location.hash)) {
     (await import('./labs/knights/recruits/boot')).bootRecruitLab();
+    return;
+  }
+  // The liege's decrees, in their own chunk (src/labs/knights/liege/).
+  if (liegeLabRequested(location.hash)) {
+    (await import('./labs/knights/liege/boot')).bootLiegeLab();
     return;
   }
   // A release build (VITE_RELEASE) boots neither: the normal game boots instead.

@@ -36,8 +36,8 @@ export interface HouseKnight extends Figure {
   background?: string;
 }
 
-/** What a knight is doing with their week. One thing only. */
-export interface Errand { kind: 'competition' | 'quest'; id: string; title: string }
+/** What a knight is doing with their week. One thing only. A `duty` is something the liege wants done. */
+export interface Errand { kind: 'competition' | 'quest' | 'duty'; id: string; title: string }
 
 /** One thing that happened this week, and why. Lines that move crowns or renown say by how much, and add up to the change. */
 export interface Line {
