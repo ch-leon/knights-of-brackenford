@@ -94,6 +94,7 @@ export const JOUST_CSS = `
 @media (max-width: 760px) { .jl-top { gap: 4px; } .jl-mid { width: 96px; } .jl-house { display: none; } }
 /* A small phone on its side: the calls take room from the prompt, so each still says what it beats on one line. */
 @media (max-width: 760px) and (orientation: landscape) { .jl-calls { gap: 6px; grid-template-columns: minmax(0, .6fr) repeat(3, minmax(0, 1.3fr)); } .jl-face-of b { font-size: 21px; white-space: nowrap; } .jl-face-of i { margin-left: 4px; font-size: 11px; } .jl-prompt b { font-size: 19px; } .jl-prompt { font-size: 12px; } }
+@media (max-width: 600px) and (orientation: landscape) { .jl-face-of b { font-size: 18px; } .jl-face-of i { margin-left: 3px; } .jl-calls .jl-call { padding: 0 4px; } }
 /* Upright: names over the lists, calls stacked under the thumb. */
 @media (orientation: portrait) {
   .jl-top { flex-wrap: wrap; } .jl-top > .jl-mid { flex: 1; width: auto; min-width: 92px; min-height: 44px; } .jl-top > .jl-plate { order: 1; flex: 1 1 40%; }

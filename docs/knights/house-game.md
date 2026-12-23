@@ -62,6 +62,9 @@ it is in the football game's first load.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
 - **Closing the game anywhere is safe,** in the middle of a joust or any other contest included: each call is saved
   before it is shown.
+- **On an iPhone:** `npm run e2e:webkit -- --house-only` plays the first day in Safari's engine: finger sizes, the notch,
+  sound on the first tap, three reloads in the middle of a joust, and Back. A pull request that only changes Knights code
+  doesn't run it, so run it yourself after changing `boot.ts`, `shell.ts` or the styles.
 - **Quests:** at most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
