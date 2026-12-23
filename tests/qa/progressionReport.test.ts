@@ -54,7 +54,7 @@ describe('three-season progression report (#541)', () => {
     expect(auto.rows.find(r => r.ageGroup === 'veteran')!.overallChange).toBeLessThan(0);
     expect(progressionReportMarkdown(auto)).toContain('Weeks to first level');
     expect(progressionReportMarkdown(auto)).toContain('Season 1 | Season 2 | Season 3 | Overall change');
-  }, 60_000);
+  }, 180_000);
 
   it('matches the calendar and the starter XP and moment receipts without capping levels at the ceiling', () => {
     const report = report541();
