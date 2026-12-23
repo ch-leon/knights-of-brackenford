@@ -2,9 +2,9 @@
 // Coordinates are ground units: 32 to a tile, u down-right, v down-left, z up.
 import { mix, noise2, shade } from '../../pixel';
 import { pmod, type IsoPainter } from '../../grounds/iso3d';
-import { paverShade } from '../../grounds/tiles';
 import type { Livery } from '../palette';
 import { building, type BuildingId } from './catalogue';
+import { snowTone, type Season } from './seasons';
 import {
   archV, battlements, chimney, daub, fence, flagpole, gableU, gableV, hipRoof, lampU, lampV, Lot, masonry, MEDIEVAL as M,
   place, planks, prop, slit, thatch, timbers, walls, type Block, type LotArt,
@@ -39,7 +39,7 @@ const RECIPES: Readonly<Record<BuildingId, Recipe>> = {
   keep(lot) {
     const { U, V, c } = lot, e = 8, t = 24, H = 30;
     lot.lawn();
-    lot.iso.top(e, e, U - e, V - e, 0, M.sand, (_u, _v, x, y) => paverShade(lot.iso, x, y));
+    lot.paved(e, e, U - e, V - e);
     lot.shadow(block(e, e, U - e, V - e, 40));
     const tower = (u: number, v: number, h: number, slits: boolean): void => {
       const b = block(u, v, u + t, v + t, h);
@@ -271,18 +271,22 @@ const RECIPES: Readonly<Record<BuildingId, Recipe>> = {
 
   field(lot) {
     const { U, V } = lot;
-    lot.lawn(); lot.iso.top(4, 4, U - 4, V - 4, 0, 0x7a5636, (_u, v) => (pmod(v, 8) < 3 ? 0x5f4128 : 0x7a5636));
+    const { season, snow } = lot.look;
+    lot.lawn(); lot.iso.top(4, 4, U - 4, V - 4, 0, 0x7a5636, (_u, v) => (pmod(v, 8) < 3 ? (snow ? 0x8d7d76 : 0x5f4128) : snow ? snowTone() : 0x7a5636));
     // Rows of wheat, each its own layer so the near ones overlap.
-    const ear = ['.Y..Y', 'YyYYy', 'yYyyY', 'gygyg', 'g.g.g'];
+    const crop: Record<Season, readonly string[]> = { blossom: ['G...G', 'Gg.gG', '.g.g.'], summer: ['.Y..Y', 'YyYYy', 'yYyyY', 'gygyg', 'g.g.g'], harvest: ['y.g.y', 'g.g.g'], snow: [] };
+    const ear = crop[season], green = season === 'blossom', stook = ['.YyY.Y.', 'YyYyYyY', '.yYyYy.', '..rrr..', '.yyYyg.', 'yygyygg', 'yg.y.gg'];
     for (let v = 9, row = 0; v < V - 4; v += 8, row++) {
-      lot.layer((l) => { for (let u = 8; u < U - 5; u += 4) if (!(row === 3 && u > 24 && u < 38)) prop(l, ear, { Y: 0xffe58a, y: 0xe2b03c, g: 0xa58a35 }, u + noise2(u, row, 96) * 2, v, noise2(row, u, 97) * 3); });
-      if (row === 3) lot.layer((l) => prop(l, ['..hhh..', '.hhhhh.', '..yyy..', 'wrrrrrw', '..rRr..', '..rrr..', '...w...', '...w...'], { h: 0x7d4e35, y: 0xf6ecd6, w: 0xb58631, r: lot.c.cloth[2], R: lot.c.cloth[3] }, 31, v));
+      lot.layer((l) => { for (let u = 8; u < U - 5; u += 4) if (!(row === 3 && u > 24 && u < 38)) prop(l, ear, { Y: 0xffe58a, y: 0xe2b03c, g: green ? 0x4f9c35 : 0xa58a35, G: 0x8fd35f }, u + noise2(u, row, 96) * 2, v, noise2(row, u, 97) * 3); });
+      // Cut and tied, waiting for the cart.
+      if (season === 'harvest' && row % 2) for (const u of row === 3 ? [14, 48] : [12, 30, 49]) lot.layer((l) => prop(l, stook, { Y: 0xffe58a, y: 0xe2b03c, g: 0xa58a35, r: 0x9a5f2e }, u, v + 2));
+      if (row === 3) lot.layer((l) => prop(l, ['..hhh..', snow ? 'SSSSSSS' : '.hhhhh.', '..yyy..', 'wrrrrrw', '..rRr..', '..rrr..', '...w...', '...w...'], { h: snow ? snowTone() : 0x7d4e35, S: snowTone(1), y: 0xf6ecd6, w: 0xb58631, r: lot.c.cloth[2], R: lot.c.cloth[3] }, 31, v));
     }
   },
 
   market(lot) {
     const { U, V, c } = lot;
-    lot.iso.top(0, 0, U, V, 0, 0, (_u, _v, x, y) => paverShade(lot.iso, x, y));
+    lot.paved(0, 0, U, V);
     const stall = (u: number, v: number, cloth: number, goods: Record<string, number>): void => {
       lot.shadow(block(u, v, u + 24, v + 16, 18));
       lot.layer((l) => {
@@ -334,19 +338,22 @@ const RECIPES: Readonly<Record<BuildingId, Recipe>> = {
   garden(lot) {
     const { U, V, c } = lot;
     lot.lawn();
-    lot.iso.top(26, 3, 38, V - 3, 0, 0, (_u, _v, x, y) => paverShade(lot.iso, x, y)); lot.iso.top(3, 26, U - 3, 38, 0, 0, (_u, _v, x, y) => paverShade(lot.iso, x, y));
+    lot.paved(26, 3, 38, V - 3); lot.paved(3, 26, U - 3, 38);
+    const { season, snow } = lot.look, hedge = snow ? snowTone() : 0x5aae46, tip = snow ? snowTone(1) : 0x7cc95a;
+    // Nothing flowers under snow, and the autumn beds are all marigolds.
+    const petals = season === 'harvest' ? [0xe9a03a, 0xd9642b, 0xf4cf62] : [c.cloth[3], c.trim[3], 0xffffff], water = snow ? 0xd5e8f6 : 0x8fd0f2;
     const bed = (u: number, v: number): void => lot.layer((l) => {
-      l.box(u, v, u + 20, v + 20, 0, 6, { top: 0x5aae46, left: 0x3f8f3a, right: 0x2c6b2f }, { top: (_a, _b, x, y) => (noise2(x, y, 98) < 0.3 ? 0x7cc95a : 0x5aae46), left: (_a, _z, x, y) => (noise2(x, y, 99) < 0.25 ? 0x2c6b2f : 0x3f8f3a) });
-      l.top(u + 4, v + 4, u + 16, v + 16, 6, 0x6b4a30);
-      for (let i = 0; i < 9; i++) prop(l, ['.p.', 'pop', '.p.'], { p: [c.cloth[3], c.trim[3], 0xffffff][i % 3], o: 0xffe07a }, u + 5.5 + (i % 3) * 4.4, v + 6 + Math.floor(i / 3) * 4.2, 6);
+      l.box(u, v, u + 20, v + 20, 0, 6, { top: hedge, left: 0x3f8f3a, right: 0x2c6b2f }, { top: (_a, _b, x, y) => (noise2(x, y, 98) < 0.3 ? tip : hedge), left: (_a, _z, x, y) => (noise2(x, y, 99) < 0.25 ? 0x2c6b2f : 0x3f8f3a) });
+      l.top(u + 4, v + 4, u + 16, v + 16, 6, snow ? snowTone(1) : 0x6b4a30);
+      if (!snow) for (let i = 0; i < 9; i++) prop(l, ['.p.', 'pop', '.p.'], { p: petals[i % 3], o: 0xffe07a }, u + 5.5 + (i % 3) * 4.4, v + 6 + Math.floor(i / 3) * 4.2, 6);
     });
     bed(4, 4); bed(40, 4); bed(4, 40);
-    lot.layer((l) => { l.box(25, 25, 39, 39, 0, 5, { top: 0x6db4e0, left: M.stone, right: shade(M.stone, 0.76) }); l.top(27, 27, 37, 37, 5, 0x8fd0f2); l.box(30.5, 30.5, 33.5, 33.5, 5, 15, { top: 0xffffff, left: M.stone, right: M.stoneDark }); prop(l, ['w...w', '.w.w.', 'w.w.w'], { w: 0xe9fbff }, 32, 32, 14); });
+    lot.layer((l) => { l.box(25, 25, 39, 39, 0, 5, { top: 0x6db4e0, left: M.stone, right: shade(M.stone, 0.76) }); l.top(27, 27, 37, 37, 5, water); l.box(30.5, 30.5, 33.5, 33.5, 5, 15, { top: 0xffffff, left: M.stone, right: M.stoneDark }); prop(l, snow ? ['.www.', 'wwwww', 'w.w.w', '..w..'] : ['w...w', '.w.w.', 'w.w.w'], { w: 0xe9fbff }, 32, 32, snow ? 13 : 14); });
     bed(40, 40);
   },
 
   statue(lot) {
-    lot.iso.top(0, 0, 32, 32, 0, 0, (_u, _v, x, y) => paverShade(lot.iso, x, y));
+    lot.paved(0, 0, 32, 32);
     lot.shadow(block(9, 9, 23, 23, 20));
     lot.layer((l) => {
       l.box(7, 7, 25, 25, 0, 4, { top: mix(M.stone, 0xffffff, 0.3), left: M.stone, right: M.stoneDark }); l.box(10, 10, 22, 22, 4, 14, { top: mix(M.stone, 0xffffff, 0.3), left: M.stone, right: M.stoneDark }, { left: masonry(M.stone) });
@@ -376,9 +383,16 @@ const RECIPES: Readonly<Record<BuildingId, Recipe>> = {
   },
 };
 
-/** Paint one building in a house's colours. Its lot fills its footprint exactly. */
-export function buildingArt(id: BuildingId, c: Livery): LotArt {
-  const { w, h } = building(id), lot = new Lot(w, h, c);
+/** Paint one building in a house's colours, as it looks at that time of year. Its lot fills its footprint exactly. */
+export function buildingArt(id: BuildingId, c: Livery, season: Season = 'summer'): LotArt {
+  const { w, h } = building(id), lot = new Lot(w, h, c, season);
   RECIPES[id](lot);
   return lot.finish();
+}
+
+const LAMPLIT = [M.glass, shade(M.glass, 0.84)].flatMap((g) => [g, shade(g, 0.66)]);
+/** The colours in a building that shine after dark: its windows, the forge's coals and the chapel's glass. */
+export function litColours(id: BuildingId, c: Livery): ReadonlySet<number> {
+  const more = id === 'smithy' ? [0xff9a2e, 0xffe07a, 0xd2401f] : id === 'chapel' ? [c.cloth[2], c.cloth[3], c.trim[2], c.trim[3], 0xfff6d8] : [];
+  return new Set([...LAMPLIT, ...more]);
 }

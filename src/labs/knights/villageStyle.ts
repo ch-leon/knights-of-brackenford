@@ -33,6 +33,7 @@ export const VILLAGE_CSS = `
 .kv-head h2 { font-size: 24px; line-height: 1; overflow-wrap: anywhere; } .kv-head button { border-color: transparent; background: none; font-size: 20px; }
 .kv-body { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 8px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .kv-body > * { flex: none; }
+.kv .kv-weeks { grid-template-columns: repeat(4, 1fr); }
 .kv-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px calc(6px + var(--b)); border-top: 1px solid var(--line); }
 .kv-body h3 { font-size: 18px; line-height: 1; color: var(--soft); margin-top: 2px; }
 .kv-body p { font-size: 13px; } .kv-body ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
