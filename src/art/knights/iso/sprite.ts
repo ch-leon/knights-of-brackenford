@@ -33,7 +33,8 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
   drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose, tic === 'horse');
-  if (tic === 'horse') drawTurf(back, (behind, up) => project(s.heading, -behind, 6, up), f);
+  // Seen from behind, the horse hides its own forelegs, so the turf it throws up has to show, clear of its rump.
+  if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);
   if (s.state === 'cheer' && f > 0 && f < 7) drawSparkles(b, [[-28, -84], [27, -92], [33, -70], [-34, -62]], f);
   if (s.state === 'lanceCharge' && f >= 2) drawStreaks(back, s.heading, f - 2);
   back.out.blit(b.out);

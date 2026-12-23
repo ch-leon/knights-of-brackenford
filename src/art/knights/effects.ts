@@ -35,14 +35,14 @@ export function drawDust(b: Brush, x: number, y: number, age: number, size = 1):
 const TURF: Ramp = [0x33231c, 0x553826, 0x7a5233, 0x9c7145, 0xc39a68];
 /**
  * Turf raked up by an impatient hoof and thrown out behind the horse. `at` places a point that far
- * behind the girth and that far off the ground, so both views can use it. Never empty: a still
- * picture has to show it too.
+ * behind the girth, that far off the ground and that far out to the side away from the viewer, so both views can use it.
+ * Never empty: a still picture has to show it too.
  */
-export function drawTurf(b: Brush, at: (behind: number, up: number) => Vec, beat: number): void {
-  for (const [behind, lag, size] of [[20, 0, 1.7], [29, 5, 2], [38, 2, 1.5]] as const) drawDust(b, ...at(behind, 0), (((beat + lag) % 8) + 1) / 10, size);
+export function drawTurf(b: Brush, at: (behind: number, up: number, out: number) => Vec, beat: number): void {
+  for (const [behind, lag, size] of [[20, 0, 1.7], [29, 5, 2], [38, 2, 1.5]] as const) drawDust(b, ...at(behind, 0, 0), (((beat + lag) % 8) + 1) / 10, size);
   for (let i = 0; i < 6; i++) {
-    const t = ((beat + i * 3 + 1) % 8) / 8, [x, y] = at(24 + (12 + 2 * i) * t, (22 + 6 * (i % 3)) * 4 * t * (1 - t) + 2);
-    b.ball(TURF, x, y, i % 2 ? 2.4 : 1.7);
+    const t = ((beat + i * 3 + 1) % 8) / 8, [x, y] = at(24 + (12 + 2 * i) * t, (22 + 6 * (i % 3)) * 4 * t * (1 - t) + 2, 10 + (12 + 3 * i) * t);
+    b.ball(TURF, x, y, i % 2 ? 2.8 : 2);
   }
   b.stamp();
 }
