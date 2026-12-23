@@ -18,3 +18,4 @@ export type { LotArt, Moving } from './parts';
 export function villageTextures(house: HouseId, season: Season = 'summer'): { key: string; buf: PixelBuffer }[] {
   return BUILDING_IDS.map((id) => ({ key: `village-${house}-${id}${season === 'summer' ? '' : `-${season}`}`, buf: buildingArt(id, livery(house), season).buf }));
 }
+export { emptyRoomArt, ROOM_ART, roomArt } from './rooms';

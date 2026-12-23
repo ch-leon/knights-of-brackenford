@@ -5,6 +5,7 @@ export { askDuty } from './duties';
 export * from './game';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing } from './quests';
 export { answerLiege, decreeNow, mustAnswer } from './liege';
+export { buildRoom, pullDownRoom } from './keep';
 export { hear, LINES, type LineId, type StewardState } from './steward';
 export { atSupper, type SupperState } from './supper';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';

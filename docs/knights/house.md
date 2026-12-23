@@ -118,7 +118,7 @@ keep, a barracks, a field and a pell yard, and built more when it had four weeks
   nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 23.
 - **"One good tourney run pays a full house for a month"** is true of winning the Grand Tourney (1,000
   crowns, against about 260 a week). Winning a Quarter-Day (420) pays for less than two weeks.
-- **A house that never hires gets rich** with nothing to spend it on. Gear, horses and rooms in the keep should fix that.
+- **A house that never hires gets rich** with nothing to spend it on. [Rooms in the keep](keep.md) help for a few seasons; gear and horses should do the rest.
 
 Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
