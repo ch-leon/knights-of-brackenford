@@ -1,7 +1,8 @@
 # From rugby club to house of knights: the cut-over plan
 
-**Status: proposal, 23 December 2026.** No game code has changed. The six choices in
-[section 6](#6-decisions-for-leon) are Leon's. Line counts are rounded, count code and
+**Status: agreed, 23 December 2026.** Leon approved decisions 1 to 3 in
+[section 6](#6-decisions-for-leon), and added one: there will be many types of competition, not
+one tourney a month. Decisions 4 to 6 are still open and hold up only later steps. Line counts are rounded, count code and
 comments, and were taken from this repo on that date.
 
 ## The short version
@@ -183,6 +184,12 @@ kind of match, and one measurement below needs fixing before launch.
 
 ### The tourney
 
+**Added by Leon, 23 December 2026:** a lot of different types of tourneys and competitions to
+enter ([bible section 9](bible.md)). What follows is the main one. A2 builds the rules so that
+each competition is a row of data (its shape, who may enter, what it pays), with several to choose
+from across the season. The house rules, the save and the screens must expect more than one
+competition in a week.
+
 Eight riders, three rounds, seven jousts. You watch your own, at most three. Rivals' jousts
 play instantly and fill in the bracket.
 
@@ -250,7 +257,7 @@ Every step leaves the rugby game or the house game running. Only PRs marked **se
 |---|---|---|---|
 | A0 | The living village and the new joust camera land | `src/knights/village/`, `src/labs/knights/`, `src/art/knights/` | In progress in two other sessions |
 | A1 | House rules: knights, wages, healing, the week, the 12-week season | `src/knights/house/` (new) | **Together** |
-| A2 | Tourney rules: bracket, prizes, hurts, resume | `src/knights/tourney/` (new) | **Together** |
+| A2 | Competition rules: many types from one set of data, the season's calendar, entry rules, prizes, hurts, resume | `src/knights/tourney/` (new) | **Together** |
 | A3 | House save, version 1, with its own `brackenford-` keys | `src/knights/save/` (new) | **Together** |
 | A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | **Together** |
 | A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
