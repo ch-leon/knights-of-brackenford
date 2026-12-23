@@ -43,5 +43,5 @@ With reduced motion on, nobody walks, arrows land at once, and the bunting and p
 - `src/art/knights/parrot.ts` draws the parrot with exactly the feathers that are left.
 - `film.ts` holds the timings and paths, `scene.ts` paints them. Neither knows the rules.
 
-There is no sound yet. A passing stranger's look is lost when the field is drawn up, as described in
-[the joust's screen](joust-screen.md), so that has to be settled before one can shoot.
+There is no sound yet. In the house game, `riderIn()` in `src/knights/game/competitions.ts` gives the look of
+anyone who turns up, passing strangers included.
