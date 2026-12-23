@@ -2,15 +2,19 @@
 // function takes a house and gives back a new one. Every change leaves a line in the diary saying why.
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
-import { addWays, moveEarned, moveOf, type Recruit, type Ways } from '../people';
+import { addWays, knownAs, moveEarned, moveOf, type Deed, type EarnedNameId, type Recruit, type Ways } from '../people';
 import { diceFor } from '../quests/dice';
 import { hiredKnight, learn, namedKnight, raiseStat } from './knight';
+import { becauseOf, namesFor } from './naming';
 import { HOUSE, SEASON } from './tuning';
 import type { CompetitionResult, Errand, HouseKnight, HouseState, Line, Outcome, SeasonTally } from './types';
 import { WORDS } from './words';
 
 const no = (message: string): { ok: false; message: string } => ({ ok: false, message });
 export const newTally = (season: number): SeasonTally => ({ season, earned: 0, spent: 0, renown: 0, ridden: 0, won: 0, unhorsings: 0 });
+
+/** What a house has before its first quest, and what one saved before quests paid in full is given when it is opened. */
+export const NO_SPOILS: Pick<HouseState, 'land' | 'patrons' | 'waiting'> = { land: 0, patrons: {}, waiting: [] };
 
 export interface NewHouse { seed: number; name: string; colours: HouseId; /** The first four, if not the usual ones. */ knights?: readonly KnightId[] }
 
@@ -19,7 +23,7 @@ export function newHouse({ seed, name, colours, knights = HOUSE.starters }: NewH
   const { crowns, renown } = HOUSE;
   return {
     seed, name, colours, crowns, renown, season: 1, week: 1, knights: knights.map((id) => namedKnight(id, 1)),
-    hurt: {}, busy: {}, owed: 0, applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
+    hurt: {}, busy: {}, owed: 0, ...NO_SPOILS, applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
   };
 }
 
@@ -79,7 +83,7 @@ export function hurt(h: HouseState, id: string, weeks: number, why: string): Hou
   const k = knightIn(h, id), turn = turnOf(h);
   if (!k || weeks <= 0) return h;
   const fitFrom = Math.max(h.hurt[id] ?? 0, turn + 1 + weeks);
-  return note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) });
+  return remember(note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) }), id, ['hurt']);
 }
 
 // ── Getting better ─────────────────────────────────────────────────────────
@@ -102,6 +106,31 @@ export function giveStat(h: HouseState, id: string, stat: StatId, points: number
   return got.points ? note(swap(h, got.knight), statLine(k, stat, got.points, why)) : h;
 }
 
+// ── Names they earn ────────────────────────────────────────────────────────
+
+/** Change a knight and count these deeds. If that earns them a name, the diary says so; `nameOffers` keeps asking until it is answered. */
+export function remember(h: HouseState, id: string, deeds: readonly Deed[], also: (k: HouseKnight) => HouseKnight = (k) => k): HouseState {
+  const k = knightIn(h, id);
+  if (!k) return h;
+  const count: Partial<Record<Deed, number>> = { ...k.deeds };
+  for (const d of deeds) count[d] = (count[d] ?? 0) + 1;
+  const knight = also({ ...k, ...(deeds.length ? { deeds: count } : {}) }), had = namesFor(h, k).map((n) => n.id);
+  const lines = namesFor(h, knight).filter((n) => !had.includes(n.id)).map((n): Line => ({ what: 'name', knightId: id, text: becauseOf(n, k) }));
+  return note(swap(h, knight), ...lines);
+}
+
+/** Say whether an earned name sticks. If it does, it takes the place of the one they had. If not, it is never brought up again. */
+export function answerName(h: HouseState, id: string, nameId: EarnedNameId, sticks: boolean): Outcome {
+  const k = knightIn(h, id);
+  if (!k) return no(WORDS.no.stranger);
+  const n = namesFor(h, k).find((o) => o.id === nameId);
+  if (!n) return no(WORDS.no.noName);
+  const answered: HouseKnight = { ...k, namesAnswered: [...(k.namesAnswered ?? []), n.id] };
+  if (!sticks) return { ok: true, house: swap(h, answered) };
+  const named = { ...answered, byname: n.name };
+  return { ok: true, house: note(swap(h, named), { what: 'name', knightId: id, text: WORDS.named(knownAs(named)) }) };
+}
+
 // ── Coming and going ───────────────────────────────────────────────────────
 
 export function hire(h: HouseState, r: Recruit): Outcome {
@@ -110,6 +139,12 @@ export function hire(h: HouseState, r: Recruit): Outcome {
   if (h.owed > 0) return no(WORDS.no.owing);
   if (r.fee > h.crowns) return no(WORDS.no.poor(r.fee, h.crowns));
   return { ok: true, house: change({ ...h, knights: [...h.knights, hiredKnight(r, turnOf(h))] }, { crowns: -r.fee }, WORDS.joined(r.title), 'joined') };
+}
+
+/** A knight a quest promised. No fee, and they come even to a house that owes wages. With no bed free they wait for one. */
+export function welcome(h: HouseState, r: Recruit): HouseState {
+  if (h.knights.length >= HOUSE.most) return note({ ...h, waiting: [...h.waiting, r] }, { what: 'news', text: WORDS.waiting(r.title) });
+  return note({ ...h, knights: [...h.knights, hiredKnight(r, turnOf(h))] }, { what: 'joined', knightId: r.id, text: WORDS.joined(r.title) });
 }
 
 /** Send a knight on their way, which is how a house that has grown too fast gets its wages down. They must be at home. */
@@ -130,8 +165,11 @@ export function applyResult(h: HouseState, r: CompetitionResult, title: string =
     const k = knightIn(next, id);
     if (!k || !did.ridden) continue;
     const add = <T extends HouseKnight['record']>(to: T): T => ({ ...to, ridden: to.ridden + did.ridden, won: to.won + did.won, unhorsings: to.unhorsings + did.unhorsings });
-    next = note({ ...swap(next, { ...k, record: add(k.record) }), tally: add(next.tally) }, { what: 'result', knightId: id, text: WORDS.jousts(k.name, did.ridden, did.won) });
+    next = note({ ...next, tally: add(next.tally) }, { what: 'result', knightId: id, text: WORDS.jousts(k.name, did.ridden, did.won) });
+    next = remember(next, id, [], (o) => ({ ...o, record: add(o.record) }));
   }
+  const { competition } = r;
+  if (competition) for (const { knightId, place } of r.finishes ?? []) next = remember(next, knightId, [`${place === 1 ? 'won' : 'lost'}:${competition}`]);
   for (const [id, xp] of Object.entries(r.xp)) next = giveXp(next, id, xp, title, r.id);
   for (const { knightId, weeks } of r.hurts) next = hurt(next, knightId, weeks, title);
   return countWays(next, r.ways ?? {});

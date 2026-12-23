@@ -43,14 +43,15 @@ export const TREE_TESTS = [
 const CODE = /\.(?:[cm]?[jt]s|tsx)$/;
 const inKnights = (file) => KNIGHTS_PATHS.some((dir) => file.startsWith(dir));
 
-/** The lab boots main.ts opens on demand (`#joustlab` and friends): each is its own chunk
- *  that a rugby player never loads, so this one kind of import does not make them shared. */
-const LAB_BOOT = /\bimport\s*\(\s*(['"])\.\/labs\/knights\/(?:[\w-]+\/)*boot\1\s*\)/g;
+/** What main.ts opens on demand: the lab boots (`#joustlab` and friends) and the house game
+ *  (`#house`). Each is its own chunk that a rugby player never loads, so this one kind of
+ *  import does not make them shared. */
+const ON_DEMAND = /\bimport\s*\(\s*(['"])\.\/(?:labs\/knights\/(?:[\w-]+\/)*|knights\/ui\/)boot\1\s*\)/g;
 
 /** Every relative module a source file names: static, side-effect and dynamic imports,
  *  re-exports, `new URL(…)` and vi.mock. A commented-out one counts too, which is the safe way round. */
 function imports(file, source) {
-  const code = file === 'src/main.ts' ? source.replace(LAB_BOOT, '') : source;
+  const code = file === 'src/main.ts' ? source.replace(ON_DEMAND, '') : source;
   return [...code.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*|\bURL\s*\(\s*|\bmock\s*\(\s*)(['"`])(\.[^'"`\n]+)\1/g)]
     .map((m) => posix.join(posix.dirname(file), m[2].replace(/\?.*$/, '')));
 }

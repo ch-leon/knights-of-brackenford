@@ -7,7 +7,7 @@ import {
 } from '../../src/match/joust';
 import { addWays, moveEarned, moveEffects, moveOf, SIGNATURE_MOVES, WAYS, wayWon, type SignatureMoveId, type Ways } from '../../src/knights/people';
 import { CHECKS, enterCompetition, finish, gameFrom, isOver, newGame, nextWeek, onThisWeek, rideCall, saveOf, toMine, whyNot, whyNotEnter, type Game } from '../../src/knights/game';
-import { asJouster } from '../../src/knights/tourney/field';
+import { asJouster } from '../../src/knights/tourney/sports';
 import { currentJoust, enter, makeCall, nextJoust, rideNext, rideOut, rivalHouses, settle, skipToMine, withMoves, type Competition, type Entrant } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 

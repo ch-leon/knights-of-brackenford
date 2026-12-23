@@ -12,4 +12,4 @@ export { figureFrame, horseFrame, knightFrame, knightStrip, MODES, SIZES, sprite
 export * from './village';
 export { portraitArt } from './people/portrait';
 export { PORTRAIT_SIZE } from './people/easel';
-export type { Face } from './people/face';
+export { TEMPERS, inTemper, type Face, type Temper } from './people/face';
