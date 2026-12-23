@@ -66,6 +66,18 @@ export const QUEST_TUNING = {
     monster: { often: 3, weeks: 2, party: [1, 3], open: 3, hurt: 3, pay: { ...nothing, coins: 75, renown: 12 } },
   } satisfies Record<QuestKind, KindNumbers>,
   /**
+   * A letter halfway through a quest of `from` weeks or more (road.ts): what each answer adds to the chance, and
+   * what it multiplies crowns and renown by. Pushing on should suit a party that was likely to win, and playing it
+   * safe one that wasn't. Court quests move less, because most of what they pay is the patron.
+   */
+  letters: {
+    from: 3,
+    search: { push: { chance: -0.15, pays: 1.5 }, safe: { chance: 0.2, pays: 0.5 } },
+    war: { push: { chance: -0.15, pays: 1.5 }, safe: { chance: 0.2, pays: 0.4 } },
+    court: { push: { chance: -0.08, pays: 1.5 }, safe: { chance: 0.1, pays: 0.5 } },
+    monster: { push: { chance: -0.2, pays: 1.5 }, safe: { chance: 0.2, pays: 0.7 } },
+  },
+  /**
    * The stand-in tourney (tourney.ts), so that being away costs something you can see. Every fit knight at
    * home rides, and earns by how far their jousting stats average over `from`.
    */

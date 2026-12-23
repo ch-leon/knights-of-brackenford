@@ -78,6 +78,12 @@ export function send(h: HouseState, ids: readonly string[], errand: Errand, week
   return { ok: true, house: { ...h, busy: { ...h.busy, ...Object.fromEntries(ids.map((k) => [k, { kind, id, title, freeFrom }])) } } };
 }
 
+/** Send word to come back: free again next week, whatever they were doing. */
+export function callBack(h: HouseState, ids: readonly string[]): HouseState {
+  const next = turnOf(h) + 1, busy = Object.entries(h.busy).map(([id, b]) => [id, ids.includes(id) ? { ...b, freeFrom: Math.min(b.freeFrom, next) } : b] as const);
+  return { ...h, busy: Object.fromEntries(busy) };
+}
+
 /** The one rule for being hurt, whatever did it: they miss this many whole weeks after this one. A second knock never shortens the first. */
 export function hurt(h: HouseState, id: string, weeks: number, why: string): HouseState {
   const k = knightIn(h, id), turn = turnOf(h);

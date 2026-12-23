@@ -3,9 +3,9 @@
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el } from '../../../ui/dom';
-import { candidates, homeThisWeek, mostFor, outing, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type OpenScreen } from '../../game';
+import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen } from '../../game';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
-import { KIND_NAMES, nameList, partNumber, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem } from '../../quests';
+import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
 import { percent, plural } from '../words';
@@ -29,6 +29,7 @@ export const QUESTS_CSS = `
 .kn .qs-odds { display: flex; align-items: center; gap: 14px; min-height: var(--kn-size-thumb); max-width: 560px; } .kn .qs-odds .kn-big { min-width: 66px; text-align: center; } .kn .qs-odds > div { display: grid; gap: 2px; }
 .kn .qs-card canvas { display: block; width: min(100%, 384px); aspect-ratio: 256 / 160; image-rendering: pixelated; border: 4px solid #f4ead2; border-radius: 3px; }
 .kn .qs-tale { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; align-items: start; } .kn .qs-tale > div { display: grid; gap: 8px; }
+.kn .qs-letter { display: grid; gap: 6px; } .kn .qs-letter small { color: var(--kn-soft); }
 .kn .qs-spoils { display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; }
 @media (max-width: 700px) { .kn .qs { grid-template-columns: minmax(0, 1fr); height: auto; } .kn .qs-list, .kn .qs-one { overflow: visible; } .kn .qs-tale { grid-template-columns: minmax(0, 1fr); } }
 `;
@@ -60,7 +61,7 @@ export const questList = (game: Game): Pick[] => [
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
   if (!document.getElementById(STYLE_ID)) document.head.append(el('style', { text: QUESTS_CSS, attrs: { id: STYLE_ID } }));
   const node = el('div', { attrs: { style: 'display:contents' } }), painted = new Map<string, HTMLCanvasElement>();
-  let chosen = about ?? null, party: string[] = [], lastTapped: string | null = null;
+  let sure = false, chosen = about ?? null, party: string[] = [], lastTapped: string | null = null;
 
   /** Kept while the screen is up, so tapping about doesn't paint it again. */
   function postcard(game: Game, id: QuestId, ending: Ending, who: readonly { id: string; name: string }[]): HTMLElement {
@@ -76,7 +77,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return el('div', { class: 'qs-card' }, canvas);
   }
 
-  function choose(key: string): void { chosen = key; party = []; lastTapped = null; draw(); node.querySelector('.qs-one')?.scrollTo(0, 0); }
+  function choose(key: string): void { chosen = key; party = []; sure = false; lastTapped = null; draw(); node.querySelector('.qs-one')?.scrollTo(0, 0); }
   function tap(offer: Offer, id: string): void {
     const most = mostFor(desk.game(), offer);
     lastTapped = id;
@@ -94,11 +95,20 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     desk.set(sent.game); draw();
   }
 
+  function answer(m: Mail, how: RoadAnswer | 'home'): void {
+    // Calling them off can't be undone, so it asks once.
+    if (how === 'home' && !sure) { sure = true; draw(); return; }
+    const told = reply(desk.game(), m.trip.offer.id, how);
+    sure = false;
+    if (told.ok) desk.set(told.game); else desk.say(told.message);
+    draw();
+  }
+
   // ── The list ─────────────────────────────────────────────────────────────
   function row(game: Game, p: Pick): HTMLElement {
     const { questId, title, kind } = { questId: questOf(p), ...questDef(questOf(p)) }, part = partNumber(questId), left = p.what === 'offer' ? p.offer.lastWeek - game.quests.week : 0;
     const line = p.what === 'home' ? toned(p.news.success ? 'good' : 'bad', p.news.success ? 'They did it' : 'It went badly')
-      : el('span', { text: p.what === 'out' ? `Back in ${weeks(p.trip.backWeek - game.quests.week)}` : `${KIND_NAMES[kind]}${part > 1 ? `, part ${part}` : ''} · ${left === 0 ? 'last week' : `${weeks(left + 1)} left`}` });
+      : el('span', { text: p.what === 'out' ? `${mail(game).some((m) => m.trip === p.trip) ? 'A letter! ' : ''}Back in ${weeks(p.trip.backWeek - game.quests.week)}` : `${KIND_NAMES[kind]}${part > 1 ? `, part ${part}` : ''} · ${left === 0 ? 'last week' : `${weeks(left + 1)} left`}` });
     return el('button', { class: 'kn-btn', onClick: () => choose(keyOf(p)), attrs: { type: 'button', 'data-kind': kind, 'data-key': keyOf(p), 'aria-pressed': String(keyOf(p) === chosen) } }, el('b', { text: title }), el('small', {}, line));
   }
   function list(game: Game, all: readonly Pick[]): HTMLElement {
@@ -136,10 +146,19 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
         ...(seen?.missesGrand ? [toned('bad', 'They would miss the Grand Tourney.')] : about ? [] : [el('small', { text: `No more than ${QUESTING.mostAway} can be away on quests at once.` })])));
   }
 
+  /** What the pay comes to in crowns and renown, short enough for a button. */
+  const inShort = (pays: readonly RewardItem[]): string => pays.filter((r) => r.kind === 'coins' || r.kind === 'renown').map(rewardWords).join(', ');
+
   function away(game: Game, trip: Expedition): HTMLElement[] {
+    const m = mail(game).find((o) => o.trip === trip), how = trip.called ? 'Called home' : trip.answer ? (trip.answer === 'push' ? 'Told to push on' : 'Told to play it safe') : null;
+    if (m) {
+      return [heading(trip.offer.questId), el('div', { class: 'qs-tale' }, postcard(game, trip.offer.questId, 'away', trip.party),
+        el('div', { class: 'kn-card kn-paper qs-letter' }, el('p', { text: m.letter.text }), el('p', { text: `Yours, ${nameList(trip.party.map((k) => k.name))}` }),
+          el('small', { text: `Say nothing and they carry on: ${percent(trip.chance)} for ${inShort(payFor(trip.offer.questId))}. Called home, they are back next week, unhurt, with nothing.` })))];
+    }
     const { questId } = trip.offer, gone = game.quests.week - trip.leftWeek, all = trip.backWeek - trip.leftWeek;
     return [heading(questId), el('div', { class: 'qs-tale' }, postcard(game, questId, 'away', trip.party), el('div', {},
-      facts(['Gone', nameList(trip.party.map((k) => k.name))], ['Back', `In ${weeks(trip.backWeek - game.quests.week)}${gone ? `, after ${gone} of ${all}` : ''}`], ['Chance', percent(trip.chance)], ['Pays', rewardFor(questId).map(rewardWords).join(', ')])))];
+      facts(['Gone', nameList(trip.party.map((k) => k.name))], ['Back', `In ${weeks(trip.backWeek - game.quests.week)}${gone ? `, after ${gone} of ${all}` : ''}`], ...(trip.called ? [] : [['Chance', percent(trip.chance)] as const]), ...(how ? [['You said', how] as const] : []), ['Pays', trip.called ? 'Nothing' : payFor(questId, trip.answer).map(rewardWords).join(', ')])))];
   }
 
   function returned(game: Game, n: Homecoming): HTMLElement[] {
@@ -160,6 +179,11 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     if (now?.what === 'offer' && questOffer(game, now.offer.id)) {
       const go = button(party.length > 1 ? `Send ${party.length}` : 'Send', () => send(now.offer), { kind: 'main' });
       go.block(whyNotSend(game, now.offer.id, party)); right.push(go.node); left.push(odds(game, now.offer));
+    }
+    const m = now?.what === 'out' ? mail(game).find((o) => o.trip === now.trip) : undefined;
+    if (m) {
+      left.push(button(sure ? 'Sure? No prize' : 'Call them home', () => answer(m, 'home'), { kind: 'careful' }).node);
+      for (const how of ['safe', 'push'] as const) right.push(button(m.letter[how], () => answer(m, how), { note: `${percent(m.after[how].chance)} for ${inShort(m.after[how].pays)}` }).node);
     }
     node.replaceChildren(screen({ title: 'Quests', back, status: [crowns(game.house.crowns)], body: [el('div', { class: 'qs' }, list(game, all), one)], left, right }));
     ['.qs-list', '.qs-one'].forEach((s, i) => { const box = node.querySelector(s); if (box) box.scrollTop = scroll[i]!; });

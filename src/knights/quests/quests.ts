@@ -1,6 +1,7 @@
 // src/knights/quests/quests.ts — offers, sending, being away, and coming home. Pure: every function
 // takes a state and gives back a new one, and nothing here knows how it is drawn or saved.
 import { questDef, rewardFor } from './catalogue';
+import { payFor } from './road';
 import { QUEST_IDS, QUESTS, type QuestId } from './content';
 import { diceFor } from './dice';
 import { bestFirst, chanceFor, reasonFor, type Reason } from './odds';
@@ -130,8 +131,10 @@ function bank(purse: Purse, reward: readonly RewardItem[]): Purse {
 /** They made it, or they come home hurt with nothing. Nobody dies. */
 function comeHome(state: QuestState, trip: Expedition): QuestState {
   const { questId } = trip.offer, def = questDef(questId), { restDone, restMissed, storyRest } = QUEST_TUNING.board;
+  // Called home, it never ended: a story stays where it was, and the quest can turn up again.
+  if (trip.called) return rest({ ...state, out: state.out.filter((e) => e !== trip), news: [...state.news, { kind: 'recalled', questId, party: trip.party }] }, questId, restMissed);
   const success = diceFor(state.seed, trip.offer.since, `fate:${questId}`).next() < trip.chance;
-  const reward = success ? rewardFor(questId) : [], hurtWeeks = success ? 0 : def.hurt;
+  const reward = success ? payFor(questId, trip.answer) : [], hurtWeeks = success ? 0 : def.hurt;
   const hurt = { ...state.hurt };
   if (!success) for (const k of trip.party) hurt[k.id] = state.week + hurtWeeks;
   const names = trip.party.map((k) => k.name), { stories, more } = remember(state, questId, success ? 'success' : 'failure', names);

@@ -51,7 +51,7 @@ it is in the football game's first load.
 - **Closing the game anywhere is safe,** in the middle of a joust or any other contest included: each call is saved
   before it is shown.
 - **Quests** arrive in week 3. At most three knights can be out at once, so there is always a choice of riders. The
-  Crier has a button to the ending when somebody comes home.
+  Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
 - **Not here yet:** hiring and gear. Those have rules, but no screen in this game.
 
 ## The rules this step added

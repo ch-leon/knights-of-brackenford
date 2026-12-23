@@ -31,6 +31,7 @@ export const WORDS = {
   wages: (n: number): string => `Wages for ${n === 1 ? '1 knight' : `${n} knights`}`,
   backPay: 'Back pay. The knights are speaking to you again.',
   unpaid: (owed: number): string => `The purse is all but empty and ${owed} crowns of wages are owed. Word gets round.`,
+  recalled: (names: string): string => `${names} came home early, in one piece and with nothing to show for it.`,
   hurt: (name: string, n: number, why: string): string => `${name} is hurt for ${weeks(n)} (${why})`,
   fit: (name: string): string => `${name} is out of the infirmary, and has been told not to do that again.`,
   joined: (title: string): string => `${title} joined the house`,
