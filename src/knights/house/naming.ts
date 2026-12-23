@@ -11,7 +11,7 @@ const deedsOf = ({ deeds, record: r }: HouseKnight): Deeds => ({ ...deeds, 'jous
 
 /** Names this knight has earned and not been asked about. Two people in one house never go by the same one. */
 export function namesFor(h: Pick<HouseState, 'knights'>, k: HouseKnight): readonly (EarnedName & { id: EarnedNameId })[] {
-  return earnedBy(deedsOf(k)).filter((n) => !k.namesAnswered.includes(n.id) && !h.knights.some((o) => o.byname === n.name));
+  return earnedBy(deedsOf(k)).filter((n) => !k.namesAnswered?.includes(n.id) && !h.knights.some((o) => o.byname === n.name));
 }
 
 export const becauseOf = (n: Pick<EarnedName, 'because'>, k: Pick<HouseKnight, 'name'>): string => n.because.split('{name}').join(k.name);

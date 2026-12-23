@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { answerName, applyResult, endWeek, hire, hurt, knightIn, letGo, nameOffers, newHouse, questsStep, sendOnQuest, type CompetitionResult, type HouseState, type Outcome } from '../../src/knights/house';
 import { EARNED_NAMES, knownAs, makeRecruit, type EarnedNameId } from '../../src/knights/people';
+import { CHECKS, gameFrom, newGame, saveOf, SCREENS } from '../../src/knights/game';
+import { comfortProblems } from '../../src/knights/ui/rules';
+import { NAMES_CSS } from '../../src/knights/ui/screens/names';
 import { BYNAMES } from '../../src/knights/people/names';
 import { questDef, startQuests, type QuestState } from '../../src/knights/quests';
 import { COMPETITION_NUMBERS, enter, rideOut, rivalHouses, settle, type CompetitionId } from '../../src/knights/tourney';
@@ -36,13 +39,13 @@ describe('the names', () => {
   });
 
   it('are all within reach, a few a season', () => {
-    // The rarest few come to fewer than one house in ten, so it takes a lot of houses to see them all.
+    // The rarest name comes to about one house in eleven, so 30 houses missed one whenever the calendar changed.
     const all = Array.from({ length: 80 }, (_, i) => playNames(i * 7919 + 1, 6)), seen = new Set(all.flat().map((o) => o.id));
     expect(EARNED_NAMES.map((n) => n.id).filter((id) => !seen.has(id))).toEqual([]);
     const aSeason = all.flat().length / (all.length * 6);
     expect(aSeason).toBeGreaterThan(2);
     expect(aSeason).toBeLessThan(12);
-  }, 60_000);
+  }, 120_000);
 });
 
 describe('earning one', () => {
@@ -79,7 +82,7 @@ describe('earning one', () => {
       if (!sent.ok) throw new Error(sent.message);
       game = sent.game;
       for (let i = 0; i < questDef('siege').weeks; i++) game = endWeek(game, [questsStep()]);
-      const { deeds } = knightIn(game.house, 'torra')!, failed = Boolean(deeds['failed:siege']);
+      const deeds = knightIn(game.house, 'torra')!.deeds, failed = Boolean(deeds?.['failed:siege']);
       expect(deeds).toEqual(failed ? { 'failed:siege': 1, 'failed-quest': 1, hurt: 1 } : { 'did:siege': 1 });
       expect(knightIn(game.house, 'aldous')!.deeds).toEqual(deeds);
       expect(offered(game.house)).toEqual(failed ? ['torra: the Wardrobed', 'aldous: the Wardrobed'] : []);
@@ -144,5 +147,26 @@ describe('whether it sticks', () => {
   it('refuses names nobody has earned, and knights who live elsewhere', () => {
     expect(why(answerName(start(), 'pip', 'goats', true))).toContain('Nobody is calling them that');
     expect(why(answerName(start(), 'bram', 'goats', true))).toContain('your own house');
+  });
+});
+
+describe('in the house game', () => {
+  const screen = SCREENS.find((s) => s.id === 'names')!, game = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' });
+
+  it('has a button only while a name is waiting', () => {
+    expect(screen.when!(game)).toBe(false);
+    const waiting = { ...game, house: finish(game.house, 'bridge', 1) };
+    expect(screen.when!(waiting)).toBe(true);
+    expect(screen.when!({ ...waiting, house: ok(answerName(waiting.house, 'pip', 'unbudged', false)) })).toBe(false);
+  });
+
+  it('is comfortable on a phone', () => expect(comfortProblems(NAMES_CSS)).toEqual([]));
+
+  it('opens a house saved before there were names, and starts counting', () => {
+    const { sections } = JSON.parse(JSON.stringify(saveOf(game))) as ReturnType<typeof saveOf>, { house } = sections as unknown as { house: HouseState };
+    expect(house.knights.every((k) => !('deeds' in k) && !('namesAnswered' in k))).toBe(true);
+    expect(CHECKS['house']!(house)).toBeNull();
+    const back = finish(gameFrom(sections)!.house, 'bridge', 1);
+    expect(knightIn(ok(answerName(back, 'pip', 'unbudged', true)), 'pip')).toMatchObject({ byname: 'the Unbudged', namesAnswered: ['unbudged'] });
   });
 });

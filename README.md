@@ -1,105 +1,67 @@
-# NRL Sim
+# Knights of Brackenford
 
-> **This is Knights of Brackenford, a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim).**
-> Read the [game bible](docs/knights/bible.md) first. Bring NRL Sim work across only
-> when Knights will use it (bible section 5). The NRL Sim text below is unchanged from the parent until the club shell is cut over.
+A pixel-art management sim for phones where you run a house of knights. Hire and train
+them, build the village around your keep, and send them to tourneys, where you make the
+calls as they ride. Phaser 3 + TypeScript.
 
-A Kairosoft-style rugby league club management sim. Build your grounds, recruit
-and train a squad, and watch Nines matches play out. Phaser 3 + TypeScript, with
-every pixel of art generated in code.
+**Where it stands:** in development, with nothing to play online yet. The house game is being
+built beside the rugby game this repo was forked from,
+[NRL Sim](https://github.com/ch-leon/nrl-sim). Until the switch, the front page still opens
+the rugby game, and the parts of Knights are played in the labs below.
 
-**Play it:** https://ch-leon.github.io/nrl-sim/ (deployed from `main`; installable
-as an app from the browser's share / install menu)
-
-**Project docs:** Start at the [project hub](docs/hub/README.md) for the roadmap,
-current features, decisions and project library.
+- [Game bible](docs/knights/bible.md): what the game is, and what has been decided
+- [Cut-over plan](docs/knights/cutover-plan.md): the steps from rugby to Knights
+- [All the Knights docs](docs/knights/): the rules and numbers for each part
+- [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md): what goes where, and how work moves
 
 ## Develop
 
+Use Node 22, the version CI runs.
+
 ```bash
 npm install
-npm run dev      # http://localhost:5173 (add `-- --host` to open it on a phone on the same Wi-Fi)
-npm test         # vitest
-npm run build    # typecheck + production build into dist/
-npm run soak         # headless 5 seasons × 20 seeds through every club system, with invariant checks
-npm run e2e:season   # phone-sized (844×390) playthrough of a full season in Chromium, screenshots in e2e-output/
+npm run dev                   # http://localhost:5173 (add `-- --host` to open it on a phone on the same Wi-Fi)
+npx vitest run tests/knights  # the Knights tests
+npm test                      # every unit test, rugby included
+npm run build                 # typecheck + production build into dist/
 ```
 
-`e2e:season` uses `playwright-core` with an existing Chromium (`/opt/pw-browsers/chromium`,
-or set `CHROMIUM_PATH`); it never downloads a browser.
+## The labs
 
-CI runs the typecheck, tests and build on every PR. Merges to `main` deploy to
-GitHub Pages and to the dev site (https://nrl-sim-dev.pages.dev) automatically; prod
-(https://play.straightcooked.com) only updates for a release tag. How to cut, check and roll back
-a release: [docs/deployment.md](docs/deployment.md). Architecture notes live in `docs/ARCHITECTURE.md`
-and feature specs in `docs/specs/`.
+Each part of Knights can be tried on its own. Run `npm run dev` and open one of these.
+Nothing in a lab is saved, and labs never open in a release build.
 
-## Progression report
+| Address | What it is |
+|---|---|
+| [`/#knightslab`](http://localhost:5173/#knightslab) | The knights: art, animations and colours |
+| [`/#knightslab?view=village`](http://localhost:5173/#knightslab?view=village) | The village: place buildings and watch knights use them (`&town=full` for a busy one) |
+| [`/#joustlab`](http://localhost:5173/#joustlab) | Ride a joust, one call at a time (`?left=torra&right=bram&seed=12`) |
+| [`/#questlab`](http://localhost:5173/#questlab) | A quest board, a house of eight and a Next week button (`?seed=12`) |
+| [`/#recruitlab`](http://localhost:5173/#recruitlab) | Knights for hire (`?view=gallery` for a crowd) |
+| [`/#contestlab`](http://localhost:5173/#contestlab) | The odd contests: pies, dragons, poetry and hats |
 
-Run `npm run qa:progression -- --seed 541 --out e2e-output/progression` to compare
-three seasons of player XP across ages, potential and training facilities. See
-[how the progression report works](docs/specs/541-progression-report.md).
+The same seed always gives the same result, so an address is enough to show someone what
+you saw. `src/labs/knights/route.ts` has the full list.
 
-Run `npm run qa:sponsors` to print the sponsors' season table: what three clubs earn
-from named sponsors in each league, their Snags, and when each sponsor signs. See
-[the sponsors spec](docs/specs/club-loop-stage-3b-sponsors.md) (Season table).
+## Balance
 
-## Match lab
+Bots play thousands of competitions, contests, quests and seasons to check that each is worth doing:
 
-The live match simulation (`docs/specs/BAK-207-live-match-sim.md`) is being
-built in the open at **https://ch-leon.github.io/nrl-sim/#lab**. Pick two
-teams and a seed, then play, pause, step one tick, slow down or scrub back.
-**⚑ Flag** copies a code like `nrl1:7:1240:crushers~larrikins:…` that pins the
-exact moment on screen with your note — paste it into an issue or chat and the
-same frame can be rebuilt. `#lab?flag=<code>` (or the Load button) reopens it.
-**Skills** switches the special-skill sandbox (`docs/specs/BAK-208-match-rules-and-skills.md`
-§3): as rolled, none, or every player a superstar (`#lab?traits=stars`). The **H / A**
-pickers set each side's attack and defence preset (§5: Grind, Balanced, Expansive,
-Kick-chase, All-out · Slide, Rush, Compressed), e.g. `#lab?hatk=expansive&adef=rush`;
-the line under them names the style each side is playing. Changing any picker restarts
-the match from the kick-off on the same seed. `#lab?knobs=live.receiverMargin:0` (any
-knob names from `npm run balance -- --list`, comma-separated) plays the match with those
-values, to watch a mechanic on and off on the same seed.
-**Legs** starts everyone fresh, on last-ten-minute legs or cooked (§8,
-`#lab?legs=late`, `legs=spent`); a bar over a tackled carrier shows the wrestle (§8.1).
-**Bench** sets how hard both coaches rotate their four interchange players (off,
-standard, heavy; `#lab?bench=heavy`): after a try the most tired men jog off and fresh
-ones jog on (**ON!**). Every try is followed by a drop-kick conversion (**GOAL!** or
-**MISSED!**), and late in a close match the kicker drops for a **FIELD GOAL!**.
-The lab plays a whole Nines match: two 9:00 halves with the clock and score in the
-label, half-time and full time; **⏩** skips to the next break. Speed streaks mark
-anyone sprinting, and a thin gas bar sits under the carrier and whoever is sprinting
-at him (§8.2); **COOKED!** means a player's legs are spent,
-**RUN DOWN!** that a carrier was caught from behind after a break.
-Balance experiments (many seeds, knobs overridden by name) run headless with
-`npm run balance` — see `balance/README.md`.
-Every tunable number, with its file and current value, is listed in
-`docs/specs/BAK-208-tuning.md`.
+```bash
+TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts
+QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts
+CONTEST_SURVEY=2000 npx vite-node tests/knights/contestBots.ts
+HOUSE_SURVEY=200 npx vite-node tests/knights/houseBots.ts
+```
 
-### Replay one tackle and restart [#1406](https://github.com/ch-leon/nrl-sim/issues/1406)
+The results are in [competitions.md](docs/knights/competitions.md),
+[quests.md](docs/knights/quests.md) and [house.md](docs/knights/house.md).
 
-With `npm run dev`, open [Reapers v Wolves, seed 1, tick 470](http://localhost:5173/#lab?seed=1&home=rival-reapers&away=rival-wolves&tick=470&knobs=runningLines.on%3A0%2Clive.fullbackEarlyPull%3A0.6)
-in a fresh private window for the default 60 m field. This uses the normal Match Lab
-camera and generated teams. The links restore revision 33 running lines and early
-fullback positioning to reproduce the one-on-one tackle. Leave the pickers alone,
-collapse **Lab tools** and press
-**▶** at 1×. For a clip, record from the paused start through Dane Addison's catch
-at tick 574, about five seconds later.
+## The rugby game
 
-| Tick on [`7b502fc`](https://github.com/ch-leon/nrl-sim/commit/7b502fc8aaa7cdc565f5a88150f7bc50fe983458) | What to watch |
-| --- | --- |
-| 470 → 474 | Taj Quartermaine holds at dummy half, then releases the pass. |
-| 480 → 484 | Deakin Stampton catches and carries. |
-| 495 → 523 | Dane Fonoti wraps Stampton, then brings him down. Only these two players share the tackle picture. Stampton keeps the ball. |
-| 541 → 552 | Both individual sprites return for the play-the-ball. Stampton rolls it back at 552. |
-| 556 → 562 → 574 | Quartermaine collects and passes. Addison catches. |
-
-Reload to repeat from 470 or [open the wrap at 510](http://localhost:5173/#lab?seed=1&home=rival-reapers&away=rival-wolves&tick=510&knobs=runningLines.on%3A0%2Clive.fullbackEarlyPull%3A0.6)
-in a new tab. For an exact tick, pause and focus the scrub slider. **←** and **→**
-move one tick within the range already played. **⏭** can advance past that range.
-
-Run `npm run e2e:webkit -- --lab-replay-only` to compare all 105 ticks with their
-snapshots. The match shard saves `webkit/lab-replay/frames.json` under `e2e-output/`.
-It pairs field positions in metres with world pixels, facing, depth, sprite visibility,
-contact members, ownership and flight. The separate `views` list records who was in shot
-as the camera followed play.
+It stays, and has to keep running, until stage C of the cut-over plan. `npm run dev` opens
+it, and `/#lab` opens its match lab. Its docs are still here:
+[architecture](docs/ARCHITECTURE.md), [feature specs](docs/specs/), the
+[match lab](docs/specs/BAK-207-live-match-sim.md) and the
+[balance harness](balance/README.md). For its live site, releases and full README, see
+[NRL Sim](https://github.com/ch-leon/nrl-sim).

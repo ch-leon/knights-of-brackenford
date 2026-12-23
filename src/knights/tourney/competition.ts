@@ -156,6 +156,13 @@ export function prizeFor(offer: Offer, place: number): Prize | null {
   return COMPETITION_NUMBERS[offer.competition].prizes.find((p) => place <= p.place) ?? null;
 }
 
+/** Where everybody finished, yours or not, in no order. Holding a bridge only places whoever held it. */
+export function placings(c: Competition): readonly Standing[] {
+  if (!isOver(c)) throw new Error('This competition is still going');
+  const sport = sportOf(rowOf(c));
+  return sport.kind === 'field' ? sport.result(replay(c, null))!.places : shapeOf(c)!.places(drawOf(c), c.bouts);
+}
+
 interface Tally { places: readonly Standing[]; record: Record<string, JoustRecord>; xp: Record<string, number>; hurts: { knightId: string; weeks: number }[] }
 /** Everybody in one bout. */
 function fieldTally(c: Competition, { places, did, hurt }: FieldResult): Tally {

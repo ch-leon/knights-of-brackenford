@@ -104,7 +104,7 @@ import { announcePlaytest, applyPlaytestPreset, bootCareerNamespace, freshPlayte
 import { currentCareerMode } from './labs/coordinateSwitch';
 import { syncDevMarker } from './labs/marker';
 import { devBootTarget, e2eHooksOn } from './labs/flags';
-import { contestLabRequested, joustLabRequested, knightsLabRequested, popinjayLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
+import { contestLabRequested, joustLabRequested, knightsLabRequested, letterLabRequested, popinjayLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
 import { loadPlayerArt, loadPortraitArt } from './labs/playerArt';
 import { startAnalytics, track } from './analytics';
 import { dockTab } from './analytics/events';
@@ -180,6 +180,11 @@ async function boot(): Promise<void> {
   // The Popinjay, in its own chunk (src/labs/knights/popinjay/).
   if (popinjayLabRequested(location.hash)) {
     (await import('./labs/knights/popinjay/boot')).bootPopinjayLab();
+    return;
+  }
+  // Letters from the neighbours, in their own chunk (src/labs/knights/letters/).
+  if (letterLabRequested(location.hash)) {
+    (await import('./labs/knights/letters/boot')).bootLetterLab();
     return;
   }
   // A release build (VITE_RELEASE) boots neither: the normal game boots instead.
