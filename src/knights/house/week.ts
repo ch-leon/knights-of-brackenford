@@ -21,10 +21,10 @@ export interface HasHouse { house: HouseState }
 export interface Moment { turn: number; season: number; week: number; /** The Grand Tourney's week. */ lastOfSeason: boolean; /** This step's own dice, this week. */ dice: Rng }
 export interface WeekStep<G extends HasHouse> { id: string; when: WeekPlace; run(game: G, at: Moment): G }
 
-/** Whoever is at home with nothing else on. Riding, questing and mending all take the week instead. */
+/** Whoever is at home with nothing else on, less what the village has already taught them this week. Riding, questing and mending all take the week instead. */
 function train(h: HouseState): HouseState {
   if (h.owed > 0) return note(h, { what: 'wages', text: WORDS.noTraining });
-  return atHome(h).reduce((now, k) => giveXp(now, k.id, TRAINING.week, WORDS.training, 'training'), h);
+  return atHome(h).reduce((now, k) => giveXp(now, k.id, TRAINING.week - (h.taught?.[k.id] ?? 0), WORDS.training, 'training'), h);
 }
 
 function heal(h: HouseState): HouseState {
@@ -74,9 +74,9 @@ export function weekSteps<G extends HasHouse>(extra: readonly WeekStep<G>[] = []
 
 /** Close the diary into a summary and open the next week, or the next season. */
 function turnOver(h: HouseState): HouseState {
-  const { season, week, crowns, renown, diary } = h, over = week >= SEASON.weeks, turn = turnOf(h) + 1;
+  const { season, week, crowns, renown, diary } = h, { taught: _, ...rest } = h, over = week >= SEASON.weeks, turn = turnOf(h) + 1;
   return {
-    ...h, ...(over ? { season: season + 1, week: 1, tally: newTally(season + 1), seasons: [...h.seasons, h.tally] } : { week: week + 1 }),
+    ...rest, ...(over ? { season: season + 1, week: 1, tally: newTally(season + 1), seasons: [...h.seasons, h.tally] } : { week: week + 1 }),
     busy: Object.fromEntries(Object.entries(h.busy).filter(([, b]) => b.freeFrom > turn)),
     lastWeek: { season, week, crowns: { from: diary.crowns, to: crowns }, renown: { from: diary.renown, to: renown }, lines: diary.lines },
     diary: { crowns, renown, lines: [] },

@@ -12,7 +12,7 @@ of the [cut-over plan](cutover-plan.md). The numbers are drafts. There is no scr
 bit over. The most it can hold is 12 knights.
 
 **A knight does one thing a week:** ride, go on a quest, mend, or train. Training is what happens when they
-have nothing else on. It gives two points a week. Riding teaches about as much, but only if you win: one
+have nothing else on. It gives two points a week, or up to three in a town with good yards. Riding teaches about as much, but only if you win: one
 point for each joust ridden, one more for winning it, and half a point for putting the other rider on the ground.
 The stats a class needs come up most, and nothing goes past the knight's ceiling.
 
@@ -30,14 +30,24 @@ house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three t
 - You never owe more than two weeks. The rest is forgiven.
 - You can let a knight go, down to your last one.
 
+**The village** has no purse and no stats of its own. What it earns goes in the house's, buildings are paid for out
+of it, and a point earned in the pell yard is on the knight who rides. One village day, a minute at 1×, is one week.
+
+- A visit to a yard is a **lesson**. Two lessons in one stat make a point, and a knight takes at most six a week.
+- Lessons come out of the week's training, not on top of it. So a knight at home always learns about two points a
+  week. The yards decide which stats, and only a town with yards side by side teaches more.
+- Lessons stop at the knight's ceiling. While wages are owed nobody takes any, but they still work.
+- The hurt and the busy are off the streets at once. They set out from the keep when they are back.
+- Watching the week, skipping it or watching half of it comes to the same.
+
 **A season** is 12 weeks. A competition's result can be paid in any week, as many as you like, and each one only once.
 
 ## The week, in order
 
 | Step | What happens |
 |---|---|
-| `village` | Empty. For the village's takings |
-| `training` | Everyone at home and free learns |
+| `village` | The rest of the village's day, then the keep pays its 40 (`villageStep()`) |
+| `training` | Everyone at home and free learns, less what the yards have taught them already |
 | `healing` | Whoever is due out of the infirmary next week is told so |
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
@@ -49,22 +59,22 @@ A system joins in by handing `endWeek()` a step with one of those names. The hou
 
 ## Does the money work?
 
-Bots played 100 houses for 6 seasons, in the real competitions, hiring off the real board. The village paid them
-only the 40 crowns a week its keep hands over. The middle house of each hundred:
+Bots played 100 houses for 6 seasons, in the real competitions, hiring off the real board. Each began with a
+keep, a barracks, a field and a pell yard, and built more when it had four weeks of wages to spare. The middle house of each hundred:
 
 | A house that | Weeks in debt | Knights after 1 / 3 / 6 seasons | Weeks of wages put by, after 1 / 3 / 6 |
 |---|---|---|---|
-| hires only what its earnings will carry | 1% | 10 / 12 / 12 | 3 / 11 / 10 |
-| hires anyone it can afford that day | 23% | 11 / 12 / 12 | 0 / 7 / 7 |
-| never hires | 0% | 4 / 4 / 4 | 16 / 39 / 59 |
+| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 15 / 23 |
+| hires and builds anything it can afford that day | 13% | 10 / 12 / 12 | 0 / 12 / 19 |
+| never hires | 0% | 4 / 4 / 4 | 6 / 30 / 54 |
 
-- **The 40 crowns matter.** Without them, the careful house is in debt 9% of the time over 8 seasons, and more
-  than three in four are at some point.
+- **The village helps, but you still have to ride.** Four knights in a small town earn about 26 crowns a week, and the
+  keep adds 40, against 86 of wages. A house that never rides or builds is in debt within two seasons.
+- **From the fourth season there is too much money.** A full town adds roughly 100 crowns a week, and once it is built there is
+  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 23.
 - **"One good tourney run pays a full house for a month"** is true of winning the Grand Tourney (1,000
   crowns, against about 260 a week). Winning a Quarter-Day (420) pays for less than two weeks.
-- **A house that never hires gets rich** with nothing to spend it on. Buildings, gear and horses should fix that.
-- **After about eight seasons a full house's wages catch up with its earnings,** because nobody ages and the prizes don't
-  grow.
+- **A house that never hires gets rich** with nothing to spend it on. Gear, horses and rooms in the keep should fix that.
 
 Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
@@ -73,9 +83,9 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 - **Screens (A6):** keep one game object with a `house` on it, plus whatever else there is. Use `send()` before
   a competition so nobody is in two places, `spend()` for the fee, `applyResult()` when it is over, and `endWeek()`
   for the button. `house.lastWeek` is the summary, and [`overheard()`](supper.md) is the joke under it.
-- **Village:** it keeps a purse and stats of its own. In the main game those have to be the house's: use
-  `change()` for crowns and `giveStat()` for training. A visit gives a whole point every few seconds, which is far more
-  than a week's training here, so that needs slowing down.
+- **Village:** `src/knights/house/villaging.ts`. Keep a `village` beside the `house`, made by `openTown()`. Draw
+  `villageOf(game)`. Call `passTime()` every frame until it says the week is `over`, use `buildAt()`, `moveBuilding()` and
+  `takeDown()` to build, and hand `villageStep()` to `endWeek()`. `checkTown()` checks a saved one.
 - **Quests:** `sendOnQuest()` and `questsStep()` connect them. Crowns, renown and hurts come to the house. Gear, land
   and patrons stay on the quests' own list until something uses them.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
@@ -83,5 +93,6 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
 ## Open, for Leon
 
+- Is a village that pays about a quarter of a full house's wages right? The prices of work are in `src/knights/village/tuning.ts`.
 - Is "nobody trains, nobody joins and a little renown goes until they are paid" the right price for missing wages?
 - Should riding take the place of that week's training? Now it does.
