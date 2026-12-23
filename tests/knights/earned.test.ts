@@ -78,7 +78,7 @@ describe('earning one', () => {
       if (!sent.ok) throw new Error(sent.message);
       game = sent.game;
       for (let i = 0; i < questDef('siege').weeks; i++) game = endWeek(game, [questsStep()]);
-      const { deeds } = knightIn(game.house, 'torra')!, failed = Boolean(deeds['failed:siege']);
+      const deeds = knightIn(game.house, 'torra')!.deeds, failed = Boolean(deeds?.['failed:siege']);
       expect(deeds).toEqual(failed ? { 'failed:siege': 1, 'failed-quest': 1, hurt: 1 } : { 'did:siege': 1 });
       expect(knightIn(game.house, 'aldous')!.deeds).toEqual(deeds);
       expect(offered(game.house)).toEqual(failed ? ['torra: the Wardrobed', 'aldous: the Wardrobed'] : []);

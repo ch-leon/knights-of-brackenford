@@ -29,10 +29,10 @@ export interface HouseKnight extends Figure {
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
-  /** What they have done here that people might name them after. Jousts are on `record`. */
-  deeds: Deeds;
+  /** What they have done here that people might name them after. Jousts are on `record`. Nothing yet, for somebody new or from an older save. */
+  deeds?: Deeds;
   /** Earned names the player has said yes or no to, so nobody is asked twice. */
-  namesAnswered: readonly EarnedNameId[];
+  namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */

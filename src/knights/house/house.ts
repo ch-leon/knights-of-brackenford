@@ -111,7 +111,7 @@ export function remember(h: HouseState, id: string, deeds: readonly Deed[], also
   if (!k) return h;
   const count: Partial<Record<Deed, number>> = { ...k.deeds };
   for (const d of deeds) count[d] = (count[d] ?? 0) + 1;
-  const knight = also({ ...k, deeds: count }), had = namesFor(h, k).map((n) => n.id);
+  const knight = also({ ...k, ...(deeds.length ? { deeds: count } : {}) }), had = namesFor(h, k).map((n) => n.id);
   const lines = namesFor(h, knight).filter((n) => !had.includes(n.id)).map((n): Line => ({ what: 'name', knightId: id, text: becauseOf(n, k) }));
   return note(swap(h, knight), ...lines);
 }
@@ -122,7 +122,7 @@ export function answerName(h: HouseState, id: string, nameId: EarnedNameId, stic
   if (!k) return no(WORDS.no.stranger);
   const n = namesFor(h, k).find((o) => o.id === nameId);
   if (!n) return no(WORDS.no.noName);
-  const answered: HouseKnight = { ...k, namesAnswered: [...k.namesAnswered, n.id] };
+  const answered: HouseKnight = { ...k, namesAnswered: [...(k.namesAnswered ?? []), n.id] };
   if (!sticks) return { ok: true, house: swap(h, answered) };
   const named = { ...answered, byname: n.name };
   return { ok: true, house: note(swap(h, named), { what: 'name', knightId: id, text: WORDS.named(knownAs(named)) }) };
