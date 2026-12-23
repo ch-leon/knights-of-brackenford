@@ -11,7 +11,8 @@ export const CONTEST_CSS = `
 .oc-badge { font: 400 var(--kn-text-name)/1 var(--kn-pixel); color: var(--kn-gold); }
 .kn .oc-caller { justify-self: center; max-width: 100%; padding: 4px 16px 5px; border-radius: 0 0 10px 10px; background: var(--kn-gold); color: var(--kn-onGold); font: 400 var(--kn-text-name)/1.05 var(--kn-pixel); text-align: center; text-wrap: balance; }
 
-.oc-field { min-height: 0; pointer-events: none; }
+/* Where the riders stand: clear of a notch, though the scenery behind them runs under it. */
+.oc-field { margin: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); min-height: 0; pointer-events: none; }
 .kn .oc-riders { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .oc-plate { position: absolute; transform: translateX(-50%); width: calc(var(--w) - 6px); max-width: 172px; padding: 2px 6px 4px; border: 2px solid transparent; border-radius: 8px; background: rgb(20 26 44 / .9); }
 .oc-plate.is-mine { border-color: var(--kn-gold); }
