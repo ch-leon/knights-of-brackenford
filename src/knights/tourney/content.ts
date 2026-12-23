@@ -16,11 +16,15 @@ export const COMPETITIONS = {
   garden: { title: "The Duke's Garden Party", pitch: 'Paladins, Clerics and Commanders only. Joust politely, and do not fall on the roses.' },
   bridge: { title: 'Hold the Bridge', pitch: 'One knight, one bridge, five challengers. Stay on your horse until everybody has gone home.' },
   ogre: { title: "The Ogre's Toll Bridge", pitch: 'The ogre is on holiday and needs someone to mind the bridge. Six riders object to the toll.' },
+  pies: { title: 'The Great Pie-Off', pitch: 'Five riders, five pies, one bucket. Armour is optional and, by the third pie, impossible.' },
+  dragons: { title: 'The Dragon Dash', pitch: 'Four laps on a borrowed dragon. Please return it with the same number of legs.' },
+  poetry: { title: 'The Poetry Slam', pitch: 'Four verses, one tent, no mercy. The vegetables on sale outside are not for eating.' },
+  hats: { title: 'The Hat Shoot', pitch: 'Shoot the hats off the scarecrows. If one of them says "ow", that was the verger.' },
 } as const satisfies Record<string, CompetitionText>;
 
 export type CompetitionId = keyof typeof COMPETITIONS;
 export const COMPETITION_IDS = Object.keys(COMPETITIONS) as CompetitionId[];
 
 export const SHAPE_NAMES = {
-  knockout: 'Knockout', duel: 'Single joust', house: 'House against house', table: 'Everyone rides everyone', bridge: 'Hold the bridge',
+  knockout: 'Knockout', duel: 'Single joust', house: 'House against house', table: 'Everyone rides everyone', bridge: 'Hold the bridge', contest: 'Odd contest',
 } as const;
