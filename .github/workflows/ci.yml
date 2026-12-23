@@ -46,9 +46,7 @@ jobs:
   check-unit:
     name: check (unit ${{ matrix.part }})
     runs-on: ubuntu-latest
-    # Knights fork: 30, not nrl-sim's 15. Private-repo runners are slower and the
-    # 2/3 and 3/3 shards ran past 15 minutes on this repo's first PR.
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
