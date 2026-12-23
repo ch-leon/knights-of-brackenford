@@ -67,7 +67,7 @@ so the best jouster is rarely the best at these.
 |---|---|---|---|---|---|
 | The Great Pie-Off | 5 | Defense, Strength, Strength | Fullness climbs, and one bad pie finishes you. You keep your score | 5 | 140 crowns, 5 renown |
 | The Dragon Dash | 4 | Piety, Defense, Speed | Annoy the dragon too much and it wanders off with most of the lap, then forgives you | 15 | 190 crowns, 14 renown |
-| The Poetry Slam | 4 | Piety, Speed, Melee | The crowd wants something different each verse, and the same bit twice running scores a third less | Free | 40 crowns, 25 renown |
+| The Poetry Slam | 4 | Piety, Speed, Piety | The crowd wants something different each verse, and the same bit twice running scores a third less | Free | 40 crowns, 25 renown |
 | The Hat Shoot | 4 | Archery for all three | The wind picks your shot. A miss scores nothing and shakes your nerves | 5 | 170 crowns, 7 renown |
 
 They share one set of rules, so a fifth is a row of numbers and some jokes. Each round you see what is
@@ -196,7 +196,7 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 | Ogre's Bridge | 0%, 18, 1 | 0%, 33, 2 | 1%, 63, 3 | 4%, 130, 6 | 12%, 223, 11 |
 | Pie-Off | 4%, 14, 1 | 13%, 30, 1 | 25%, 48, 2 | 41%, 67, 3 | 53%, 80, 3 |
 | Dragon Dash | 1%, −7, 1 | 5%, 13, 2 | 17%, 43, 4 | 37%, 83, 7 | 59%, 120, 10 |
-| Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 23%, 13, 9 | 48%, 23, 15 | 67%, 30, 19 |
+| Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 22%, 13, 9 | 45%, 22, 15 | 65%, 29, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
@@ -204,6 +204,36 @@ Every one is the best choice in its week for some house, and none is always best
 
 These are for knights riding without your calls. Reading the rival should lift them once the calls
 matter (the cut-over plan's A4).
+
+## The report card
+
+`npm run contests` prints it in about half a minute. The table above uses riders whose stats are all equal.
+This one uses the knights you can really hire, so it can see one class doing worse than another:
+
+- **Who wins what:** first places for each class in each competition, with a star where a class is good at it.
+  "Good at it" means winning at least 10% more often than the average class allowed in, beyond luck.
+- **Worth the week?** How often each one is the best thing on, for a prospect, a solid hand and a star.
+- **Five seasons:** crowns, renown, wins and hurts for Torra, Cael, Pip and Aldous, who hire nobody and
+  improve as fast as the rivals do. It is a yardstick for the competitions. For the money and training of a real
+  house, see [house.md](house.md).
+
+Any new sport joins the card by joining the calendar. On 23 December 2026, with the fourteen jousts and the
+four odd ones:
+
+| Class | Wins against the average class | Good at |
+|---|---|---|
+| Commander | 129% | 16 of the 17 it may enter |
+| Squire | 122% | 8 of 16 |
+| Paladin | 119% | 14 of 17 |
+| Templar | 106% | 5 of 17 |
+| Crusader | 104% | 8 of 17 |
+| Archer | 75% | The Hat Shoot |
+| Berserker | 73% | The Great Pie-Off |
+| Cleric | 72% | The Poetry Slam |
+
+**The rule:** every class has a competition it is good at. `reportCard.test.ts` fails if one doesn't. Clerics had
+none until the Poetry Slam's daft move was changed from Melee to Piety, which took them from 18% of first places
+there to 41%.
 
 ## For the other pieces
 
