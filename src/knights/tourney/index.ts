@@ -6,4 +6,5 @@ export { COMPETITION_IDS, COMPETITIONS, SHAPE_NAMES, type CompetitionId, type Co
 export { barred, fieldFor, rating, rivalHouses, type Rival, type RivalHouse } from './field';
 export type { Pairing } from './shapes';
 export { COMPETITION_NUMBERS, TOURNEY_TUNING, type CompetitionNumbers } from './tuning';
+export { TWIST_IDS, twistOf, TWISTS, type Twist, type TwistId } from './twists';
 export * from './types';

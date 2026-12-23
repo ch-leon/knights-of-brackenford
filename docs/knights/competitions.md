@@ -36,6 +36,36 @@ To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of runni
 `shapes.ts`. All fourteen are jousts for now. The melee and archery will join the same calendar once
 each has rules of its own.
 
+## Twists of the day
+
+About one contest in three has a twist, announced with the calendar and the same for everybody riding,
+rivals too. The first two weeks of season 1 have none. A season deals its twists from a shuffled deck, so
+none comes twice until all ten have been. They are drafts, in `src/knights/tourney/twists.ts`.
+
+Each cell is wins in a hundred at the Cheese Round, over 3,600 of them, riding without your calls. The best
+of the eight in each row is in bold, and so is anyone level with them.
+
+| Twist | What it does | Torra | Cael | Pip | Iri | Hesper | Bram | Osric | Aldous |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| None | | 35 | 24 | 9 | **40** | 36 | 33 | 33 | 39 |
+| Rain | Every spur tires the horse three times as much | 35 | 22 | 9 | **41** | 36 | 34 | 31 | 39 |
+| Thick Fog | Tells mean nothing | 35 | 24 | 9 | **40** | 36 | 33 | 33 | 39 |
+| The Duke's Nephew Is Judging | A miss scores 2 | 33 | 27 | 9 | 36 | 32 | 30 | 32 | **37** |
+| The Bishop Is Judging | A broken lance scores 3 for Paladins, Templars and Clerics | 28 | 18 | 6 | **47** | 44 | 26 | 40 | 32 |
+| Low Bunting | Nobody can aim high | 38 | 24 | 7 | 38 | **39** | 23 | 36 | **39** |
+| Wet Paint | Nobody can set their shield | 34 | 29 | 10 | **42** | 36 | 32 | 37 | 38 |
+| Second Breakfast | A third of a better rider's lead counts | 29 | 25 | 19 | **31** | 29 | 28 | 28 | 30 |
+| Boggy Ground | More Strength than Speed: broken lances only scrape | 27 | 34 | 15 | **50** | 46 | 27 | 44 | 48 |
+| Howling Gale | More Speed than Strength: broken lances only scrape | 39 | 15 | 5 | 28 | 40 | 37 | 21 | **42** |
+| Hay Everywhere | Falls only crack the shield, so nobody is hurt | 36 | 24 | 9 | **43** | 38 | 32 | 34 | 40 |
+
+- Fog matches None here because these odds are for riding without your calls. It takes away what you would
+  gain by reading the rival.
+- `twistOf(offer)` gives a screen the title, the announcement and the rule in plain words. `outlook()` counts
+  the twist already.
+- Twists only go on jousts. The other sports have no hook for them yet.
+- Horses drawn from a hat is left out until horses have stats.
+
 ## Who you meet
 
 Seven rival houses of three named riders each, the same people all career, improving a little every
@@ -97,6 +127,7 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `tire` | How fast spurring tires the horse |
 | `gap` | How much of a better rival's lead counts |
 | `tell` | How often their tell is true |
+| `guess` | Their tell points anywhere, and means nothing |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
 
@@ -147,4 +178,5 @@ matter (the cut-over plan's A4).
 - Which odd ones do you want? See bible section 9.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
+- Are twists on a third of contests the right amount, and may the Grand Tourney have one? It can now.
 - Does losing to the same rival again and again start a feud?

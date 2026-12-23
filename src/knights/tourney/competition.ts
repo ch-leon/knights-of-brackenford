@@ -51,7 +51,7 @@ export const isOver = (c: Competition): boolean => nextJoust(c) === null;
 /** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
 const usedBy = (c: Competition, id: string): readonly string[] => [...c.bouts].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
 function setupFor(c: Competition, p: Pairing): Parameters<typeof startJoust>[0] {
-  const rider = (id: string): Jouster => asJouster(find(c, id), c.offer.week, usedBy(c, id));
+  const rider = (id: string): Jouster => asJouster(find(c, id), c.offer, usedBy(c, id));
   return { seed: branch(c.offer.seed, `joust ${c.bouts.length}`).int(0, 0x7fffffff), left: rider(p.left), right: rider(p.right) };
 }
 

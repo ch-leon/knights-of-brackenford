@@ -23,7 +23,9 @@ export type Rule =
   /** The share of a rival's lead in each stat that still counts against them. */
   | { kind: 'gap'; share: number }
   /** How often their tell is true, whatever their nerve. */
-  | { kind: 'tell'; honest: number };
+  | { kind: 'tell'; honest: number }
+  /** Nobody can see them properly: their tell points anywhere, and says nothing about what they will do. */
+  | { kind: 'guess' };
 
 /** When an effect is on. Everything named has to be so; nothing named means always. */
 export interface When {

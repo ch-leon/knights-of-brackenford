@@ -5,11 +5,13 @@ import type { Jouster } from '../../match/joust';
 import { confusable, joustEffects, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
 import { branch } from '../people/roll';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
+import { twistEffects } from './twists';
 import type { Entrant, Offer } from './types';
 
-/** A rider as the joust knows them, in this week and with this much already spent today. Archery stays at home. */
-export function asJouster({ id, name, house, stats: s, traits = [] }: Entrant, week?: number, used: readonly string[] = []): Jouster {
-  const effects = joustEffects(traits, week);
+/** A rider as the joust knows them, on this day and with this much already spent. Archery stays at home. */
+export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twist'>> = {}, used: readonly string[] = []): Jouster {
+  const { id, name, house, stats: s, traits = [] } = rider;
+  const effects = [...joustEffects(traits, day.week), ...twistEffects(day, rider)];
   return {
     id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
     ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),

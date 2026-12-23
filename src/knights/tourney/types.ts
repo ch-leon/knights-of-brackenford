@@ -4,6 +4,7 @@ import type { StatId } from '../../art/knights/roster';
 import type { Call, WonBy } from '../../match/joust';
 import type { Order } from '../people';
 import type { CompetitionId } from './content';
+import type { TwistId } from './twists';
 
 /** How a competition is run. Each one is a few lines in shapes.ts. */
 export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge'] as const;
@@ -30,7 +31,15 @@ export interface Prize {
 }
 
 /** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
-export interface Offer { id: string; competition: CompetitionId; season: number; week: number; seed: number }
+export interface Offer {
+  id: string;
+  competition: CompetitionId;
+  season: number;
+  week: number;
+  seed: number;
+  /** The twist of the day, if it has one. See twists.ts. */
+  twist?: TwistId;
+}
 
 export interface Bout {
   /** "Semi-final", "Third challenger". */

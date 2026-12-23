@@ -58,6 +58,8 @@ export const TOURNEY_TUNING = {
   offers: { ordinary: 2, beside: 1, grandWeek: 1 },
   /** The same one doesn't come round again within this many weeks. */
   rest: 3,
+  /** The share of a season's jousts with a twist of the day, and the first weeks of season 1, which have none while you learn. */
+  twists: { share: 1 / 3, quiet: 2 },
   field: {
     /** How far, in rating points, a rider's place in the queue can wander. Higher mixes the fields up more. */
     wander: 7,
