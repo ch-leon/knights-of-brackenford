@@ -487,7 +487,7 @@ there to 41%.
   so show it from `fightingTalk()`, which also has the words for before a joust.
 - **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
-  the words before a joust.
+  the words before a joust. `talkCard()` in `src/knights/ui/rivalTalk.ts` draws them, once you have met.
 - **Hats** are the `hats` section (`src/knights/game/hats.ts`). Before the first pass, `hatPage()` in
   `src/knights/ui/hatDare.ts` shows `hatTalk()` and, for a dare, calls `takeDare()` on a yes. The hats then
   change heads by themselves. Draw knights and rivals through `asSeen()`; `riderIn()` already does. A named knight
