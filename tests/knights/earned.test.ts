@@ -39,12 +39,13 @@ describe('the names', () => {
   });
 
   it('are all within reach, a few a season', () => {
-    const all = Array.from({ length: 30 }, (_, i) => playNames(i * 7919 + 1, 6)), seen = new Set(all.flat().map((o) => o.id));
+    // The rarest name comes to about one house in eleven, so 30 houses missed one whenever the calendar changed.
+    const all = Array.from({ length: 80 }, (_, i) => playNames(i * 7919 + 1, 6)), seen = new Set(all.flat().map((o) => o.id));
     expect(EARNED_NAMES.map((n) => n.id).filter((id) => !seen.has(id))).toEqual([]);
     const aSeason = all.flat().length / (all.length * 6);
     expect(aSeason).toBeGreaterThan(2);
     expect(aSeason).toBeLessThan(12);
-  }, 30_000);
+  }, 120_000);
 });
 
 describe('earning one', () => {
