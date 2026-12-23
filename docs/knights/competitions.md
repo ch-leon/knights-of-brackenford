@@ -34,7 +34,7 @@ beside the main event. A knight can only be in one place, so who goes where is t
 
 To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of running one is a few lines in
 `shapes.ts`. All fourteen are jousts for now. The melee and archery will join the same calendar once
-each has rules of its own.
+each has rules of its own. The melee now has [its rules](melee.md), but no place on the calendar yet.
 
 ## Who you meet
 
