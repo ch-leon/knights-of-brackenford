@@ -428,8 +428,8 @@ joust reads, or for the others the average of the stats they use. The eight name
 | Matter of Honour | 27%, 0, 4 | 38%, 0, 5 | 52%, 0, 7 | 66%, 0, 9 | 76%, 0, 11 |
 | Masked Stranger | 7%, 6, 4 | 12%, 11, 5 | 20%, 18, 7 | 31%, 28, 10 | 44%, 39, 13 |
 | Trial by Joust | 32%, 33, 0 | 44%, 39, 0 | 57%, 47, 1 | 70%, 54, 1 | 80%, 59, 1 |
-| Neighbourly (three knights) | 23%, 57, 5 | 40%, 86, 7 | 58%, 120, 9 | 77%, 153, 11 | 89%, 175, 13 |
-| Banners (three knights) | 10%, 64, 7 | 20%, 105, 9 | 34%, 166, 13 | 54%, 246, 18 | 72%, 322, 23 |
+| Neighbourly (three knights) | 15%, 42, 4 | 28%, 66, 5 | 46%, 98, 8 | 65%, 132, 10 | 80%, 160, 12 |
+| Banners (three knights) | 8%, 57, 6 | 17%, 94, 8 | 31%, 151, 12 | 50%, 229, 17 | 68%, 303, 22 |
 | Cheese Round | 6%, 20, 1 | 15%, 40, 2 | 30%, 65, 3 | 48%, 90, 3 | 67%, 111, 4 |
 | Garden Party | 4%, 15, 3 | 11%, 26, 5 | 23%, 40, 7 | 40%, 57, 10 | 60%, 74, 12 |
 | Hold the Bridge | 0%, 17, 1 | 1%, 30, 2 | 5%, 56, 4 | 14%, 96, 7 | 28%, 141, 10 |
@@ -439,7 +439,7 @@ joust reads, or for the others the average of the stats they use. The eight name
 | Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 22%, 13, 9 | 45%, 22, 15 | 65%, 29, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 | Popinjay | 5%, 13, 1 | 11%, 28, 2 | 19%, 47, 3 | 27%, 65, 4 | 35%, 83, 5 |
-| Muddy Melee (four knights) | 8%, 42, 4 | 20%, 76, 6 | 45%, 146, 11 | 71%, 217, 15 | 88%, 266, 18 |
+| Muddy Melee (four knights) | 4%, 32, 4 | 10%, 47, 5 | 26%, 93, 8 | 52%, 166, 12 | 78%, 239, 16 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.

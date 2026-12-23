@@ -41,7 +41,7 @@ export const WAGES = {
   /** Wages never take the last of the purse: this much always stays, which is one knight's entry to the dearest competition. Without it, a broke house can't ride its way out. */
   leave: 60,
   /** At a season's end a knight's wage goes up by this share of the gap to what a stranger as good would ask. Bringing your own knights on is cheaper than hiring. */
-  raise: 0.35,
+  raise: 0.55,
   /** Unpaid wages are owed, but never more than this many weeks of them. The rest is forgiven. */
   mostOwedWeeks: 2,
   /** Renown lost in each week that wages go unpaid. It never drops below nothing. */
