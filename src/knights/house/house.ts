@@ -12,6 +12,9 @@ import { WORDS } from './words';
 const no = (message: string): { ok: false; message: string } => ({ ok: false, message });
 export const newTally = (season: number): SeasonTally => ({ season, earned: 0, spent: 0, renown: 0, ridden: 0, won: 0, unhorsings: 0 });
 
+/** What a house has before its first quest, and what one saved before quests paid in full is given when it is opened. */
+export const NO_SPOILS: Pick<HouseState, 'land' | 'patrons' | 'waiting'> = { land: 0, patrons: {}, waiting: [] };
+
 export interface NewHouse { seed: number; name: string; colours: HouseId; /** The first four, if not the usual ones. */ knights?: readonly KnightId[] }
 
 export function newHouse({ seed, name, colours, knights = HOUSE.starters }: NewHouse): HouseState {
@@ -19,7 +22,7 @@ export function newHouse({ seed, name, colours, knights = HOUSE.starters }: NewH
   const { crowns, renown } = HOUSE;
   return {
     seed, name, colours, crowns, renown, season: 1, week: 1, knights: knights.map((id) => namedKnight(id, 1)),
-    hurt: {}, busy: {}, owed: 0, land: 0, patrons: {}, waiting: [], applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
+    hurt: {}, busy: {}, owed: 0, ...NO_SPOILS, applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
   };
 }
 

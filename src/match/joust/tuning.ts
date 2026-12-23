@@ -28,12 +28,23 @@ export const JOUST_TUNING = {
   landed: { glance: 0.42, shatter: 0.4, crack: 0.13, unhorse: 0.045 },
   lift: { glance: -1.1, shatter: 0.1, crack: 0.8, unhorse: 1.5 },
   calls: {
-    high: { aim: -0.09, force: 0.2, guard: 0, strike: { crack: 0.5, unhorse: 2.6 }, against: {} },
+    high: { aim: -0.05, force: 0.2, guard: 0, strike: { crack: 0.5, unhorse: 2.6 }, against: {} },
     brace: { aim: -0.02, force: -0.1, guard: 0.3, strike: {}, against: { unhorse: 0.45 } },
     spur: { aim: 0, force: 0.35, guard: -0.2, strike: { crack: 1.3 }, against: {} },
   } satisfies Record<Call, CallKnobs>,
   /** A spurred horse tires: each earlier spur takes this much off the next one's force. */
   tired: 0.14,
-  /** How the rival leans when nobody is making their call for them. */
-  habit: { floor: 0.25, high: 0.02, brace: 0.03, spur: 0.02, counter: 1.35, tired: 0.6, cracked: 0.6, chasing: 1.5, leading: 1.4 },
+  /**
+   * How the rival leans when nobody is making their call for them. `high`, `brace` and `spur` are how
+   * hard each point of melee, defense and pace above their own average pulls them to that call:
+   * raise these and rivals get more set in their ways.
+   */
+  habit: { floor: 0.25, high: 0.05, brace: 0.05, spur: 0.05, counter: 1.35, tired: 0.6, cracked: 0.6, chasing: 1.5, leading: 1.4 },
+  /**
+   * What the rival gives away before a pass. `honest` is how often the tell is true at 50 nerve:
+   * raise it and reading tells wins more. Each point of nerve above 50 takes `nerve` off and each
+   * below adds it, within `min` and `max`. A rider at or above `open` is called easy to read, at or
+   * below `poker` hard to read; those two change only the words.
+   */
+  tell: { honest: 0.76, nerve: 0.005, min: 0.55, max: 0.92, open: 0.85, poker: 0.66 },
 } as const;
