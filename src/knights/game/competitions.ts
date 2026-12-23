@@ -3,6 +3,7 @@
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
 import { applyResult, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { hasRoom, homeEarly } from '../keep';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import {
@@ -36,7 +37,7 @@ const freshSeason = (house: HouseState): CompetitionsState => ({ season: house.s
 type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
-const applicant = (h: HouseState): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown });
+const applicant = ({ house: h, keep }: Game): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') });
 const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats });
 
 let met: { key: string; houses: RivalHouse[] } | null = null;
@@ -70,7 +71,7 @@ export function whyNot(game: Game, offer: Offer, id: string): string | null {
   const { orders, noBetterThan } = COMPETITION_NUMBERS[offer.competition];
   if (!orders && noBetterThan === undefined) return null;
   // The entry desk's own words, asked with a full purse and a famous house so only the knight can be refused.
-  const why = refusal(offer, { house: house.colours, crowns: Infinity, renown: Infinity }, [entrantOf(house, k)]);
+  const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(house, k)]);
   return why && why.startsWith(k.name) ? why : null;
 }
 
@@ -82,7 +83,7 @@ export function whyNotEnter(game: Game, offer: Offer, ids: readonly string[]): s
   if (finishedIn(game, offer.id)) return 'That one is over';
   const knights = ids.map((id) => knightIn(house, id));
   for (const id of ids) { const why = whyNot(game, offer, id); if (why) return why; }
-  return refusal(offer, applicant(house), knights.map((k) => entrantOf(house, k!)));
+  return refusal(offer, applicant(game), knights.map((k) => entrantOf(house, k!)));
 }
 
 /** Pay the fee, send them off and take the field. */
@@ -92,7 +93,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = COMPETITIONS[offer.competition];
-  const entry = enter(offer, applicant(house), ids.map((id) => entrantOf(house, knightIn(house, id)!)), rivalsOf(house));
+  const entry = enter(offer, applicant(game), ids.map((id) => entrantOf(house, knightIn(house, id)!)), rivalsOf(house));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
@@ -103,7 +104,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
 /** The odds for these knights, or null if they can't enter. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enter(offer, applicant(house), knights.map((k) => entrantOf(house, k)), rivalsOf(house));
+  const entry = enter(offer, applicant(game), knights.map((k) => entrantOf(house, k)), rivalsOf(house));
   return entry.ok ? outlook(entry.competition, tries) : null;
 }
 
@@ -127,7 +128,7 @@ export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatc
 /** Prize-giving: the house is paid, and the competition put away, both or neither. */
 export function finish(game: Game): { game: Game; result: CompetitionResult } {
   const c = running(game), result = settle(c), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
-  const house = applyResult(game.house, result, COMPETITIONS[c.offer.competition].title);
+  const house = homeEarly(game.keep, applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), c.mine);
   return { result, game: with_(game, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 

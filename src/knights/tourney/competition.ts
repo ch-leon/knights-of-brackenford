@@ -13,14 +13,14 @@ import { COMPETITION_NUMBERS, TOURNEY_TUNING as T } from './tuning';
 import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing } from './types';
 
 /** What the entry desk asks about the house. */
-export interface Applicant { house: HouseId; crowns: number; renown: number }
+export interface Applicant { house: HouseId; crowns: number; renown: number; /** Nobody asks these knights their class, or how good they are. */ disguised?: boolean }
 export type Entry = { ok: true; fee: number; competition: Competition } | { ok: false; message: string };
 
 /** Why these knights can't enter, or null if they can. Only offer knights who are at home, fit and not riding elsewhere this week. */
 export function refusal(offer: Offer, who: Applicant, knights: readonly Pick<Entrant, 'id' | 'name' | 'order' | 'stats'>[]): string | null {
   const numbers = COMPETITION_NUMBERS[offer.competition], [fewest, most] = numbers.enter;
   if ((numbers.renown ?? 0) > who.renown) return `Your house needs ${numbers.renown} renown to be asked`;
-  for (const k of knights) { const why = barred(numbers, k); if (why) return why; }
+  if (!who.disguised) for (const k of knights) { const why = barred(numbers, k); if (why) return why; }
   if (new Set(knights.map((k) => k.id)).size < knights.length) return 'A knight can only enter once';
   if (knights.length < fewest) return fewest === 1 ? 'Choose a knight' : `Choose ${fewest} knights`;
   if (knights.length > most) return most === 1 ? 'Only one knight can enter' : `No more than ${most} knights can enter`;

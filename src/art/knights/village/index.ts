@@ -14,3 +14,4 @@ export type { LotArt, Moving } from './parts';
 export function villageTextures(house: HouseId): { key: string; buf: PixelBuffer }[] {
   return BUILDING_IDS.map((id) => ({ key: `village-${house}-${id}`, buf: buildingArt(id, livery(house)).buf }));
 }
+export { emptyRoomArt, ROOM_ART, roomArt } from './rooms';
