@@ -104,7 +104,7 @@ import { announcePlaytest, applyPlaytestPreset, bootCareerNamespace, freshPlayte
 import { currentCareerMode } from './labs/coordinateSwitch';
 import { syncDevMarker } from './labs/marker';
 import { devBootTarget, e2eHooksOn } from './labs/flags';
-import { joustLabRequested, knightsLabRequested } from './labs/knights/route';
+import { joustLabRequested, knightsLabRequested, recruitLabRequested } from './labs/knights/route';
 import { loadPlayerArt, loadPortraitArt } from './labs/playerArt';
 import { startAnalytics, track } from './analytics';
 import { dockTab } from './analytics/events';
@@ -155,6 +155,11 @@ async function boot(): Promise<void> {
   // The playable joust, beside it in its own chunk (src/labs/knights/joust/).
   if (joustLabRequested(location.hash)) {
     (await import('./labs/knights/joust/boot')).bootJoustLab();
+    return;
+  }
+  // Knights for hire, in its own chunk (src/labs/knights/recruits/).
+  if (recruitLabRequested(location.hash)) {
+    (await import('./labs/knights/recruits/boot')).bootRecruitLab();
     return;
   }
   // A release build (VITE_RELEASE) boots neither: the normal game boots instead.
