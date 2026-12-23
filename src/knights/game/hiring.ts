@@ -3,13 +3,12 @@
 import { hire, turnOf, wageBill, type HouseState } from '../house';
 import { nextWeek as boardNextWeek, openBoard, type HiringBoard, type Known, type Recruit } from '../people';
 import { diceFor } from '../quests/dice';
+import { isOpen } from './opening';
+import { hasSaid } from './steward';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
 export type HiringState = HiringBoard;
-
-/** The turn hiring opens. The first two weeks are for the first two competitions (docs/knights/first-ten-minutes.md). */
-export const HIRING_FROM = 3;
 
 const known = (h: HouseState): readonly Known[] => [...h.knights, ...h.waiting];
 
@@ -45,5 +44,6 @@ export const hiring: System<Game, 'hiring'> = {
   check: (v) => (isRecord(v) ? firstProblem([Number.isInteger(v.week) && Number.isFinite(v.dice), 'no week or dice'], [Array.isArray(v.candidates) && v.candidates.every(isCandidate), 'somebody on the board is missing something']) : 'not an object'),
   morning: (game) => ({ ...game, hiring: boardNextWeek(game.hiring, known(game.house)) }),
   // The barracks can be pulled down, so Your knights has a button to it as well.
-  screens: [{ id: 'hiring', label: 'Hire a knight', place: 'inside', at: 'barracks', when: (game) => turnOf(game.house) >= HIRING_FROM, load: () => import('../ui/screens/hiring') }],
+  screens: [{ id: 'hiring', label: 'Hire a knight', place: 'inside', at: 'barracks', when: (game) => isOpen(game, 'hiring'), hello: 'hiring',
+    notice: (game) => (isOpen(game, 'hiring') && !hasSaid(game, 'hiring') ? 'Knights for hire' : null), load: () => import('../ui/screens/hiring') }],
 };

@@ -43,6 +43,9 @@ export const GAME_CSS = `
 .kh :is(.kh-say, .kh-steward) { opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s 160ms; }
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 /* Clear of the building being placed, and of the rival who is giving something away */
+/* On a page the strip lies over the title bar, clear of everything there is to press or read below it. */
+.kh:has(.kh-over > .kn-screen) .kh-steward { top: calc(2px + env(safe-area-inset-top, 0px)); bottom: auto; left: auto; right: calc(var(--kn-side-r) + 96px); max-width: 48%; transform: none; }
+@media (orientation: portrait) { .kh:has(.kh-over > .kn-screen) .kh-steward { right: var(--kn-side-r); max-width: calc(100% - 84px); } }
 .kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
 /* Over the lists the caller sits above the buttons and the rival waits on the right, so the steward goes top left. */
 .kh:has(.jl) .kh-steward { left: var(--kn-side-l); top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; max-width: 50%; transform: none; }

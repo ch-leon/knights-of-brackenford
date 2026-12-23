@@ -20,7 +20,7 @@ describe('the season calendar', () => {
       const year = seasonCalendar(seed, 1);
       for (let week = 1; week <= TOURNEY_TUNING.season.weeks; week++) {
         const ids = year.filter((o) => o.week === week).map((o) => o.competition), main = TOURNEY_TUNING.season.backbone[week];
-        expect(ids.length).toBeGreaterThanOrEqual(2); expect(new Set(ids).size).toBe(ids.length);
+        expect(ids.length).toBeGreaterThanOrEqual(week <= TOURNEY_TUNING.gentle.alone ? 1 : 2); expect(new Set(ids).size).toBe(ids.length);
         if (main) expect(ids).toContain(main);
         else expect(ids.some((id) => refusal(offerOf(id), { ...RICH, crowns: 20, renown: 0 }, [flat('new', 40)]) === null)).toBe(true);
       }

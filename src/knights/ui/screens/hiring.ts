@@ -65,6 +65,5 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
   draw();
   const node = screen({ title: 'Knights for hire', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse, beds], body: [el('div', { class: 'kh-split is-list' }, rows, card)], left: [button('Your knights', () => desk.go('knights')).node], right: [right] });
-  desk.tell('hiring');
   return { node, changed: draw };
 }

@@ -28,6 +28,8 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   });
 
   function drop(): void { const was = up; up = null; over.replaceChildren(); was?.view.close?.(); }
+  /** What the steward said about one page is no use on the next. */
+  const hush = (): void => steward.classList.remove('is-on');
   const desk: Desk<Game> = {
     game: () => game,
     set(next) { if (next === game) return; game = next; autosave.changed(); village.changed(); up?.view.changed?.(); },
@@ -39,16 +41,17 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
       void def.load().then((file) => {
         // Another tap got there first, or the house has been closed.
         if (turn !== asked || closed) return;
-        drop();
+        drop(); hush();
         const view = file.open(desk, about);
         // It may have sent us straight on somewhere else as it opened.
         if (turn !== asked) { view.close?.(); return; }
+        if (def.hello) desk.tell(def.hello);
         up = { id, view }; over.replaceChildren(view.node); village.cover(true);
         setBackLayer(view.node, () => desk.home());
         view.node.querySelector<HTMLElement>('.kn-body')?.focus({ preventScroll: true });
       }).catch((error: unknown) => { console.error(error); if (!closed) { desk.home(); desk.say('That page wouldn’t open. Try it again.'); } });
     },
-    home() { asked++; drop(); village.cover(false); village.changed(); },
+    home() { asked++; drop(); hush(); village.cover(false); village.changed(); },
     nextWeek() { desk.set(nextWeek(game)); desk.saveNow(); desk.go('crier'); },
     say(text) { said.textContent = text; said.classList.add('is-on'); clearTimeout(saying); saying = window.setTimeout(() => said.classList.remove('is-on'), SAY_MS); },
     tell(line) {
@@ -61,12 +64,12 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
     leave() {
       if (closed) return;
       closed = true; asked++; drop(); autosave.now(); autosave.stop(); saved.close(); clearTimeout(saying);
-      cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); root.remove(); left();
+      cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); removeEventListener('keydown', heard, true); root.remove(); left();
     },
   };
   // The steward's line goes at the next tap, wherever it lands, and never takes the tap for itself.
-  const heard = (): void => { if (performance.now() - heardAt > HEARD_MS) steward.classList.remove('is-on'); };
-  addEventListener('pointerdown', heard, true);
+  const heard = (): void => { if (performance.now() - heardAt > HEARD_MS) hush(); };
+  addEventListener('pointerdown', heard, true); addEventListener('keydown', heard, true);
 
   const village = openVillage(desk), root = el('main', { class: 'kn kh', attrs: { 'aria-label': game.house.name } }, village.node, over, said, steward, trouble);
   setBackLayer(root, () => desk.leave());

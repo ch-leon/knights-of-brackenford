@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   boardIsUp, candidates, CHECKS, gameFrom, homeThisWeek, mail, mostFor, newGame, nextWeek, outing, outOnQuests, QUESTING, questWords, reply, saveOf, sendParty, whyNotSend, type Game,
+  OPENS,
 } from '../../src/knights/game';
 import { SEASON, whereabouts } from '../../src/knights/house';
 import { LETTER, letterAfter, nextPart, payFor, QUEST_IDS, QUEST_KINDS, QUEST_TUNING, questDef, rewardFor, type QuestId } from '../../src/knights/quests';
@@ -183,7 +184,7 @@ describe('the terms on the page', () => {
 });
 
 describe('the board', () => {
-  it('goes up in week 3', () => { let g = start(); expect(boardIsUp(g)).toBe(false); g = nextWeek(nextWeek(g)); expect(g.house.week).toBe(3); expect(boardIsUp(g)).toBe(true); });
+  it(`goes up in week ${OPENS.quests}`, () => { let g = start(); while (g.house.week < OPENS.quests) { expect(boardIsUp(g)).toBe(false); g = nextWeek(g); } expect(boardIsUp(g)).toBe(true); });
   it('opens in a house saved before there was one, and refuses a broken one', () => {
     const { quests: _, ...older } = saveOf(start()).sections;
     expect(gameFrom(older)).toEqual(start());

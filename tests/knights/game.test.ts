@@ -36,12 +36,12 @@ function playWeek(game: Game, each: (g: Game) => Game = (g) => g): Game {
 }
 
 describe('the opening of a new house', () => {
-  it('is a goose, then a pig fair, and never either of them twice', () => {
+  it('is a goose on its own, then a pig fair and one more joust that anybody can enter', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const year = seasonCalendar(seed, 1), on = (week: number): string[] => year.filter((o) => o.week === week).map((o) => o.competition);
       expect(on(1)[0]).toBe('goose'); expect(on(2)[0]).toBe('pigfair');
-      expect(on(1)).toHaveLength(2); expect(on(2)).toHaveLength(2);
-      expect(on(1).slice(1)).not.toContain('pigfair'); expect(on(2).slice(1)).not.toContain('goose');
+      expect(on(1)).toHaveLength(1); expect(on(2)).toHaveLength(2);
+      expect(['bridge', 'cheese', 'grudge']).toContain(on(2)[1]);
     }
     expect(new Set(Array.from({ length: 40 }, (_, seed) => seasonCalendar(seed, 2)[0]!.competition)).size).toBeGreaterThan(2);
   });
@@ -51,7 +51,7 @@ describe('the opening of a new house', () => {
       const { calendar } = newGame({ seed, name: 'B', colours: 'dragon' }).competitions;
       expect(calendar.every((o) => playable(o.competition))).toBe(true);
       const later = seasonCalendar(seed, season, calendar.map((o) => o.competition));
-      expect(later.length).toBe(9 * 2 + 3 * 2);
+      expect(later.length).toBe(9 * 2 + 3 * 2 - (season === 1 ? 1 : 0));
     }
   });
 

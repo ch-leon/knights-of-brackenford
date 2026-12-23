@@ -1,8 +1,8 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, HIRING_FROM, type Desk, type Game, type OpenScreen } from '../../game';
-import { knightIn, letGo, overallOf, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
+import { asSeen, isOpen, type Desk, type Game, type OpenScreen } from '../../game';
+import { knightIn, letGo, overallOf, TRAINING, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { knownAs } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
@@ -54,7 +54,6 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   }
   draw();
   const node = screen({ title: 'Your knights', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse], body: [el('div', { class: 'kh-split is-list' }, rows, card)],
-    right: turnOf(desk.game().house) >= HIRING_FROM ? [button('Hire a knight', () => desk.go('hiring')).node] : [] });
-  desk.tell('knights');
+    right: isOpen(desk.game(), 'hiring') ? [button('Hire a knight', () => desk.go('hiring')).node] : [] });
   return { node, changed: draw };
 }

@@ -1,6 +1,7 @@
 // The neighbours' letters in the house game: hearing the week's jousts, being saved, and the letters screen's words.
 import { describe, expect, it } from 'vitest';
-import { canEnter, CHECKS, enterCompetition, finish, gameFrom, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, postRows, postWaiting, saveOf, SCREENS, whyNot, type Game } from '../../src/knights/game';
+import { canEnter, CHECKS, enterCompetition, finish, gameFrom, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, OPENS, postRows, postWaiting, saveOf, SCREENS, whyNot, type Game } from '../../src/knights/game';
+import { turnOf } from '../../src/knights/house';
 import { answerLetter, letterOf } from '../../src/knights/neighbours';
 import { COMPETITION_NUMBERS } from '../../src/knights/tourney';
 import { priceOf } from '../../src/knights/ui/screens/letters';
@@ -59,10 +60,14 @@ describe('letters in the house game', () => {
 });
 
 describe('the letters screen', () => {
-  it('has a button beside the village from week 2', () => {
-    const def = SCREENS.find((s) => s.id === 'letters')!, g = start();
+  it('has a button beside the village from the week the post opens, with a letter in it, and nobody else writes before that', () => {
+    const def = SCREENS.find((s) => s.id === 'letters')!;
     expect([def.place, def.label]).toEqual(['home', 'Post']);
-    expect([def.when!(g), def.when!(nextWeek(g))]).toEqual([false, true]);
+    for (let seed = 1; seed <= 20; seed++) {
+      let g = start(seed);
+      for (; turnOf(g.house) < OPENS.post; g = nextWeek(g)) { expect(def.when!(g)).toBe(false); expect(g.neighbours.post).toHaveLength(1); }
+      expect(def.when!(g)).toBe(true); expect(g.neighbours.post.some((p) => p.turn === OPENS.post)).toBe(true);
+    }
   });
 
   it('gives its button a dot while anything wants an answer, and none when nothing does', () => {

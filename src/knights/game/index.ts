@@ -7,12 +7,13 @@ export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUES
 export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
 export { atGate, findHome, livingHere, placesFor, sendOn, takeIn, turnUp, type LodgersState } from './lodgers';
-export { afterHiring, HIRING_FROM, takeOn, type AfterHiring, type HiringState } from './hiring';
+export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hiring';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore, metAnybody } from './rivals';
 export { strangerCase, suspectFigure } from './stranger';
-export { hear, LINES, type LineId, type StewardState } from './steward';
+export { isOpen, OPENS, type Opening } from './opening';
+export { hasSaid, hear, LINES, type LineId, type StewardState } from './steward';
 export { atSupper, type SupperState } from './supper';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';
 export { postRows, postWaiting, type PostRow } from './post';

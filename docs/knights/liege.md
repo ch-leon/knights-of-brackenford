@@ -10,7 +10,7 @@ The numbers are drafts.
 
 ## The rules
 
-**A decree** is read out when a season begins (in week 5 of a new house's first). You see what it does and the chance of a visit before you answer.
+**A decree** is read out when a season begins (in week 9 of a new house's first). You see what it does and the chance of a visit before you answer.
 Your answer stands for the season. If that week ends without one, that is a no. All twelve come round
 before any comes back.
 
@@ -67,7 +67,7 @@ favour from his quests is not counted. Rerun it with `LIEGE_SURVEY=60 npx vite-n
 He is a system in the [house game](house-game.md): `src/knights/game/liege.ts`, with a screen in
 `src/knights/ui/screens/liege.ts`. His decree, his favour and the old decrees are saved with the house.
 
-- **A new house hears from him in week 5,** after its first Quarter-Day, so the first month stays simple. That
+- **A new house hears from him in week 9,** after its second Quarter-Day, so the first weeks stay simple. That
   decree lasts the rest of the season. Later ones are read out in week 1. A house saved before he existed gets one at once.
 - **The competitions ask him about everything:** who may enter, the fee, the odds shown and what is paid.
   `src/knights/game/competitions.ts` does it, so a screen only has to show `feeFor`, `prizesFor` and `seatsFor`, not the numbers in the tuning file.
