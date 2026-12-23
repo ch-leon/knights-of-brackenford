@@ -15,7 +15,7 @@ const GRUDGE = makeRecruit(4021, { order: 'Commander' });
 const HEARD_MS = 900, SAY_MS = 4200;
 
 export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left: () => void): void {
-  let game = first, up: { id: string; view: OpenScreen } | null = null, asked = 0, closed = false, raf = 0, last = performance.now(), saying = 0, heardAt = 0;
+  let game = first, up: { id: string; view: OpenScreen } | null = null, asked = 0, closed = false, leaving = false, raf = 0, last = performance.now(), saying = 0, heardAt = 0;
   const over = el('div', { class: 'kh-over' }), said = el('div', { class: 'kh-say', attrs: { role: 'status', 'aria-live': 'polite' } });
   const steward = el('div', { class: 'kn kh-steward', attrs: { role: 'status', 'aria-live': 'polite' } });
   const trouble = el('div', { class: 'kn kh-trouble', attrs: { role: 'alert' } });
@@ -23,16 +23,24 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   const autosave = startAutosave(saved, () => saveOf(game), (problem) => {
     console.error('House not saved:', problem.reason, problem.detail ?? '');
     const again = problem.reason === 'changed' || problem.reason === 'closed';
-    trouble.replaceChildren(el('span', { text: problem.message }), again ? button('Open it again', () => location.reload()).node : button('Try again', () => { desk.saveNow(); }).node);
+    trouble.replaceChildren(el('span', { text: problem.message }), again ? button('Open it again', () => location.reload()).node : button('Try again', () => { desk.saveNow(); }).node,
+      // They asked to go and couldn't. Nobody is kept in a house because their phone is full.
+      ...(leaving && !again ? [button('Close without saving', close).node] : []));
     trouble.hidden = false;
   });
 
+  /** Shut the house as it was last saved. */
+  function close(): void {
+    if (closed) return;
+    closed = true; asked++; drop(); autosave.stop(); saved.close(); clearTimeout(saying);
+    cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); root.remove(); left();
+  }
   function drop(): void { const was = up; up = null; over.replaceChildren(); was?.view.close?.(); }
   const desk: Desk<Game> = {
     game: () => game,
     set(next) { if (next === game) return; game = next; autosave.changed(); village.changed(); up?.view.changed?.(); },
     keep(next) { game = next; },
-    saveNow() { const { ok } = autosave.now(); if (ok) trouble.hidden = true; return ok; },
+    saveNow() { const { ok } = autosave.now(); if (ok) { trouble.hidden = true; leaving = false; } return ok; },
     go(id, about) {
       const def = SCREENS.find((s) => s.id === id), turn = ++asked;
       if (!def) throw new Error(`No screen called ${id}`);
@@ -58,11 +66,8 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
       desk.keep(heard.game); autosave.changed();
       steward.replaceChildren(face(GRUDGE, game.house.colours, 40), el('p', { text: heard.text })); steward.classList.add('is-on'); heardAt = performance.now();
     },
-    leave() {
-      if (closed) return;
-      closed = true; asked++; drop(); autosave.now(); autosave.stop(); saved.close(); clearTimeout(saying);
-      cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); root.remove(); left();
-    },
+    // Closing before it is saved would lose whatever the last save missed. A save that fails says so itself.
+    leave() { if (closed) return; leaving = true; if (desk.saveNow()) close(); },
   };
   // The steward's line goes at the next tap, wherever it lands, and never takes the tap for itself.
   const heard = (): void => { if (performance.now() - heardAt > HEARD_MS) steward.classList.remove('is-on'); };
