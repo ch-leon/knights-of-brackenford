@@ -50,6 +50,9 @@ describe('anyone in the joust', () => {
       for (const state of ['idle', 'lanceCharge', 'cheer'] as State[]) for (let frame = 0; frame < frameCount(state); frame += 3) {
         expect(cropped(isoKnightFrame({ knight, house: 'dragon', heading, state, frame })), `${headgear} ${state} ${frame}`).toBe(false);
       }
+      for (const fidget of ['lance', 'seat', 'horse'] as const) for (let frame = 0; frame < frameCount('idle'); frame += 2) {
+        expect(cropped(isoKnightFrame({ knight, house: 'dragon', heading, state: 'idle', frame, fidget })), `${headgear} ${fidget} ${frame}`).toBe(false);
+      }
       for (let f = 0; f < FALL_FRAMES; f += 1) expect(cropped(isoFallFrame(knight, 'dragon', heading, f)), `${headgear} fall ${f}`).toBe(false);
     }
   });
