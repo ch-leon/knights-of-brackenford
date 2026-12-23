@@ -190,6 +190,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);
     if (panel) fill();
+    stage.setHouse(house.colours, game.banner.raised);
     const g = stage.ghost;
     if (g) aim(g.gx, g.gy);
   }

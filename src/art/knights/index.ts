@@ -4,6 +4,7 @@
 // image URLs. A Phaser scene can upload any buffer with toTexture() from src/art/pixel.ts.
 export { archerFrame, ARCHER_SIZE, DRAWN, type ArcherSpec } from './archer';
 export * from './assets';
+export { BADGE_NAMES, BADGE_SIZE, badgeArt, BADGES, BANNER_SIZE, bannerArt, dressed, isBadge, isPattern, isTrimAt, PATTERN_NAMES, PATTERNS, type Arms, type Badge, type Pattern } from './arms';
 export * from './clips';
 export { crestArt, fallFrame, FALL_FRAMES, FALL_SIZE } from './fall';
 export { bareheaded, HELMET_SIZE, helmetFrame, helmetTurn } from './helmet';

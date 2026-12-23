@@ -14,6 +14,8 @@ export type Vec = readonly [x: number, y: number];
 export type Tone = 0 | 1 | 2 | 3 | 4;
 /** Chooses a tone from local coordinates. */
 export type ToneAt = (x: number, y: number) => Tone;
+/** Chooses a whole ramp from local coordinates, for cloth in two colours. */
+export type RampAt = (x: number, y: number) => Ramp;
 
 const LIGHT = [-0.5, -0.68, 0.54] as const;
 const tone = (d: number): Tone => (d > 0.93 ? 4 : d > 0.64 ? 3 : d > 0.12 ? 2 : d > -0.38 ? 1 : 0);
@@ -81,7 +83,7 @@ export class Brush {
   }
 
   /** A flat-shaded polygon, as x, y pairs. */
-  poly(ramp: Ramp, t: Tone | ToneAt, ...v: number[]): void {
+  poly(ramp: Ramp | RampAt, t: Tone | ToneAt, ...v: number[]): void {
     const pts: Vec[] = [];
     for (let i = 0; i < v.length; i += 2) pts.push(this.p(v[i], v[i + 1]));
     const top = Math.floor(Math.min(...pts.map((q) => q[1]))), bottom = Math.ceil(Math.max(...pts.map((q) => q[1])));
@@ -94,14 +96,15 @@ export class Brush {
       xs.sort((a, b) => a - b);
       for (let i = 0; i + 1 < xs.length; i += 2) {
         for (let x = Math.ceil(xs[i] - 0.5); x <= Math.floor(xs[i + 1] - 0.5); x++) {
-          this.put(x, y, ramp[typeof t === 'number' ? t : t(...this.local(x + 0.5, cy))]);
+          const at = this.local(x + 0.5, cy);
+          this.put(x, y, (typeof ramp === 'function' ? ramp(...at) : ramp)[typeof t === 'number' ? t : t(...at)]);
         }
       }
     }
   }
 
   /** A rounded solid. `angle` turns it inside the current frame; `lift` makes it lighter or darker. */
-  ball(ramp: Ramp, x: number, y: number, rx: number, ry = rx, angle = 0, lift = 0): void {
+  ball(ramp: Ramp | RampAt, x: number, y: number, rx: number, ry = rx, angle = 0, lift = 0): void {
     const [cx, cy] = this.p(x, y);
     const a = angle * RAD, c = this.cos * Math.cos(a) - this.sin * Math.sin(a), s = this.sin * Math.cos(a) + this.cos * Math.sin(a);
     const r = Math.max(rx, ry) + 1;
@@ -112,7 +115,7 @@ export class Brush {
         if (q > 1) continue;
         // Back to screen space for the light.
         const nx = u * c - v * s, ny = u * s + v * c, nz = Math.sqrt(1 - q);
-        this.put(px, py, ramp[tone(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] + lift)]);
+        this.put(px, py, (typeof ramp === 'function' ? ramp(...this.local(px + 0.5, py + 0.5)) : ramp)[tone(nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2] + lift)]);
       }
     }
   }

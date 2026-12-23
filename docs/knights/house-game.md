@@ -100,6 +100,10 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 - **The Crier has no button in the village.** It comes to you every week, and the calendar has a button to read it again.
 - **A second house starts the same gentle way.** The storyboard wanted everything there from the start for that one. Not built.
 
+## The banner
+
+The pattern, badge and motto are the `banner` system. How to draw your knights under it is in [banner.md](banner.md).
+
 ## The rules this step added
 
 - **Season 1 opens the same way for everybody:** Trial by Joust alone in week 1, the Pig Fair Tilt and one other joust in week 2

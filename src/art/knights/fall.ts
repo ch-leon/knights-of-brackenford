@@ -8,7 +8,8 @@ import { FRAMES, drawKnight } from './body';
 import { Brush } from './brush';
 import { drawSparkles } from './effects';
 import { drawShield } from './gear';
-import { livery, type HouseId } from './palette';
+import { dressed, type Pattern } from './arms';
+import type { HouseId } from './palette';
 import { poseAt, type Pose } from './pose';
 import { figureOf, type Emblem, type Someone } from './roster';
 
@@ -39,7 +40,7 @@ export function fallFrame(who: Someone, house: HouseId, frame: number): PixelBuf
   const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = figureOf(who);
   const b = new Brush(FALL_SIZE.w, FALL_SIZE.h, FALL_SIZE.x, FALL_SIZE.y);
   // Turn about the belt, which sits a hip's height above their feet.
-  b.at(0, 0, TURN[f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, livery(house), fallPose(f)); }));
+  b.at(0, 0, TURN[f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, dressed(house, knight.look.pattern), fallPose(f)); }));
   if (f >= DAZED) {
     const a = ((f - DAZED) / 4) * Math.PI;
     for (let i = 0; i < 3; i++) {
@@ -51,8 +52,8 @@ export function fallFrame(who: Someone, house: HouseId, frame: number): PixelBuf
 }
 
 /** A house's arms on a heater shield, 20 by 24, for scoreboards. */
-export function crestArt(house: HouseId, emblem: Emblem): PixelBuffer {
+export function crestArt(house: HouseId, emblem: Emblem, pattern?: Pattern): PixelBuffer {
   const b = new Brush(20, 24, 10, 11);
-  drawShield(b, 'heater', livery(house), emblem);
+  drawShield(b, 'heater', dressed(house, pattern), emblem);
   return b.out;
 }

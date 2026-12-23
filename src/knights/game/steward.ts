@@ -31,6 +31,7 @@ export const LINES = {
   post: 'Letters. The neighbours have learnt our address. I blame the goose.',
   liege: 'His lordship has had an idea. Sit down before you read it.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
+  banner: "Paint's cheap. It's the laughing you pay for.",
   lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
