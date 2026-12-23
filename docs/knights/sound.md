@@ -1,8 +1,8 @@
 # Sound
 
-**Built, not yet connected.** The joust's sounds exist and are tested, but no screen plays them until the
-joust game screen (step A5 in the [cut-over plan](cutover-plan.md)) lands. The levels were set from
-measurements, not by ear, so expect to tune them once they are heard on a phone.
+**On in `#joustlab`.** The house game gets it when it opens the [joust screen](joust-screen.md) (step A6 in
+the [cut-over plan](cutover-plan.md)). The levels were set from measurements, not by ear, so expect to tune
+them once they are heard on a phone.
 
 Everything is generated in code from tones and noise. There are no audio files to license or download.
 
@@ -30,11 +30,9 @@ The village has a smithy, a hen and coins, ready for a screen to use.
 
 ```ts
 const { audio, close } = openKnightsAudio(() => settings); // { muted, volume }
-audio.ready();              // riders waiting: only the murmur
-audio.play(script, seed);   // a pass starts, or is replayed
-audio.tick(filmTime, rate); // every frame, and on after the film ends, so the armour can finish
-audio.leave();              // off the joust screen
-audio.playSfx('smithy');    // a one-off
+const screen = openJoust(host, { ...options, audio });     // the screen does the rest
+screen.close(); close();                                   // on the way out
+audio.playSfx('smithy');                                   // a one-off, anywhere
 ```
 
 Call `audio.applyMasterGain()` after the volume or mute setting changes.

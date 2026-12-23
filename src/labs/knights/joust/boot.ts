@@ -5,6 +5,7 @@
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
 import { makeRecruit } from '../../../knights/people';
+import { openKnightsAudio } from '../../../knights/sound';
 import { ridePass, SIDES, type JoustMatch, type Side } from '../../../match/joust';
 import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../controls';
 import { faceOf, hiredId, personOf } from '../folk';
@@ -30,6 +31,10 @@ export function bootJoustLab(): JoustLab {
     for (const v of VIEWS) viewFaces[v].classList.toggle('is-on', v === view);
     viewButton.setAttribute('aria-label', view === 'side' ? 'Side-on view. Tap for isometric.' : 'Isometric view. Tap for side-on.');
   }
+
+  // On to begin with, though a phone stays silent until the first tap.
+  const sound = { muted: false, volume: 0.8 }, { audio, close: silence } = openKnightsAudio(() => sound);
+  const soundButton = button('Sound', () => { sound.muted = !sound.muted; audio.applyMasterGain(); soundButton.setAttribute('aria-pressed', String(!sound.muted)); }, { attrs: { 'aria-pressed': 'true' } });
 
   // ── Who rides ────────────────────────────────────────────────────────────
   const ridersButton = button('Riders', () => showPanel(panel.hidden), { attrs: { 'aria-expanded': 'false', 'aria-controls': 'jl-panel' } });
@@ -64,11 +69,11 @@ export function bootJoustLab(): JoustLab {
   const style = h('style', { text: KNIGHTS_LAB_CSS + JOUST_LAB_CSS });
   document.head.append(style);
   const screen = openJoust(document.body, {
-    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), view, speed,
+    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), view, speed, audio,
     onCall: (left, joust) => ridePass(joust, { left }),
     onSpeed: (to) => { speed = to; share(); },
     endings: [{ label: 'New seed', act: () => rebook({ ...bout, seed: nextSeed(bout.seed) }) }, { label: 'Rematch', act: () => rebook(bout) }],
-    tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [viewButton, ridersButton] },
+    tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [soundButton, viewButton, ridersButton] },
   });
   screen.root.classList.add('kl'); screen.root.append(panel);
   function rebook(to: Bout): void {
@@ -80,6 +85,6 @@ export function bootJoustLab(): JoustLab {
   const unhop = reloadOnHop(JOUST_LAB_HASH);
   share(); showView();
   return { root: screen.root, match: screen.joust, phase: screen.phase, stop: () => {
-    window.removeEventListener('keydown', onKey); unhop(); screen.close(); style.remove();
+    window.removeEventListener('keydown', onKey); unhop(); screen.close(); silence(); style.remove();
   } };
 }
