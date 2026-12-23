@@ -258,7 +258,7 @@ describe('#recruitlab', () => {
   });
 
   it('carries what is on screen in the address, and shrugs off nonsense', () => {
-    for (const hash of ['#recruitlab?view=board&seed=12&week=5&open=2&mode=mounted&action=cheer', '#recruitlab?view=gallery&seed=9&crowd=house&picture=mounted&order=Cleric&matching=1&open=11&mode=foot&action=idle']) expect(hashFor(stateFromHash(hash))).toBe(hash);
+    for (const hash of ['#recruitlab?view=board&seed=12&week=5&open=2&mode=mounted&action=cheer', '#recruitlab?view=gallery&seed=9&crowd=house&picture=mounted&order=Cleric&matching=1&open=11&mode=foot&action=idle', '#recruitlab?view=gallery&seed=9&crowd=house&picture=face&temper=smug']) expect(hashFor(stateFromHash(hash))).toBe(hash);
     expect(stateFromHash('#recruitlab?view=attic&seed=-4&week=zero&open=99&order=Baker')).toMatchObject({ view: 'board', seed: 0, week: 1, open: null, order: 'all' });
   });
 

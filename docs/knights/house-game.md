@@ -56,4 +56,6 @@ it is in the football game's first load.
   isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
 - **Walk out halfway and your knights finish without you** when the week ends.
+- **The Grand Tourney is by invitation.** The first seven in the season's race ride, and a local hero
+  ([competitions](competitions.md#the-race-to-the-grand-tourney)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.

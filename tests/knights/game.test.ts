@@ -120,6 +120,15 @@ describe('the list of systems', () => {
   it('has no two screens or sections with one name', () => {
     for (const ids of [SCREENS.map((s) => s.id), SYSTEMS.map((s) => s.id)]) expect(new Set(ids).size).toBe(ids.length);
   });
+  it('opens a house saved before quests paid in full, and turns its season', () => {
+    const { sections } = saveOf(start()), { land: _, patrons: __, waiting: ___, ...old } = sections.house as Game['house'];
+    expect(checkHouse(old)).toBeNull();
+    let g = gameFrom({ ...sections, house: old })!;
+    expect(g).toEqual(start());
+    for (let i = 0; i < SEASON.weeks; i++) g = nextWeek(g);
+    expect(g.house.season).toBe(2);
+    for (const bad of [{ land: -1 }, { waiting: 2 }, { patrons: { 'the uncle': 'lots' } }]) expect(checkHouse({ ...start().house, ...bad })).not.toBeNull();
+  });
   it('starts a system fresh when an older save has never heard of it, and refuses rubbish', () => {
     const { sections } = saveOf(start()), { crier: _, ...older } = sections;
     expect(gameFrom(older)).toEqual(start());

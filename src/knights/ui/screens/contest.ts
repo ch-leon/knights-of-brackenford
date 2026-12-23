@@ -42,7 +42,7 @@ const odd: Opener = ({ host, competition, rider, call, back, after }) => {
     contest: currentContest(c)!, figures, occasion: `Week ${c.offer.week}`, tools: { start: [back] },
     onCall: (move) => {
       const bout = call(move);
-      return bout && bout.sport !== 'joust' ? bout.match : null;
+      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' ? bout.match : null;
     },
     endings: [{ label: 'Carry on', act: after }],
   });
