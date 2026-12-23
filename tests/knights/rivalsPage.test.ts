@@ -1,8 +1,10 @@
 // The Rivals page: the facts it is made of, where it opens, how it puts things, and what other systems can add to it.
 import { describe, expect, it } from 'vitest';
-import { newGame, openAt, rivalBook, rivalsOf, SCREENS, type Game } from '../../src/knights/game';
+import { newGame, nextWeek, openAt, raceIn, rivalBook, rivalsOf, SCREENS, type Game } from '../../src/knights/game';
 import { FEUD_NAMES, RIVALS_TUNING as T, STYLES, type RivalRecord } from '../../src/knights/rivals';
 import { PARTS, said, seenAs, type RivalPart } from '../../src/knights/ui/rivalParts';
+import { MOOD_WORDS, moods } from '../../src/knights/ui/rivalMoods';
+import { lineText, race, raceRows } from '../../src/knights/ui/rivalRace';
 import { recordText, ridingText } from '../../src/knights/ui/screens/rivals';
 
 const record = (r: Partial<RivalRecord>): RivalRecord => ({ met: 1, won: 0, metNow: 1, wonNow: 0, heat: 0, owed: false, settled: 0, last: { season: 1, week: 1 }, ...r });
@@ -66,5 +68,34 @@ describe('the page', () => {
     expect(seenAs([named('a'), {}, named('b')], game, rider).name).toBe(`${rider.name}ab`);
     expect(seenAs(PARTS, game, rider).id).toBe(rider.id);
     expect(said([{}, { rider: () => null }], (p) => p.rider?.(game, rider))).toEqual([]);
+  });
+});
+
+describe('moods on the page', () => {
+  it('puts a rival’s mood on their face, and leaves strangers as they are', () => {
+    const game = start({ 'rival-0-0': record({ met: 3, won: 0, owed: true, heat: 6 }) }), [sore, stranger] = rivalsOf(game.house)[0]!.riders;
+    expect(moods.look!(game, sore!).look).not.toEqual(sore!.look); expect(moods.look!(game, stranger!)).toEqual(stranger);
+    expect(moods.rider!(game, stranger!)).toBeNull();
+    for (const words of Object.values(MOOD_WORDS)) expect(words).not.toMatch(/\.$/);
+  });
+});
+
+describe('the race on the page', () => {
+  let game = newGame({ seed: 7, name: 'House Test', colours: 'dragon' });
+  it('starts with your knights and nobody through', () => {
+    const { through, rest } = raceRows(game);
+    expect(through).toEqual([]); expect(rest.map((r) => r.id).sort()).toEqual(game.house.knights.map((k) => k.id).sort());
+    expect(race.rider!(game, rivalsOf(game.house)[0]!.riders[0]!)).toBeNull();
+  });
+  it('then has everybody who has scored, in order, with seven above the line', () => {
+    for (let i = 0; i < 6; i++) game = nextWeek(game);
+    const { through, rest } = raceRows(game), all = [...through, ...rest];
+    expect(through).toHaveLength(7); expect(all.map((r) => r.place)).toEqual([...all.map((r) => r.place)].sort((a, b) => a - b));
+    expect(all.filter((r) => r.yours)).toHaveLength(game.house.knights.length);
+    expect(all.filter((r) => !r.yours)).toHaveLength(raceIn(game).filter((r) => !r.yours && r.points).length);
+  });
+  it('says what the line means', () => {
+    expect(lineText(7)).toBe('Only the first 7 ride. One more place is kept for a local hero.');
+    expect(lineText(6)).toBe('1 place still empty. One more place is kept for a local hero.');
   });
 });

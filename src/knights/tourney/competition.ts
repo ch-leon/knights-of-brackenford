@@ -1,15 +1,16 @@
 // src/knights/tourney/competition.ts — a competition from the entry desk to the prize-giving.
 //
-// Every step takes a competition and returns a new one. The joust being ridden is never stored: it is
+// Every step takes a competition and returns a new one. The bout being ridden is never stored: it is
 // ridden again from its dice and your calls so far, so reloading can't change a pass you have called.
-// The odd contests work the same way, from your moves.
+// What is being played is up to the sport (sports.ts), so nothing here knows how to joust or eat a pie.
 import type { HouseId } from '../../art/knights/palette';
-import { ridePass, simulateJoust, startJoust, SIDES, type Call, type Jouster, type JoustMatch } from '../../match/joust';
-import { CONTEST_NUMBERS, contestOver, mishapsOf, playRound, ranking, startContest, type Contest, type Move } from '../contest';
+import type { Call, JoustMatch } from '../../match/joust';
+import { CONTEST_IDS, type Contest, type Move } from '../contest';
 import { branch, chance } from '../people/roll';
-import { asJouster, barred, drawFor, fieldFor, type RivalHouse } from './field';
+import { barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
-import { COMPETITION_NUMBERS, TOURNEY_TUNING as T } from './tuning';
+import { sportOf, type FieldResult, type PairSport, type SportId, type SPORTS } from './sports';
+import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing } from './types';
 
 /** What the entry desk asks about the house. */
@@ -32,83 +33,100 @@ export function enter(offer: Offer, who: Applicant, knights: readonly Entrant[],
   if (message) return { ok: false, message };
   const { riders, fee } = COMPETITION_NUMBERS[offer.competition];
   const yours = knights.map((k) => ({ ...k, house: who.house })), others = fieldFor(offer, rivals, riders - yours.length, who.house);
-  return { ok: true, fee: fee * yours.length, competition: { offer, entrants: drawFor(offer, yours, others), mine: yours.map((k) => k.id), bouts: [], calls: [], moves: [] } };
+  return { ok: true, fee: fee * yours.length, competition: { offer, entrants: drawFor(offer, yours, others), mine: yours.map((k) => k.id), bouts: [], calls: [] } };
 }
 
-/** How the jousts run, or null for an odd contest. */
-const shapeOf = (c: Competition): (typeof RUNNING)['knockout'] | null => { const { shape } = COMPETITION_NUMBERS[c.offer.competition]; return shape === 'contest' ? null : RUNNING[shape]; };
+const rowOf = (c: Competition): CompetitionNumbers => COMPETITION_NUMBERS[c.offer.competition];
+const sportIn = (c: Competition): SportId => rowOf(c).sport ?? 'joust';
+/** The sport, when it is one that is played in twos. */
+const pairSport = (c: Competition): PairSport | null => { const s = sportOf(rowOf(c)); return s.kind === 'pair' ? s : null; };
+/** How the bouts run, or null when everybody is in the same one. */
+const shapeOf = (c: Competition): (typeof RUNNING)['knockout'] | null => { const { shape } = rowOf(c); return shape === 'contest' ? null : RUNNING[shape]; };
 const drawOf = (c: Competition): string[] => c.entrants.map((e) => e.id);
 const find = (c: Competition, id: string): Entrant => c.entrants.find((e) => e.id === id)!;
 
-/** `yours` is a joust you make the calls in. Two of your own knights settle it between themselves. */
+/** `yours` is a bout you make the calls in. Two of your own knights settle it between themselves. */
 export interface NextJoust extends Pairing { yours: boolean }
-/** The next joust, with your knight always on the left, or null once it is all over. An odd contest has none. */
+/** The next bout of two, whatever the sport, with your knight always on the left. Null once it is all over, and always in a `contest`. */
 export function nextJoust(c: Competition): NextJoust | null {
-  const pair = shapeOf(c)?.next(drawOf(c), c.bouts);
+  const pair = shapeOf(c)?.next(drawOf(c), c.bouts, sportOf(rowOf(c)).noun);
   if (!pair) return null;
   const left = c.mine.includes(pair.left), right = c.mine.includes(pair.right);
   return right && !left ? { ...pair, left: pair.right, right: pair.left, yours: true } : { ...pair, yours: left !== right };
 }
 
-/** The odd contest as it stands, or null if this one is jousting. Everyone but your knight chooses for themselves. */
+/** A bout as it stands: check `sport` to know what kind of match it is. */
+export type LiveBout = { [K in SportId]: { sport: K; match: ReturnType<(typeof SPORTS)[K]['start']> } }[SportId];
+const live = (c: Competition, match: unknown): LiveBout => ({ sport: sportIn(c), match }) as LiveBout;
+
+const seedFor = (c: Competition, bout: string): number => branch(c.offer.seed, bout).int(0, 0x7fffffff);
+/** Played again from its dice and the calls so far. */
+function replay(c: Competition, p: Pairing | null): unknown {
+  const sport = sportOf(rowOf(c));
+  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)]) : sport.start(seedFor(c, 'contest'), c.entrants);
+  return c.calls.reduce((m, call) => sport.play(m, call), start);
+}
+
+/** The bout you make the calls in, as it stands. In a `contest` it is still there once it is over, to be looked at. */
+export function currentBout(c: Competition): LiveBout | null {
+  if (!shapeOf(c)) return live(c, replay(c, null));
+  const next = nextJoust(c);
+  return next?.yours ? live(c, replay(c, next)) : null;
+}
+/** The joust you are riding, as it stands. */
+export function currentJoust(c: Competition): JoustMatch | null {
+  const bout = sportIn(c) === 'joust' ? currentBout(c) : null;
+  return bout?.sport === 'joust' ? bout.match : null;
+}
+/** The odd contest as it stands, or null if this isn't one. Everyone but your knight chooses for themselves. */
 export function currentContest(c: Competition): Contest | null {
-  const { contest } = COMPETITION_NUMBERS[c.offer.competition], me = c.mine[0]!;
-  if (!contest) return null;
-  let at = c.moves.reduce((k, move) => playRound(k, { [me]: move }), startContest(contest, branch(c.offer.seed, 'contest').int(0, 0x7fffffff), c.entrants));
-  // Once your knight is out there is nothing left to choose, so the rest is played to the end.
-  while (at.standings[me]!.out && !contestOver(at)) at = playRound(at);
-  return at;
-}
-/** Make your move and play the round. Save what comes back before showing `contest`. */
-export function makeMove(c: Competition, move: Move): { competition: Competition; contest: Contest } {
-  const before = currentContest(c);
-  if (!before || contestOver(before)) throw new Error('There is no contest to make a move in');
-  const competition = { ...c, moves: [...c.moves, move] };
-  return { competition, contest: currentContest(competition)! };
-}
-export function isOver(c: Competition): boolean {
-  const contest = currentContest(c);
-  return contest ? contestOver(contest) : nextJoust(c) === null;
+  const id = sportIn(c);
+  return (CONTEST_IDS as readonly string[]).includes(id) ? (currentBout(c)!.match as Contest) : null;
 }
 
-/** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
-const usedBy = (c: Competition, id: string): readonly string[] => [...c.bouts].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
-function setupFor(c: Competition, p: Pairing): Parameters<typeof startJoust>[0] {
-  const rider = (id: string): Jouster => asJouster(find(c, id), c.offer.week, usedBy(c, id));
-  return { seed: branch(c.offer.seed, `joust ${c.bouts.length}`).int(0, 0x7fffffff), left: rider(p.left), right: rider(p.right) };
-}
+export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);
 
-function record(c: Competition, p: Pairing, m: JoustMatch): Competition {
-  const verdict = m.verdict!, last = m.passes[m.passes.length - 1]!, id = (side: 'left' | 'right'): string => p[side];
-  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: id(verdict.winner), by: verdict.by, score: m.score, fallen: last.fallen && id(last.fallen) };
-  const used = SIDES.flatMap((side) => { const spent = m.condition[side].used; return spent?.length ? [[p[side], spent] as const] : []; });
-  if (used.length) bout.used = Object.fromEntries(used);
+/** The competition with this match played as far as it has got. A finished bout of two is written down and its calls forgotten. */
+function kept(c: Competition, p: Pairing | null, match: unknown): Competition {
+  const sport = pairSport(c), done = p && sport?.result(match);
+  if (!p || !done) return { ...c, calls: sportOf(rowOf(c)).callsOf(match) };
+  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen] };
   return { ...c, bouts: [...c.bouts, bout], calls: [] };
 }
 
-/** The joust you are riding, as it stands. */
-export function currentJoust(c: Competition): JoustMatch | null {
-  const next = nextJoust(c);
-  return next?.yours ? c.calls.reduce((m, left) => ridePass(m, { left }), startJoust(setupFor(c, next))) : null;
+/** Make your call, whatever the sport, and play on until your next one. Save what comes back before showing `bout`. */
+export function playCall(c: Competition, call: string): { competition: Competition; bout: LiveBout } {
+  const before = currentBout(c), sport = sportOf(rowOf(c));
+  if (!before || sport.result(before.match)) throw new Error('None of your knights has a call to make now');
+  if (!sport.calls.includes(call)) throw new Error(`"${call}" is not a call in this one`);
+  const match = sport.play(before.match, call);
+  return { competition: kept(c, nextJoust(c), match), bout: live(c, match) };
 }
-
-/** Make your call and ride the pass. Save what comes back before showing `joust`. */
+/** `playCall` for a joust. Save what comes back before showing `joust`. */
 export function makeCall(c: Competition, call: Call): { competition: Competition; joust: JoustMatch } {
-  const before = currentJoust(c);
-  if (!before) throw new Error('None of your knights is riding now');
-  const joust = ridePass(before, { left: call });
-  return { competition: joust.verdict ? record(c, nextJoust(c)!, joust) : { ...c, calls: [...c.calls, call] }, joust };
+  if (sportIn(c) !== 'joust') throw new Error('This is not a joust');
+  const { competition, bout } = playCall(c, call);
+  return { competition, joust: bout.match as JoustMatch };
+}
+/** `playCall` for an odd contest. Save what comes back before showing `contest`. */
+export function makeMove(c: Competition, move: Move): { competition: Competition; contest: Contest } {
+  const { competition, bout } = playCall(c, move);
+  return { competition, contest: bout.match as Contest };
 }
 
-/** Let the next joust, or the rest of the one you are in, be ridden without you. In an odd contest, one round. */
-export function rideNext(c: Competition): Competition {
-  const contest = currentContest(c);
-  if (contest) return contestOver(contest) ? c : makeMove(c, playRound(contest).rounds[contest.rounds.length]!.turns.find((t) => t.id === c.mine[0])!.move).competition;
-  const next = nextJoust(c);
-  if (!next) return c;
-  return record(c, next, simulateJoust(setupFor(c, next), { left: c.calls }));
+function playOn(c: Competition, p: Pairing | null): Competition {
+  const sport = sportOf(rowOf(c));
+  let match = replay(c, p);
+  while (!sport.result(match)) match = sport.play(match);
+  return kept(c, p, match);
 }
-/** Ride everyone else's jousts until it is your turn, or it is over. */
+/** Let the next bout, or the rest of the one you are in, be ridden without you. In a `contest`, as far as your knight's next turn. */
+export function rideNext(c: Competition): Competition {
+  if (isOver(c)) return c;
+  if (shapeOf(c)) return playOn(c, nextJoust(c));
+  return kept(c, null, sportOf(rowOf(c)).play(replay(c, null)));
+}
+/** Ride everyone else's bouts until it is your turn, or it is over. */
 export function skipToMine(c: Competition): Competition {
   let at = c;
   for (let next = nextJoust(at); next && !next.yours; next = nextJoust(at)) at = rideNext(at);
@@ -116,16 +134,7 @@ export function skipToMine(c: Competition): Competition {
 }
 /** Ride all of it without you. */
 export function rideOut(c: Competition): Competition {
-  let contest = currentContest(c);
-  if (contest) {
-    const moves = [...c.moves];
-    while (!contestOver(contest)) {
-      contest = playRound(contest);
-      const mine = contest.rounds[contest.rounds.length - 1]!.turns.find((t) => t.id === c.mine[0]);
-      if (mine) moves.push(mine.move);
-    }
-    return { ...c, moves };
-  }
+  if (!shapeOf(c)) return playOn(c, null);
   let at = c;
   while (!isOver(at)) at = rideNext(at);
   return at;
@@ -135,20 +144,33 @@ export function prizeFor(offer: Offer, place: number): Prize | null {
   return COMPETITION_NUMBERS[offer.competition].prizes.find((p) => place <= p.place) ?? null;
 }
 
-interface Tally { places: Standing[]; record: Record<string, JoustRecord>; xp: Record<string, number>; hurts: { knightId: string; weeks: number }[] }
-function contestTally(c: Competition, contest: Contest): Tally {
-  const id = c.mine[0]!, places = ranking(contest), rounds = contest.rounds.filter((r) => r.turns.some((t) => t.id === id)).length;
-  const hurt = Array.from({ length: mishapsOf(contest, id) }, (_, i) => chance(branch(c.offer.seed, `mishap ${i}`), CONTEST_NUMBERS[contest.id].hurt)).some(Boolean);
-  const won = places[0]!.id === id;
-  return { places, record: { [id]: { ridden: 0, won: 0, unhorsings: 0 } }, xp: { [id]: rounds * T.contestXp.round + (won ? T.contestXp.won : 0) }, hurts: hurt ? [{ knightId: id, weeks: 1 }] : [] };
+/** Where everybody finished, yours or not, in no order. Holding a bridge only places whoever held it. */
+export function placings(c: Competition): readonly Standing[] {
+  if (!isOver(c)) throw new Error('This competition is still going');
+  const sport = sportOf(rowOf(c));
+  return sport.kind === 'field' ? sport.result(replay(c, null))!.places : shapeOf(c)!.places(drawOf(c), c.bouts);
 }
 
-function joustTally(c: Competition): Tally {
+interface Tally { places: readonly Standing[]; record: Record<string, JoustRecord>; xp: Record<string, number>; hurts: { knightId: string; weeks: number }[] }
+/** Everybody in one bout. */
+function fieldTally(c: Competition, { places, did, hurt }: FieldResult): Tally {
   const record: Tally['record'] = {}, xp: Tally['xp'] = {}, hurts: Tally['hurts'] = [];
+  let mishap = 0;
+  for (const id of c.mine) {
+    const { turns, mishaps } = did[id]!, won = places.some((p) => p.id === id && p.place === 1);
+    record[id] = { ridden: 0, won: 0, unhorsings: 0 };
+    xp[id] = turns * T.contestXp.round + (won ? T.contestXp.won : 0);
+    if (Array.from({ length: mishaps }, () => chance(branch(c.offer.seed, `mishap ${mishap++}`), hurt)).some(Boolean)) hurts.push({ knightId: id, weeks: 1 });
+  }
+  return { places, record, xp, hurts };
+}
+
+function pairTally(c: Competition): Tally {
+  const record: Tally['record'] = {}, xp: Tally['xp'] = {}, hurts: Tally['hurts'] = [], jousting = sportIn(c) === 'joust';
   for (const id of c.mine) {
     const rode = c.bouts.filter((b) => b.left === id || b.right === id), won = rode.filter((b) => b.winner === id);
     const unhorsings = won.filter((b) => b.fallen).length;
-    record[id] = { ridden: rode.length, won: won.length, unhorsings };
+    record[id] = jousting ? { ridden: rode.length, won: won.length, unhorsings } : { ridden: 0, won: 0, unhorsings: 0 };
     xp[id] = rode.length * T.xp.ridden + won.length * T.xp.won + unhorsings * T.xp.unhorsing;
     let weeks = 0;
     c.bouts.forEach((b, i) => {
@@ -164,7 +186,7 @@ function joustTally(c: Competition): Tally {
 /** The prize-giving. The same competition always gives the same result, so the house can check `id` and apply it once. */
 export function settle(c: Competition): CompetitionResult {
   if (!isOver(c)) throw new Error('This competition is still going');
-  const contest = currentContest(c), { places, record, xp, hurts } = contest ? contestTally(c, contest) : joustTally(c);
+  const sport = sportOf(rowOf(c)), { places, record, xp, hurts } = sport.kind === 'field' ? fieldTally(c, sport.result(replay(c, null))!) : pairTally(c);
   const finishes = places.filter((s) => c.mine.includes(s.id)).sort((a, b) => a.place - b.place)
     .map(({ id, place }) => ({ knightId: id, place, for: prizeFor(c.offer, place)?.for ?? 'Went home early' }));
   // A house rides as one, so it is paid as one.
@@ -184,7 +206,7 @@ export interface Outlook {
 }
 /** An honest guess before you enter: the same riders, over and over, with other dice than the real ones. */
 export function outlook(competition: Competition, tries = 200): Outlook {
-  const { offer, mine } = competition, fresh = { ...competition, bouts: [], calls: [], moves: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
+  const { offer, mine } = competition, fresh = { ...competition, bouts: [], calls: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
   for (let i = 0; i < tries; i++) {
     const r = settle(rideOut({ ...fresh, offer: { ...offer, seed: branch(offer.seed, `outlook ${i}`).int(0, 0x7fffffff) } }));
     sum.win += r.finishes[0]!.place === 1 ? 1 : 0; sum.crowns += r.crowns; sum.renown += r.renown; sum.hurt += r.hurts.length ? 1 : 0;

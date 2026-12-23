@@ -3,6 +3,8 @@
 //
 // To add yours, write a RivalPart and put it in PARTS. The page works with none of them.
 import type { Desk, Game, HousePage } from '../game';
+import { moods } from './rivalMoods';
+import { race } from './rivalRace';
 import type { Rival } from '../tourney';
 
 export interface RivalPart {
@@ -18,7 +20,7 @@ export interface RivalPart {
   button?(desk: Desk<Game>): Node | null;
 }
 
-export const PARTS: readonly RivalPart[] = [];
+export const PARTS: readonly RivalPart[] = [moods, race];
 
 export const seenAs = (parts: readonly RivalPart[], game: Game, rider: Rival): Rival => parts.reduce((r, p) => p.look?.(game, r) ?? r, rider);
 /** What every part has to say, leaving out those with nothing. */

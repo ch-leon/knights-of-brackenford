@@ -1,11 +1,10 @@
 // src/knights/ui/screens/rivals.ts — the seven rival houses: a list down the left, one in full on the right, and
 // whatever other systems add (rivalParts.ts). `about` is a house's id, a rider's id, or a part's page.
-import { css } from '../../joust/backdrop';
-import { HOUSES, type HouseId } from '../../../art/knights';
+import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import { openAt, rivalBook, type Desk, type Game, type HousePage, type OpenScreen, type RiderPage } from '../../game';
 import { FEUD_NAMES, type RivalRecord } from '../../rivals';
-import { face } from '../faces';
+import { dressed, face } from '../faces';
 import { picker, screen, toned } from '../parts';
 import { PARTS, said, seenAs, type RivalPart } from '../rivalParts';
 import { plural } from '../words';
@@ -23,11 +22,6 @@ export function ridingText({ riding, more }: Pick<HousePage, 'riding' | 'more'>)
   return riding.name ? riding.text : `Rumour: ${riding.text} ${again} to be sure.`;
 }
 const metText = ({ met, won }: Pick<HousePage, 'met' | 'won'>): string => (met ? `Won ${won} of ${met}` : 'Never met');
-
-function dressed<T extends HTMLElement>(node: T, id: HouseId): T {
-  node.style.setProperty('--cloth', css(HOUSES[id].cloth)); node.style.setProperty('--trim', css(HOUSES[id].trim));
-  return node;
-}
 
 export const open = (desk: Desk<Game>, about?: string): OpenScreen => openWith(PARTS, desk, about);
 

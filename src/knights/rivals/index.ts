@@ -3,5 +3,6 @@ export { FEUD_NAMES } from './content';
 export { fightingTalk, ridingOf, type FightingTalk, type Riding } from './talk';
 export * from './ledger';
 export { dealStyles, STYLE_IDS, STYLES, styleEffects, type RidingStyle, type StyleId } from './styles';
+export { temperOf } from './temper';
 export { RIVALS_TUNING } from './tuning';
 export * from './types';
