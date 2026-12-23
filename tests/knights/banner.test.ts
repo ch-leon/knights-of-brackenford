@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import { BADGES, bannerArt, badgeArt, crestArt, dressed, HOUSE_IDS, isTrimAt, KNIGHTS, knightFrame, livery, PATTERNS } from '../../src/art/knights';
 import { isoKnightFrame } from '../../src/art/knights/iso';
+import { hatOf } from '../../src/art/knights/people/trophy';
 import { buildingArt } from '../../src/art/knights/village/buildings';
 import {
-  armsFrom, banner, CHECKS, enterCompetition, gameFrom, MOTTO_MOST, MOTTOES, newGame, nextWeek, onThisWeek, raise, riderIn, rollBanner, saveOf, tidyMotto, wearing, type Banner, type Game,
+  armsFrom, asSeen, banner, CHECKS, enterCompetition, gameFrom, MOTTO_MOST, MOTTOES, newGame, nextWeek, onThisWeek, raise, riderIn, rivalsOf, rollBanner, saveOf, tidyMotto, wearing, type Banner, type Game,
 } from '../../src/knights/game';
 import { decodeSave, encodeSave } from '../../src/knights/save/envelope';
 
@@ -58,6 +59,15 @@ describe('who wears it', () => {
     expect(wearing(KNIGHTS.torra, GOOSE).look).toBe(now.look);
     expect(wearing(KNIGHTS.torra, { ...GOOSE, badge: 'boot' }).look.emblem).toBe('boot');
     expect(wearing(KNIGHTS.torra, null)).toBe(KNIGHTS.torra);
+  });
+  it('goes with a hat they won, and never onto a rival', () => {
+    const game = start(GOOSE), torra = game.house.knights.find((k) => k.id === 'torra')!, rival = rivalsOf(game.house).flatMap((h) => h.riders).find((r) => hatOf(r.look, r.house))!;
+    const won: Game = { ...game, hats: { ...game.hats, taken: [{ owner: rival.id, by: 'torra', hat: hatOf(rival.look, rival.house)! }] } };
+    const { look } = asSeen(won, torra);
+    expect(look).toMatchObject({ emblem: 'goose', pattern: 'chevron', face: { headgear: hatOf(rival.look, rival.house)!.headgear } });
+    expect(asSeen(won, torra).look).toBe(look);
+    expect(asSeen(won, rival).look.pattern).toBeUndefined();
+    expect(asSeen(won, rival).look.emblem).toBe(rival.look.emblem);
   });
   it('is your riders and never the other side', () => {
     const game = start(GOOSE), into = enterCompetition(game, onThisWeek(game)[0]!.id, ['torra']);

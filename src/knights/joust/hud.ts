@@ -2,6 +2,7 @@
 import { crestArt, HOUSES, KNIGHT_IDS, KNIGHTS, portraitArt, PORTRAITS, type Figure, type HouseId } from '../../art/knights';
 import { JOUST_TUNING, other, type JoustMatch, type Outcome, type Side } from '../../match/joust';
 import { el } from '../../ui/dom';
+import { isStranger } from '../tourney';
 import { css } from './backdrop';
 import { toCanvas } from './canvas';
 
@@ -22,6 +23,9 @@ export function likeness({ look }: Figure, house: HouseId): HTMLElement {
   return el('img', { attrs: { src: PORTRAITS[KNIGHT_IDS.find((id) => KNIGHTS[id].look.head === look.head)!], alt: '', draggable: 'false', decoding: 'async' } });
 }
 
+/** Whose banner they ride under. The Masked Stranger's black is borrowed, so naming it would be a false clue. */
+const bannerOf = (r: { id: string; house: string }): string => (isStranger(r) ? 'No banner' : HOUSES[r.house as HouseId].name);
+
 export function plate(side: Side): Plate {
   const face = el('span', { class: 'jl-face' }), crest = el('span', { class: 'jl-crest' }), name = el('b', { class: 'jl-name' }), house = el('span', { class: 'jl-house' });
   const pips = el('span', { class: 'jl-pips' }), score = el('span', { class: 'jl-score' });
@@ -30,7 +34,7 @@ export function plate(side: Side): Plate {
     node,
     dress(m, { look, mount }) {
       const r = m.riders[side], colours = HOUSES[r.house as HouseId];
-      face.replaceChildren(likeness({ look, mount }, colours.id)); name.textContent = r.name; house.textContent = colours.name;
+      face.replaceChildren(likeness({ look, mount }, colours.id)); name.textContent = r.name; house.textContent = bannerOf(r);
       crest.replaceChildren(toCanvas(crestArt(colours.id, look.emblem, look.pattern)));
       node.style.setProperty('--cloth', css(colours.cloth)); node.style.setProperty('--trim', css(colours.trim));
     },
@@ -43,7 +47,7 @@ export function plate(side: Side): Plate {
       });
       pips.replaceChildren(...all.slice(-PIPS_SHOWN)); house.hidden = total > JOUST_TUNING.passes;
       const r = m.riders[side];
-      node.setAttribute('aria-label', `${r.name}, ${HOUSES[r.house as HouseId].name}: ${m.score[side]} points against ${m.riders[other(side)].name}`);
+      node.setAttribute('aria-label', `${r.name}, ${bannerOf(r)}: ${m.score[side]} points against ${m.riders[other(side)].name}`);
     },
   };
 }

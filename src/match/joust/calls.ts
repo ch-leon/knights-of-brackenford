@@ -1,5 +1,5 @@
 // src/match/joust/calls.ts — the three calls, what they beat, and how the rival picks theirs.
-import { allowedCalls } from './effects';
+import { allowedCalls, effectsOn, rulesOf } from './effects';
 import { JOUST_TUNING as T } from './tuning';
 import { CALLS, other, type Call, type JoustMatch, type Side } from './types';
 
@@ -26,7 +26,7 @@ export function callEdge(mine: Call, theirs: Call): 1 | 0 | -1 {
 
 /**
  * How likely a rider is to make each call when left to themselves: their build, the state of their
- * horse and shield, the score, and what they saw last pass. It never sees the call being made now,
+ * horse and shield, the score, what they saw last pass, and any habit an effect gives them. It never sees the call being made now,
  * so showing it to the player is a fair read and not a peek.
  */
 export function leanings(m: JoustMatch, side: Side): Record<Call, number> {
@@ -40,6 +40,10 @@ export function leanings(m: JoustMatch, side: Side): Record<Call, number> {
   if (late && lead < 0) w.high *= h.chasing;
   if (late && lead > 0) w.brace *= h.leading;
   if (last) w[counterTo(last.calls[other(side)])] *= h.counter;
+  for (const { rule } of rulesOf(effectsOn(m, side), 'lean')) {
+    const to = rule.to === 'again' ? last?.calls[side] : rule.to === 'theirs' ? last?.calls[other(side)] : rule.to;
+    if (to) w[to] *= rule.times;
+  }
   const allowed = allowedCalls(m, side);
   for (const c of CALLS) if (!allowed.includes(c)) w[c] = 0;
   const sum = w.high + w.brace + w.spur;

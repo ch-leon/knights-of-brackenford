@@ -1,9 +1,10 @@
 // src/art/knights/quests/cast.ts — puts your own knights in the picture, in poses only a quest would ask for.
 import { mix, type PixelBuffer } from '../../pixel';
+import { dressed } from '../arms';
 import { drawKnight, FRAMES } from '../body';
 import { Brush, type Vec } from '../brush';
 import { DAZED, fallPose } from '../fall';
-import { livery, luma, type HouseId } from '../palette';
+import { luma, type HouseId } from '../palette';
 import { poseAt, type Pose } from '../pose';
 import type { Figure } from '../roster';
 import { SIZES } from '../sprite';
@@ -67,12 +68,17 @@ export function place(s: Stage, knight: Figure, house: HouseId, at: Spot): Place
   let hand: Vec = [0, 0], head: Vec = [2 + p.hip[0], p.hip[1] - headUp(knight)];
   if (at.pose === 'flat') {
     // Turned about the belt until they lie on their back, head to the left.
-    b.at(0, -11, -90, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, livery(house), p); }));
+    b.at(0, -11, -90, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, dressed(house, knight.look.pattern), p); }));
     head = [-24, -12];
-  } else hand = drawKnight(b, knight, livery(house), p).hand;
+  } else hand = drawKnight(b, knight, dressed(house, knight.look.pattern), p).hand;
   if (!at.bare) s.shadow(at.x, at.y, at.pose === 'flat' ? 26 : 15);
   if (at.state) changed(b.out, at.state);
   s.b.stamp();
   s.out.blit(at.flip ? flipped(b.out) : b.out, Math.round(at.x) - (at.flip ? w - 1 - x : x), Math.round(at.y) - y);
   return { hand: [at.x + hand[0] * side, at.y + hand[1]], head: [at.x + head[0] * side, at.y + head[1]] };
+}
+
+/** Up to four spots along the front, all doing the same thing. The leader's comes first. */
+export function row(xs: readonly number[], pose: PoseId, more: Partial<Spot> = {}): readonly Spot[] {
+  return xs.map((x, i) => ({ x, y: [149, 146, 152, 156][i]!, pose, ...more }));
 }

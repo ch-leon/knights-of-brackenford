@@ -81,3 +81,20 @@ export const SUPPER = {
     fell: 10, won: 8, contest: 8, questWon: 8, questLost: 8, unpaid: 6, joined: 6, left: 6, lost: 5, mixed: 5, backPay: 4, fit: 3, raise: 2, stat: 3, quiet: 2, empty: 1,
   },
 } as const;
+
+/** How old each named knight is when they join. Only a Mother Hen asks. */
+export const NAMED_AGE: Readonly<Record<KnightId, number>> = {
+  torra: 30, cael: 26, pip: 17, iri: 24, hesper: 35, bram: 28, osric: 47, aldous: 45,
+};
+
+/** Ids into people/traits.ts. Everyone has one that works at home, five have one for the joust, and none changes a wage. */
+export const NAMED_TRAITS: Readonly<Record<KnightId, readonly string[]>> = {
+  torra: ['iron-seat', 'geese'],
+  cael: ['good-nose', 'slow-burner'],
+  pip: ['takes-notes', 'giant-killer'],
+  iri: ['crowd-darling', 'silver-tongue'],
+  hesper: ['perfectionist', 'no-fuss'],
+  bram: ['dragon-manners', 'hothead'],
+  osric: ['healing-hands', 'cool-head'],
+  aldous: ['mother-hen', 'old-campaigner'],
+};

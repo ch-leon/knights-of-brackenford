@@ -16,3 +16,4 @@ export * from './village';
 export { portraitArt } from './people/portrait';
 export { PORTRAIT_SIZE } from './people/easel';
 export { TEMPERS, inTemper, type Face, type Temper } from './people/face';
+export { hatOf, wearing, type Hat } from './people/trophy';

@@ -17,6 +17,19 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. The house game has it
 2. **Who goes.** Each quest uses two of the six stats. A knight is Ideal, Good, Fair or Poor for it,
    and the lab says why. Extra knights help a little. The chance shown is exactly the chance rolled,
    and it always sits between 5% and 95%.
+   Some traits count too, and the reason says so. They change the odds shown, so they are the odds rolled:
+
+   | Trait | On a quest |
+   |---|---|
+   | Good with Dragons, Afraid of Geese | 10 points better, or worse, on monster quests. The Goose War counts as geese |
+   | Silver Tongue, Says It Out Loud | 10 points better, or worse, at court |
+   | Old Campaigner, Homebody | 8 points better, or worse, on wars and anything of four weeks or more |
+   | Show-off | 5 points worse on all of them |
+   | Nose for Treasure | A quarter more crowns from a search |
+   | Holds the Map Upside Down | Everyone is away a week longer |
+
+   Ten points is worth 20% on a quest for one. Numbers: `src/knights/people/habits.ts`.
+   Friends, rivals and knights who are Not Speaking change the odds when both go. See [bonds.md](bonds.md).
 3. **Being away.** A knight on a quest can't ride in a tourney. Before you send them, you see how
    many tourneys they'd miss and what those would have earned.
 4. **Coming home.** Success pays exactly what the board promised. Failure means hurt for a few weeks
@@ -43,6 +56,21 @@ what happened to them, and goes to the front of the queue 4 weeks later, once ev
 - A story that is over rests for 30 weeks. Then it can start again, with a new pitch for its first part.
 - Later parts pay the same kinds of thing as the rest of their kind, and the last ones pay a little more.
 
+## Letters from the road
+
+Halfway through a quest of three weeks or more, whoever went writes home with a choice. The words are in `letters.ts`.
+
+| Answer | Chance | Crowns and renown |
+|---|---|---|
+| Push on | Down 8 to 20 points, by kind | Half as much again |
+| Play it safe | Up 10 to 20 points | 40% to 70% of them |
+| Say nothing | As it was | As they were |
+| Call them home | None | None. Back next week, and nobody is hurt |
+
+The new chance and pay are on the button before you press it. Gear, land, patrons and new knights don't change. Pushing on
+suits a party that was likely to win, and playing it safe one that wasn't. Being called home isn't an ending: a story
+stays where it was, and the quest can come back after 6 weeks.
+
 ## The four kinds
 
 Each pays something the others don't. To change a kind, change its row in `tuning.ts`.
@@ -63,8 +91,8 @@ Each kind has one scene that suits any quest of that kind: a misty moor, two cam
 wedding in a great hall, and something large in the woods. A quest worth its own picture gets a new scene and
 a row in `OWN` in `index.ts`. Until then it uses its kind's, and so does any quest added later.
 
-Twelve have their own so far: every monster, the griffin, the well, the Goose War, the trolls, the skeletons,
-the dragon wedding and the ghost. The creatures are in `beasts.ts`, each drawn once and reusable.
+All 24 quests have their own now, and so has every later part of a story. The creatures are in `beasts.ts`, and everybody else (villagers, monks, a duke, a
+baron, several aunts) is in `folk.ts`: pick a gown, a hat, a face and what their arms are doing.
 
 The screens in the main game only need `postcardArt()` for the picture and `postcardAlt()` for the words a
 screen reader says.
@@ -99,6 +127,5 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
 - Should ignoring a story ever end it, or change it? Now it waits for you for ever.
-- Can you call a knight home early? Now you can't.
 - What are land, patrons and gear worth? They only add up in the lab. The [house](house.md#what-quests-bring-home) has a first
   answer for each, and decides who a new knight is.

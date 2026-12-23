@@ -6,6 +6,7 @@
 import { joint, type Brush, type Vec } from './brush';
 import { CLIPS, wrapFrame, type State } from './clips';
 import { clothOver } from './arms';
+import { drawSnort } from './effects';
 import { drawEmblem } from './gear';
 import { GOLD, LEATHER, STEEL, type Livery, type Ramp } from './palette';
 import { dim, type Seat } from './body';
@@ -188,6 +189,7 @@ export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, bar
       b.line(strap[1], 8, -4, 9, 4.4); b.line(strap[1], 8, 2, -2, 5); b.stamp(null);
       b.grid(['kkk', 'kwk', 'kkk'], { k: 0x20161f, w: 0xffffff }, 3.5, -0.5); b.stamp(null);
     });
+    if (pawing) b.at(9, -17, 32, () => b.at(19, 2, 0, () => drawSnort(b, [0.95, -0.3], frame)));
     if (barding && cloth) {
       const [x, y] = [9, -23];
       b.limb(cloth, [x, y], [x - 1, y - 6], 1.8, 2.6); b.limb(cloth, [x - 1, y - 6], [x - 7 + w, y - 8 - w * 0.3], 2.8, 2.2); b.limb(cloth, [x - 7 + w, y - 8 - w * 0.3], [x - 11 + w * 1.6, y - 4], 2.2, 1);

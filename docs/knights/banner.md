@@ -13,7 +13,7 @@ A house has colours, a pattern, a badge and a motto. Leon has not reviewed the p
 
 | You want | Call |
 |---|---|
-| Your own knight, as they look now | `wearing(knight, game.banner.raised)`. `riderIn()` already does it |
+| Your own knight, as they look now | `asSeen(game, knight)`, which also gives them any hat they won. `riderIn()` already does it. With no game to hand, `wearing(knight, arms)` |
 | The banner itself, with its motto | `bannerPicture(zoom, colours, game.banner.raised)` in `src/knights/ui/banner.ts` |
 | Cloth or a shield in the house's pattern | `dressed(colours, look.pattern)` in place of `livery(colours)` |
 | The village | `stage.setHouse(colours, game.banner.raised)` |

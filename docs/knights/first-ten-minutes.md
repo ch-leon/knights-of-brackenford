@@ -1,7 +1,7 @@
 # The first ten minutes
 
 **Draft, for Leon to change.** What a new player sees and does, minute by minute. It is written for
-whoever builds the game screens (step A6 of the [cut-over plan](cutover-plan.md)). Nothing here is built.
+whoever builds the game screens (step A6 of the [cut-over plan](cutover-plan.md)). Most of it is now built, and [the house game](house-game.md#one-new-thing-a-week) has the weeks as they are.
 The steward, every line of text and the choice of opening competitions are proposals.
 
 ## The idea

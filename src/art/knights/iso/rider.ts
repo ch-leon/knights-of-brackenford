@@ -71,8 +71,8 @@ function held(b: Brush, k: Kit, pose: Pose, at: Vec, flip: boolean): void {
   }
 }
 
-/** Draw horse and rider together: they overlap in a different order each way. */
-export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose, pawing = false): void {
+/** Draw horse and rider together: they overlap in a different order each way. Gives back where the head is. */
+export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose, pawing = false): Vec {
   const k = kit(knight, c), { f } = k, { look } = knight, seat = isoSeat(heading, state, frame, pawing);
   const horse = isoHorse(b, heading, knight.mount.coat, state, frame, { colours: c, emblem: look.emblem }, pawing);
   // One set of numbers, facing right; going away they are read in a mirror.
@@ -100,7 +100,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
     b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
-    return;
+    return head;
   }
   const left = chest(-f.wide * 0.78, -up + 4), right = chest(f.wide * 0.76, -up + 4);
   const lanceHand: Vec = [right[0] - pose.near[0], right[1] + pose.near[1]], shieldHand: Vec = [left[0] - pose.far[0], left[1] + pose.far[1] + 1];
@@ -117,4 +117,5 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
   arm(b, k, left, shieldHand, false, -1);
   if (look.shield) { const s = look.shield; b.at(shieldHand[0] - 1, shieldHand[1], lean * 0.5, () => drawShield(b, s, c, look.emblem)); }
   horse.tail();
+  return head;
 }

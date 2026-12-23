@@ -78,6 +78,5 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
   draw();
   const node = screen({ title: 'Rooms in the keep', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse], body: [el('div', { class: 'kp' }, doors, rows)], right: [act] });
-  desk.tell('rooms');
   return { node, changed: draw };
 }

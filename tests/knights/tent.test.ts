@@ -7,7 +7,7 @@ import {
   type Competition, type CompetitionId, type TentJob, type Wear,
 } from '../../src/knights/tourney';
 import { outOfTheTent } from '../../src/knights/tourney/tent';
-import { doJob, enterCompetition, isOver as over, leaveThemToIt, newGame, onThisWeek, tentIn, toMine, whyNot, type Game } from '../../src/knights/game';
+import { doJob, enterCompetition, isOver as over, leaveThemToIt, newGame, nextWeek, onThisWeek, tentIn, toMine, whyNot, type Game } from '../../src/knights/game';
 import { comfortProblems } from '../../src/knights/ui/rules';
 import { horseWords, shieldWords, squireWords } from '../../src/knights/ui/tent';
 import { TENT_CSS } from '../../src/knights/ui/tentStyle';
@@ -154,7 +154,7 @@ describe('the house game', () => {
   it('knows when there is a job to choose, and keeps the one you chose', () => {
     let seen = 0;
     for (let seed = 1; seed <= 12 && !seen; seed++) {
-      const fresh = newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
+      const fresh = nextWeek(newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' }));
       for (const offer of onThisWeek(fresh)) {
         const knight = fresh.house.knights.find((k) => whyNot(fresh, offer, k.id) === null);
         const entered = knight && enterCompetition(fresh, offer.id, [knight.id]);
