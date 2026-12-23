@@ -38,8 +38,8 @@ export interface Rumour { post: Post; count: number; text: string }
 export function rumour(placing: Placing, seed: number): Rumour {
   const post = branch(seed, 'rumour').pick(POSTS), count = placing.filter((p) => p === post).length;
   const where = { front: 'at the front', flank: 'creeping round the side', banner: 'minding the banner' }[post];
-  const many = ['Nobody', 'One', 'Two', 'Three', 'All four'][count]!;
-  return { post, count, text: `Overheard at supper: ${many.toLowerCase()} of them will be ${where}.` };
+  const many = ['none', 'one', 'two', 'three', 'all four'][count]!;
+  return { post, count, text: `Overheard at supper: ${many} of them will be ${where}.` };
 }
 
 const undefended = (men: readonly Man[], side: Side): boolean => !standing(men, side).some((k) => k.at === side);
