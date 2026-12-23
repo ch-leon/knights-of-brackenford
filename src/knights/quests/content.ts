@@ -5,6 +5,7 @@
 // has straight after a name, and call them "they". Don't say how many weeks it took: that number moves.
 // Nobody dies. A failure ends hurt and empty-handed. Tone: docs/hub/tone.md, in armour.
 import type { StatId } from '../../art/knights/roster';
+import { STORY_QUESTS } from './stories';
 import type { GearFind, QuestKind, QuestSource } from './types';
 
 export interface QuestText {
@@ -213,6 +214,7 @@ const quests = {
   },
 } as const satisfies Record<string, QuestText>;
 
-export type QuestId = keyof typeof quests;
-export const QUESTS: Readonly<Record<QuestId, QuestText>> = quests;
-export const QUEST_IDS = Object.keys(quests) as readonly QuestId[];
+/** Every quest, the later parts of the stories included (stories.ts). */
+export type QuestId = keyof typeof quests | keyof typeof STORY_QUESTS;
+export const QUESTS: Readonly<Record<QuestId, QuestText>> = { ...quests, ...STORY_QUESTS };
+export const QUEST_IDS = Object.keys(QUESTS) as readonly QuestId[];
