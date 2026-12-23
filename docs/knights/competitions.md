@@ -1,16 +1,11 @@
 # Competitions
 
 Leon's call, 23 December 2026: **a lot of different types of tourneys and competitions to enter**
-([bible](bible.md), section 9), **odd ones included**. These are the rules for them. The names, numbers
-and mix are drafts. Nothing here is connected to the main game. The four odd ones can be played now at
-`#contestlab`.
+([bible](bible.md), section 9). These are the rules for them. The names, numbers and mix are drafts.
+Nothing here has a screen yet or is connected to the main game.
 
-- Rules: `src/knights/tourney/`. Every number is in `tuning.ts`, every word in `content.ts`. The odd
-  contests' own games are in `src/knights/contest/`, set out the same way.
-- Lab: `src/labs/knights/contests/`, opened at `#contestlab`
-  (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
-  that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
+- Rules: `src/knights/tourney/`. Every number is in `tuning.ts`, every word in `content.ts`.
+- Tests: `tests/knights/tourney.test.ts`. The bots that check the balance are in `tourneyBots.ts` beside it.
 
 ## How a season works
 
@@ -18,7 +13,7 @@ Twelve weeks, all announced on the first day so you can plan. Weeks 4 and 8 have
 and week 12 has the Grand Tourney. An ordinary week has two other competitions and a big week has one
 beside the main event. A knight can only be in one place, so who goes where is the puzzle.
 
-## The fourteen jousts
+## The fourteen so far
 
 | Competition | How it runs | Who may enter | Fee each | First prize |
 |---|---|---|---|---|
@@ -38,37 +33,8 @@ beside the main event. A knight can only be in one place, so who goes where is t
 | The Ogre's Toll Bridge | One knight against six, until they lose | 1, house renown 30 | Free | 800 crowns, 40 renown |
 
 To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of running one is a few lines in
-`shapes.ts`. The melee and archery will join the same calendar once each has rules of its own.
-
-## The four odd ones
-
-One knight each, against four others, open to any house. They use the stats the joust mostly forgets,
-so the best jouster is rarely the best at these.
-
-| Contest | Rounds | Stats (careful, middling, daft) | What makes it its own game | Fee | First prize |
-|---|---|---|---|---|---|
-| The Great Pie-Off | 5 | Defense, Strength, Strength | Fullness climbs, and one bad pie finishes you. You keep your score | 5 | 140 crowns, 5 renown |
-| The Dragon Dash | 4 | Piety, Defense, Speed | Annoy the dragon too much and it wanders off with most of the lap, then forgives you | 15 | 190 crowns, 14 renown |
-| The Poetry Slam | 4 | Piety, Speed, Melee | The crowd wants something different each verse, and the same bit twice running scores a third less | Free | 40 crowns, 25 renown |
-| The Hat Shoot | 4 | Archery for all three | The wind picks your shot. A miss scores nothing and shakes your nerves | 5 | 170 crowns, 7 renown |
-
-They share one set of rules, so a fifth is a row of numbers and some jokes. Each round you see what is
-special about it, then pick one of three moves. Each move shows exactly what it can score and its exact
-chance of going wrong. Pushing your luck builds a strain that makes everything riskier, and the careful
-move settles it. Everybody moves at once. A bad pie has a 20% chance of a week in the infirmary and a
-dragon mishap 35%. Nobody is hurt by a poem or a hat.
-
-Bots played each one 2,500 times against four riders of the same quality, where 20% is a fair share.
-Changing your plan to suit each round is best in all four:
-
-| Contest | Best read | Left to themselves | Guessing | Always careful | Always middling | Always daft |
-|---|---|---|---|---|---|---|
-| Pies | 25% | 20% | 14% | 3% | 12% | 9% |
-| Dragons | 30% | 21% | 14% | 0% | 16% | 23% |
-| Poetry | 26% | 21% | 3% | 0% | 0% | 1% |
-| Hats | 24% | 20% | 16% | 4% | 17% | 14% |
-
-Rerun it with `CONTEST_SURVEY=2500 npx vite-node tests/knights/contestBots.ts`.
+`shapes.ts`. All fourteen are jousts for now. The melee and archery will join the same calendar once
+each has rules of its own.
 
 ## Who you meet
 
@@ -106,7 +72,6 @@ often the trait mattered in an even joust.
 - The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
   what has been spent from joust to joust.
 - `outlook()` counts traits, so the odds before you enter are honest.
-- Cracked shields and tired horses still reset between jousts.
 
 ### Bending the joust's rules from anywhere else
 
@@ -134,6 +99,42 @@ between rounds and signature moves later. The joust never asks where an effect c
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
 
+## The tent between rounds
+
+Cracked shields and tired horses carry into a rider's next joust in the same competition. In between there
+is time for **one job**. Everything is as good as new again at the next competition.
+
+| Job | What it does | Worth most when |
+|---|---|---|
+| Mend the shield | Every crack goes | It is cracked |
+| Rest the horse | It is fresh again, and in the next joust one scrape on a spur breaks the lance | It has been spurred a lot, and you mean to spur again |
+| Calm the knight | In the next joust, the first time being out-called would change the hit, less than half of it counts | You don't trust yourself to read the rival |
+| Send Pip to spy | The rival's tell in the first pass is certain to be true | You read tells and the rival is hard to read |
+
+Wins in a hundred in the next joust, both riders at 50 in every stat, 10,000 jousts each. "Reads" is a
+rider who answers the tell.
+
+| They come in with | Rides | No job | Mend | Rest | Calm | Spy |
+|---|---|---:|---:|---:|---:|---:|
+| Nothing wrong | Without you | 50 | | | 54 | 50 |
+| Nothing wrong | Reads | 61 | | | 64 | 64 |
+| Horse spurred twice | Without you | 50 | | 52 | 54 | 50 |
+| Horse spurred twice | Reads | 59 | | 64 | 61 | 61 |
+| One crack | Without you | 44 | 50 | | 48 | 44 |
+| One crack | Reads | 54 | 61 | | 57 | 57 |
+| One crack, spurred twice | Without you | 43 | 50 | 46 | 47 | 43 |
+| One crack, spurred twice | Reads | 52 | 59 | 57 | 55 | 55 |
+
+- **Rivals carry wear too.** Their squire mends a cracked shield first and otherwise rests a tired horse.
+  Your own squire does the same if you never choose, and for any joust you leave to your knights.
+- **Rules** are in `src/knights/tourney/tent.ts`, numbers in `TENT_TUNING`. Each finished `Bout` keeps the
+  wear in `worn`, and the job sits in the competition's `tent` until that joust is over. No dice are thrown,
+  so a reload gives the same joust.
+- **For a screen:** `tentNow(competition)` is null unless there is a job to choose, which is before every
+  joust of your knight's but their first of the day. `chooseJob()` returns the competition to save, and can
+  be called again to change it until the first call. `pointless()` says why a job would be wasted.
+- The odds in the table further down hardly moved: at most one win in a hundred either way.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -142,8 +143,7 @@ A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
 
 Bots rode each one thousands of times. Each cell is the chance of first place, then what it brings the
 house on average in crowns after the fee, and in renown. "Quality" is the average of the five stats the
-joust reads, or for an odd contest the average of the stats it uses. The eight named knights run from
-33 to 56 as jousters.
+joust reads. The eight named knights run from 33 to 56.
 
 | Competition | Quality 30 | 40 | 50 | 60 | 70 |
 |---|---|---|---|---|---|
@@ -161,10 +161,6 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 | Garden Party | 4%, 15, 3 | 11%, 26, 5 | 23%, 40, 7 | 40%, 57, 10 | 60%, 74, 12 |
 | Hold the Bridge | 0%, 17, 1 | 1%, 30, 2 | 5%, 56, 4 | 14%, 96, 7 | 28%, 141, 10 |
 | Ogre's Bridge | 0%, 18, 1 | 0%, 33, 2 | 1%, 63, 3 | 4%, 130, 6 | 12%, 223, 11 |
-| Pie-Off | 4%, 14, 1 | 13%, 30, 1 | 25%, 48, 2 | 41%, 67, 3 | 53%, 80, 3 |
-| Dragon Dash | 1%, −7, 1 | 5%, 13, 2 | 17%, 43, 4 | 37%, 83, 7 | 59%, 120, 10 |
-| Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 23%, 13, 9 | 48%, 23, 15 | 67%, 30, 19 |
-| Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.
@@ -177,16 +173,13 @@ matter (the cut-over plan's A4).
 - **The house (A1)** gets one plain result from `settle()`: crowns, renown, experience, hurts and each
   knight's record. Its `id` never changes, so apply each id once. The fee is paid on entry.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
-  pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
+  pass: a reload replays the same pass.
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for
-  honest odds before you do, `nextJoust()` and `makeCall()` to ride, and
-  `currentContest()` and `makeMove()` for the odd ones. `nextJoust()` is null in an odd contest, so ask
-  `isOver()` whether it has finished.
+  honest odds before you do, and `nextJoust()` and `makeCall()` to ride.
 
 ## Open, for Leon
 
-- Are these the right four odd ones, and which come next?
-- Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
+- Which odd ones do you want? See bible section 9.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
 - Does losing to the same rival again and again start a feud?

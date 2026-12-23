@@ -11,7 +11,7 @@ import { REACH } from './gear';
 import { drawHorse, seatAt } from './horse';
 import { livery, type HouseId } from './palette';
 import { fidget, poseAt, SLASH_ARC } from './pose';
-import { figureKey, figureOf, type Coat, type Emblem, type Figure, type Someone } from './roster';
+import { KNIGHTS, type Coat, type Emblem, type Figure, type KnightId } from './roster';
 
 export type Mode = 'foot' | 'mounted';
 export const MODES: readonly Mode[] = ['foot', 'mounted'];
@@ -23,7 +23,7 @@ export const SIZES: Readonly<Record<Mode, Size>> = {
 };
 
 export interface SpriteSpec {
-  knight: Someone;
+  knight: KnightId;
   house: HouseId;
   state: State;
   frame: number;
@@ -37,12 +37,12 @@ export interface SpriteSpec {
 }
 
 export function spriteKey(s: SpriteSpec): string {
-  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}`;
+  return `knight-${s.knight}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}`;
 }
 
 /** Paint a frame. Sixty or so parts, so callers that animate should cache by spriteKey(). */
 export function knightFrame(s: SpriteSpec): PixelBuffer {
-  return figureFrame(figureOf(s.knight), s);
+  return figureFrame(KNIGHTS[s.knight], s);
 }
 
 /** The same frame for anyone with a look and a horse, such as a knight for hire. */

@@ -1,9 +1,9 @@
 // Every competition ridden over and over by riders of different quality, to see who each one is for and
-// whether any is always best. Used by tourneyBalance.test.ts; for the tables, run:
+// whether any is always best. Used by tourney.test.ts; for the tables, run:
 //   TOURNEY_SURVEY=400 npx vite-node tests/knights/tourneyBots.ts
 import {
   COMPETITION_IDS, COMPETITION_NUMBERS, enter, outlook, rivalHouses, seasonCalendar,
-  type Competition, type CompetitionId, type Entrant, type Offer, type Outlook, type RivalHouse,
+  type CompetitionId, type Entrant, type Offer, type Outlook,
 } from '../../src/knights/tourney';
 
 /** What renown might be worth in crowns: the same measuring stick the quest bots use. */
@@ -18,27 +18,10 @@ export const flat = (id: string, level: number, competition?: CompetitionId): En
 });
 export const RICH = { house: 'lastlight-teal', crowns: 9999, renown: 999 } as const;
 
-export const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
-export const offerOf = (competition: CompetitionId, seed = 1): Offer => ({ id: `t-${competition}-${seed}`, competition, season: 1, week: 1, seed });
-export const team = (competition: CompetitionId, size = COMPETITION_NUMBERS[competition].enter[0], level = 40): Entrant[] => Array.from({ length: size }, (_, i) => flat(`k${i}`, level, competition));
-export function open(competition: CompetitionId, seed = 1, knights = team(competition)): Competition {
-  const entry = enter(offerOf(competition, seed), RICH, knights, rivalHouses(seed, 1, RICH.house));
-  if (!entry.ok) throw new Error(entry.message);
-  return entry.competition;
-}
-
-/** Making 21 people is the slow part, and every contest in a world meets the same ones. */
-const met = new Map<string, readonly RivalHouse[]>();
-function rivalsOf(seed: number, season: number): readonly RivalHouse[] {
-  const key = `${seed}/${season}`, known = met.get(key) ?? rivalHouses(seed, season, RICH.house);
-  met.set(key, known);
-  return known;
-}
-
 /** What it is worth to a house of riders this good, or null if they may not enter. Sends as few as it can. */
 export function value(offer: Offer, level: number, seed: number, tries: number, season = 1): Outlook | null {
   const team = Array.from({ length: COMPETITION_NUMBERS[offer.competition].enter[0] }, (_, i) => flat(`k${i}`, level, offer.competition));
-  const entry = enter(offer, RICH, team, rivalsOf(seed, season));
+  const entry = enter(offer, RICH, team, rivalHouses(seed, season, RICH.house));
   return entry.ok ? outlook(entry.competition, tries) : null;
 }
 

@@ -22,9 +22,6 @@ npx vitest run                          # unit tests
 npm run build                           # check the game and tests, then bundle
 ```
 
-A PR that only changes Knights code skips the rugby unit tests and WebKit. It runs the build and
-`npx vitest run $(node scripts/ci-scope.mjs --tests)`. The rule is in `scripts/ci-scope.mjs`.
-
 ## Screenshots
 
 Don't commit screenshots. Use the webkit job's per-shard `e2e-webkit-<group>` artifact

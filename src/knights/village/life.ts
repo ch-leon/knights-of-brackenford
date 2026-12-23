@@ -28,15 +28,14 @@ export function newVillage(s: Start): Village {
   const { grid } = planOf(v), roads: Cell[] = [];
   for (let y = 0; y < s.land.h; y++) for (let x = 0; x < s.land.w; x++) if (grid.isWalkable(x, y)) roads.push({ x, y });
   v.residents = s.residents.map((r): Resident => ({
-    id: r.id, ...(roads.length ? rng.pick(roads) : { x: 0, y: 0 }), stats: { ...r.stats }, practice: {}, lessons: 0, energy: rng.int(55, 100),
+    id: r.id, ...(roads.length ? rng.pick(roads) : { x: 0, y: 0 }), stats: { ...r.stats }, energy: rng.int(55, 100),
     doing: { kind: 'idle', left: rng.int(1, seconds(CHOICE.pause[1])) }, last: null,
   }));
   v.rng = rng.state();
   return v;
 }
 
-/** Steps in a day. */
-export const DAY = VILLAGE.daySeconds * VILLAGE.ticksPerSecond;
+const DAY = VILLAGE.daySeconds * VILLAGE.ticksPerSecond;
 /** The first day is day 1. */
 export const dayOf = (v: Pick<Village, 'tick'>): number => Math.floor(v.tick / DAY) + 1;
 /** How much of today has gone, from 0 to 1. */
@@ -50,30 +49,16 @@ export function visitorsOf(v: Village, uid: number): { inside: Resident[]; comin
   };
 }
 
-const roomIn = (r: Resident, s: StatId): number => (r.ceilings?.[s] ?? VILLAGE.statCap) - r.stats[s];
-/** How much more they can take in before dawn, in lessons. */
-const appetite = (r: Resident): number => Math.max(0, VILLAGE.lessonsPerDay * (r.pace ?? 1) - r.lessons);
-
 /** How likely this knight is to pick a building, before how busy or far away it is. */
 function pull(r: Resident, o: Offer): number {
-  const { rest, lessons } = o.gives, tired = Math.max(0, 1 - r.energy / CHOICE.tiredBelow);
+  const { rest, stats } = o.gives, tired = Math.max(0, 1 - r.energy / CHOICE.tiredBelow);
   if (rest && !o.tires && 100 - r.energy < CHOICE.restLeast) return 0;
   if (rest && !o.tires) return o.appeal * (CHOICE.restWhenFresh + (CHOICE.restWhenTired - CHOICE.restWhenFresh) * tired) * Math.min(1, 0.4 + rest / 100) * Math.min(1, (100 - r.energy) / CHOICE.restRoom);
   if (r.energy < o.tires) return 0;
-  const trains = Object.keys(lessons ?? {}) as StatId[], room = appetite(r) > 0 ? trains.filter((s) => roomIn(r, s) > 0) : [];
+  const trains = Object.keys(stats ?? {}) as StatId[], room = trains.filter((s) => r.stats[s] < VILLAGE.statCap);
   if (trains.length && !room.length) return 0;
   const lean = room.length ? CHOICE.leanBase + Math.max(...room.map((s) => r.stats[s])) / CHOICE.leanPer : 1;
   return o.appeal * lean * (CHOICE.workWhenTired + (1 - CHOICE.workWhenTired) * (r.energy / 100));
-}
-
-/** Send somebody to a building by name, whatever they were doing. False if they can't get there or it is full. */
-export function headTo(v: Village, id: string, uid: number): boolean {
-  const r = v.residents.find((k) => k.id === id), plan = planOf(v), door = plan.doors.get(uid);
-  if (!r || !door || r.doing.kind === 'use' && r.doing.at === uid) return false;
-  const { inside, coming } = visitorsOf(v, uid), route = routeTo(plan, r, door);
-  if (!route || inside.length + coming.filter((k) => k !== r).length >= offerOf(v, uid).places) return false;
-  r.doing = { kind: 'walk', to: uid, route };
-  return true;
 }
 
 function choose(v: Village, plan: Plan, r: Resident, rng: Rng): void {
@@ -100,19 +85,13 @@ function choose(v: Village, plan: Plan, r: Resident, rng: Rng): void {
 
 const pause = (rng: Rng): Resident['doing'] => ({ kind: 'idle', left: rng.int(seconds(CHOICE.pause[0]), seconds(CHOICE.pause[1])) });
 
-/** Hand over a visit's gains. Returns what was really gained: no lessons past a ceiling or the day's limit, and energy stops at 100. */
+/** Hand over a visit's gains. Returns what was really gained: stats stop at the cap, energy at 100. */
 function collect(v: Village, r: Resident, o: Offer): Gains {
-  const got: Gains = {}, stats: Partial<Stats> = {}, lessons: Partial<Stats> = {};
+  const got: Gains = {}, stats: Partial<Stats> = {};
   for (const s of STAT_IDS) {
-    const taken = roomIn(r, s) > 0 ? Math.min((o.gives.lessons?.[s] ?? 0) * (r.pace ?? 1), appetite(r)) : 0;
-    if (taken <= 0) continue;
-    const practice = (r.practice[s] ?? 0) + taken, points = Math.min(Math.floor(practice / VILLAGE.lessonsPerPoint + 1e-9), roomIn(r, s));
-    lessons[s] = taken; r.lessons += taken;
-    // At the ceiling there is nothing left to practise for.
-    r.practice[s] = points === roomIn(r, s) ? 0 : Math.max(0, practice - points * VILLAGE.lessonsPerPoint);
-    if (points) { stats[s] = points; r.stats[s] += points; v.today.stats += points; }
+    const n = Math.min(o.gives.stats?.[s] ?? 0, VILLAGE.statCap - r.stats[s]);
+    if (n > 0) { stats[s] = n; r.stats[s] += n; v.today.stats += n; }
   }
-  if (Object.keys(lessons).length) got.lessons = lessons;
   if (Object.keys(stats).length) got.stats = stats;
   if (o.gives.coins) { got.coins = o.gives.coins; v.coins += o.gives.coins; v.today.coins += o.gives.coins; }
   const energy = Math.max(0, Math.min(100, r.energy - o.tires + (o.gives.rest ?? 0)));
@@ -134,6 +113,10 @@ function walk(r: Resident, route: Cell[]): boolean {
 export function tick(v: Village): VillageEvent[] {
   const events: VillageEvent[] = [], rng = makeRng(v.rng), plan = planOf(v);
   v.tick++;
+  if (v.tick % DAY === 0) {
+    events.push({ kind: 'dawn', day: dayOf(v), coins: VILLAGE.dawnCoins, yesterday: v.today });
+    v.coins += VILLAGE.dawnCoins; v.today = { coins: 0, stats: 0 };
+  }
   for (const r of v.residents) {
     const d = r.doing;
     if (d.kind === 'idle') {
@@ -152,11 +135,6 @@ export function tick(v: Village): VillageEvent[] {
       events.push({ kind: 'leave', resident: r.id, building: d.at, gains: collect(v, r, offerOf(v, d.at)) });
       r.last = d.at; r.doing = pause(rng);
     }
-  }
-  if (v.tick % DAY === 0) {
-    events.push({ kind: 'dawn', day: dayOf(v), coins: VILLAGE.dawnCoins, yesterday: v.today });
-    v.coins += VILLAGE.dawnCoins; v.today = { coins: 0, stats: 0 };
-    for (const r of v.residents) r.lessons = 0;
   }
   v.rng = rng.state();
   return events;

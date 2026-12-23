@@ -33,7 +33,6 @@ import {
   COMMERCIAL_FIRST_RUN_KEY, PROLOGUE_KEY, DEV_SETTINGS_UNLOCK_KEY, DEVICE_ID_KEY, ENTITLEMENTS_CACHE_KEY, ENTITLEMENTS_STUB_KEY, IOS_INSTALL_HINT_KEY, LABS_KEY,
   LEGACY_SAVE_KEY, LIVE_MATCH_PREFIX, RETIRED_NOTICE_PREFIX, RETIRED_SAVE_PREFIX, SAVE_META_PREFIX, SAVE_SLOT_PREFIX, ACADEMY_CLUB_KEY, ACADEMY_PIN_KEY, ROGUELITE_CARD_PREFIX, recoveryKey,
 } from '../storageKeys';
-import { isHouseSaveKey } from '../../knights/save/keys';
 import type { StorageLike } from './local';
 
 /** The native side: flat files in one private directory. Every call may reject. */
@@ -89,7 +88,7 @@ const MIRRORED_PER_SLOT = [SAVE_SLOT_PREFIX, SAVE_META_PREFIX, LIVE_MATCH_PREFIX
 
 /** Does the native mirror keep this key? */
 export function isMirroredKey(key: string): boolean {
-  if (MIRRORED_KEYS.has(key) || isHouseSaveKey(key)) return true;
+  if (MIRRORED_KEYS.has(key)) return true;
   if (key.startsWith(ROGUELITE_CARD_PREFIX)) return /^[a-zA-Z:-]+$/.test(key.slice(ROGUELITE_CARD_PREFIX.length));
   const prefix = MIRRORED_PER_SLOT.find((p) => key.startsWith(p));
   return prefix !== undefined && /^[1-9]\d*$/.test(key.slice(prefix.length));

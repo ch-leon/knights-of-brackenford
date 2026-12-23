@@ -12,28 +12,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Does this pull request change only Knights code (scripts/ci-scope.mjs, #30)? Then the
-  # rugby unit tests and WebKit are skipped, about 100 runner-minutes, and check-knights
-  # runs instead. Pushes to main and manual runs always get every unit test. If this job
-  # fails, the jobs that need it are skipped and `check` and `webkit` go red.
-  scope:
-    name: scope
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      knights: ${{ steps.scope.outputs.knights || 'false' }}
-    steps:
-      # A pull request checks out its merge commit: the first parent is the base branch, so
-      # the diff against it is the whole pull request.
-      - uses: actions/checkout@v4
-        if: ${{ github.event_name == 'pull_request' }}
-        with:
-          fetch-depth: 2
-      - name: Knights-only, or the full checks
-        id: scope
-        if: ${{ github.event_name == 'pull_request' }}
-        run: node scripts/ci-scope.mjs HEAD^1 HEAD
-
   # The checks, split across runners so each has headroom under its timeout; the `check`
   # job below is their verdict (the name branch protection keys on). Typecheck, build and
   # bundle size on one runner; the unit tests on five: the two slow QA files (the corpus
@@ -65,29 +43,8 @@ jobs:
       - name: Bundle size
         run: node scripts/bundle-size.mjs dist
 
-  # A Knights-only change: the Knights tests and the guards that scan every source file.
-  check-knights:
-    name: check (knights)
-    needs: scope
-    if: ${{ needs.scope.outputs.knights == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Unit tests
-        run: |
-          tests=$(node scripts/ci-scope.mjs --tests)
-          npx vitest run $tests
-
   check-unit:
     name: check (unit ${{ matrix.part }})
-    needs: scope
-    if: ${{ needs.scope.outputs.knights != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -116,11 +73,10 @@ jobs:
           NRL_EDGE_RACE_PARALLEL: ${{ matrix.part == 'edge race' && '1' || '0' }}
         run: npx vitest run ${{ matrix.args }}
 
-  # The verdict on the checks: green only when the build and every unit part passed, or for a
-  # Knights-only change the build and check-knights.
+  # The verdict on the checks: green only when the build and every unit part passed.
   check:
     name: check
-    needs: [scope, check-build, check-knights, check-unit]
+    needs: [check-build, check-unit]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -129,14 +85,9 @@ jobs:
         env:
           BUILD: ${{ needs.check-build.result }}
           UNIT: ${{ needs.check-unit.result }}
-          KNIGHTS: ${{ needs.check-knights.result }}
-          KNIGHTS_ONLY: ${{ needs.scope.outputs.knights }}
         run: |
-          echo "knights-only:  $KNIGHTS_ONLY"
-          echo "check-build:   $BUILD"
-          echo "check-knights: $KNIGHTS"
-          echo "check-unit:    $UNIT"
-          if [ "$KNIGHTS_ONLY" = true ]; then UNIT=$KNIGHTS; fi
+          echo "check-build: $BUILD"
+          echo "check-unit:  $UNIT"
           [ "$BUILD" = success ] && [ "$UNIT" = success ]
 
   # #206: the tutorial bubble and the Guide must fit a landscape iPhone in Safari
@@ -153,9 +104,7 @@ jobs:
     # Merges to main skip WebKit: the PR already ran it on the same code, and every merge used
     # to start a second full set of these (about 75 runner-minutes) inside the free plan's
     # 20-job allowance that open PRs queue behind. The nightly QA run still covers main.
-    # Knights-only pull requests skip it too: these sections only open the rugby game.
-    needs: scope
-    if: ${{ github.event_name != 'push' && needs.scope.outputs.knights != 'true' }}
+    if: ${{ github.event_name != 'push' }}
     # Playwright 1.56.1 supports WebKit on 24.04; ubuntu-latest can select 26.04.
     # Pinned: ubuntu-latest became Ubuntu 26.04 on 13 Nov 2026 and playwright-core 1.56.1
     # has no WebKit for it ("Playwright does not support webkit on ubuntu26.04-x64").
@@ -239,7 +188,7 @@ jobs:
   # The verdict on the WebKit shards: green only when every shard passed.
   webkit:
     name: webkit
-    needs: [scope, webkit-shard]
+    needs: webkit-shard
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -247,9 +196,7 @@ jobs:
       - name: Every shard passed
         env:
           SHARDS: ${{ needs.webkit-shard.result }}
-          KNIGHTS_ONLY: ${{ needs.scope.outputs.knights }}
         run: |
-          echo "webkit-shard: $SHARDS (knights-only: $KNIGHTS_ONLY)"
-          # skipped = a push to main or a Knights-only change (see webkit-shard); a failed or
-          # cancelled shard, or a failed scope job, still fails this.
-          [ "$SHARDS" = success ] || { [ "$SHARDS" = skipped ] && { [ "$GITHUB_EVENT_NAME" = push ] || [ "$KNIGHTS_ONLY" = true ]; }; }
+          echo "webkit-shard: $SHARDS"
+          # skipped = a push to main (see webkit-shard); a failed or cancelled shard still fails this.
+          [ "$SHARDS" = success ] || { [ "$SHARDS" = skipped ] && [ "$GITHUB_EVENT_NAME" = push ]; }

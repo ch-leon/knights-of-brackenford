@@ -172,9 +172,7 @@ empty-handed**.
 **Decided** (23 December 2026): there are **a lot of different types of tourneys and
 competitions to enter**. This is where Knights differs most from NRL Sim, which has one
 fixture a week. The backbone is an eight-rider knockout every fourth week, and the season
-ends in a Grand Tourney. **Odd ones are in too**, not just fighting. The first four, a pie-eating
-contest, a dragon race, a poetry slam and a hat shoot, are drafts to play at `#contestlab`. The
-whole list is in [competitions.md](competitions.md).
+ends in a Grand Tourney.
 
 **Draft: what makes them different.** Each competition is a row of data that mixes these, so
 adding one is cheap.
@@ -190,7 +188,8 @@ Several can fall in the same week. A knight can only be in one place, so choosin
 **Open.**
 
 - What can you do live in a joust? A lance aim, a shield set, a spur? (These three are built.)
-- Are the first four odd ones right, and which come next?
+- Which odd ones do you want? A pie-eating contest, a dragon race and a court poetry slam all
+  fit light fantasy and the cheeky tone, but each needs its own small game.
 
 ## 10. World and tone
 
@@ -239,4 +238,3 @@ and monsters are fair game for a joke, and the limits in NRL Sim's
 | 2026-12-23 | The main tourney is an eight-rider knockout every fourth week, ending in a Grand Tourney | Leon |
 | 2026-12-23 | Nobody dies; knights are only hurt | Leon |
 | 2026-12-23 | A lot of different types of tourneys and competitions to enter | Leon |
-| 2026-12-23 | Odd competitions too, not just fighting | Leon |

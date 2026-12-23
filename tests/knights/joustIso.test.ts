@@ -25,16 +25,15 @@ function fakeCanvas(): unknown {
 }
 
 describe('the Side / Iso switch', () => {
-  it('opens isometric unless the address says side, and ignores nonsense', () => {
-    expect(boutFromHash('#joustlab?seed=4', 1).view).toBe('iso');
-    expect(boutFromHash('#joustlab?seed=4&view=side', 1).view).toBe('side');
+  it('opens side-on unless the address says iso, and ignores nonsense', () => {
+    expect(boutFromHash('#joustlab?seed=4', 1).view).toBe('side');
     expect(boutFromHash('#joustlab?seed=4&view=iso', 1).view).toBe('iso');
-    expect(boutFromHash('#joustlab?seed=4&view=upside-down', 1).view).toBe('iso');
+    expect(boutFromHash('#joustlab?seed=4&view=upside-down', 1).view).toBe('side');
   });
 
-  it('is kept in the address without changing the bout, and is left out for the usual view', () => {
-    expect(hashFor(bout, 1, 'iso')).toBe('#joustlab?left=torra&right=bram&seed=2');
-    expect(hashFor(bout, 1, 'side')).toBe('#joustlab?left=torra&right=bram&seed=2&view=side');
+  it('is kept in the address without changing the bout, and leaves side-on addresses as they were', () => {
+    expect(hashFor(bout, 1, 'side')).toBe('#joustlab?left=torra&right=bram&seed=2');
+    expect(hashFor(bout, 1, 'iso')).toBe('#joustlab?left=torra&right=bram&seed=2&view=iso');
     for (const view of ['side', 'iso'] as const) expect(boutFromHash(hashFor(bout, 2, view), 9)).toEqual({ bout, speed: 2, view });
   });
 });

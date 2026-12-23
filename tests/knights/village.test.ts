@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDING_IDS, type BuildingId } from '../../src/art/knights/village/catalogue';
 import { KNIGHTS, KNIGHT_IDS } from '../../src/art/knights/roster';
 import {
-  advance, BONUSES, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, effectWords, footprint, gainWords, headTo, isRoad, move, neighbours, newVillage,
+  advance, BONUSES, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, effectWords, footprint, gainWords, isRoad, move, neighbours, newVillage,
   offerOf, openSpots, place, planOf, refundFor, refusalWords, remove, routeTo, suggestSpot, tick, TRADES, VILLAGE, visitorsOf,
   type Land, type Village, type VillageEvent,
 } from '../../src/knights/village';
@@ -124,14 +124,13 @@ describe('paths', () => {
 });
 
 describe('using buildings', () => {
-  it('sends a knight to the pell yard, and two lessons make Strength +1', () => {
+  it('sends a knight to the pell yard, and they leave with Strength +1', () => {
     const v = make([['keep', 4, 0], ['pellYard', 0, 5]], { who: 1 }), [r] = v.residents, had = r.stats.strength;
     r.energy = 100;
-    const all = advance(v, 600), [arrive] = only(all, 'arrive'), [first, second] = only(all, 'leave');
+    const all = advance(v, 600), [arrive] = only(all, 'arrive'), [leave] = only(all, 'leave');
     expect(arrive).toMatchObject({ resident: 'torra', building: 2 });
-    expect(first.gains).toEqual({ lessons: { strength: 1 } }); expect(gainWords(first.gains)).toEqual(['Strength lesson']);
-    expect(second.gains).toEqual({ lessons: { strength: 1 }, stats: { strength: 1 } }); expect(gainWords(second.gains)).toEqual(['Strength +1']);
-    expect(r.stats.strength).toBe(had + Math.floor(only(all, 'leave').length / VILLAGE.lessonsPerPoint));
+    expect(leave.gains).toEqual({ stats: { strength: 1 } }); expect(gainWords(leave.gains)).toEqual(['Strength +1']);
+    expect(r.stats.strength).toBe(had + only(all, 'leave').length);
     expect(KNIGHTS.torra.stats.strength).toBe(had);
   });
   it('keeps them inside for as long as the building says', () => {
@@ -180,36 +179,6 @@ describe('using buildings', () => {
     expect(only(advance(v, 1500), 'leave')).toEqual([]);
     expect(v.residents[0].stats.strength).toBe(VILLAGE.statCap);
   });
-  it('stops at a knight’s own ceiling, and drops the practice left over', () => {
-    const v = make([['keep', 4, 0], ['pellYard', 0, 5]], { who: 1 }), [r] = v.residents, had = r.stats.strength;
-    r.ceilings = { ...r.stats, strength: had + 1 };
-    advance(v, 3000);
-    expect(r.stats.strength).toBe(had + 1); expect(r.practice.strength).toBe(0);
-  });
-  it('teaches nobody more than a day’s lessons, and starts again at dawn', () => {
-    const v = make([['keep', 4, 0], ['pellYard', 0, 5], ['sparringRing', 2, 5], ['barracks', 9, 2]], { who: 2 }), day = VILLAGE.daySeconds * VILLAGE.ticksPerSecond;
-    let most = 0;
-    for (let d = 0; d < 6; d++) {
-      const sums = new Map<string, number>();
-      for (let i = 0; i < day; i++) {
-        for (const e of only(tick(v), 'leave')) sums.set(e.resident, (sums.get(e.resident) ?? 0) + Object.values(e.gains.lessons ?? {}).reduce((n, l) => n + l, 0));
-        for (const r of v.residents) most = Math.max(most, r.lessons);
-      }
-      for (const n of sums.values()) expect(n).toBeLessThanOrEqual(VILLAGE.lessonsPerDay);
-      for (const r of v.residents) expect(r.lessons).toBe(0);
-    }
-    expect(most).toBe(VILLAGE.lessonsPerDay);
-  });
-  it('teaches a slow learner less, and one who won’t train nothing', () => {
-    const learnt = (pace: number): number => { const v = make([['keep', 4, 0], ['pellYard', 0, 5]], { who: 1 }); v.residents[0].pace = pace; advance(v, 599); return v.residents[0].lessons; };
-    expect(learnt(0)).toBe(0); expect(learnt(0.5)).toBeCloseTo(learnt(1) / 2);
-  });
-  it('sends somebody to a building when told, unless it is full or not there', () => {
-    const v = make([['keep', 4, 0], ['smithy', 9, 5]]);
-    expect(headTo(v, 'torra', 2)).toBe(true); expect(headTo(v, 'cael', 2)).toBe(true);
-    expect(v.residents[0].doing).toMatchObject({ kind: 'walk', to: 2 });
-    expect(headTo(v, 'pip', 2)).toBe(false); expect(headTo(v, 'pip', 9)).toBe(false); expect(headTo(v, 'nobody', 2)).toBe(false);
-  });
   it('keeps knights busy in a small town', () => {
     const v = make(TOWN);
     let busy = 0;
@@ -248,8 +217,8 @@ describe('bonuses for neighbours', () => {
   });
   it('helps both the smithy and the armoury when they touch', () => {
     const v = make([['keep', 4, 0], ['smithy', 9, 5], ['armoury', 11, 5]]);
-    expect(offerOf(v, 2).gives).toEqual({ coins: TRADES.smithy.gives.coins! + 2 });
-    expect(offerOf(v, 3).gives).toEqual({ lessons: { defense: 2 } });
+    expect(offerOf(v, 2).gives).toEqual({ coins: TRADES.smithy.gives.coins! + 4 });
+    expect(offerOf(v, 3).gives).toEqual({ stats: { defense: 2 } });
     move(v, 3, 2, 5);
     expect(offerOf(v, 2).gives).toEqual(TRADES.smithy.gives); expect(offerOf(v, 3).gives).toEqual(TRADES.armoury.gives);
   });

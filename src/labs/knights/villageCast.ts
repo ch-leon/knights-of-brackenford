@@ -1,6 +1,6 @@
 // src/labs/knights/villageCast.ts — the knights on the village map: where each one is drawn, what
 // they are doing there, and their half-size sprites.
-import { building, CLIPS, frameCount, knightFrame, SIZES, type BuildingId, type HouseId, type Mode, type Someone, type State } from '../../art/knights';
+import { building, CLIPS, frameCount, knightFrame, SIZES, type BuildingId, type HouseId, type KnightId, type Mode, type State } from '../../art/knights';
 import type { Village } from '../../knights/village';
 import { reduce } from '../art/chibi/scale';
 import { toCanvas } from './canvas';
@@ -22,7 +22,7 @@ export const ACTS: Partial<Readonly<Record<BuildingId, { state: State; spots: re
 export const outdoors = (id: BuildingId): boolean => ACTS[id] !== undefined;
 
 export interface Actor {
-  id: string;
+  id: KnightId;
   /** Where they are drawn, in tile corners. */
   gx: number; gy: number; right: boolean;
   /** The building they are using, and which of its spots. */
@@ -55,7 +55,7 @@ export class Cast {
   follow(v: Village, ms: number, dt: number): void {
     if (this.actors.length !== v.residents.length || v.residents.some((r, i) => r.id !== this.actors[i].id)) {
       this.actors.length = 0;
-      for (const r of v.residents) this.actors.push({ id: r.id, gx: r.x + 0.5, gy: r.y + 0.5, right: true, at: null, spot: 0, indoors: false, state: 'idle', mode: 'foot', frame: 0, cheered: -Infinity });
+      for (const r of v.residents) this.actors.push({ id: r.id as KnightId, gx: r.x + 0.5, gy: r.y + 0.5, right: true, at: null, spot: 0, indoors: false, state: 'idle', mode: 'foot', frame: 0, cheered: -Infinity });
     }
     v.residents.forEach((r, i) => {
       const a = this.actors[i], using = r.doing.kind === 'use' ? r.doing.at : null, place = using === null ? undefined : v.buildings.find((p) => p.uid === using);
@@ -97,19 +97,16 @@ export class Cast {
 /** Half-size knights, painted when first wanted and a few at a time. Until one is ready its nearest look stands in. */
 export class Sprites {
   private readonly ready = new Map<string, HTMLCanvasElement>();
-  private readonly jobs = new Map<string, Pick<Actor, 'id' | 'mode' | 'state' | 'frame'>>();
-  private readonly waiting = new Map<string, Pick<Actor, 'id' | 'mode' | 'state' | 'frame'>>();
-  /** `who` says what each resident looks like: any knight at all, named, hired or passing through. */
-  constructor(private house: HouseId, private readonly who: (id: string) => Someone | undefined) {}
+  private readonly waiting = new Set<string>();
+  constructor(private house: HouseId) {}
 
   /** New colours: everyone keeps the old ones until each frame is repainted. */
-  setHouse(house: HouseId): void { this.house = house; for (const k of this.ready.keys()) this.waiting.set(k, this.jobs.get(k)!); }
+  setHouse(house: HouseId): void { this.house = house; for (const k of this.ready.keys()) this.waiting.add(k); }
 
   get(a: Pick<Actor, 'id' | 'mode' | 'state' | 'frame'>): HTMLCanvasElement | undefined {
     const stem = `${a.id}/${a.mode}/${a.state}/`, key = stem + a.frame, c = this.ready.get(key);
     if (c) return c;
-    const { id, mode, state, frame } = a;
-    this.waiting.set(key, { id, mode, state, frame });
+    this.waiting.add(key);
     for (let f = frameCount(a.state) - 1; f >= 0; f--) { const near = this.ready.get(stem + f); if (near) return near; }
     return a.mode === 'foot' ? this.ready.get(`${a.id}/foot/walk/0`) : undefined;
   }
@@ -117,14 +114,12 @@ export class Sprites {
   /** Paint what is waiting until the clock says stop. Returns whether anything was. */
   paint(until: number): boolean {
     const some = this.waiting.size > 0;
-    for (const [key, job] of this.waiting) {
+    for (const key of this.waiting) {
       if (performance.now() >= until) break;
-      this.waiting.delete(key);
-      const { id, mode, state, frame } = job, knight = this.who(id);
-      if (!knight) continue;
+      const [knight, mode, state, frame] = key.split('/') as [KnightId, Mode, State, string];
       // The chibi study's own reducer: half size, one original colour per pixel, edges kept dark.
-      this.ready.set(key, toCanvas(reduce(knightFrame({ knight, house: this.house, state, frame, mode }), 2)));
-      this.jobs.set(key, job);
+      this.ready.set(key, toCanvas(reduce(knightFrame({ knight, house: this.house, state, frame: Number(frame), mode }), 2)));
+      this.waiting.delete(key);
     }
     return some;
   }

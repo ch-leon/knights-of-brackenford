@@ -1,8 +1,7 @@
 // src/knights/village/bonuses.ts — what buildings gain from standing next to each other.
-import type { StatId } from '../../art/knights/roster';
 import { building } from '../../art/knights/village/catalogue';
 import { BONUSES, TRADES, VILLAGE, type BonusRule, type Reach } from './tuning';
-import type { Effect, Gains, Placed, Stats, Village } from './types';
+import type { Effect, Gains, Placed, Village } from './types';
 
 export interface Bonus { rule: string; name: string; /** The neighbour it comes from. */ from: number; effect: Effect }
 
@@ -40,14 +39,9 @@ export function bonusesOf(buildings: readonly Placed[]): Map<number, Bonus[]> {
 }
 
 export function addGains(a: Gains, b: Gains): Gains {
-  const both = (x: Partial<Stats> = {}, y: Partial<Stats> = {}): Partial<Stats> => {
-    const out = { ...x };
-    for (const [k, n] of Object.entries(y) as [StatId, number][]) out[k] = (out[k] ?? 0) + n;
-    return out;
-  };
-  const lessons = both(a.lessons, b.lessons), stats = both(a.stats, b.stats);
+  const stats = { ...a.stats };
+  for (const [k, n] of Object.entries(b.stats ?? {}) as [keyof typeof stats, number][]) stats[k] = (stats[k] ?? 0) + n;
   return {
-    ...(Object.keys(lessons).length ? { lessons } : {}),
     ...(Object.keys(stats).length ? { stats } : {}),
     ...(a.coins || b.coins ? { coins: (a.coins ?? 0) + (b.coins ?? 0) } : {}),
     ...(a.rest || b.rest ? { rest: (a.rest ?? 0) + (b.rest ?? 0) } : {}),
