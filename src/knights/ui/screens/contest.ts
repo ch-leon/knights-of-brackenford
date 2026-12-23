@@ -8,6 +8,7 @@ import { knightIn } from '../../house';
 import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
 import { openPopinjay } from '../../popinjay';
+import { competitionPostcard } from '../../postcard';
 import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
 import { crowns, face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
@@ -171,7 +172,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     const { game, result: r, news } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
     desk.set(game); desk.saveNow();
     node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news.map((n) => n.line)), ...(c.bouts.length > 1 ? [board(c)] : [])],
-      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
+      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [...competitionPostcard(game, c), button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 

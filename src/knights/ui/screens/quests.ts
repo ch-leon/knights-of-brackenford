@@ -7,6 +7,7 @@ import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, 
 import { bondReasons, bondText } from '../../bonds';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
+import { questPostcard } from '../../postcard';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
 import { percent, plural } from '../words';
@@ -210,6 +211,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       const go = button(party.length > 1 ? `Send ${party.length}` : 'Send', () => send(now.offer), { kind: 'main' });
       go.block(whyNotSend(game, now.offer.id, party)); right.push(go.node); left.push(odds(game, now.offer));
     }
+    if (now?.what === 'home') right.push(questPostcard(game, now.news));
     const m = now?.what === 'out' ? mail(game).find((o) => o.trip === now.trip) : undefined;
     if (m) {
       left.push(button(sure ? 'Sure? No prize' : 'Call them home', () => answer(m, 'home'), { kind: 'careful' }).node);
