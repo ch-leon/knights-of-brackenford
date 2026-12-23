@@ -63,7 +63,7 @@ New code goes in `src/knights/`, the folder the living village session has alrea
 | Squad and player screens | Rebuild | Your knights | `src/ui/screens/squad.ts`, `src/ui/screens/player.ts`, `src/data/player.ts` | 2,000 | Yes, one simple list |
 | Career statistics | Rebuild | Jousts ridden, won and unhorsings | `src/systems/stats.ts`, `src/systems/playerCareer.ts` | 630 | Wins and losses only |
 | Training and XP | Rename | Six knight stats | `src/systems/training.ts`, `src/systems/potential.ts` | 570 | Yes, cut down |
-| Injuries and medical bay | Rename | The infirmary | `src/systems/playerAvailability.ts`, part of `src/systems/training.ts` | 80 | Yes, cut down |
+| Injuries and medical bay | Rename | The infirmary | `src/systems/playerAvailability.ts`, part of `src/systems/training.ts` | 80 | Yes, cut down. Quests use it later |
 | Money and accounts | Rebuild | Coins, wages, prizes | `src/systems/economy.ts`, `src/data/financeRules.ts`, `src/ui/screens/finance.ts` | 1,700 | Yes, cut down |
 | Club currencies (snags, electrolytes, smarts) | Remove | Coins and renown are enough to start | `src/systems/clubLoop.ts`, `src/ui/clubLoop.ts`, `src/ui/resourceStrip.ts` | 390 | – |
 | Unlocks | Rebuild | Buildings and screens open as renown grows | `src/systems/unlocks.ts`, `src/systems/screenUnlocks.ts` | 190 | No |
@@ -77,7 +77,7 @@ New code goes in `src/knights/`, the folder the living village session has alrea
 | Board | Rename | Your liege lord | `src/systems/board.ts`, `src/ui/screens/board.ts` | 980 | No |
 | Sponsors | Rename | Patrons | `src/systems/sponsors.ts`, `src/ui/screens/sponsors.ts` | 1,700 | No |
 | Supporters and outreach | Rename | Renown and feast days | `src/systems/supporters.ts`, `src/systems/outreach.ts` | 770 | A renown number only |
-| Missions | Rename | Quests | `src/systems/missions.ts`, `src/ui/screens/missions.ts` | 1,700 | No |
+| Missions | Rebuild | Quests. NRL Sim's missions always pay and never hurt anyone, so failure is new: home hurt and empty-handed | `src/systems/missions.ts`, `src/ui/screens/missions.ts` | 1,700 | No |
 | Gear | Rename | Arms, armour and horses | `src/systems/gear.ts`, `src/ui/screens/kitBag.ts` | 580 | No |
 | Event cards | Rename | Village and court events, all new writing | `src/systems/events.ts`, `src/data/events.ts`, `src/ui/decisions.ts` | 2,400 | No |
 | Rival clubs | Rebuild | Rival houses with a few named knights | `src/systems/rivals.ts`, `src/ui/screens/rivalSquad.ts` | 1,100 | Yes, a data file |
@@ -125,7 +125,7 @@ Close the game and it is all there when you return.
 | Part | First version |
 |---|---|
 | House | A name and one of the 12 colour sets already drawn |
-| Knights | Four of the eight drawn knights. The house grows to about 12 once hiring exists |
+| Knights | Four of the eight drawn knights, to keep the first build small. The full house is about 12, once hiring and more knight art exist |
 | Village | The living village rules now being built: place buildings, knights use them, stats and coins go up |
 | Week | Village time, healing, wages, tourney if due, summary, save |
 | Tourney | Eight riders, three rounds, one of yours |
@@ -140,6 +140,25 @@ art in `src/art/knights/`. I followed their imports: none of them load the rugby
 
 **What waits:** everything marked "No" above. The first four to add after it, in order:
 hiring, quests, gear and horses, then the liege lord.
+
+### Sized for about 12 knights
+
+Leon has decided on about 12 knights in a house, not NRL Sim's 30. The other numbers here are
+first proposals to tune in play.
+
+| | NRL Sim | Knights |
+|---|---|---|
+| Most you can have | 30 | 12 to begin with. More beds in the barracks could raise it later |
+| Fewest you need | 13 | One fit knight to enter a tourney. With none, you miss it and nothing worse |
+| Wages | Spread over 30, under a cap | Each wage is a real choice. One good tourney run should pay a full house for about a month |
+| Recruiting | Fill gaps in a squad | One or two hires a season, each a named person. Few enough that every knight matters |
+| Away or hurt | Hidden by the bench | Felt at once. Allow about three knights on quests at a time, so a tourney always has a choice of riders |
+| Rivals | Full squads | Seven rival houses with two or three named riders each. Nobody needs 12 rivals per house |
+| Unwatched fixtures | Every club, every week | Four to six jousts per tourney, all instant |
+
+**A failed quest** sends the knight home hurt and empty-handed (decided). It uses the same
+infirmary as a tourney fall, so there is one kind of hurt, one healing rule and one screen.
+The house loses the reward and the knight's time, never the knight.
 
 ## 3. The joust as the match
 
@@ -275,8 +294,8 @@ One PR each. Copy the file from `nrl/main`, cut the rugby, connect it to the hou
 
 | Order | System | Can run beside |
 |---|---|---|
-| D1 | Hiring and oaths, with more knight looks | D2 |
-| D2 | Quests | D1 |
+| D1 | Hiring and oaths up to 12 knights, with more knight looks | D2 |
+| D2 | Quests, including failure: home hurt and empty-handed | D1 |
 | D3 | Arms, armour and horses, read by the joust | D4 |
 | D4 | Liege lord and season goals | D3 |
 | D5 | Patrons, renown and feast days | D6 |
@@ -329,7 +348,7 @@ The bible still lists the merge as a draft idea in section 5. If Leon agrees, th
 |---|---|---|
 | 1 | Build the house game beside rugby and switch, or convert the rugby club in place? | **Beside, then switch.** Playable sooner, and sessions can share the work |
 | 2 | What is a tourney? | **Eight riders, knockout, every fourth week,** ending the season with the Grand Tourney |
-| 3 | Can knights die in a tourney? | **No.** The infirmary only. Revisit when wars arrive |
+| 3 | Can knights die? | **No,** in tourneys or on quests. The infirmary only. Revisit when wars arrive |
 | 4 | Remove everything on the remove list, including the salary cap and paywall? | **Yes.** It all stays in NRL Sim if we want it back |
 | 5 | Skip the full `nrl/main` merge? | **Yes** |
 | 6 | Name and app id? | **Knights of Brackenford, `au.straightcooked.brackenford`.** The id can't change once the app is in a store |
