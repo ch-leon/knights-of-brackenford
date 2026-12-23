@@ -1,9 +1,9 @@
 // src/knights/game/stranger.ts — the case of the Masked Stranger as the house lives it. competitions.ts closes
 // each meeting as it is paid out, so a result and what it gave away are always saved together.
-import type { Face, Figure } from '../../art/knights';
+import type { Face, Figure, HouseId } from '../../art/knights';
 import { note, type HouseState } from '../house';
 import { caseNotes, culprit, meetStranger, newMystery, whoLeft, type CaseNotes, type FightingTalk, type OldKnight, type RivalNews, type Scene, type StrangerState } from '../rivals';
-import { isStranger, type Competition } from '../tourney';
+import { isOver, isStranger, type Competition } from '../tourney';
 import { rivalsOf } from './competitions';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -20,8 +20,16 @@ export function afterStranger(house: HouseState, state: StrangerState, c: Compet
   return { house: note(house, { what: 'news', text: line }), stranger, news: [{ kind, rivalId: them.id, feud: 0, line, renown: 0 }] };
 }
 
+/** Whether they are across the field from you now, which is when the newest clue turns up. */
+const facing = ({ competitions: { running } }: Game): boolean => running?.offer.competition === 'stranger' && !isOver(running);
 /** What you know so far, for a screen: the clues, and everybody it could still be. */
-export const strangerCase = (game: Game, meeting = false): CaseNotes => caseNotes(game.stranger, scene(game.house), meeting);
+export const strangerCase = (game: Game, meeting = facing(game)): CaseNotes => caseNotes(game.stranger, scene(game.house), meeting);
+
+/** A rival's face, for the line-up. Null for an old knight, because nobody kept a picture, and for the baker. */
+export function suspectLook(game: Game, id: string): { look: Figure['look']; house: HouseId } | null {
+  const r = rivalsOf(game.house).flatMap((h) => h.riders).find((x) => x.id === id);
+  return r ? { look: r.look, house: r.house } : null;
+}
 
 const COUNT = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
 /** Said before the joust, in place of a feud: how the case stands, and today's clue. */
@@ -48,5 +56,7 @@ export const stranger: System<Game, 'stranger'> = {
     [Array.isArray(v.home) && v.home.every(isOld) && Array.isArray(v.old) && v.old.every(isOld), 'an old knight is missing something'],
     [Array.isArray(v.unmasked) && v.unmasked.every((u) => isRecord(u) && typeof u.who === 'string' && typeof u.title === 'string'), 'a solved case is missing'],
   ) : 'not an object'),
+  // Opened from the Stranger's own competition, so it takes no button in the village.
+  screens: [{ id: 'stranger', label: 'The case so far', place: 'inside', load: () => import('../ui/screens/stranger') }],
   morning: (game) => ({ ...game, stranger: whoLeft(game.stranger, roll(game.house)) }),
 };

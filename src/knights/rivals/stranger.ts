@@ -84,13 +84,16 @@ export interface CaseNotes {
   clues: readonly string[];
   /** Everybody it could still be. The right one is always among them. */
   suspects: readonly Suspect[];
+  /** How many people it can't be any more. */
+  ruledOut: number;
 }
 /** The case so far. `meeting` is true while you are facing them, which is when the newest clue turns up. */
 export function caseNotes(s: StrangerState, scene: Scene, meeting = false): CaseNotes {
   const who = culprit(s, scene), seen = s.met + (meeting ? 1 : 0), asked = ASKED.slice(0, seen);
   const fits = (x: Suspect): boolean => asked.every((q) => x[q] === who[q]) && (!asked.includes('house') || x.kind === who.kind);
   const caught = (x: Suspect): boolean => x.id !== who.id && s.unmasked.some((u) => u.who === x.id);
-  return { meeting: seen, clues: Array.from({ length: seen }, (_, n) => clue(who, n)), suspects: suspects(s, scene).filter((x) => fits(x) && !caught(x)) };
+  const all = suspects(s, scene), left = all.filter((x) => fits(x) && !caught(x));
+  return { meeting: seen, clues: Array.from({ length: seen }, (_, n) => clue(who, n)), suspects: left, ruledOut: all.length - left.length };
 }
 
 export interface Met { state: StrangerState; kind: 'clue' | 'unmasked'; line: string }
