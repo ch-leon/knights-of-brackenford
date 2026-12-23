@@ -136,7 +136,7 @@ Close the game and it is all there when you return.
 | Save | Automatic, three slots |
 
 **Existing systems it needs:** the "Keep" rows in section 1 (not analytics), the joust rules
-in `src/match/joust/`, the joust view in `src/labs/knights/joust/`, and the knight and village
+in `src/match/joust/`, the joust view in `src/knights/joust/`, and the knight and village
 art in `src/art/knights/`. I followed their imports: none of them load the rugby knot.
 
 **What waits:** everything marked "No" above. The first four to add after it, in order:
