@@ -1,8 +1,8 @@
 # NRL Sim — notes for agents
 
 > **This is Knights of Brackenford, a fork of [nrl-sim](https://github.com/ch-leon/nrl-sim).**
-> Read the [game bible](docs/knights/bible.md) first. Merge `nrl/main` in regularly; the
-> NRL Sim text below is unchanged from the parent until the club shell is cut over.
+> Read the [game bible](docs/knights/bible.md) first. Bring NRL Sim work across only
+> when Knights will use it (bible section 5). The NRL Sim text below is unchanged from the parent until the club shell is cut over.
 
 A Kairosoft-style rugby league club sim: Phaser 3 + TypeScript, all art generated
 in code. Read `docs/ARCHITECTURE.md` for structure and conventions, `README.md` for
