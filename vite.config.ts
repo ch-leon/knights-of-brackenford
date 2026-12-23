@@ -76,6 +76,9 @@ export default defineConfig(({ command }) => ({
   // default, set here so the native build can never regress it.
   build: {
     sourcemap: false,
+    // Vite 5's default browsers. Vite 7 raised its own to Safari 16 and Chrome 107, which
+    // would stop the game opening on older phones, so the list is kept here.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     // The iOS app's Capacitor plugins (src/core/storage/capacitorFiles.ts and the
     // plugins' web fallbacks it pulls in) get a `capacitor-` name, so the PWA precache
     // below can leave exactly those chunks out.
@@ -169,5 +172,7 @@ export default defineConfig(({ command }) => ({
   // server (tests/qa/devServerWatch.test.ts). Only this checkout's own .claude/: a checkout
   // that is itself one of those worktrees still watches its own files.
   server: { watch: { ignored: [claudeDirIgnored(fileURLToPath(new URL('.', import.meta.url)))] } },
-  test: { globals: true, environment: 'node', include: ['tests/**/*.test.ts'] },
+  // Since Vitest 3 a test that never yields (a whole season simulated in one go) is timed too;
+  // before, only one that waited could hit the 5 s default. Three minutes covers the long sims on a busy runner.
+  test: { globals: true, environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 180_000, hookTimeout: 180_000 },
 }));
