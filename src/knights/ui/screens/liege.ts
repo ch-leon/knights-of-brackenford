@@ -3,6 +3,7 @@ import { el } from '../../../ui/dom';
 import { answerLiege, decreeNow, type Desk, type Game, type OpenScreen } from '../../game';
 import { BAND_NAMES, bandOf, DECREES, FAVOUR, ruleLines, rulesFor, type Answer } from '../../liege';
 import { button, ensureHouseStyles, screen, toned } from '..';
+import { crowns } from '../faces';
 
 export const LIEGE_CSS = `
 .kn .lg { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: start; }
@@ -40,7 +41,7 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function draw(): void {
-    const game = desk.game(), decree = decreeNow(game), back = { name: 'Back to the post', go: () => desk.go('letters') }, status = [`${game.house.crowns} crowns`];
+    const game = desk.game(), decree = decreeNow(game), back = { name: 'Back to the post', go: () => desk.go('letters') }, status = [crowns(game.house.crowns)];
     if (!decree) {
       node.replaceChildren(screen({ title: 'Your liege', back, status, body: [el('p', { text: 'You have a liege. He has not said anything yet. Enjoy it.' })] }));
       return;
@@ -50,7 +51,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (once > game.house.crowns) obey.block(`Costs ${once - game.house.crowns} more crowns`);
     const stance = answer === 'obey' ? 'You are obeying this one.' : 'You are ignoring this one.';
     const notice = el('article', { class: 'kn-card kn-paper lg-notice' }, el('small', { text: 'By order of your liege' }), el('h2', { text: title }), el('p', { class: 'lg-law', text: `“${law}”` }), el('p', { class: 'kn-soft', text: why }),
-      el('ul', { class: 'lg-rules' }, el('li', {}, el('small', { text: answer === 'ignore' ? 'What it would have done, had you heard about it' : 'If you obey, until the season ends' })), ...ruleLines(decree.id).map(({ text, good }) => el('li', {}, toned(good ? 'good' : 'bad', text)))));
+      el('ul', { class: 'lg-rules' }, el('li', {}, el('small', { text: answer === 'ignore' ? 'What it would have done, had you heard about it' : answer ? 'Until the season ends' : 'If you obey, until the season ends' })), ...ruleLines(decree.id).map(({ text, good }) => el('li', {}, toned(good ? 'good' : 'bad', text)))));
     const terms = el('div', { class: 'kn-card' }, ...(answer
       ? [el('h2', { text: stance }), el('small', { text: visited ? `He came to look in week ${visited}.` : 'He has not been to look yet.' })]
       : [el('p', { text: `${Math.round(decree.visitChance * 100)}% chance he visits this season.` }), el('small', { text: `Obey to the end: +${FAVOUR.kept} favour. Caught ignoring it: −${Math.abs(FAVOUR.caught)}. No answer by the end of the week counts as ignoring it.` })]));

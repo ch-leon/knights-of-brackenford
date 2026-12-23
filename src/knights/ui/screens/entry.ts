@@ -54,7 +54,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
-      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), purse, ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : [])),
+      el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse),
       el('div', {}, el('h2', { text: 'Who rides?' }), el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node))))],
     left: [total], right: [ride.node],
   });
