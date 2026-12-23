@@ -79,10 +79,10 @@ describe('competing', () => {
   });
 
   it('takes your knights in with their own traits, and keeps them in the save', () => {
-    let g = nextWeek(start()); g = must(enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']));
-    const { traits } = g.house.knights.find((k) => k.id === 'torra')!;
+    const traits = ['iron-seat', 'geese'], fresh = nextWeek(start()), { house } = fresh;
+    let g: Game = { ...fresh, house: { ...house, knights: house.knights.map((k) => (k.id === 'torra' ? { ...k, traits } : k)) } };
+    g = must(enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']));
     for (const game of [g, saved(g)]) expect(game.competitions.running!.entrants.find((e) => e.id === 'torra')!.traits).toEqual(traits);
-    expect(traits).toContain('iron-seat');
   });
 
   it('can be left at any pass and picked up at the same one', () => {
