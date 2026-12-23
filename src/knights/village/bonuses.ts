@@ -55,13 +55,14 @@ export function addGains(a: Gains, b: Gains): Gains {
 }
 
 export interface Offer { places: number; seconds: number; tires: number; appeal: number; gives: Gains }
-/** What a building offers with its neighbours counted. */
-export function offerOf(v: Pick<Village, 'buildings'>, uid: number): Offer {
+/** What a building offers with its neighbours counted, and anything odd that lives there. */
+export function offerOf(v: Pick<Village, 'buildings' | 'quirks' | 'shut'>, uid: number): Offer {
   const p = v.buildings.find((b) => b.uid === uid)!, t = TRADES[p.id];
   const offer: Offer = { places: t.places, seconds: t.seconds, tires: t.tires, appeal: 1, gives: t.gives };
   // Nobody visits a statue, whatever it stands beside.
   if (!t.places) return offer;
-  for (const { effect } of bonusesOf(v.buildings).get(uid)!) {
+  if (v.shut?.some((s) => s.uid === uid)) return { ...offer, places: 0 };
+  for (const { effect } of [...bonusesOf(v.buildings).get(uid)!, ...(v.quirks ?? []).filter((q) => q.id === p.id)]) {
     offer.places += effect.places ?? 0; offer.seconds *= 1 - (effect.quicker ?? 0); offer.appeal *= effect.appeal ?? 1;
     offer.gives = addGains(offer.gives, effect);
   }

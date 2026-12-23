@@ -72,6 +72,10 @@ export const GAME_CSS = `
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
 .kh .kh-traits { display: flex; flex-wrap: wrap; gap: 6px; } .kh .kh-traits li { padding: 3px 10px; border: 1px solid var(--kn-line); border-radius: 99px; }
 
+/* Strange lodgers */
+.kh .kh-lodgers { display: grid; gap: 12px; } .kh .kh-lodger { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; } .kh .kh-lodger > div { display: grid; gap: 6px; }
+.kh .kh-lodger canvas { width: 192px; height: 148px; image-rendering: pixelated; border-radius: 10px; background: var(--kn-raised); } .kh .kh-lodger .kh-row { justify-content: flex-end; }
+
 /* The calendar */
 .kh .kh-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .kh .kh-offer { display: grid; gap: 6px; align-content: start; } .kh .kh-offer .kn-btn { margin-left: auto; }
 .kh .kh-weeks { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }

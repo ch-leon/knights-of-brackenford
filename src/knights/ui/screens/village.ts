@@ -11,6 +11,7 @@ import {
 import type { Ghost } from '../../../labs/knights/villageStage';
 import { crowns, face, statIcon } from '../faces';
 import { button, iconButton, picker, thumbs, toned } from '../parts';
+import { lodgersAbout } from '../haunts';
 import { townPicture } from '../town';
 import { isCalm } from '../motion';
 
@@ -85,13 +86,14 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     } else if (panel?.kind === 'building') {
       const p = placedOf(v, panel.uid);
       if (!p) { show(null); return; }
-      const o = offerOf(v, p.uid), who = visitorsOf(v, p.uid).inside.map((r) => knightIn(game.house, r.id)?.name ?? r.id), sure = real < sureUntil, now = JSON.stringify([p, o, who, sure, v.buildings.length]);
+      const o = offerOf(v, p.uid), shut = v.shut?.find((s) => s.uid === p.uid), odd = (v.quirks ?? []).filter((q) => q.id === p.id), who = visitorsOf(v, p.uid).inside.map((r) => knightIn(game.house, r.id)?.name ?? r.id), sure = real < sureUntil, now = JSON.stringify([p, o, odd, shut, who, sure, v.buildings.length]);
       if (now === drawn) return;
       drawn = now; heading.textContent = nameOf(p.id);
       const bonuses = bonusesOf(v.buildings).get(p.uid)!, wants = friendsOf(p.id).filter((f) => !bonuses.some((b) => b.name === f.name));
       body.replaceChildren(el('p', { text: building(p.id).blurb }),
-        ...(TRADES[p.id].places ? [el('p', { text: `Each visit: ${gainWords(o.gives).join(', ')}.` }), el('p', { class: 'kn-soft', text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [el('p', { text: `Pays ${VILLAGE.dawnCoins} crowns as each week ends.` })] : []),
+        ...(shut ? [el('p', {}, toned('bad', shut.why))] : TRADES[p.id].places ? [el('p', { text: `Each visit: ${gainWords(o.gives).join(', ')}.` }), el('p', { class: 'kn-soft', text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [el('p', { text: `Pays ${VILLAGE.dawnCoins} crowns as each week ends.` })] : []),
         ...(bonuses.length ? [el('h3', { text: 'Helped by' }), el('ul', {}, ...bonuses.map((b) => el('li', {}, toned('good', `${b.name}: ${effectWords(b.effect)}`))))] : []),
+        ...(odd.length ? [el('h3', { text: 'Lodgers' }), el('ul', {}, ...odd.map((q) => el('li', {}, toned(q.effect.coins! < 0 || q.effect.rest! < 0 ? 'bad' : 'good', `${q.name}: ${effectWords(q.effect)}`))))] : []),
         ...(wants.length ? [el('h3', { text: 'Put it next to' }), el('ul', {}, ...wants.map((f) => el('li', { text: `${f.who[0]!.toUpperCase()}${f.who.slice(1)}: ${f.effect}` })))] : []));
       foot.replaceChildren(...SCREENS.filter((o) => o.at === p.id && o.when?.(game) !== false).map((o) => button(o.label, () => desk.go(o.id)).node), ...(p.id === 'keep' ? [] : [button('Move', () => begin(p.id, { x: p.gx, y: p.gy }, openSpots(villageOf(desk.game()), p.id, p.uid), p.uid)).node,
         button(sure ? `Sure? ${refundFor(p.id)} back` : 'Take down', () => {
@@ -151,10 +153,11 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
 
   stage.onTap = ({ pick, tile }) => {
     const g = stage.ghost;
-    if (!g) { show(pick); return; }
+    if (!g) { if (pick?.kind === 'guest') desk.go('lodgers', pick.id); else show(pick); return; }
     const { w, h } = building(g.id); aim(Math.round(tile.x - w / 2), Math.round(tile.y - h / 2));
   };
   stage.onDragGhost = aim;
+  stage.guests = lodgersAbout(() => desk.game());
 
   // ── Keeping up ───────────────────────────────────────────────────────────
   const node = el('section', { class: 'kh-village', attrs: { 'aria-label': 'The village' } }, town.node, ...corners, side, placing);
@@ -168,11 +171,13 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     purse.replaceChildren(crowns(house.crowns)); week.textContent = `Week ${house.week} of ${SEASON.weeks}`;
     for (const h of homes) h.node.hidden = h.def.when?.(game) === false;
     next.node.hidden = !on; build.node.classList.toggle('kn-main', !on); build.node.classList.toggle('kn-plain', on);
-    const offers = on ? (running ? [running.offer] : onThisWeek(game).filter((o) => !finishedIn(game, o.id) && canEnter(game, o))) : [], now = `${house.season}/${house.week}/${running ? 'on/' : ''}${offers.map((o) => o.id).join()}`;
+    const calls = SCREENS.flatMap((s) => { const text = s.notice?.(game); return text ? [{ text, id: s.id }] : []; });
+    const offers = on ? (running ? [running.offer] : onThisWeek(game).filter((o) => !finishedIn(game, o.id) && canEnter(game, o))) : [], now = `${house.season}/${house.week}/${running ? 'on/' : ''}${offers.map((o) => o.id).join()}/${calls.map((c) => c.text).join()}`;
     if (now !== noticed) {
-      noticed = now; notice.hidden = !offers.length;
-      notice.replaceChildren(el('h3', { text: running ? 'Waiting for you' : 'On this week' }), ...offers.map((o) => button(COMPETITIONS[o.competition].title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
+      noticed = now; notice.hidden = !offers.length && !calls.length;
+      notice.replaceChildren(...calls.map((c) => button(c.text, () => desk.go(c.id)).node), ...(offers.length ? [el('h3', { text: running ? 'Waiting for you' : 'On this week' })] : []), ...offers.map((o) => button(COMPETITIONS[o.competition].title, () => (running ? desk.go('contest') : desk.go('entry', o.id))).node));
       if (offers.length && turnOf(house) === 1 && !running) desk.tell('notice');
+      if (game.lodgers.gate.length) desk.tell('lodger');
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);
     if (panel) fill();

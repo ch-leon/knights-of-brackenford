@@ -22,6 +22,7 @@ export const LINES = {
   hurt: 'Bed rest. Try not to look jealous.',
   poor: 'Steady. Knights get funny when the purse is empty.',
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
+  lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

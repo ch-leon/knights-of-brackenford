@@ -27,6 +27,11 @@ export interface Effect extends Gains {
   appeal?: number;
 }
 
+/** Something that changes one kind of building without being a neighbour: whoever has moved in there. */
+export interface Quirk { id: BuildingId; name: string; effect: Effect }
+/** A building nobody can use for now, and why. */
+export interface Shut { uid: number; why: string }
+
 export type Doing =
   | { kind: 'idle'; left: number }
   /** `to` is a building's uid, or null for a wander. `route` is the tiles still to cross. */
@@ -63,6 +68,8 @@ export interface Village {
   /** Replaced, never edited in place: the worked-out map is remembered against this array. */
   buildings: readonly Placed[];
   nextUid: number;
+  quirks?: readonly Quirk[];
+  shut?: readonly Shut[];
   residents: Resident[];
   /** Since dawn. */
   today: { coins: number; stats: number };
