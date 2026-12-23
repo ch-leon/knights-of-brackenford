@@ -59,6 +59,8 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   dragons: { shape: 'contest', sport: 'dragons', riders: 5, enter: [1, 1], level: 50, fee: 15, prizes: [prize(1, 'First over the line', 190, 14), prize(2, 'Second over the line', 90, 7), prize(3, 'Third over the line', 40, 3)] },
   poetry: { shape: 'contest', sport: 'poetry', riders: 5, enter: [1, 1], level: 48, fee: 0, prizes: [prize(1, 'Brought the tent down', 40, 25), prize(2, 'Got an encore', 20, 13), prize(3, 'Was politely clapped', 0, 5)] },
   hats: { shape: 'contest', sport: 'hats', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Took the most hats', 170, 7), prize(2, 'Took plenty of hats', 80, 3), prize(3, 'Took some hats', 30, 1)] },
+  // Archery: everybody shoots at the same parrot, so it is safe, quick and close.
+  popinjay: { shape: 'contest', sport: 'popinjay', riders: 6, enter: [1, 1], level: 48, fee: 5, prizes: [prize(1, 'Brought the parrot down', 170, 10), prize(2, 'Took the most feathers after that', 75, 5), prize(3, 'Took a few feathers', 30, 2)] },
   // Four against four on foot. The house is paid once here too.
   melee: { shape: 'contest', sport: 'melee', asHouse: true, riders: 8, enter: [4, 4], level: 46, fee: 5, prizes: [prize(1, 'Won the field', 320, 20), prize(2, 'Lost the field, kept the mud', 40, 3)] },
 };
@@ -91,6 +93,25 @@ export const TOURNEY_TUNING = {
     ] as readonly (readonly Tier[])[],
     /** Points a rival gains in each stat every season, up to their own ceiling. */
     growth: 2,
+  },
+  /** The race to the Grand Tourney (circuit.ts). */
+  circuit: {
+    /** For turning up, whatever it is. */
+    rode: 1,
+    /** By jousts won in one competition, none first. Times its stars. */
+    wins: [0, 2, 5, 9, 12, 15, 18] as readonly number[],
+    /** By place in an odd contest, times its stars. */
+    contest: [9, 5, 2, 0] as readonly number[],
+    /** A competition has a star, and another for each of these levels it reaches. Harder ones are worth more. */
+    stars: [45, 55] as readonly number[],
+    /** The Quarter-Day has as many as there are. */
+    most: ['quarterday'] as readonly CompetitionId[],
+    /** Each week, the best rivals who aren't at anything on your calendar ride a knockout in the next county. Without it the best riders are too good for most of what you see, and never score. */
+    elsewhere: { riders: 8, stars: 2 },
+    /** Riders who earn a place in the Grand Tourney. The eighth place is the local hero's. */
+    places: 7,
+    /** Before this week the table jumps about too much to be news. */
+    newsFrom: 4,
   },
   /** Experience for each bout of two: for riding it, for winning it, and for putting them on the ground. */
   xp: { ridden: 10, won: 10, unhorsing: 5 },

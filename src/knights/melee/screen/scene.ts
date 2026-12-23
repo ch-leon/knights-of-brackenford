@@ -4,6 +4,7 @@ import { FALL_SIZE, fallFrame, figureFrame, livery, SIZES, type Figure, type Hou
 import { CREAM, GOLD, WOOD } from '../../../art/knights/palette';
 import { TEAM, type Melee, type Side } from '..';
 import { makeRng } from '../../../utils/rng';
+import { fieldOf } from '../../joust/fields';
 import { Backdrop, css } from '../../joust/backdrop';
 import { FrameCache } from '../../joust/canvas';
 import { Particles } from '../../joust/particles';
@@ -56,7 +57,7 @@ export class MeleeScene {
   dress(m: Melee, figures: Readonly<Record<string, Figure>>): void {
     const of = (side: Side): HouseId => m.men.find((k) => k.side === side)!.who.house as HouseId;
     this.figures = figures; this.houses = { left: of('left'), right: of('right') };
-    this.frames.clear(); this.yard.dress(this.houses.left, this.houses.right);
+    this.frames.clear(); this.yard.dress(this.houses.left, this.houses.right, fieldOf('melee').side);
   }
 
   /** Nothing has played since everybody was last put in their places. */

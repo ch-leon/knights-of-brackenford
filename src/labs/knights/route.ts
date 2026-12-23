@@ -8,6 +8,7 @@ export const QUEST_LAB_HASH = '#questlab';
 export const RECRUIT_LAB_HASH = '#recruitlab';
 export const CONTEST_LAB_HASH = '#contestlab';
 export const MELEE_LAB_HASH = '#meleelab';
+export const LETTER_LAB_HASH = '#letterlab';
 
 const requested = (hash: string, lab: string): boolean => !releaseBuild() && (hash === lab || hash.startsWith(`${lab}?`));
 
@@ -39,4 +40,9 @@ export function contestLabRequested(hash: string): boolean {
 /** `#meleelab`, with or without options (`#meleelab?place=ffsb&seed=12`). Never in a release build. */
 export function meleeLabRequested(hash: string): boolean {
   return requested(hash, MELEE_LAB_HASH);
+}
+
+/** `#letterlab`, with or without a seed (`#letterlab?seed=12`). Never in a release build. */
+export function letterLabRequested(hash: string): boolean {
+  return requested(hash, LETTER_LAB_HASH);
 }

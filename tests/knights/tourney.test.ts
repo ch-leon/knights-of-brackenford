@@ -10,7 +10,7 @@ import {
 } from '../../src/knights/tourney';
 import { flat, offerOf, open, RICH, seeds, team } from './tourneyBots';
 
-/** The ones with lances, and the ones that share the odd contests' rules. */
+/** The ones with lances, and the ones that share the odd contests' rules. Archery and the melee have their own tests. */
 const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].sport), ODD = COMPETITION_IDS.filter((id) => (CONTEST_IDS as readonly string[]).includes(COMPETITION_NUMBERS[id].sport ?? 'joust'));
 const inSave = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 

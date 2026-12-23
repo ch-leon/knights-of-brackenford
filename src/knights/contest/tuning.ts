@@ -78,7 +78,7 @@ export const CONTEST_NUMBERS: Readonly<Record<ContestId, ContestNumbers>> = {
   // Read the room: the crowd wants one thing each round, and has just heard the last one.
   poetry: {
     rounds: 4, repeat: 0.65, hurt: 0,
-    moves: { safe: { stat: 'piety', gain: 8, strain: -12, risk: 0.06 }, solid: { stat: 'speed', gain: 9, strain: 6, risk: 0.1 }, bold: { stat: 'melee', gain: 11, strain: 16, risk: 0.16 } },
+    moves: { safe: { stat: 'piety', gain: 8, strain: -12, risk: 0.06 }, solid: { stat: 'speed', gain: 9, strain: 6, risk: 0.1 }, bold: { stat: 'piety', gain: 11, strain: 16, risk: 0.16 } },
     omens: [{ often: 3, gain: { safe: 1.7 }, risk: { bold: 0.1 } }, { often: 3, gain: { bold: 1.5 } }, { often: 3, gain: { solid: 1.6 } }, { often: 1, gain: { safe: 0.8, solid: 0.8, bold: 0.8 } }],
     wrong: { keep: 0.15, out: false, strain: 12 },
   },

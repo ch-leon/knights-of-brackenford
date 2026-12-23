@@ -8,8 +8,16 @@ import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } fro
 import type { Entrant, Offer } from './types';
 
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
-export interface Rival extends Recruit { house: HouseId }
+export interface Rival extends Recruit {
+  house: HouseId;
+  /** They are the one you have a Matter of Honour with. See `callOut` in src/knights/rivals. */
+  grudge?: boolean;
+  /** They have a place in this season's Grand Tourney. See `invite` in circuit.ts. */
+  invited?: boolean;
+}
 export interface RivalHouse { house: HouseId; riders: readonly Rival[] }
+/** One of the named rivals, and not your knight or somebody passing through. */
+export const isRival = ({ id }: Pick<Entrant, 'id'>): boolean => id.startsWith('rival-');
 
 /**
  * The seven houses you meet all career. The same seed always gives the same people, a little better every
@@ -54,6 +62,11 @@ function wanderer(offer: Offer, n: number, yours: HouseId, hiredBy?: HouseId): E
 /** The other riders, for however many places you leave. Asking for fewer never changes who the rest are. */
 export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: number, yours: HouseId): Entrant[] {
   const numbers = COMPETITION_NUMBERS[offer.competition], { level, asHouse } = numbers, rng = branch(offer.seed, 'field');
+  // A grudge is personal: whoever it is with turns up, however good they are.
+  const caller = offer.competition === 'grudge' && rivals.flatMap((h) => h.riders).find((r) => r.grudge && !barred(numbers, r));
+  if (caller) return [entrant(caller)].slice(0, places);
+  // The Grand Tourney goes by the season's table once there is one, and leaves the last place for a local hero.
+  const invited = offer.competition === 'grand' ? rivals.flatMap((h) => h.riders).filter((r) => r.invited).map(entrant) : [];
   if (asHouse) {
     const strength = (h: RivalHouse): number => h.riders.reduce((n, r) => n + suitability(numbers, r), 0) / h.riders.length;
     const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
@@ -62,7 +75,7 @@ export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: nu
     return side;
   }
   const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(suitability(numbers, r) - level) + rng.next() * T.field.wander }));
-  const field = queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
+  const field = invited.length ? invited.slice(0, places) : queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
   while (field.length < places) field.push(wanderer(offer, field.length, yours));
   return field;
 }
