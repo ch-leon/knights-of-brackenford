@@ -6,6 +6,7 @@ export const KNIGHTS_LAB_HASH = '#knightslab';
 export const JOUST_LAB_HASH = '#joustlab';
 export const QUEST_LAB_HASH = '#questlab';
 export const RECRUIT_LAB_HASH = '#recruitlab';
+export const MELEE_LAB_HASH = '#meleelab';
 
 const requested = (hash: string, lab: string): boolean => !releaseBuild() && (hash === lab || hash.startsWith(`${lab}?`));
 
@@ -27,4 +28,9 @@ export function questLabRequested(hash: string): boolean {
 /** `#recruitlab`, with or without options (`#recruitlab?view=gallery&seed=12`). Never in a release build. */
 export function recruitLabRequested(hash: string): boolean {
   return requested(hash, RECRUIT_LAB_HASH);
+}
+
+/** `#meleelab`, with or without options (`#meleelab?place=ffsb&seed=12`). Never in a release build. */
+export function meleeLabRequested(hash: string): boolean {
+  return requested(hash, MELEE_LAB_HASH);
 }

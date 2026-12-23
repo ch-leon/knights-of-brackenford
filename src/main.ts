@@ -104,7 +104,7 @@ import { announcePlaytest, applyPlaytestPreset, bootCareerNamespace, freshPlayte
 import { currentCareerMode } from './labs/coordinateSwitch';
 import { syncDevMarker } from './labs/marker';
 import { devBootTarget, e2eHooksOn } from './labs/flags';
-import { joustLabRequested, knightsLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
+import { joustLabRequested, knightsLabRequested, meleeLabRequested, questLabRequested, recruitLabRequested } from './labs/knights/route';
 import { loadPlayerArt, loadPortraitArt } from './labs/playerArt';
 import { startAnalytics, track } from './analytics';
 import { dockTab } from './analytics/events';
@@ -160,6 +160,11 @@ async function boot(): Promise<void> {
   // The quest board, in its own chunk (src/labs/knights/quests/).
   if (questLabRequested(location.hash)) {
     (await import('./labs/knights/quests/boot')).bootQuestLab();
+    return;
+  }
+  // The playable melee, in its own chunk (src/labs/knights/melee/).
+  if (meleeLabRequested(location.hash)) {
+    (await import('./labs/knights/melee/boot')).bootMeleeLab();
     return;
   }
   // Knights for hire, in its own chunk (src/labs/knights/recruits/).

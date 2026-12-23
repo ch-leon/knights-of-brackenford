@@ -1,10 +1,12 @@
 # The melee
 
 Four against four on foot ([bible](bible.md), section 9). The names, numbers and jokes are drafts.
-It has no screen yet and isn't on the calendar yet.
+Play it at `#meleelab`. It isn't in the main game or on the calendar yet.
 
 - Rules: `src/knights/melee/`. Every number is in `tuning.ts` and every word in `words.ts`.
-- Tests: `tests/knights/melee.test.ts`. The bots that check the balance are in `meleeBots.ts` beside it.
+- The screen: `src/labs/knights/melee/`, never in a release build. `film.ts` turns each beat into who is where when, and
+  `scene.ts` draws it.
+- Tests: `tests/knights/melee.test.ts` and `meleeLab.test.ts`. The bots that check the balance are in `meleeBots.ts` beside it.
 
 ## How it goes
 
@@ -72,6 +74,16 @@ Rerun it with `MELEE_SURVEY=2500 npx vite-node tests/knights/meleeBots.ts`.
 - **A save** needs the seed, the two placings and the shouts so far. The same ones always give the same melee.
 - **The calendar** will need a row, a rule for finding four rivals from one house (they have three each),
   and a prize paid once to the house.
+
+## The screen
+
+Pick your four from the eight named knights and the other four are against you. The address holds the teams,
+where yours stand and the seed, so a good fight can be sent to someone. The whole field is always in shot, and
+the fight doesn't stop for you: a shout is heard at the start of the next beat, about two seconds at most. Tap it
+again to change your mind.
+
+It borrows the stands, dust and confetti from the joust. Everyone wears their side's colours, and lying down uses
+the joust's fall. There is no bow drawn yet, so guards loose arrows without one.
 
 ## Open, for Leon
 
