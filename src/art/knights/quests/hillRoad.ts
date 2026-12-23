@@ -27,7 +27,7 @@ function harp(b: Brush, x: number, y: number, turn: number, broken = false): voi
     b.stamp(null);
   });
 }
-function wheel(b: Brush, x: number, y: number): void { b.ball(LEATHER, x, y, 11); b.stamp(); b.ball(WOOD, x, y, 8.4, 8.4, 0, 0.2); for (let i = 0; i < 4; i++) b.line(WOOD[0], x + Math.cos(i * 0.785) * 8, y + Math.sin(i * 0.785) * 8, x - Math.cos(i * 0.785) * 8, y - Math.sin(i * 0.785) * 8); b.stamp(null); b.ball(GOLD, x, y, 2); b.stamp(null); }
+export function wheel(b: Brush, x: number, y: number): void { b.ball(LEATHER, x, y, 11); b.stamp(); b.ball(WOOD, x, y, 8.4, 8.4, 0, 0.2); for (let i = 0; i < 4; i++) b.line(WOOD[0], x + Math.cos(i * 0.785) * 8, y + Math.sin(i * 0.785) * 8, x - Math.cos(i * 0.785) * 8, y - Math.sin(i * 0.785) * 8); b.stamp(null); b.ball(GOLD, x, y, 2); b.stamp(null); }
 function cart(s: Stage, x: number, y: number, full: boolean): void {
   const { b } = s; s.shadow(x, y, 50);
   b.poly(WOOD, (_x, py) => (Math.floor(py - y) % 5 === 0 ? 0 : 2), x - 44, y - 24, x + 44, y - 24, x + 40, y - 10, x - 40, y - 10); b.limb(WOOD, [x + 42, y - 14], [x + 60, y - 9], 1.8); b.stamp();

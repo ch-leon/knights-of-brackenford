@@ -11,7 +11,7 @@ const HEIR: Folk = { gown: 0x4a78c4, hat: 'crown', hair: 0xe0b050 };
 const KEEPER: Folk = { gown: 0xb8683a, hair: 0x3a2a35, skin: 'brown', wide: 1.3, beard: true };
 const CRUST: Ramp = [0x7a3f1c, 0xb8692c, 0xe09a48, 0xf8c878, 0xffe8b4];
 
-function bun(b: Brush, x: number, y: number, r = 4): void { b.ball(CRUST, x, y, r, r * 0.75); b.stamp(); b.line(CREAM[3], x - 1, y - r * 0.4, x + 1, y - r * 0.4); b.stamp(null); }
+export function bun(b: Brush, x: number, y: number, r = 4): void { b.ball(CRUST, x, y, r, r * 0.75); b.stamp(); b.line(CREAM[3], x - 1, y - r * 0.4, x + 1, y - r * 0.4); b.stamp(null); }
 function tray(b: Brush, x: number, y: number): void { b.poly(WOOD, 3, x - 14, y, x + 14, y, x + 12, y + 3, x - 12, y + 3); b.stamp(); for (const dx of [-9, 0, 9]) bun(b, x + dx, y - 3); bun(b, x - 4, y - 8); bun(b, x + 5, y - 8); }
 
 /** Two house fronts: an inn with a stair up the outside, and the bakery next door. */

@@ -7,6 +7,7 @@ import type { QuestKind } from '../../../knights/quests/types';
 import type { PixelBuffer } from '../../pixel';
 import { livery, type HouseId } from '../palette';
 import type { Figure } from '../roster';
+import { beekeeping, longStay, sockWagon } from './ansel';
 import { barricade } from './barricade';
 import { barrow } from './barrow';
 import { bathhouse } from './bathhouse';
@@ -15,10 +16,14 @@ import { cellar } from './cellar';
 import { chapel } from './chapel';
 import { contest } from './contest';
 import { court } from './court';
+import { bedCastle, pondRepublic, standingDinner } from './crumb';
 import { digging } from './digging';
 import { dragonWedding } from './dragonWedding';
+import { namingDay, twoFamilies } from './emberFell';
 import { ford } from './ford';
 import { frogPond } from './frogPond';
+import { duets, poems } from './ghostTales';
+import { hatHoard, magpieNest, weathercock } from './griffinTales';
 import { hillRoad } from './hillRoad';
 import { inn } from './inn';
 import { lake } from './lake';
@@ -41,7 +46,8 @@ export { ENDINGS, MOST, type Ending } from './scene';
 export { CARD } from './stage';
 
 export const SCENES = { search, war, court, monster, lake, cellar, road, bathhouse, maze, tor, ford, dragonWedding, bridge, barrow, chapel, wellBottom,
-  mist, marsh, digging, inn, smallCastle, valley, trial, frogPond, hillRoad, barricade, contest } as const satisfies Record<QuestKind, Scene> & Record<string, Scene>;
+  mist, marsh, digging, inn, smallCastle, valley, trial, frogPond, hillRoad, barricade, contest,
+  pondRepublic, bedCastle, standingDinner, sockWagon, longStay, beekeeping, magpieNest, hatHoard, weathercock, duets, poems, namingDay, twoFamilies } as const satisfies Record<QuestKind, Scene> & Record<string, Scene>;
 export type SceneId = keyof typeof SCENES;
 export const SCENE_IDS = Object.keys(SCENES) as readonly SceneId[];
 
@@ -52,6 +58,8 @@ const OWN: Readonly<Partial<Record<QuestId, SceneId>>> = {
   lute: 'mist', toe: 'marsh', cheese: 'digging', heir: 'inn',
   siege: 'smallCastle', duke: 'valley', champion: 'trial', matchmaker: 'frogPond',
   escort: 'hillRoad', pies: 'barricade', duchess: 'contest',
+  crumbPond: 'pondRepublic', crumbBeds: 'bedCastle', crumbPeace: 'standingDinner', dukeSocks: 'sockWagon', dukeGuest: 'longStay', dukeHobby: 'beekeeping',
+  griffinEgg: 'magpieNest', griffinHats: 'hatHoard', griffinGone: 'weathercock', ghostDuets: 'duets', ghostPoems: 'poems', dragonBaby: 'namingDay', dragonDinner: 'twoFamilies',
 };
 export const sceneFor = (quest: { id: QuestId; kind: QuestKind }): SceneId => OWN[quest.id] ?? quest.kind;
 

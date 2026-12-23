@@ -8,19 +8,19 @@ import { enter, type Scene } from './scene';
 import type { Spot } from './cast';
 import type { Stage } from './stage';
 
-const VALE: Ramp = [0x2b4a3a, 0x457045, 0x6b9a4e, 0x9cc062, 0xd8e593];
-const DUKE = (c: Livery): Folk => ({ gown: c.cloth[2], hat: 'plumed', hatColour: c.cloth[1], hair: 0xb9b3bd, beard: true, wide: 1.1, skin: 'tan' });
+export const VALE: Ramp = [0x2b4a3a, 0x457045, 0x6b9a4e, 0x9cc062, 0xd8e593];
+export const DUKE = (c: Livery): Folk => ({ gown: c.cloth[2], hat: 'plumed', hatColour: c.cloth[1], hair: 0xb9b3bd, beard: true, wide: 1.1, skin: 'tan' });
 
 /** Nine hundred of them, in very straight lines. `wet` has taken its boots off. */
-function pikes({ b }: Stage, c: Livery, wet: boolean, x0: number, x1: number): void {
+export function pikes({ b }: Stage, c: Livery, wet: boolean, x0: number, x1: number): void {
   for (let row = 0; row < 3; row++) for (let x = x0 + (row % 2) * 5; x < x1; x += 10) {
     const y = 94 + row * 8, droop = wet ? 0.35 + noise2(x, row, 191) * 0.5 : 0;
     b.line(WOOD[row === 2 ? 2 : 1], x + 3, y, x + 3 + 34 * Math.sin(droop), y - 34 * Math.cos(droop)); b.stamp(null); b.dot(STEEL[4], x + 3 + 35 * Math.sin(droop), y - 35 * Math.cos(droop)); b.stamp(null);
     b.poly(c.cloth, x % 3 ? 2 : 1, x - 3, y - 7, x + 3, y - 7, x + 4, y + 2, x - 4, y + 2); b.stamp(); b.ball(wet ? [0xc66b56, 0xed9f78, 0xed9f78, 0xffc79b, 0xffe2bd] : STEEL, x, y - 10, 3.2); b.stamp(); b.dot(0x191629, x - 1, y - 9); b.stamp(null);
   }
 }
-function sock(b: Brush, x: number, y: number, color: Ramp): void { b.poly(color, 3, x - 2, y, x + 2, y, x + 2, y + 7, x + 6, y + 9, x + 5, y + 12, x - 2, y + 11); b.stamp(); b.line(CREAM[4], x - 2, y + 2, x + 2, y + 2); b.stamp(null); }
-function letter(b: Brush, x: number, y: number): void { b.poly(CREAM, 3, x - 8, y - 6, x + 8, y - 6, x + 8, y + 6, x - 8, y + 6); b.stamp(); b.line(CREAM[1], x - 7, y - 5, x, y + 1, x + 7, y - 5); b.ball([0xa33a3a, 0xa33a3a, 0xd8475a, 0xf07a68, 0xf07a68], x, y + 1, 2.2); b.stamp(null); }
+export function sock(b: Brush, x: number, y: number, color: Ramp): void { b.poly(color, 3, x - 2, y, x + 2, y, x + 2, y + 7, x + 6, y + 9, x + 5, y + 12, x - 2, y + 11); b.stamp(); b.line(CREAM[4], x - 2, y + 2, x + 2, y + 2); b.stamp(null); }
+export function letter(b: Brush, x: number, y: number): void { b.poly(CREAM, 3, x - 8, y - 6, x + 8, y - 6, x + 8, y + 6, x - 8, y + 6); b.stamp(); b.line(CREAM[1], x - 7, y - 5, x, y + 1, x + 7, y - 5); b.ball([0xa33a3a, 0xa33a3a, 0xd8475a, 0xf07a68, 0xf07a68], x, y + 1, 2.2); b.stamp(null); }
 function cart(b: Brush, x: number, y: number): void {
   b.poly(WOOD, (_x, py) => (Math.floor(py - y) % 5 === 0 ? 0 : 2), x - 42, y - 22, x + 42, y - 22, x + 38, y - 8, x - 38, y - 8); b.limb(WOOD, [x + 40, y - 12], [x + 66, y - 8], 1.8); b.stamp();
   for (const dx of [-24, 24]) { b.ball(LEATHER, x + dx, y - 9, 10); b.stamp(); b.ball(WOOD, x + dx, y - 9, 7.4, 7.4, 0, 0.2); for (let i = 0; i < 4; i++) b.line(WOOD[0], x + dx + Math.cos(i * 0.785) * 7, y - 9 + Math.sin(i * 0.785) * 7, x + dx - Math.cos(i * 0.785) * 7, y - 9 - Math.sin(i * 0.785) * 7); b.stamp(null); b.ball(LEATHER, x + dx, y - 9, 2); b.stamp(null); }

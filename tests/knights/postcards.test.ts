@@ -17,10 +17,11 @@ describe('which picture', () => {
     for (const id of QUEST_IDS) expect(SCENE_IDS, id).toContain(sceneFor({ id, kind: questDef(id).kind }));
     for (const kind of QUEST_KINDS) expect(sceneFor({ id: 'written-tomorrow' as QuestId, kind })).toBe(kind);
   });
-  it('never gives two quests the same picture, and draws none that nothing uses', () => {
+  it('never gives two quests the same picture of their own, and draws none that nothing uses', () => {
     const used = QUEST_IDS.map((id) => sceneFor({ id, kind: questDef(id).kind }));
-    expect(new Set(used).size).toBe(QUEST_IDS.length);
-    // The kinds' own scenes wait for quests nobody has written yet.
+    // The kinds' own scenes are for quests nobody has painted yet, and any number can share those.
+    const own = used.filter((scene) => !(QUEST_KINDS as readonly string[]).includes(scene));
+    expect(new Set(own).size).toBe(own.length);
     expect([...new Set([...used, ...QUEST_KINDS])].sort()).toEqual([...SCENE_IDS].sort());
   });
   it('has room for the biggest party any quest takes', () => {

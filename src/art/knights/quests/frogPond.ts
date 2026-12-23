@@ -26,7 +26,7 @@ function wanderer(b: Brush, face: Face, arms: Arms, list: boolean): void {
   if (list) { b.poly(CREAM, (_x, y) => (y > -6 ? 2 : 3), 14, -32, 28, -32, 28, 2, 24, 6, 13, 3); b.stamp(); for (let y = -29; y < 0; y += 4) b.line(0x8a6a4a, 16, y, 24 + (y % 3), y); b.line(0xc8342f, 16, -11, 26, -11); b.line(0xc8342f, 16, -10, 26, -10); b.stamp(null); }
 }
 function lily({ b }: Stage, x: number, y: number, flower: boolean): void { b.ball(LILY, x, y, 9, 2.8, 0, 0.3); b.stamp(LILY[0]); if (flower) { for (const dx of [-3, 0, 3]) b.ball([0xc86a94, 0xe88fb0, 0xf7bcd0, 0xffe0ea, 0xffffff], x + dx, y - 3, 2.4, 3); b.stamp(); } }
-function hut(s: Stage): void {
+export function hut(s: Stage): void {
   const { b } = s;
   b.poly([0x6a5a55, 0xb39c80, 0xe2cfa4, 0xf4e6c0, 0xffffff], (x) => (x > 44 ? 1 : 2), 12, 106, 12, 78, 56, 78, 56, 106); b.stamp(); b.poly(GOLD, (x, y) => (Math.floor(x * 0.5 + y) % 4 === 0 ? 0 : 1), 4, 82, 24, 56, 46, 56, 64, 82); b.stamp();
   b.poly(WOOD, 1, 28, 106, 28, 88, 40, 88, 40, 106); b.stamp();
