@@ -2,6 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { answerName, applyResult, endWeek, hire, hurt, knightIn, letGo, nameOffers, newHouse, questsStep, sendOnQuest, type CompetitionResult, type HouseState, type Outcome } from '../../src/knights/house';
 import { EARNED_NAMES, knownAs, makeRecruit, type EarnedNameId } from '../../src/knights/people';
+import { CHECKS, gameFrom, newGame, saveOf, SCREENS } from '../../src/knights/game';
+import { comfortProblems } from '../../src/knights/ui/rules';
+import { NAMES_CSS } from '../../src/knights/ui/screens/names';
 import { BYNAMES } from '../../src/knights/people/names';
 import { questDef, startQuests, type QuestState } from '../../src/knights/quests';
 import { COMPETITION_NUMBERS, enter, rideOut, rivalHouses, settle, type CompetitionId } from '../../src/knights/tourney';
@@ -143,5 +146,26 @@ describe('whether it sticks', () => {
   it('refuses names nobody has earned, and knights who live elsewhere', () => {
     expect(why(answerName(start(), 'pip', 'goats', true))).toContain('Nobody is calling them that');
     expect(why(answerName(start(), 'bram', 'goats', true))).toContain('your own house');
+  });
+});
+
+describe('in the house game', () => {
+  const screen = SCREENS.find((s) => s.id === 'names')!, game = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' });
+
+  it('has a button only while a name is waiting', () => {
+    expect(screen.when!(game)).toBe(false);
+    const waiting = { ...game, house: finish(game.house, 'bridge', 1) };
+    expect(screen.when!(waiting)).toBe(true);
+    expect(screen.when!({ ...waiting, house: ok(answerName(waiting.house, 'pip', 'unbudged', false)) })).toBe(false);
+  });
+
+  it('is comfortable on a phone', () => expect(comfortProblems(NAMES_CSS)).toEqual([]));
+
+  it('opens a house saved before there were names, and starts counting', () => {
+    const { sections } = JSON.parse(JSON.stringify(saveOf(game))) as ReturnType<typeof saveOf>, { house } = sections as unknown as { house: HouseState };
+    expect(house.knights.every((k) => !('deeds' in k) && !('namesAnswered' in k))).toBe(true);
+    expect(CHECKS['house']!(house)).toBeNull();
+    const back = finish(gameFrom(sections)!.house, 'bridge', 1);
+    expect(knightIn(ok(answerName(back, 'pip', 'unbudged', true)), 'pip')).toMatchObject({ byname: 'the Unbudged', namesAnswered: ['unbudged'] });
   });
 });
