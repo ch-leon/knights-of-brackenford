@@ -15,7 +15,7 @@ export const GAITS: Readonly<Record<State, 'stand' | 'trot' | 'rear' | 'brace' |
   idle: 'stand', walk: 'trot', cheer: 'rear', slash: 'brace', lanceCharge: 'gallop',
 };
 
-const COATS: Readonly<Record<Coat, { hide: Ramp; mane: Ramp; sock?: true }>> = {
+export const COATS: Readonly<Record<Coat, { hide: Ramp; mane: Ramp; sock?: true }>> = {
   bay: { hide: [0x3a1c1c, 0x6b3524, 0x99522f, 0xc27a48, 0xe6ae7a], mane: [0x17121c, 0x282030, 0x3d3142, 0x5a4a5a, 0x857282] },
   dun: { hide: [0x5a4030, 0x957048, 0xcaa267, 0xe6c78e, 0xf9e8c2], mane: [0x2b1e20, 0x4a3430, 0x6b4c3c, 0x90694e, 0xb8916e] },
   grey: { hide: [0x474e68, 0x7d86a0, 0xb0b8cb, 0xd9dfe9, 0xf8faff], mane: [0x50566e, 0x8a90a8, 0xc3c8d8, 0xe8ebf3, 0xffffff] },
@@ -25,10 +25,10 @@ const COATS: Readonly<Record<Coat, { hide: Ramp; mane: Ramp; sock?: true }>> = {
   roan: { hide: [0x43323c, 0x755762, 0xa48089, 0xc9a9ae, 0xead3d4], mane: [0x231a26, 0x3b2c3b, 0x574455, 0x7a6476, 0xa48e9e] },
   palomino: { hide: [0x6a4320, 0xa8742f, 0xdba548, 0xf3cb78, 0xfff0bd], mane: [0x9a8a78, 0xcdbfa8, 0xf0e6d0, 0xfdf8ea, 0xffffff], sock: true },
 };
-const HOOF: Ramp = [0x1c1820, 0x352d36, 0x51454c, 0x75666a, 0xa09090];
+export const HOOF: Ramp = [0x1c1820, 0x352d36, 0x51454c, 0x75666a, 0xa09090];
 
-interface Leg { x: number; y: number }
-interface Stance {
+export interface Leg { x: number; y: number }
+export interface Stance {
   /** Barrel: bob, and pitch in degrees (negative lifts the head). */
   y: number; pitch: number;
   nearHind: Leg; farHind: Leg; nearFore: Leg; farFore: Leg;
@@ -47,7 +47,7 @@ function hoof(phase: number, half: number, lift: number, duty: number): Leg {
 
 const REAR = [2, -10, -22, -28, -28, -20, -8, 0];
 
-function stanceAt(state: State, frame: number): Stance {
+export function stanceAt(state: State, frame: number): Stance {
   const f = wrapFrame(state, frame), wave = Math.sin((f / 8) * 2 * Math.PI);
   switch (GAITS[state]) {
     case 'stand':
@@ -72,12 +72,12 @@ function stanceAt(state: State, frame: number): Stance {
 }
 
 // Where things attach on the barrel, before it pitches.
-const HIND: Vec = [-14, -19], FORE: Vec = [13, -18], SADDLE: Vec = [-2, -36];
+export const HIND: Vec = [-14, -19], FORE: Vec = [13, -18], SADDLE: Vec = [-2, -36];
 const PIVOT: Vec = [-13, -13];
 /** How far the whole barrel stands above the numbers used to draw it: the length of leg on show. */
 const STAND = 4;
 
-const turn = (p: Vec, pitch: number, y: number): Vec => {
+export const turn = (p: Vec, pitch: number, y: number): Vec => {
   const a = (pitch * Math.PI) / 180, dx = p[0] - PIVOT[0], dy = p[1] - PIVOT[1];
   return [PIVOT[0] + dx * Math.cos(a) - dy * Math.sin(a), PIVOT[1] + dx * Math.sin(a) + dy * Math.cos(a) + y - STAND];
 };

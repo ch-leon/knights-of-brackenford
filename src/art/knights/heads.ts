@@ -9,11 +9,11 @@ import type { Head } from './roster';
 export interface Mood { blink: boolean; shout: boolean; sway: number }
 type DrawHead = (b: Brush, c: Livery, m: Mood) => void;
 
-const BROWN: Ramp = [0x2f1a1a, 0x55301f, 0x7d4a29, 0xa9693a, 0xd29a5e];
-const WHITE_HAIR: Ramp = [0x6d6a80, 0xa9a8ba, 0xd7d6e0, 0xf3f2f6, 0xffffff];
-const GREY_HAIR: Ramp = [0x4a4658, 0x75718a, 0xa09cb0, 0xc6c3d0, 0xe8e6ee];
-const BONE: Ramp = [0x6b5648, 0xa8917a, 0xdccbaa, 0xf4e8cd, 0xffffff];
-const FLAME: Ramp = [0x6a1f2c, 0x9c2f35, 0xc9463c, 0xe8764f, 0xffb184];
+export const BROWN: Ramp = [0x2f1a1a, 0x55301f, 0x7d4a29, 0xa9693a, 0xd29a5e];
+export const WHITE_HAIR: Ramp = [0x6d6a80, 0xa9a8ba, 0xd7d6e0, 0xf3f2f6, 0xffffff];
+export const GREY_HAIR: Ramp = [0x4a4658, 0x75718a, 0xa09cb0, 0xc6c3d0, 0xe8e6ee];
+export const BONE: Ramp = [0x6b5648, 0xa8917a, 0xdccbaa, 0xf4e8cd, 0xffffff];
+export const FLAME: Ramp = [0x6a1f2c, 0x9c2f35, 0xc9463c, 0xe8764f, 0xffb184];
 
 /** Eyes, cheeks and a mouth on the right-hand side of an open face. */
 function face(b: Brush, m: Mood, skin: Ramp, brow: number, kind: 'bright' | 'stern' | 'fierce' = 'bright'): void {

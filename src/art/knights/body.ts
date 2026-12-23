@@ -32,9 +32,9 @@ export const dim = (r: Ramp): Ramp => [r[0], r[0], r[1], r[2], r[3]];
 export interface Seat { hip: Vec; foot: Vec; lean: number }
 
 /** What the figure is wearing, resolved from who they are and whose colours they carry. */
-interface Kit { knight: Knight; c: Livery; f: Frame; metal: Ramp; coat: Ramp; sleeve: Ramp; hose: Ramp }
+export interface Kit { knight: Knight; c: Livery; f: Frame; metal: Ramp; coat: Ramp; sleeve: Ramp; hose: Ramp }
 
-function kit(knight: Knight, c: Livery): Kit {
+export function kit(knight: Knight, c: Livery): Kit {
   const { look } = knight, metal = METALS[look.metal];
   const light = look.head === 'cap' || look.head === 'hood';
   return {
@@ -57,10 +57,10 @@ function leg(b: Brush, k: Kit, hip: Vec, foot: Foot, far: boolean): void {
   if (k.hose !== LEATHER) { b.ball(r, knee[0], knee[1], f.legR * 0.72, f.legR * 0.72, 0, 0.25); b.stamp(r[0]); }
 }
 
-function arm(b: Brush, k: Kit, shoulder: Vec, hand: Vec, far: boolean): void {
+export function arm(b: Brush, k: Kit, shoulder: Vec, hand: Vec, far: boolean, bend: 1 | -1 = far ? -1 : 1): void {
   const { f, knight: { look } } = k;
   const r = far ? dim(k.sleeve) : k.sleeve, glove = far ? dim(k.sleeve === k.metal ? k.metal : LEATHER) : k.sleeve === k.metal ? k.metal : LEATHER;
-  const elbow = joint(shoulder, hand, f.arm, f.arm, far ? -1 : 1);
+  const elbow = joint(shoulder, hand, f.arm, f.arm, bend);
   b.limb(r, shoulder, elbow, f.armR, f.armR * 0.95);
   b.limb(r, elbow, hand, f.armR * 0.95, look.robe ? f.armR * 1.35 : f.armR * 0.9);
   b.stamp();
@@ -79,7 +79,7 @@ function arm(b: Brush, k: Kit, shoulder: Vec, hand: Vec, far: boolean): void {
   }
 }
 
-function torso(b: Brush, k: Kit): void {
+export function torso(b: Brush, k: Kit): void {
   const { f, c, metal, coat, knight: { look } } = k, w = f.wide, t = f.torso;
   // Plate or tunic underneath, showing at the flanks.
   b.poly(look.robe ? c.cloth : look.head === 'hood' || look.head === 'cap' ? LEATHER : metal, (x) => (x < -w * 0.5 ? 3 : x < w * 0.5 ? 2 : 1),
@@ -99,7 +99,7 @@ function torso(b: Brush, k: Kit): void {
 }
 
 /** The surcoat's skirt. It hangs from the hips, so it stays upright when the chest leans. */
-function skirt(b: Brush, k: Kit, hip: Vec, sway: number, long: number): void {
+export function skirt(b: Brush, k: Kit, hip: Vec, sway: number, long: number): void {
   const { f, c, coat, metal, knight: { look } } = k, w = f.wide * 0.86, [x, y] = hip, s = sway;
   if (!look.robe) {
     // Mail showing either side.
@@ -117,7 +117,7 @@ function skirt(b: Brush, k: Kit, hip: Vec, sway: number, long: number): void {
   b.stamp(null);
 }
 
-function cape(b: Brush, k: Kit, neck: Vec, hip: Vec, sway: number, drop: number): void {
+export function cape(b: Brush, k: Kit, neck: Vec, hip: Vec, sway: number, drop: number): void {
   const { c, f } = k, s = sway * 2.6, w = f.wide;
   b.poly(c.cloth, (x, y) => ((Math.floor((x - neck[0]) / 3 + (y - neck[1]) / 12) & 1) ? 1 : 2),
     neck[0] - w * 0.2, neck[1], neck[0] - w - 1, neck[1] + 4, hip[0] - w - 4 + s * 0.6, hip[1] + drop * 0.3,
@@ -127,7 +127,7 @@ function cape(b: Brush, k: Kit, neck: Vec, hip: Vec, sway: number, drop: number)
   b.stamp(null);
 }
 
-function quiver(b: Brush, neck: Vec): void {
+export function quiver(b: Brush, neck: Vec): void {
   b.at(neck[0] - 9, neck[1] + 6, 24, () => {
     for (const x of [-2, 0.5, 3]) { b.line(WOOD[3], x, -6, x, -10); b.poly(CREAM, 3, x - 1.5, -13, x + 1.5, -13, x + 1.5, -9, x - 1.5, -9); }
     b.stamp();

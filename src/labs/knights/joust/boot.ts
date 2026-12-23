@@ -1,7 +1,7 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: ride a joust, one call at a time.
 //
 // Saves nothing. The address carries the bout, so a good one can be sent to someone:
-// #joustlab?left=torra&right=bram&seed=12
+// #joustlab?left=torra&right=bram&seed=12, and &view=iso for the isometric camera.
 import { HOUSES, KNIGHTS, type HouseId } from '../../../art/knights';
 import { CALL_INFO, callEdge, CALLS, likelyCall, other, passInfo, ridePass, SIDES, type Call, type JoustMatch, type Side } from '../../../match/joust';
 import { button, h, knightPicker, labLink, reloadOnHop } from '../controls';
@@ -13,6 +13,7 @@ import { JoustScene } from './scene';
 import { openCalls } from './script';
 import { boutFromHash, hashFor, matchFor, nextSeed, seat, SPEEDS, type Bout, type Speed } from './state';
 import { JOUST_LAB_CSS } from './style';
+import { VIEWS, type ViewId } from './view';
 
 /** Choosing a call, watching the pass, then reading how it went. */
 type Phase = 'call' | 'ride' | 'after';
@@ -24,14 +25,17 @@ export function bootJoustLab(): JoustLab {
   document.title = 'Joust lab · Knights of Brackenford';
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start = boutFromHash(location.hash, nextSeed(Date.now() % 99999));
-  let bout: Bout = start.bout, speed: Speed = start.speed, match = matchFor(bout), before = match;
+  let bout: Bout = start.bout, speed: Speed = start.speed, view: ViewId = start.view, match = matchFor(bout), before = match;
   let phase: Phase = 'call', replaying = false, wantsSize = true, last = performance.now(), raf = 0, stopped = false, said = '';
 
   // ── Scoreboard ───────────────────────────────────────────────────────────
   const plates = { left: plate('left'), right: plate('right') }, badge = h('b', { class: 'jl-badge' }), sub = h('span', { class: 'jl-sub' });
   const speedButton = button('1×', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!; share(); sync(); });
+  // Changes the camera where the film stands, so the same moment can be seen both ways.
+  const viewFaces = { side: h('i', { text: 'Side' }), iso: h('i', { text: 'Iso' }) };
+  const viewButton = button(h('span', { class: 'jl-views' }, viewFaces.side, viewFaces.iso), () => { view = view === 'side' ? 'iso' : 'side'; scene.look(view); share(); sync(); }, { class: 'jl-view' });
   const ridersButton = button('Riders', () => showPanel(panel.hidden), { attrs: { 'aria-expanded': 'false', 'aria-controls': 'jl-panel' } });
-  const top = h('header', { class: 'jl-top' }, labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab'), plates.left.node, h('div', { class: 'jl-mid' }, badge, sub), plates.right.node, speedButton, ridersButton);
+  const top = h('header', { class: 'jl-top' }, labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab'), plates.left.node, h('div', { class: 'jl-mid' }, badge, sub), plates.right.node, viewButton, speedButton, ridersButton);
   const caller = h('p', { class: 'jl-caller', attrs: { 'aria-live': 'polite' } });
 
   // ── The dock: calls, then the two calls as ridden, then why ──────────────
@@ -57,14 +61,14 @@ export function bootJoustLab(): JoustLab {
     h('div', { class: 'jl-panel-foot' }, seedText, button('New seed', () => { draft = { ...draft, seed: nextSeed(draft.seed) }; showDraft(); }), button('Close', () => showPanel(false)), button('Ride', () => { showPanel(false); rebook(draft); }, { class: 'jl-go' })));
   panel.hidden = true;
 
-  const canvas = h('canvas', { attrs: { role: 'img' } }), stage = h('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still);
+  const canvas = h('canvas', { attrs: { role: 'img' } }), stage = h('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, view);
   const root = h('main', { class: 'kl jl' }, stage, top, caller, callDock, rideDock, afterDock, panel);
   const style = h('style', { text: KNIGHTS_LAB_CSS + JOUST_LAB_CSS });
   document.head.append(style); document.body.append(root);
 
   // ── The match ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
-  const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed));
+  const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed, view));
   function rebook(to: Bout): void {
     if (scene.cutting) return;
     bout = to; share();
@@ -140,6 +144,8 @@ export function bootJoustLab(): JoustLab {
     badge.classList.toggle('is-hot', info.suddenDeath || (verdict !== null && phase === 'after'));
     sub.textContent = `Seed ${bout.seed}`;
     speedButton.textContent = `${speed}×`; speedButton.setAttribute('aria-label', `Speed ${speed} times. Tap to change.`);
+    for (const v of VIEWS) viewFaces[v].classList.toggle('is-on', v === view);
+    viewButton.setAttribute('aria-label', view === 'side' ? 'Side-on view. Tap for isometric.' : 'Isometric view. Tap for side-on.');
     prompt.textContent = `Your call, ${name('left')}`;
     read.textContent = `${name('right')} will likely ${{ high: 'aim high', brace: 'set the shield', spur: 'spur on' }[likelyCall(match, 'right')]}.`;
     if (phase === 'after') {
