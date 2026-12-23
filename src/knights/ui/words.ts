@@ -10,7 +10,8 @@ export const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8t
 
 /** "Knockout, 4 riders". Nobody rides anything in an odd contest. */
 export function shapeOf(id: CompetitionId): string {
-  const { shape, riders } = COMPETITION_NUMBERS[id];
+  const { shape, riders, asHouse } = COMPETITION_NUMBERS[id];
+  if (shape === 'contest' && asHouse) return `${SHAPE_NAMES.house}, ${riders / 2} a side on foot`;
   return shape === 'duel' ? SHAPE_NAMES.duel : `${SHAPE_NAMES[shape]}, ${shape === 'bridge' ? plural(riders - 1, 'challenger') : plural(riders, shape === 'contest' ? 'knight' : 'rider')}`;
 }
 /** Who may enter, or null for anybody. */

@@ -1,7 +1,7 @@
 # Knights for hire
 
-How new knights are made, and where to change them. Lab: `/#recruitlab`. Nothing here is saved or
-connected to the main game yet.
+How new knights are made, and where to change them. Lab: `/#recruitlab`. In the house game
+the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/screens/hiring.ts`.
 
 | To change | Edit |
 |---|---|
@@ -13,6 +13,17 @@ connected to the main game yet.
 | What each class tends to wear | `src/knights/people/looks.ts` |
 | How a rival's mood shows: bandages, steam, rosettes | `src/art/knights/people/temper.ts` (when: `src/knights/rivals/temper.ts`) |
 | How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `back.ts` for the same heads from behind, `portrait.ts` and `hats.ts` for portraits) |
+
+## In the house game
+
+- **Five people at the gate, from week 6.** Open it from the barracks, or from Your knights. Some leave each week and
+  others turn up, so a place you hire from stays empty until next week.
+- **It costs a fee now and a wage every week.** The screen says what the wage bill becomes and how many weeks of it are
+  left in the purse, before you choose. The house refuses if the purse is short, wages are owed or all 12 beds are taken.
+- **Nobody at the gate shares a name with anybody you have.** `openBoard` and `nextWeek` take the people the house knows.
+- **Knights a quest promised** are listed under the board while they wait for a bed. They have no fee, and move in at the end of
+  the week if there is one. The screen warns you before you hire into the bed they were promised.
+- **Sending a knight away** is on Your knights. It says what it saves, and why not if they are hurt or busy.
 
 ## How it works
 
@@ -44,6 +55,7 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 
 ## Placeholders
 
-- **Only some traits do anything.** Fifteen work in the joust ([how](competitions.md#traits-in-the-joust)) and two change a wage.
-  The rest are words until something reads them.
+- **Some traits are still only words:** the ones about the melee, archery, mood and gear. Fifteen work in the
+  joust ([how](competitions.md#traits-in-the-joust)). The ones about training, mending, quests, renown and
+  wages work at home, and their numbers are in `src/knights/people/habits.ts`.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.

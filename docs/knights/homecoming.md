@@ -4,7 +4,7 @@ What happens after a competition. **Draft:** Leon has not reviewed the look or t
 
 1. **The prize is counted out** on the result page, a coin at a time. A tap anywhere finishes it.
 2. **Winners ride home** up the south road behind the house's flag, with the prize on a cart, and are cheered in the
-   square. It takes about 9 seconds, 11 for three riders, and has a Skip button.
+   square. It takes about 9 seconds, 12 for the four from a melee, and has a Skip button.
 3. **The beaten walk home** muddy, leading the horse, with a hen behind. That is anyone who loses a duel or a house
    match, or wins nothing at all. Middling results get neither.
 4. **Six prizes stay** in the village:

@@ -38,12 +38,13 @@ export function seasonCalendar(seed: number, season: number, from: readonly Comp
     if (main) post(main, week);
     const extra = !main ? T.offers.ordinary : main === 'grand' ? T.offers.grandWeek : T.offers.beside;
     for (let n = 0; n < extra; n++) {
+      if (season === 1 && n > 0 && week <= T.gentle.alone) break;
       if (n === 0 && first) { post(first, week); continue; }
       // What a later opening week has been promised doesn't turn up early.
       const promised = Object.entries(opening).filter(([w]) => Number(w) > week).map(([, id]) => id);
       const rested = sideshows.filter((id) => week - (last.get(id) ?? -99) > T.rest && !promised.includes(id));
       // An ordinary week always has something a small, new house can enter.
-      const pool = !main && n === 0 ? rested.filter(openToAll) : rested;
+      const pool = !main && n === 0 ? rested.filter(openToAll) : season === 1 && week <= T.gentle.jousts ? rested.filter((id) => isJoust(id) && openToAll(id) && id !== T.gentle.never) : rested;
       // Whatever has waited longest goes first, so a season shows you most of them.
       const waited = Math.min(...pool.map((id) => last.get(id) ?? -99));
       post(rng.pick(pool.filter((id) => (last.get(id) ?? -99) === waited)), week);

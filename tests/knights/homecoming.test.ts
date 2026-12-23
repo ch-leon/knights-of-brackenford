@@ -33,6 +33,7 @@ describe('who comes home how', () => {
   });
   it('walks the beaten home, and lets the middling slip in', () => {
     expect(party('goose', [2], 15, 0)).toMatchObject({ mood: 'lost', cargo: null });
+    expect(party('melee', [2, 2, 2, 2], 40, 3)?.mood).toBe('lost');
     expect(party('quarterday', [5], 0, 0)?.mood).toBe('lost');
     expect(party('quarterday', [2])).toBeNull();
     expect(party('quarterday', [])).toBeNull();
@@ -44,12 +45,12 @@ describe('who comes home how', () => {
 });
 
 describe('the procession', () => {
-  const most: Homecoming = { mood: 'won', knights: ['a', 'b', 'c'], cargo: 'chest', words: '' };
+  const most: Homecoming = { mood: 'won', knights: ['a', 'b', 'c', 'd'], cargo: 'chest', words: '' };
   const lengthOf = (h: Homecoming, still = false): number => { let ms = 0; while (!processionAt(h, ms, still).done && ms < 60_000) ms += 50; return ms; };
-  it('is short, even with three riders and a cart', () => {
+  it('is short, even with four riders and a cart', () => {
     expect(lengthOf(most)).toBeLessThan(12_000);
     expect(lengthOf({ ...most, knights: ['a'], cargo: 'goose' })).toBeLessThan(9_500);
-    for (const n of [1, 2, 3]) expect(lengthOf({ ...most, mood: 'lost', cargo: null, knights: most.knights.slice(0, n) })).toBeLessThan(13_000);
+    for (const n of [1, 2, 4]) expect(lengthOf({ ...most, mood: 'lost', cargo: null, knights: most.knights.slice(0, n) })).toBeLessThan(13_000);
   });
   it('never jumps, and everybody ends up indoors', () => {
     for (const h of [most, { ...most, mood: 'lost', cargo: null } as Homecoming]) {
@@ -59,7 +60,7 @@ describe('the procession', () => {
         if (was) expect(Math.hypot(m.gx - was.gx, m.gy - was.gy), `${key} at ${ms}`).toBeLessThan((MARCH.won * step) / 1000 + 0.01);
         last.set(key, m);
       }
-      expect(last.size).toBe(h.mood === 'won' ? 4 : 7);
+      expect(last.size).toBe(h.mood === 'won' ? 5 : 7);
       for (const m of last.values()) expect(m.gy).toBeLessThan(4.3);
     }
   });

@@ -23,6 +23,8 @@ export interface CompetitionNumbers {
   prizes: readonly Prize[];
   /** The house needs this much renown to be asked. */
   renown?: number;
+  /** House against house: the rivals all come from one other house, and yours is paid once however many went. */
+  asHouse?: true;
   /** Only these classes. */
   orders?: readonly Order[];
   /** Only riders rated this or lower. */
@@ -44,8 +46,8 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   stranger: { shape: 'duel', riders: 2, enter: [1, 1], level: 74, fee: 0, prizes: [prize(1, 'Beat the stranger', 90, 26), prize(2, 'Turned up, which counts', 0, 2)] },
   goose: { shape: 'duel', riders: 2, enter: [1, 1], level: 43, fee: 0, prizes: [prize(1, 'Won the case', 70, 1), prize(2, 'Lost the goose', 15, 0)] },
   // House against house. The house is paid once, however many rode.
-  neighbours: { shape: 'house', riders: 6, enter: [3, 3], level: 45, fee: 5, prizes: [prize(1, 'Beat them', 210, 14), prize(2, 'Lost to them', 30, 2)] },
-  banners: { shape: 'house', riders: 6, enter: [3, 3], level: 57, fee: 15, renown: 40, prizes: [prize(1, 'Beat them', 480, 30), prize(2, 'Lost to them', 70, 4)] },
+  neighbours: { shape: 'house', asHouse: true, riders: 6, enter: [3, 3], level: 45, fee: 5, prizes: [prize(1, 'Beat them', 210, 14), prize(2, 'Lost to them', 30, 2)] },
+  banners: { shape: 'house', asHouse: true, riders: 6, enter: [3, 3], level: 57, fee: 15, renown: 40, prizes: [prize(1, 'Beat them', 480, 30), prize(2, 'Lost to them', 70, 4)] },
   // Everyone rides everyone: steadier than a knockout, and more riding for the fee.
   cheese: { shape: 'table', riders: 4, enter: [1, 2], level: 46, fee: 10, prizes: [prize(1, 'Won it', 150, 5), prize(2, 'Came second', 85, 3), prize(3, 'Came third', 35, 1)] },
   garden: { shape: 'table', riders: 4, enter: [1, 1], level: 52, fee: 0, renown: 20, orders: ['Paladin', 'Cleric', 'Commander'], prizes: [prize(1, 'Charmed the Duke', 100, 16), prize(2, 'Impressed the Duchess', 50, 9), prize(3, 'Was asked back', 20, 4)] },
@@ -59,6 +61,8 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   hats: { shape: 'contest', sport: 'hats', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Took the most hats', 170, 7), prize(2, 'Took plenty of hats', 80, 3), prize(3, 'Took some hats', 30, 1)] },
   // Archery: everybody shoots at the same parrot, so it is safe, quick and close.
   popinjay: { shape: 'contest', sport: 'popinjay', riders: 6, enter: [1, 1], level: 48, fee: 5, prizes: [prize(1, 'Brought the parrot down', 170, 10), prize(2, 'Took the most feathers after that', 75, 5), prize(3, 'Took a few feathers', 30, 2)] },
+  // Four against four on foot. The house is paid once here too.
+  melee: { shape: 'contest', sport: 'melee', asHouse: true, riders: 8, enter: [4, 4], level: 46, fee: 5, prizes: [prize(1, 'Won the field', 320, 20), prize(2, 'Lost the field, kept the mud', 40, 3)] },
 };
 
 export const TOURNEY_TUNING = {
@@ -71,6 +75,8 @@ export const TOURNEY_TUNING = {
   },
   /** Other competitions in an ordinary week, beside a Quarter-Day, and beside the Grand Tourney. */
   offers: { ordinary: 2, beside: 1, grandWeek: 1 },
+  /** A new house has nothing but the goose in week 1. In week 2 the other one is a joust as well, and never the Masked Stranger, who is far too good. */
+  gentle: { alone: 1, jousts: 2, never: 'stranger' as CompetitionId },
   /** The same one doesn't come round again within this many weeks. */
   rest: 3,
   /** The share of a season's jousts with a twist of the day, and the first weeks of season 1, which have none while you learn. */

@@ -3,7 +3,7 @@
 // village moves, it is lent the house's crowns and knights, and what they earn goes straight back.
 //
 // One village day is one house week. A knight's week at home is worth TRAINING.week experience whether they
-// are watched or not: lessons in the yards come out of it, and choose the stat. A town with yards side by
+// are watched or not, give or take their traits: lessons in the yards come out of it, and choose the stat. A town with yards side by
 // side can teach more than that, up to VILLAGE.lessonsPerDay.
 import { STAT_IDS, type StatId } from '../../art/knights/roster';
 import { building, BUILDING_IDS, type BuildingId } from '../../art/knights/village/catalogue';
@@ -11,6 +11,7 @@ import {
   advance, DAY, headTo, move, newVillage, place, planOf, refundFor, refusalWords, remove, TRADES, VILLAGE,
   type Check, type Land, type Resident, type Stats, type Village, type VillageEvent,
 } from '../village';
+import { trainingRate } from './habits';
 import { atHome, change, giveStat, knightIn, spend } from './house';
 import { TRAINING } from './tuning';
 import type { HouseState } from './types';
@@ -43,8 +44,8 @@ export function villageOf({ house, village }: HasTown): Village {
         : { id: k.id, x: gate?.x ?? 0, y: gate?.y ?? 0, energy: VILLAGE.homeEnergy, doing: { kind: 'idle', left: 1 + i * VILLAGE.ticksPerSecond }, last: null };
       return {
         ...at, stats: { ...k.stats }, ceilings: k.ceilings, practice: { ...practice[k.id] }, lessons: (house.taught?.[k.id] ?? 0) / LESSON_XP,
-        // Nobody trains while they are owed wages. They will still work, which helps pay them.
-        pace: house.owed > 0 ? 0 : 1,
+        // Nobody trains while they are owed wages, or in a week they slept through. They will still work, which helps pay them.
+        pace: house.owed > 0 ? 0 : trainingRate(house, k.id),
       };
     }),
   };
@@ -152,7 +153,7 @@ function isDoing(d: unknown, uids: ReadonlySet<unknown>): boolean {
 /** What is wrong with a saved village, or null. Enough to be sure that it will draw and tick. */
 export function checkTown(value: unknown): string | null {
   if (!isObject(value)) return 'is not a village';
-  const { tick, rng, land, buildings, nextUid, residents, practice, today } = value;
+  const { tick, rng, land, buildings, nextUid, quirks, shut, residents, practice, today } = value;
   if (!isCount(tick) || !Number.isInteger(rng) || !isCount(nextUid)) return 'has lost count of its days';
   if (!isObject(today) || !Number.isFinite(today['coins']) || !Number.isFinite(today['stats'])) return 'has lost count of today';
   if (!isObject(land) || !isCount(land['w']) || !Array.isArray(land['rows']) || land['rows'].length !== land['h'] || !land['rows'].every((r) => typeof r === 'string' && r.length === land['w'])) return 'has no land';
@@ -163,6 +164,7 @@ export function checkTown(value: unknown): string | null {
     if (uids.has(b['uid']) || b['uid'] >= nextUid) return 'has two buildings with one number';
     uids.add(b['uid']);
   }
+  if (![quirks, shut].every((l) => l === undefined || (Array.isArray(l) && l.every(isObject)))) return 'has something odd in it that makes no sense';
   if (!Array.isArray(residents)) return 'has nobody in it';
   for (const r of residents as unknown[]) {
     if (!isObject(r) || typeof r['id'] !== 'string' || !isCell(r) || !Number.isFinite(r['energy']) || !(r['last'] === null || isCount(r['last'])) || !isDoing(r['doing'], uids)) return 'has a knight who is nowhere';

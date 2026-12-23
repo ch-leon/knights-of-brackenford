@@ -2,17 +2,20 @@
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
-import { applyResult, atHome, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { applyResult, atHome, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { hasRoom, homeEarly } from '../keep';
 import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import { callOut, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, isStranger, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
+import { asSeen, settleHats } from './hats';
+import { isOpen } from './opening';
 import { remember } from './rivals';
+import { afterStranger, strangerFigure } from './stranger';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -32,7 +35,7 @@ export interface CompetitionsState {
 }
 
 /** Sports with a screen to play them on. All but the joust need an opener in src/knights/ui/screens/contest.ts. */
-const ON_SCREEN: readonly SportId[] = ['joust', 'popinjay', 'pies', 'dragons', 'poetry', 'hats'];
+const ON_SCREEN: readonly SportId[] = ['joust', 'popinjay', 'melee', 'pies', 'dragons', 'poetry', 'hats'];
 export const sportFor = (id: CompetitionId): SportId => COMPETITION_NUMBERS[id].sport ?? 'joust';
 /** Whether there is a screen to play it on. The rest stay off the calendar until there is. */
 export const playable = (id: CompetitionId): boolean => ON_SCREEN.includes(sportFor(id));
@@ -138,7 +141,8 @@ const running = (game: Game): Competition => {
   if (!c) throw new Error('Nobody is competing');
   return c;
 };
-const carryOn = (game: Game, c: Competition): Game => with_(game, game.house, { running: c });
+/** Every joust ridden comes through here, so a hat changes heads the moment it is won. */
+const carryOn = (game: Game, c: Competition): Game => settleHats(with_(game, game.house, { running: c }), running(game).bouts.length);
 
 /** Ride everybody else's jousts, up to your next one or the end. */
 export const toMine = (game: Game): Game => carryOn(game, skipToMine(running(game)));
@@ -162,8 +166,9 @@ export function callIn(game: Game, call: string): { game: Game; bout: LiveBout }
 /** Prize-giving: the house is paid, the rivals remember it, and the competition is put away: all or none. A settled feud's extra renown is in `news`, not `result`. */
 export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
-  const { house, ledger, news } = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
-  return { result, news, game: with_({ ...game, rivals: ledger }, homeEarly(game.keep, house, c.mine), { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  const paid = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
+  const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
+  return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };
@@ -172,10 +177,13 @@ export { isOver, nextJoust };
 export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
 export function riderIn(game: Game, c: Competition, id: string): Rider {
   const e = c.entrants.find((o) => o.id === id)!, { house } = game;
+  if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
   const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
-  const { look, mount, title } = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
-  return { id, name: e.name, title, house: e.house, look, mount };
+  const person = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
+  // The Masked Stranger leaves any hat they won at home: it would give the game away.
+  const { look, mount } = c.offer.competition === 'stranger' && !c.mine.includes(id) ? person : asSeen(game, { ...person, id });
+  return { id, name: e.name, title: person.title, house: e.house, look, mount };
 }
 
 export function checkCompetitions(v: unknown): string | null {
@@ -197,7 +205,7 @@ export const competitions: System<Game, 'competitions'> = {
   steps: [{ id: 'competitions', when: 'competitions', run: (game) => (game.competitions.running ? finish(carryOn(game, rideOut(running(game)))).game : game) }],
   morning: (game) => (game.competitions.season === game.house.season ? with_(game, game.house, { ridden: [] }) : with_(game, game.house, freshSeason(game.house))),
   screens: [
-    { id: 'calendar', label: 'Calendar', place: 'home', when: (game) => turnOf(game.house) > 1, load: () => import('../ui/screens/calendar') },
+    { id: 'calendar', label: 'Calendar', place: 'home', when: (game) => isOpen(game, 'calendar'), hello: 'calendar', load: () => import('../ui/screens/calendar') },
     { id: 'entry', label: 'Enter', place: 'inside', load: () => import('../ui/screens/entry') },
     { id: 'contest', label: 'Competition', place: 'inside', load: () => import('../ui/screens/contest') },
   ],

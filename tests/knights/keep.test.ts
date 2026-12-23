@@ -60,10 +60,10 @@ describe('what each room changes', () => {
     };
     let fit = 0;
     for (let seed = 1; seed <= 12; seed++) {
-      const out = ride(withRooms(start(seed), 'maps')), at = whereabouts(out.house, 'torra').at;
+      const out = ride(nextWeek(withRooms(start(seed), 'maps'))), at = whereabouts(out.house, 'torra').at;
       expect(at).toBe(out.competitions.finished[0]!.hurts.length ? 'hurt' : 'home');
       if (at === 'home') { fit++; expect(whyNot(out, onThisWeek(out)[1]!, 'torra') ?? '').not.toMatch(/^Busy/); }
-      expect(whereabouts(ride(start(seed)).house, 'torra').at).toBe('busy');
+      expect(whereabouts(ride(nextWeek(start(seed))).house, 'torra').at).toBe('busy');
     }
     expect(fit).toBeGreaterThan(5);
     const away: HouseState = { ...start().house, busy: { torra: { kind: 'quest', id: 'q', title: 'A quest', freeFrom: 4 } } };

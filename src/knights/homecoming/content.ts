@@ -30,6 +30,7 @@ export const WINS: Partial<Readonly<Record<CompetitionId, string>>> = {
   dragons: 'won the Dragon Dash. The dragon has been returned, mostly.',
   poetry: 'won the Poetry Slam. There may be an encore.',
   hats: 'won the Hat Shoot. The verger is fine.',
+  melee: 'won the field, and brought most of it home.',
   popinjay: 'won the Popinjay. The parrot is taking it badly.',
 };
 /** For a competition nobody has written a line for yet. */

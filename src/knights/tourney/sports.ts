@@ -3,10 +3,13 @@
 //
 // To add one, write its rules in a folder of their own, describe them here, and name it in a row of
 // tuning.ts. The calendar, the entry desk, the draw, the prizes and reloading then work as they are.
+import { STAT_IDS } from '../../art/knights/roster';
 import { CALLS, ridePass, SIDES, startJoust, type Call, type Jouster, type JoustMatch } from '../../match/joust';
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
+import { MELEE_TUNING, muster, MUSTER_CALLS, musterCall, musterCalls, TEAM, type Muster } from '../melee';
 import { joustEffects } from '../people';
+import { styleEffects } from '../rivals/styles';
 import { lasting, outOfTheTent } from './tent';
 import { twistEffects } from './twists';
 import type { Bout, Competition, Entrant, Offer, Standing } from './types';
@@ -65,8 +68,8 @@ export type Sport<M = unknown, C extends string = string> = PairSport<M, C> | Fi
 
 /** A rider as the joust knows them, on this day and with this much already spent. Archery stays at home. */
 export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twist'>> = {}, used: readonly string[] = []): Jouster {
-  const { id, name, house, stats: s, traits = [] } = rider;
-  const effects = [...joustEffects(traits, day.week), ...twistEffects(day, rider)];
+  const { id, name, house, stats: s, traits = [], style } = rider;
+  const effects = [...joustEffects(traits, day.week), ...twistEffects(day, rider), ...styleEffects(style)];
   return {
     id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
     ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),
@@ -117,6 +120,25 @@ const odd = (id: ContestId): FieldSport<Contest, Move> => ({
   result: (c) => (contestOver(c) ? { places: ranking(c), did: { [c.riders[0]!.id]: { turns: myTurns(c).length, mishaps: mishapsOf(c, c.riders[0]!.id) } }, hurt: CONTEST_NUMBERS[id].hurt } : null),
 });
 
+/** Four of yours against four of one other house. The first call is where yours stand, then there is one for every beat. */
+const melee: FieldSport<Muster> = {
+  kind: 'field', noun: 'beat', calls: MUSTER_CALLS,
+  // Every stat is worth about the same in a melee.
+  rating: ({ stats }) => Math.round(STAT_IDS.reduce((n, s) => n + stats[s], 0) / STAT_IDS.length),
+  start: (seed, riders) => muster(seed, riders.slice(0, TEAM), riders.slice(TEAM)),
+  play: musterCall,
+  callsOf: musterCalls,
+  result({ yours, melee: m }) {
+    if (!m?.verdict) return null;
+    const { winner } = m.verdict, { beatsPerTurn, hurt } = MELEE_TUNING.calendar, turns = Math.ceil(m.beats.length / beatsPerTurn);
+    const floored = (id: string): number => m.beats.reduce((n, b) => n + b.blows.filter((x) => x.on === id && x.floored).length, 0);
+    return {
+      places: m.men.map((k) => ({ id: k.who.id, place: k.side === winner ? 1 : 2 })).sort((a, b) => a.place - b.place),
+      did: Object.fromEntries(yours.map(({ id }) => [id, { turns, mishaps: floored(id) }])), hurt,
+    };
+  },
+};
+
 /** Archers take turns in an order of their own, so this remembers which of them is yours. */
 interface MyPopinjay { me: string; game: Popinjay }
 const myShots = ({ me, game }: MyPopinjay): Popinjay['shots'] => game.shots.filter((s) => s.archer === me);
@@ -130,7 +152,7 @@ const popinjay: FieldSport<MyPopinjay, Stand> = {
   result: (m) => m.game.verdict && { places: m.game.verdict.places, did: { [m.me]: { turns: myShots(m).length, mishaps: 0 } }, hurt: 0 },
 };
 
-export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats'), popinjay };
+export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats'), popinjay, melee };
 export type SportId = keyof typeof SPORTS;
 export const SPORT_IDS = Object.keys(SPORTS) as SportId[];
 

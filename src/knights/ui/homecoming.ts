@@ -10,7 +10,7 @@ import { toCanvas } from '../../labs/knights/canvas';
 import { frameAt, type Actor } from '../../labs/knights/villageCast';
 import { Critters, type Critter } from '../../labs/knights/villageCritters';
 import type { Company, VillageStage } from '../../labs/knights/villageStage';
-import { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type Desk, type Game } from '../game';
+import { asSeen, CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type Desk, type Game } from '../game';
 import { processionAt, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
 import { knightIn, turnOf } from '../house';
 import { isCalm } from './motion';
@@ -112,7 +112,7 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
 
   // ── Drawing them ─────────────────────────────────────────────────────────
   function sad(m: Marcher, ms: number): HTMLCanvasElement {
-    const { house } = desk.game(), knight = knightIn(house, on!.party.knights[m.n]!)!, f = m.moving ? Math.floor(ms / 95) % 8 : 0, state = m.moving ? 'walk' : 'idle';
+    const { house } = desk.game(), knight = asSeen(desk.game(), knightIn(house, on!.party.knights[m.n]!)!), f = m.moving ? Math.floor(ms / 95) % 8 : 0, state = m.moving ? 'walk' : 'idle';
     return picture(`${m.kind}/${JSON.stringify(knight.look)}/${knight.mount.coat}/${house.colours}/${state}/${f}`, () => muddied(m.kind === 'walker'
       ? standing(knightFrame({ knight, house: house.colours, state, frame: f, mode: 'foot' }), 'foot') : standing(horseFrame(knight.mount.coat, state, f, house.colours, knight.look.emblem), 'mounted')));
   }

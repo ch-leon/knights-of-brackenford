@@ -1,6 +1,7 @@
 // src/knights/ui/faces.ts — portraits and small pictures for the house screens, painted once and copied after that.
-import { STAT_ICONS, type Figure, type HouseId, type StatId } from '../../art/knights';
+import { HOUSES, STAT_ICONS, type Figure, type HouseId, type StatId } from '../../art/knights';
 import { el } from '../../ui/dom';
+import { css } from '../joust/backdrop';
 import { likeness } from '../joust/hud';
 
 const painted = new Map<string, HTMLElement>();
@@ -24,3 +25,9 @@ export const statIcon = (id: StatId): HTMLElement => el('img', { class: 'kh-icon
 export const coin = (): HTMLElement => el('i', { class: 'kh-coin', attrs: { 'aria-hidden': 'true' } });
 /** "120" with a coin, said as "120 crowns". */
 export const crowns = (n: number): HTMLElement => el('span', { class: 'kh-crowns' }, coin(), String(n), el('span', { class: 'kn-spoken', text: ' crowns' }));
+
+/** Give something a house's colours, as --cloth and --trim. */
+export function dressed<T extends HTMLElement>(node: T, id: HouseId): T {
+  node.style.setProperty('--cloth', css(HOUSES[id].cloth)); node.style.setProperty('--trim', css(HOUSES[id].trim));
+  return node;
+}

@@ -39,7 +39,9 @@ interface Still extends Drawn {
 interface Picture { image: HTMLCanvasElement; glow: HTMLCanvasElement | null; art: PixelBuffer; x: number; y: number; moving: Moving[] }
 interface Pop { x: number; y: number; text: string; colour: string; stat?: StatId; age: number }
 
-export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string };
+export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'guest'; id: string };
+/** Somebody who isn't a knight, standing about. */
+export interface Guest extends Critter { id: string; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean }
 /** A building being placed or moved: where it would go and what that would mean. */
 export interface Ghost { id: BuildingId; gx: number; gy: number; moving?: number; check: Check; bonuses: readonly NewBonus[]; open: readonly Cell[] }
 
@@ -89,6 +91,8 @@ export class VillageStage {
   selected: Pick | null = null;
   ghost: Ghost | null = null;
   onTap: (hit: { pick: Pick | null; tile: Cell }) => void = () => {};
+  /** Who else is about, asked every frame with the village's time. */
+  guests: (ms: number) => readonly Guest[] = () => [];
   onDragGhost: (gx: number, gy: number) => void = () => {};
   /** Asked once a frame, with the village's time. */
   company: (ms: number) => Company = () => NOBODY;
@@ -266,6 +270,10 @@ export class VillageStage {
       if (d < least) { best = a; least = d; }
     }
     if (best) return { kind: 'knight', id: best.id };
+    for (const a of this.guests(this.lastMs)) {
+      const p = gridToScreen(a.gx, a.gy);
+      if (Math.hypot(p.x - x, p.y - a.image.height / 2 - y) < reach) return { kind: 'guest', id: a.id };
+    }
     const uid = pickBuilding(this.stills, x, y);
     return uid === null ? null : { kind: 'building', uid };
   }
@@ -375,9 +383,9 @@ export class VillageStage {
     if (g) for (const t of g.open) this.stamp(ctx, this.stamps.open, t.x, t.y, o);
 
     const pip = this.cast.actors.find((a) => a.id === 'pip');
-    const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : [])];
-    const guests = this.company(ms);
-    const people = [...this.cast.actors.filter((a) => !a.indoors && !guests.away.has(a.id)), ...guests.actors, ...about, ...guests.critters].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
+    const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : []), ...this.guests(ms)];
+    const shown = this.company(ms);
+    const people = [...this.cast.actors.filter((a) => !a.indoors && !shown.away.has(a.id)), ...shown.actors, ...about, ...shown.critters].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
     const dusk = this.dusk, dark = dusk.begin(duskAt(this.week, this.part), w, h);
     this.stills.forEach((s, i) => {
       const x = s.left - o.x, y = s.top - o.y;
@@ -397,7 +405,7 @@ export class VillageStage {
     this.drawArrows(ctx, o, ms);
     for (const b of this.critters.birds(ms, w, h)) ctx.drawImage(b.image, b.x, b.y);
     drawFalling(ctx, this.week, ms, w, h, o);
-    guests.over?.(ctx, o);
+    shown.over?.(ctx, o);
     dusk.end(ctx);
     if (g) this.drawGhost(ctx, g, o);
     this.drawWords(o, past);
@@ -527,6 +535,7 @@ export class VillageStage {
       const at = s ? on((s.left + s.right) / 2, s.top - 12) : a ? on(gridToScreen(a.gx, a.gy).x, gridToScreen(a.gx, a.gy).y - 40) : null;
       if (at) this.arrow(g, at[0], Math.max(12 * d, at[1]));
     }
+    if (!this.ghost) for (const a of this.guests(this.lastMs)) if (a.calls) { const p = gridToScreen(a.gx, a.gy), [x, y] = on(p.x, p.y - a.image.height - 4); this.arrow(g, x, Math.max(12 * d, y)); }
     if (this.ghost?.check.ok) this.drawBonuses(g, this.ghost, on);
     this.drawPops(g, on, past);
   }

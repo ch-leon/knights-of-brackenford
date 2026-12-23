@@ -8,10 +8,10 @@ import { enter, type Scene } from './scene';
 import type { Spot } from './cast';
 import type { Stage } from './stage';
 
-const ICING: Ramp = [0xb98a9c, 0xe3b7c0, 0xfbe3df, 0xfff6ee, 0xffffff];
+export const ICING: Ramp = [0xb98a9c, 0xe3b7c0, 0xfbe3df, 0xfff6ee, 0xffffff];
 const GOWNS = [0x7b4fa3, 0x2f8f83, 0xc9533f, 0x4a6bbd, 0xb8862f, 0x9c3f6e, 0x5c8a3a];
 
-function hall(s: Stage): void {
+export function hall(s: Stage): void {
   const wall = 0x9c8fa0;
   for (let y = 0; y < 112; y++) for (let x = 0; x < 256; x++) {
     const row = Math.floor(y / 8), off = (row % 2) * 9, n = noise2(Math.floor((x + off) / 18), row, 51);
@@ -34,7 +34,7 @@ function hall(s: Stage): void {
 }
 
 /** Guests, from the waist up, with opinions. */
-function guests({ b }: Stage, mood: 'polite' | 'delighted' | 'aghast'): void {
+export function guests({ b }: Stage, mood: 'polite' | 'delighted' | 'aghast'): void {
   for (let i = 0; i < 7; i++) {
     const x = 18 + i * 25 + (i % 2) * 3, y = 116 - (i % 3) * 3, gown = dye(GOWNS[i]!), skin = i % 3 === 1 ? TAN : SKIN, up = mood === 'delighted' ? 3 : 0;
     b.poly(gown, (px) => (px < x - 3 ? 3 : px > x + 5 ? 1 : 2), x - 6, y - 18 - up, x + 6, y - 18 - up, x + 9, y, x - 9, y); b.stamp();
@@ -51,7 +51,7 @@ function guests({ b }: Stage, mood: 'polite' | 'delighted' | 'aghast'): void {
   }
 }
 
-function cake(s: Stage, x: number, y: number): void {
+export function cake(s: Stage, x: number, y: number): void {
   const { b } = s;
   for (const [w, top, h] of [[19, 0, 13], [14, 13, 12], [9, 25, 11]] as const) {
     b.poly(ICING, (px) => (px < x - w * 0.4 ? 3 : px > x + w * 0.5 ? 1 : 2), x - w, y - top, x - w, y - top - h, x + w, y - top - h, x + w, y - top); b.stamp();
@@ -63,7 +63,7 @@ function cake(s: Stage, x: number, y: number): void {
   heart(s, x, y - 41);
 }
 
-function ruins({ b }: Stage, x: number, y: number): void {
+export function ruins({ b }: Stage, x: number, y: number): void {
   for (const [dx, dy, rx, ry] of [[-19, -4, 12, 6], [14, -5, 16, 8], [-2, -7, 14, 9], [27, -2, 9, 4]] as const) b.ball(ICING, x + dx, y + dy, rx, ry);
   b.stamp();
   // One tier got away.

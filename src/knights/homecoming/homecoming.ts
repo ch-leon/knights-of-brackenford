@@ -15,13 +15,13 @@ export interface Homecoming {
 
 /** Null for the middling results: they just slip in by the back door. */
 export function homecomingOf(id: CompetitionId, r: Pick<CompetitionResult, 'week' | 'crowns' | 'renown' | 'finishes'>): Homecoming | null {
-  const best = r.finishes[0], { shape } = COMPETITION_NUMBERS[id];
+  const best = r.finishes[0], { shape, asHouse } = COMPETITION_NUMBERS[id];
   if (!best) return null;
   if (best.place === 1) {
     // In a knockout only the winner parades. A house that won together comes home together.
     return { mood: 'won', knights: r.finishes.filter((f) => f.place === 1).map((f) => f.knightId), cargo: PRIZE_OF[id] ?? (r.crowns > 0 ? 'chest' : null), words: WINS[id] ?? ANY_WIN };
   }
-  const beaten = shape === 'duel' || shape === 'house' || (r.crowns === 0 && r.renown === 0);
+  const beaten = shape === 'duel' || shape === 'house' || asHouse === true || (r.crowns === 0 && r.renown === 0);
   return beaten ? { mood: 'lost', knights: r.finishes.map((f) => f.knightId), cargo: null, words: LOSSES[r.week % LOSSES.length]! } : null;
 }
 
@@ -42,7 +42,7 @@ type Point = readonly [number, number];
 /** Up the south road from off the map, to the square. */
 export const ROAD_HOME: readonly Point[] = [[8.5, 16.8], [8.5, 6.4]];
 /** Where riders pull up, the winner in the middle, and where the cart does. */
-export const SQUARE: readonly Point[] = [[8.9, 5.1], [10.2, 5.1], [7.6, 5.1]];
+export const SQUARE: readonly Point[] = [[8.9, 5.1], [10.2, 5.1], [7.6, 5.1], [9.55, 4.4]];
 export const CART_STOP: Point = [8.6, 6.3];
 /** The keep's door. */
 export const GATE: Point = [9, 4.1];
@@ -52,6 +52,8 @@ export const MARCH = {
   won: 3, lost: 2.1,
   /** Tiles between one and the next. */
   gap: 1.5,
+  /** The most who are shown walking home. Four with four horses would take all evening. */
+  walkers: 3,
   cheerMs: 2400,
   /** Between one rider and the next going in. */
   inMs: 260,
@@ -73,7 +75,7 @@ function along(route: readonly Point[], tiles: number): { gx: number; gy: number
 
 /** Everyone in the procession `ms` after it set off. `still` skips the marching and has them stand in the square. */
 export function processionAt(h: Pick<Homecoming, 'mood' | 'cargo'> & { knights: { length: number } }, ms: number, still = false): Procession {
-  const n = Math.min(h.knights.length, SQUARE.length), marchers: Marcher[] = [];
+  const n = Math.min(h.knights.length, h.mood === 'lost' ? MARCH.walkers : SQUARE.length), marchers: Marcher[] = [];
   if (h.mood === 'lost') {
     const order = [...Array.from({ length: n }, (_, i) => [['walker', i], ['horse', i]] as const).flat(), ['hen', 0] as const];
     if (still) return { marchers: order.map(([kind, i], k) => ({ kind, n: i, gx: 9.9 - k * 0.8, gy: 5.1, right: true, moving: false, cheering: null })), gathered: true, done: ms >= MARCH.stillMs };
