@@ -1,6 +1,6 @@
 // src/labs/knights/melee/state.ts — whose side everyone is on, where yours stand, and on which seed. No DOM.
 import { isKnightId, KNIGHT_IDS, KNIGHTS, type HouseId, type KnightId } from '../../../art/knights';
-import { bestPlacing, POSTS, rivalPlacing, rumour, startMelee, TEAM, type Fighter, type Melee, type Placing, type Post, type Rumour } from '../../../knights/melee';
+import { bestPlacing, muster, POSTS, TEAM, type Fighter, type Muster, type Placing, type Post } from '../../../knights/melee';
 import type { Order } from '../../../knights/people';
 import { makeRng } from '../../../utils/rng';
 import { MELEE_LAB_HASH } from '../route';
@@ -28,6 +28,4 @@ export const hashFor = (b: Bout): string => `${MELEE_LAB_HASH}?team=${b.team.joi
 /** The next seed along: a short number, easy to read out. */
 export const nextSeed = (seed: number): number => makeRng(seed + 1).int(1, 99999);
 
-const theirs = (b: Bout): { team: Fighter[]; placing: Placing } => { const team = rivalsOf(b.team).map((id) => fighter(id, 'right')); return { team, placing: rivalPlacing(team, b.seed) }; };
-export const meleeFor = (b: Bout): Melee => startMelee({ seed: b.seed, left: { team: b.team.map((id) => fighter(id, 'left')), placing: b.placing }, right: theirs(b) });
-export const rumourFor = (b: Bout): Rumour => rumour(theirs(b).placing, b.seed);
+export const musterFor = (b: Bout): Muster => muster(b.seed, b.team.map((id) => fighter(id, 'left')), rivalsOf(b.team).map((id) => fighter(id, 'right')));

@@ -6,6 +6,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Call, JoustMatch } from '../../match/joust';
 import { CONTEST_IDS, type Contest, type Move } from '../contest';
+import type { Muster } from '../melee';
 import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
@@ -82,6 +83,12 @@ export function currentJoust(c: Competition): JoustMatch | null {
 export function currentContest(c: Competition): Contest | null {
   const id = sportIn(c);
   return (CONTEST_IDS as readonly string[]).includes(id) ? (currentBout(c)!.match as Contest) : null;
+}
+
+/** The melee as it stands, or null if this isn't one. Until your four are placed, nobody has fought. */
+export function currentMelee(c: Competition): Muster | null {
+  const bout = sportIn(c) === 'melee' ? currentBout(c) : null;
+  return bout?.sport === 'melee' ? bout.match : null;
 }
 
 export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);

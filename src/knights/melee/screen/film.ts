@@ -1,11 +1,11 @@
-// src/labs/knights/melee/film.ts — one beat as a film: where everybody is at any moment.
+// src/knights/melee/screen/film.ts — one beat as a film: where everybody is at any moment.
 //
 // The rules have already decided the beat. This turns it into positions and frames, all as plain
 // functions of time, so a replay is the same film run again. World units are art pixels: x runs right
 // from the middle of the field, and y is how near the front of the picture somebody stands.
 import { CLIPS, FALL_FRAMES, type State } from '../../../art/knights';
-import { MELEE_TUNING as T, standing, type Beat, type Blow, type Man, type Melee, type Side } from '../../../knights/melee';
-import { clipFrame } from '../joust/script';
+import { MELEE_TUNING as T, standing, type Beat, type Blow, type Man, type Melee, type Side } from '..';
+import { clipFrame } from '../../joust/script';
 
 /** The two banner poles, either side of the middle. */
 export const POLE = { x: 236, y: 16 } as const;
@@ -82,10 +82,10 @@ const LYING = 12;
 /** Flat out, with stars going round. */
 const flat = (ms: number): NonNullable<ManAt['down']> => ({ frame: 6 + (Math.floor(Math.max(0, ms) / 130) % (FALL_FRAMES - 6)), height: LYING });
 
-/** Everybody waiting for the horn. */
+/** Everybody waiting: for the horn, or for a fight picked up part way. */
 export function waitingAt(m: Melee, i: number, ms: number, spot: Spot = spotFor(m.men, m.men[i]!)): ManAt {
   const man = m.men[i]!;
-  return { ...spot, man, dir: facing(man.side), state: 'idle', frame: clipFrame('idle', ms + i * 210), down: null, wind: man.wind / man.full, running: false };
+  return { ...spot, man, dir: facing(man.side), state: 'idle', frame: clipFrame('idle', ms + i * 210), down: man.wind <= 0 ? flat(ms) : null, wind: man.wind / man.full, running: false };
 }
 
 export function manAt(f: Film, i: number, t: number): ManAt {

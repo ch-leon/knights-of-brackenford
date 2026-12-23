@@ -1,10 +1,12 @@
-// The melee's screen in #meleelab: the address, and the film each beat is played as.
+// #meleelab's address, and the film the melee screen plays each beat as. The screen itself is in meleeScreen.test.ts.
 import { describe, expect, it } from 'vitest';
 import { FALL_FRAMES, KNIGHT_IDS } from '../../src/art/knights';
-import { fightBeat, type Melee } from '../../src/knights/melee';
-import { FIELD, filmFor, manAt, POLE, pullAt, shoutoutsAt, waitingAt, type Film } from '../../src/labs/knights/melee/film';
-import { boutFromHash, hashFor, meleeFor, rivalsOf, rumourFor } from '../../src/labs/knights/melee/state';
+import { fightBeat, musterCall, placingCall, rumourAt, type Melee } from '../../src/knights/melee';
+import { FIELD, filmFor, manAt, POLE, pullAt, shoutoutsAt, waitingAt, type Film } from '../../src/knights/melee/screen/film';
+import { boutFromHash, hashFor, musterFor, rivalsOf, type Bout } from '../../src/labs/knights/melee/state';
 import { meleeLabRequested } from '../../src/labs/knights/route';
+
+const meleeFor = (b: Bout): Melee => musterCall(musterFor(b), placingCall(b.placing)).melee!;
 
 /** Every beat of a few melees, as films. */
 const films = (seeds: number): Film[] => Array.from({ length: seeds }, (_, i) => {
@@ -30,7 +32,7 @@ describe('the address', () => {
     }
   });
   it('puts everyone you leave out on the other side, and does not lie about them', () => {
-    const b = boutFromHash('', 5), m = meleeFor(b), r = rumourFor(b);
+    const b = boutFromHash('', 5), m = meleeFor(b), r = rumourAt(musterFor(b));
     expect([...b.team, ...rivalsOf(b.team)].sort()).toEqual([...KNIGHT_IDS].sort());
     expect(m.men.filter((k) => k.side === 'right' && k.post === r.post)).toHaveLength(r.count);
   });

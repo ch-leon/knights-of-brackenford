@@ -1,14 +1,13 @@
-// src/labs/knights/melee/scene.ts — puts a melee on one canvas: the field, two banners, eight knights
+// src/knights/melee/screen/scene.ts — puts a melee on one canvas: the field, two banners, eight knights
 // and the words over their heads. The whole field is always in shot, so nothing happens off screen.
-import { FALL_SIZE, fallFrame, livery, SIZES, type KnightId, type State } from '../../../art/knights';
+import { FALL_SIZE, fallFrame, figureFrame, livery, SIZES, type Figure, type HouseId, type State } from '../../../art/knights';
 import { CREAM, GOLD, WOOD } from '../../../art/knights/palette';
-import { TEAM, type Melee, type Side } from '../../../knights/melee';
+import { TEAM, type Melee, type Side } from '..';
 import { makeRng } from '../../../utils/rng';
-import { FrameCache } from '../canvas';
-import { Backdrop, css } from '../joust/backdrop';
-import { Particles } from '../joust/particles';
+import { Backdrop, css } from '../../joust/backdrop';
+import { FrameCache } from '../../joust/canvas';
+import { Particles } from '../../joust/particles';
 import { arrowsAt, facing, FIELD, filmFor, manAt, POLE, pullAt, shoutoutsAt, waitingAt, type Film, type ManAt } from './film';
-import { HOUSE } from './state';
 
 const SIDES: readonly Side[] = ['left', 'right'];
 /** Room over the heads of whoever stands furthest back, and under the feet of the nearest. */
@@ -38,6 +37,8 @@ export class MeleeScene {
   private readonly bits = new Particles();
   private readonly world = document.createElement('canvas');
   private queue: (() => void)[] = [];
+  private figures: Readonly<Record<string, Figure>> = {};
+  private houses: Readonly<Record<Side, HouseId>> = { left: 'lastlight-teal', right: 'dragon' };
   private melee: Melee | null = null;
   private film: Film | null = null;
   /** Rivals keep where they will stand to themselves until the horn. */
@@ -48,8 +49,17 @@ export class MeleeScene {
   private party = 0;
   private w = 1; private h = 1; private top = 0; private foot = 1;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean) { this.yard.dress(HOUSE.left, HOUSE.right); }
+  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean) {}
 
+  /** Who is fighting: a look for everybody by id, and both houses' colours. */
+  dress(m: Melee, figures: Readonly<Record<string, Figure>>): void {
+    const of = (side: Side): HouseId => m.men.find((k) => k.side === side)!.who.house as HouseId;
+    this.figures = figures; this.houses = { left: of('left'), right: of('right') };
+    this.frames.clear(); this.yard.dress(this.houses.left, this.houses.right);
+  }
+
+  /** Nothing has played since everybody was last put in their places. */
+  get waiting(): boolean { return this.film === null; }
   get done(): boolean { return this.film !== null && this.t >= this.film.length; }
 
   /** Whether the beat on screen has got as far as its headline. */
@@ -91,7 +101,7 @@ export class MeleeScene {
     }
     if (f.after.verdict && this.t > f.length - 900 && this.t < f.length + 6000) {
       this.party += ms;
-      const c = livery(HOUSE[f.after.verdict.winner]);
+      const c = livery(this.houses[f.after.verdict.winner]);
       while (this.party > 40) { this.party -= 40; this.bits.confetti(0, -120, FIELD.half * 2, [css(c.cloth[2]), css(c.cloth[3]), css(c.trim[3]), css(CREAM[3])], 40); }
     }
     this.bits.tick(ms);
@@ -99,10 +109,10 @@ export class MeleeScene {
 
   private who(id: string): ManAt { const f = this.film!; return manAt(f, f.after.men.findIndex((k) => k.who.id === id), this.t); }
   private art(id: string, side: Side, state: State, frame: number): HTMLCanvasElement {
-    return this.frames.knight({ knight: id as KnightId, house: HOUSE[side], state, frame, mode: 'foot' });
+    return this.frames.get(`${id}-${state}-${frame}`, () => figureFrame(this.figures[id]!, { house: this.houses[side], state, frame, mode: 'foot' }));
   }
   private fallen(id: string, side: Side, frame: number): HTMLCanvasElement {
-    return this.frames.get(`melee-fall-${id}-${HOUSE[side]}-${frame}`, () => fallFrame(id as KnightId, HOUSE[side], frame));
+    return this.frames.get(`${id}-fall-${frame}`, () => fallFrame(this.figures[id]!, this.houses[side], frame));
   }
 
   private people(): ManAt[] {
@@ -148,7 +158,7 @@ export class MeleeScene {
     const x = Math.round(ox + k.x), y = Math.round(oy + k.y), { id } = k.man.who, side = k.man.side, half = k.down ? 24 : 15;
     // A ring in their colours, so sides can be told apart at a glance.
     ctx.fillStyle = 'rgba(48, 34, 30, 0.32)'; ctx.fillRect(x - half, y - 1, half * 2, 4); ctx.fillRect(x - half + 3, y - 2, half * 2 - 6, 6);
-    if (!k.down) { ctx.fillStyle = css(livery(HOUSE[side]).cloth[3]); ctx.fillRect(x - half + 3, y + 4, half * 2 - 6, 1); ctx.fillRect(x - half, y + 2, 3, 2); ctx.fillRect(x + half - 3, y + 2, 3, 2); }
+    if (!k.down) { ctx.fillStyle = css(livery(this.houses[side]).cloth[3]); ctx.fillRect(x - half + 3, y + 4, half * 2 - 6, 1); ctx.fillRect(x - half, y + 2, 3, 2); ctx.fillRect(x + half - 3, y + 2, 3, 2); }
     const art = k.down ? this.fallen(id, side, k.down.frame) : this.art(id, side, k.state, k.frame), at = k.down ? FALL_SIZE : SIZES.foot, foot = k.down ? y - Math.round(k.down.height) : y;
     if (k.dir > 0) { ctx.drawImage(art, x - at.x, foot - at.y); return; }
     ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(art, -at.x, foot - at.y); ctx.restore();
@@ -163,7 +173,7 @@ export class MeleeScene {
 
   private banner(ctx: CanvasRenderingContext2D, side: Side, ox: number, oy: number): void {
     const f = this.film, puller: Side = side === 'left' ? 'right' : 'left', pull = f ? pullAt(f, puller, this.t) : (this.melee?.pull[puller] ?? 0);
-    const c = livery(HOUSE[side]), dir = facing(side), taken = pull >= 0.999, tug = !this.still && f && pull > 0.02 && !taken && f.after.pull[puller] > f.before.pull[puller] ? Math.round(Math.sin(this.t / 55)) : 0;
+    const c = livery(this.houses[side]), dir = facing(side), taken = pull >= 0.999, tug = !this.still && f && pull > 0.02 && !taken && f.after.pull[puller] > f.before.pull[puller] ? Math.round(Math.sin(this.t / 55)) : 0;
     const x = Math.round(ox - dir * POLE.x) + tug, y = Math.round(oy + POLE.y - pull * 16 - (taken ? 26 : 0)), box = (color: number, bx: number, by: number, w: number, h: number): void => { ctx.fillStyle = css(color); ctx.fillRect(x + bx, y + by, w, h); };
     ctx.fillStyle = 'rgba(48, 34, 30, 0.35)'; ctx.fillRect(Math.round(ox - dir * POLE.x) - 9, Math.round(oy + POLE.y) - 1, 18, 4);
     box(WOOD[0], -2, -88, 5, 90); box(WOOD[3], -1, -88, 2, 90); box(GOLD[3], -3, -93, 7, 6); box(GOLD[4], -1, -92, 2, 2);
