@@ -22,8 +22,14 @@ export function rating({ stats: s }: Pick<Entrant, 'stats'>): number {
 }
 
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
-export interface Rival extends Recruit { house: HouseId }
+export interface Rival extends Recruit {
+  house: HouseId;
+  /** They are the one you have a Matter of Honour with. See `callOut` in src/knights/rivals. */
+  grudge?: boolean;
+}
 export interface RivalHouse { house: HouseId; riders: readonly Rival[] }
+/** One of the named rivals, and not your knight or somebody passing through. */
+export const isRival = ({ id }: Pick<Entrant, 'id'>): boolean => id.startsWith('rival-');
 
 /**
  * The seven houses you meet all career. The same seed always gives the same people, a little better every
@@ -68,6 +74,9 @@ function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
 /** The other riders, for however many places you leave. Asking for fewer never changes who the rest are. */
 export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: number, yours: HouseId): Entrant[] {
   const numbers = COMPETITION_NUMBERS[offer.competition], { level, shape } = numbers, rng = branch(offer.seed, 'field');
+  // A grudge is personal: whoever it is with turns up, however good they are.
+  const caller = offer.competition === 'grudge' && rivals.flatMap((h) => h.riders).find((r) => r.grudge && !barred(numbers, r));
+  if (caller) return [entrant(caller)].slice(0, places);
   if (shape === 'house') {
     const strength = (h: RivalHouse): number => h.riders.reduce((n, r) => n + rating(r), 0) / h.riders.length;
     const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
