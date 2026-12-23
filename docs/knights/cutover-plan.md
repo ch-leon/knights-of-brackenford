@@ -259,13 +259,13 @@ Every step leaves the rugby game or the house game running. Only PRs marked **se
 
 | PR | What it does | Files | When |
 |---|---|---|---|
-| A0 | The living village and the new joust camera land | `src/knights/village/`, `src/labs/knights/`, `src/art/knights/` | In progress in two other sessions |
+| A0 | The living village and the new joust camera land | `src/knights/village/`, `src/labs/knights/`, `src/art/knights/` | Done |
 | A1 | House rules: knights, wages, healing, the week, the 12-week season | `src/knights/house/` (new) | **Together** |
 | A2 | Competition rules: many types from one set of data, the season's calendar, entry rules, prizes, hurts, resume | `src/knights/tourney/` (new) | **Together** |
 | A3 | House save, version 1, with its own `brackenford-` keys | `src/knights/save/` (new) | **Together** |
 | A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | Done |
-| A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
-| A6 | Screens: new house, village, knights, bracket, result, week summary. Adds the `#house` route | `src/knights/ui/` (new), `src/main.ts` | Serial, after A1, A2, A3 and A5 |
+| A5 | Joust view as a game screen, isometric (Leon, 23 December 2026): takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
+| A6 | Screens: new house, village, knights, bracket, result, week summary. Built from the shared parts in `src/knights/ui/` ([phone comfort rules](phone-comfort.md)). Adds the `#house` route | `src/knights/ui/` (new), `src/main.ts` | Serial, after A1, A2, A3 and A5 |
 
 **A6 is the first playable build. Leon plays it before stage B.**
 
@@ -311,7 +311,7 @@ One PR each. Copy the file from `nrl/main`, cut the rugby, connect it to the hou
 | D4 | Liege lord and season goals | D3 |
 | D5 | Patrons, renown and feast days | D6 |
 | D6 | Household officers and event cards | D5 |
-| D7 | Tutorial, guide and sound | On its own, last |
+| D7 | Tutorial, guide and the rest of the [sound](sound.md) (the joust's is built early) | On its own, last |
 
 Each system gets its own folder in `src/knights/`. A6 should set up one list where systems
 register their week step, save section and screen. That list is the only file a pair shares,
