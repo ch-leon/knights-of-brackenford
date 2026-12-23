@@ -57,3 +57,11 @@ export function note({ b }: Stage, x: number, y: number, color = 0xffe9a8): void
 export function stars({ b }: Stage, x: number, y: number): void {
   drawSparkles(b, [[x - 11, y - 1], [x + 1, y - 5], [x + 11, y]], 1);
 }
+
+/** Worried, but then it usually is. */
+export function sheep({ b }: Stage, x: number, y: number, left: boolean): void {
+  const d = left ? -1 : 1, wool: Ramp = [0x9a94a8, 0xc9c4cf, 0xf1ede8, 0xffffff, 0xffffff], face: Ramp = [0x1f1a2c, 0x2f2838, 0x463c4e, 0x5e5266, 0x7a6d80];
+  for (const dx of [-5, 5]) b.limb(face, [x + dx, y - 5], [x + dx, y], 1.4);
+  b.stamp(); for (const [dx, dy, r] of [[-6, -9, 5], [0, -11, 6], [6, -9, 5], [0, -7, 6]] as const) b.ball(wool, x + dx, y + dy, r, r * 0.85);
+  b.stamp(); b.ball(face, x + 11 * d, y - 12, 4, 4.4); b.stamp(); b.dot(0xffffff, x + 12 * d, y - 13); b.dot(0xffffff, x + 10 * d, y - 13); b.stamp(null);
+}
