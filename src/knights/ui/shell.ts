@@ -37,7 +37,7 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   /** Shut the house as it was last saved. */
   function close(): void {
     if (closed) return;
-    closed = true; asked++; drop(); autosave.stop(); saved.close(); clearTimeout(saying);
+    closed = true; asked++; drop(); autosave.stop(); saved.close(); clearTimeout(saying); room?.disconnect();
     cancelAnimationFrame(raf); removeEventListener('pointerdown', heard, true); removeEventListener('keydown', heard, true); root.remove(); left();
   }
   function drop(): void { const was = up; up = null; over.replaceChildren(); was?.view.close?.(); }
@@ -87,6 +87,13 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
 
   const village = openVillage(desk), root = el('main', { class: 'kn kh', attrs: { 'aria-label': game.house.name } }, village.node, over, said, steward, trouble);
   oneTapAtATime(root);
+  // The message about saving has a strip of its own along the foot, and everything else makes room for it.
+  const room = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    root.style.setProperty('--kh-trouble', `${trouble.offsetHeight}px`);
+    // The contests lay their pictures out again when the window changes size.
+    dispatchEvent(new Event('resize'));
+  });
+  room?.observe(trouble);
   setBackLayer(root, () => desk.leave());
   host.append(root);
   const loop = (now: number): void => {

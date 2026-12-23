@@ -64,6 +64,7 @@ it is in the football game's first load.
   before it is shown.
 - **If the phone won't save, the house stays open** and says why. Try again, or close without saving and go back to the
   last good save.
+  The message has a strip along the foot, and every page and contest ends above it, so it never covers Settings or Back.
 - **On an iPhone:** `npm run e2e:webkit -- --house-only` plays the first day in Safari's engine: finger sizes, the notch,
   sound on the first tap, three reloads in the middle of a joust, and Back. A pull request that only changes Knights code
   doesn't run it, so run it yourself after changing `boot.ts`, `shell.ts` or the styles.
