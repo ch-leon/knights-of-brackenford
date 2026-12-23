@@ -20,6 +20,17 @@ const board = (ids: readonly QuestId[], seed = 7): Game => { const g = start(see
 const must = (sent: ReturnType<typeof sendParty>): Game => { if (!sent.ok) throw new Error(sent.message); return sent.game; };
 
 describe('who can go', () => {
+  it('counts friends and quarrels in the odds it shows, and sends them with those odds', () => {
+    const g = board(['shoes']), feel = (feeling: 'friends' | 'notSpeaking'): Game => ({ ...g, house: { ...g.house, knights: g.house.knights.map((k) => (
+      k.id === 'torra' || k.id === 'cael' ? { ...k, bond: { with: k.id === 'torra' ? 'cael' : 'torra', feeling, over: 'pie' as const, since: 1 } } : k)) } });
+    const odds = (game: Game): number => outing(game, 'q0', ['torra', 'cael'])!.chance;
+    expect(odds(feel('friends'))).toBeGreaterThan(odds(g)); expect(odds(feel('notSpeaking'))).toBeLessThan(odds(g));
+    for (const game of [feel('friends'), feel('notSpeaking')]) {
+      expect(outing(game, 'q0', ['torra', 'cael'])!.bonds).toHaveLength(1);
+      expect(must(sendParty(game, 'q0', ['torra', 'cael'])).quests.out[0]!.chance).toBe(odds(game));
+    }
+  });
+
   it('puts the best suited first and the busy last, with why', () => {
     const g = must(sendParty(board(['griffin', 'shoes']), 'q0', ['torra'])), all = candidates(g, g.quests.offers[0]!);
     expect(all).toHaveLength(4); expect(all[0]!.busy).toBeNull();
