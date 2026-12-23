@@ -74,6 +74,15 @@ export const QUEST_LAB_CSS = `
 .ql-tale footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--soft); font-size: 12px; }
 .kl.ql .ql-tale footer button { min-width: 120px; font-size: 15px; }
 
+/* The postcard: beside the facts of a trip, and beside the whole story once they are home. Each is a whole
+   number of screen pixels to a painted one on a phone (6px is the frame). */
+.ql-card-away { float: right; width: 262px; margin: 0 0 4px 12px; } .ql-quest:has(.ql-card-away) { display: block; } .ql-quest:has(.ql-card-away) > * + * { margin-top: 5px; }
+.ql-card-away canvas, .ql-postcard canvas { display: block; width: 100%; aspect-ratio: 256 / 160; image-rendering: pixelated; border: 3px solid #f4ead2; border-radius: 3px; box-sizing: border-box; }
+@media (min-width: 700px) and (orientation: landscape) {
+  .ql-tale:has(.ql-postcard) { width: min(800px, 100%); grid-template-columns: 390px minmax(0, 1fr); column-gap: 16px; align-content: start; }
+  .ql-tale:has(.ql-postcard) > :not(.ql-postcard) { grid-column: 2; } .ql-postcard { grid-row: 1 / span 4; }
+}
+
 /* Safari with its bars showing: the pitch and facts scroll, the knights and Send stay put. */
 @media (orientation: landscape) and (max-height: 372px) { .kl.ql button.ql-knight { height: 84px; } .ql-knight img { width: 38px; height: 38px; } }
 @media (min-width: 1000px) and (min-height: 560px) { .kl.ql { grid-template-columns: 290px minmax(0, 1fr); } .kl.ql button.ql-knight { height: 116px; } .ql-knight img { width: 64px; height: 64px; } }

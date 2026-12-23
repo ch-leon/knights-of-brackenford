@@ -7,6 +7,7 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in th
   except the later parts of stories, which are in `stories.ts`.
 - Lab: `src/labs/knights/quests/`, opened at `#questlab` (`#questlab?seed=12` replays one game,
   `#questlab?seed=12&after=siege-failure` opens on what follows that ending).
+- Pictures: `src/art/knights/quests/`, one file a scene. See them all at `#questlab?view=postcards`.
 - Tests: `tests/knights/quests.test.ts`. The bots that check the balance are in `questBots.ts` beside it.
 
 ## How it works
@@ -52,6 +53,21 @@ Each pays something the others don't. To change a kind, change its row in `tunin
 | War | 2 to 4 | 3 to 6 weeks | Hurt 3 or 4 weeks | Land, and the most coins |
 | Court | 1 | 2 to 4 weeks | Hurt 1 or 2 weeks | A patron, or on two quests a new knight |
 | Monster | 1 to 3 | 1 to 3 weeks | Hurt 3 weeks | The most renown for the time |
+
+## Postcards
+
+Every quest has a painted scene with the knights you sent in it, in your house's colours, for three
+moments: out there, it went well, and it did not. The lab shows them under Away and when a party comes home.
+
+Each kind has one scene that suits any quest of that kind: a misty moor, two camps either side of a river, a
+wedding in a great hall, and something large in the woods. A quest worth its own picture gets a new scene and
+a row in `OWN` in `index.ts`. Until then it uses its kind's, and so does any quest added later.
+
+Eight have their own so far: the griffin, the Goose War, the dragon wedding, the cellar dragon, the hedge, the
+lake serpent, the giant and the basilisk. The creatures are in `beasts.ts`, each drawn once and reusable.
+
+The screens in the main game only need `postcardArt()` for the picture and `postcardAlt()` for the words a
+screen reader says.
 
 ## The stand-in tourney
 
