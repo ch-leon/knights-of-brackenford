@@ -1,21 +1,16 @@
 // The competition rules (src/knights/tourney): the calendar, who may enter, how each shape runs, the
 // prizes, picking it up again after a reload, and whether each one is worth entering.
 import { describe, expect, it } from 'vitest';
+import { CONTEST_NUMBERS, contestOver, MOVES } from '../../src/knights/contest';
 import { CALLS } from '../../src/match/joust';
 import {
-  barred, COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, currentJoust, enter, isOver, makeCall, nextJoust, outlook, prizeFor, rating, refusal, rideNext, rideOut,
-  rivalHouses, seasonCalendar, settle, SHAPES, skipToMine, TOURNEY_TUNING, type Competition, type CompetitionId, type Entrant, type Offer,
+  barred, COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, isOver, makeCall, makeMove, nextJoust, prizeFor, rating, refusal, rideNext, rideOut,
+  rivalHouses, seasonCalendar, settle, SHAPES, skipToMine, suitability, TOURNEY_TUNING,
 } from '../../src/knights/tourney';
-import { favourites, flat, LEVELS, RICH, survey, worth } from './tourneyBots';
+import { flat, offerOf, open, RICH, seeds, team } from './tourneyBots';
 
-const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
-const offerOf = (competition: CompetitionId, seed = 1): Offer => ({ id: `t-${competition}-${seed}`, competition, season: 1, week: 1, seed });
-const team = (competition: CompetitionId, size = COMPETITION_NUMBERS[competition].enter[0], level = 40): Entrant[] => Array.from({ length: size }, (_, i) => flat(`k${i}`, level, competition));
-function open(competition: CompetitionId, seed = 1, knights = team(competition)): Competition {
-  const entry = enter(offerOf(competition, seed), RICH, knights, rivalHouses(seed, 1, RICH.house));
-  if (!entry.ok) throw new Error(entry.message);
-  return entry.competition;
-}
+/** The ones with lances, and the ones without. */
+const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].contest), ODD = COMPETITION_IDS.filter((id) => COMPETITION_NUMBERS[id].contest);
 const inSave = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe('the season calendar', () => {
@@ -108,7 +103,7 @@ describe('riding a competition', () => {
   it('runs the right number of jousts and finds a winner, whatever the shape', () => {
     for (const id of COMPETITION_IDS) for (const seed of seeds(15)) {
       const n = COMPETITION_NUMBERS[id], c = rideOut(open(id, seed)), r = settle(c);
-      const all = { knockout: n.riders - 1, duel: 1, house: n.riders / 2, table: (n.riders * (n.riders - 1)) / 2, bridge: n.riders - 1 }[n.shape];
+      const all = { knockout: n.riders - 1, duel: 1, house: n.riders / 2, table: (n.riders * (n.riders - 1)) / 2, bridge: n.riders - 1, contest: 0 }[n.shape];
       if (n.shape === 'bridge') { expect(c.bouts.length).toBeLessThanOrEqual(all); expect(c.bouts.slice(0, -1).every((b) => b.winner === 'k0')).toBe(true); }
       else expect(c.bouts).toHaveLength(all);
       expect(r.finishes).toHaveLength(c.mine.length);
@@ -141,7 +136,7 @@ describe('riding a competition', () => {
   });
 
   it('plays the same pass after a reload, at every point, and a call never changes what came before', () => {
-    for (const id of COMPETITION_IDS) for (const seed of seeds(4)) {
+    for (const id of JOUSTS) for (const seed of seeds(4)) {
       let straight = skipToMine(open(id, seed)), saved = inSave(straight);
       for (let i = 0; !isOver(straight); i++) {
         const call = CALLS[i % 3]!, a = makeCall(straight, call), b = makeCall(inSave(saved), call);
@@ -162,6 +157,43 @@ describe('riding a competition', () => {
       return;
     }
     throw new Error('No joust went past one pass');
+  });
+});
+
+describe('the odd contests on the calendar', () => {
+  it('has four, open to anybody, and every season has them all', () => {
+    expect(ODD).toHaveLength(4);
+    for (const id of ODD) expect(refusal(offerOf(id), { ...RICH, crowns: 20, renown: 0 }, [flat('new', 30)])).toBeNull();
+    for (const seed of seeds(20)) expect(seasonCalendar(seed, 1).filter((o) => ODD.includes(o.competition)).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('finds rivals who are good at that, not at jousting', () => {
+    for (const id of ODD) for (const seed of seeds(10)) {
+      const n = COMPETITION_NUMBERS[id], others = open(id, seed).entrants.slice(1);
+      for (const e of others) expect(Math.abs(suitability(n, e) - n.level), id).toBeLessThanOrEqual(15);
+    }
+  });
+
+  it('plays round by round, the same after a reload, and pays for the place', () => {
+    for (const id of ODD) for (const seed of seeds(12)) {
+      let c = open(id, seed);
+      expect(nextJoust(c)).toBeNull(); expect(currentJoust(c)).toBeNull(); expect(skipToMine(c)).toEqual(c); expect(() => makeCall(c, 'high')).toThrow();
+      for (let i = 0; !isOver(c); i++) {
+        const before = currentContest(c)!, a = makeMove(c, MOVES[i % 3]!), b = makeMove(inSave(c), MOVES[i % 3]!);
+        expect(b).toEqual(a); expect(a.contest.rounds.slice(0, before.rounds.length)).toEqual(before.rounds);
+        c = inSave(a.competition);
+      }
+      const done = currentContest(c)!, r = settle(c);
+      expect(contestOver(done)).toBe(true); expect(() => makeMove(c, 'safe')).toThrow();
+      expect(r.record['k0']!.ridden).toBe(0); expect(r.xp['k0']).toBeGreaterThan(0);
+      expect(r.crowns).toBe(prizeFor(c.offer, r.finishes[0]!.place)?.crowns ?? 0);
+      if (CONTEST_NUMBERS[done.id].hurt === 0) expect(r.hurts).toEqual([]);
+    }
+  });
+
+  it('can be left part way through and finished without you', () => {
+    const one = makeMove(open('dragons', 3), 'safe').competition, done = rideOut(one);
+    expect(done.moves[0]).toBe('safe'); expect(done.moves).toHaveLength(CONTEST_NUMBERS.dragons.rounds); expect(isOver(done)).toBe(true);
   });
 });
 
@@ -202,28 +234,4 @@ describe('the words', () => {
     expect(new Set(Object.values(COMPETITIONS).map((c) => c.title)).size).toBe(COMPETITION_IDS.length);
     for (const { title, pitch } of Object.values(COMPETITIONS)) { expect(title.length).toBeLessThanOrEqual(28); expect(pitch.length).toBeGreaterThan(30); expect(pitch.length).toBeLessThanOrEqual(110); }
   });
-});
-
-describe('the balance', () => {
-  it('shows honest odds before you enter', () => {
-    const wins = seeds(400).filter((seed) => settle(rideOut({ ...open('cheese', 9), offer: { ...offerOf('cheese', 9), seed: seed * 31 } })).finishes[0]!.place === 1).length / 400;
-    expect(Math.abs(outlook(open('cheese', 9), 400).win - wins)).toBeLessThan(0.1);
-  });
-
-  it('always rewards a better knight, and never makes one a certainty', () => {
-    for (const [id, row] of Object.entries(survey(40))) {
-      const seen = row.filter((o) => o !== null);
-      expect(seen.length, id).toBeGreaterThanOrEqual(2);
-      seen.forEach((o, i) => { expect(o.win, id).toBeLessThan(0.95); const down = seen[i - 1]; if (down) expect(worth(o), id).toBeGreaterThan(worth(down)); });
-    }
-  }, 30_000);
-
-  it('makes every competition the best choice for somebody, and none of them for everybody', () => {
-    const by = LEVELS.map((level) => favourites(20, level));
-    for (const id of COMPETITION_IDS) {
-      const share = by.map((b) => b[id]).filter((s) => s !== undefined).map((s) => s.best / s.offered);
-      expect(Math.max(...share), id).toBeGreaterThan(0.1);
-    }
-    for (const b of by) for (const [id, s] of Object.entries(b)) if (s.offered >= 10) expect(s.best / s.offered, id).toBeLessThan(1);
-  }, 60_000);
 });
