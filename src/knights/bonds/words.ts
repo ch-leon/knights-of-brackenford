@@ -47,6 +47,11 @@ export const OVER: Readonly<Record<Cause, string>> = {
 };
 export const TOWARDS: Readonly<Record<Feeling, string>> = { friends: 'Friends with', rivals: 'Rivals with', notSpeaking: 'Not Speaking to' };
 
+/** After it on the card, for deciding who goes with whom. */
+export const TOGETHER: Readonly<Record<Feeling, string>> = {
+  friends: 'They do better on a quest together.', rivals: 'Together, they do better in a fight and worse on a search.', notSpeaking: 'They do much worse on a quest together.',
+};
+
 /** Beside the odds, when both of them are picked. */
 export const ON_QUEST: Readonly<Record<Feeling, { helps: string; hinders: string }>> = {
   friends: { helps: '{a} and {b} are friends, and look out for each other.', hinders: '{a} and {b} are friends, and will talk the whole way.' },

@@ -1,15 +1,22 @@
 // src/art/knights/village/decor.ts — trees, tents, lamps and the parts that move.
 import { fromGrid, noise2, PixelBuffer } from '../../pixel';
+import { OUTLINE } from '../../grounds/palette';
 import { Brush } from '../brush';
 import { drawPennon } from '../gear';
 import { CREAM, GOLD, LEATHER, WOOD, type Livery, type Ramp } from '../palette';
+import { frost, type Season } from './seasons';
 
 /** A picture and the pixel in it that stands on the ground (or hangs from its anchor). */
 export interface Decal { buf: PixelBuffer; x: number; y: number }
 
-const OAK: Ramp = [0x1f5230, 0x2f7238, 0x48953f, 0x72b94d, 0xa9dc6c];
+const SUMMER_OAK: Ramp = [0x1f5230, 0x2f7238, 0x48953f, 0x72b94d, 0xa9dc6c];
 const PINE: Ramp = [0x17443a, 0x23604a, 0x33805a, 0x55a570, 0x8fd096];
 const ROCK: Ramp = [0x5a5564, 0x827c86, 0xaaa4a4, 0xcdc7bf, 0xeeeade];
+
+const BLOSSOM: readonly Ramp[] = [[0x8f4468, 0xcb7296, 0xeb9dba, 0xfac6d6, 0xffeaf0], [0x9a7486, 0xd0a9b8, 0xf0d3dc, 0xfdebf0, 0xffffff], [0x2b6636, 0x3f8a40, 0x5fae4a, 0x8bd062, 0xc0ee8c]];
+const AUTUMN: readonly Ramp[] = [[0x6e2a1f, 0xa84425, 0xd9642b, 0xf08f42, 0xffc27a], [0x7a4a18, 0xb57a22, 0xe0a532, 0xf6cb58, 0xffeb9c], [0x5e1f28, 0x8f2f2f, 0xbd4634, 0xdd6b48, 0xf5a077]];
+/** Colours an oak has at that time of year. In the snow it has none. */
+const leaves = (season: Season, variant: number): Ramp => (season === 'blossom' ? BLOSSOM[variant % 3] : season === 'harvest' ? AUTUMN[variant % 3] : SUMMER_OAK);
 
 export const DECOR = ['oak', 'pine', 'bush', 'rock', 'tent', 'tentCream', 'well', 'lamp', 'cart', 'signpost'] as const;
 export type DecorId = (typeof DECOR)[number];
@@ -28,22 +35,40 @@ function tent(b: Brush, main: Ramp, c: Livery): void {
   b.stamp(); b.ball(GOLD, 0, -48, 2.2); b.stamp();
 }
 
+/** An oak with its leaves gone. */
+function bareOak(b: Brush, j: (n: number) => number): void {
+  b.limb(WOOD, [0, 0], [0, -20], 3.4, 2.4); b.limb(WOOD, [-4, 0], [4, 1], 2, 1.6);
+  for (const [x0, y0, x1, y1, r] of [[0, -18, -13 + j(1), -31, 1.9], [0, -17, 13 + j(2), -30, 1.9], [0, -19, j(3), -42, 2], [-7, -25, -8 + j(4), -38, 1.2], [7, -24, 9 + j(5), -38, 1.2], [-9, -28, -18, -30, 1], [9, -27, 18, -28, 1]] as const) b.limb(WOOD, [x0, y0], [x1, y1], r, 0.8);
+  b.stamp();
+}
+
 /** Paint a piece of scenery. `variant` keeps a wood from looking stamped. */
-export function decorArt(id: DecorId, c: Livery, variant = 0): Decal {
+export function decorArt(id: DecorId, c: Livery, variant = 0, season: Season = 'summer'): Decal {
+  const { b, deep } = paintDecor(id, c, variant, season);
+  return { buf: season === 'snow' ? frost(b.out, deep) : b.out, x: 32, y: 64 };
+}
+
+/** The colours in a lamp that shine after dark. */
+export const LAMP_LIT: ReadonlySet<number> = new Set([0xf39a35, 0xffd46a, 0xfff6c8]);
+
+function paintDecor(id: DecorId, c: Livery, variant: number, season: Season): { b: Brush; deep: number } {
   const b = new Brush(64, 72, 32, 64), j = (n: number): number => (noise2(variant, n, 121) - 0.5) * 4;
   switch (id) {
-    case 'oak':
+    case 'oak': {
+      if (season === 'snow') { bareOak(b, j); break; }
+      const OAK = leaves(season, variant);
       b.limb(WOOD, [0, 0], [0, -18], 3.4, 2.6); b.limb(WOOD, [-4, 0], [4, 1], 2, 1.6); b.stamp();
       b.ball(OAK, -9 + j(1), -24, 9, 8.4); b.ball(OAK, 9 + j(2), -25, 9, 8.4); b.ball(OAK, j(3), -21, 10, 7.6); b.ball(OAK, j(4), -36, 12, 11);
       b.stamp();
       for (let i = 0; i < 9; i++) { const x = (noise2(i, variant, 122) - 0.5) * 26, y = -22 - noise2(i, variant, 123) * 20; b.line(OAK[i % 2 ? 1 : 3], x, y, x + 2, y); }
-      if (variant % 3 === 1) for (let i = 0; i < 5; i++) b.dot(0xd8433f, (noise2(i, variant, 124) - 0.5) * 24, -20 - noise2(i, variant, 125) * 18);
+      if (season === 'summer' && variant % 3 === 1) for (let i = 0; i < 5; i++) b.dot(0xd8433f, (noise2(i, variant, 124) - 0.5) * 24, -20 - noise2(i, variant, 125) * 18);
       b.stamp(null); break;
+    }
     case 'pine':
       b.limb(WOOD, [0, 0], [0, -10], 2.6, 2.2); b.stamp();
-      for (const [y, r] of [[-8, 13], [-19, 10.5], [-30, 8]] as const) { b.poly(PINE, (x, py) => (x < -r * 0.35 ? 3 : x < r * 0.3 ? 2 : py > y - 4 ? 0 : 1), -r, y, -r * 0.5, y + 2, 0, y, r * 0.5, y + 2, r, y, 1, y - 17, -1, y - 17); b.stamp(); }
+      for (const [y, r] of [[-8, 13], [-19, 10.5], [-30, 8]] as const) { b.poly(PINE, (x, py) => (season === 'snow' && py < y - 11 + Math.abs(x) * 0.7 ? 4 : x < -r * 0.35 ? 3 : x < r * 0.3 ? 2 : py > y - 4 ? 0 : 1), -r, y, -r * 0.5, y + 2, 0, y, r * 0.5, y + 2, r, y, 1, y - 17, -1, y - 17); b.stamp(); }
       break;
-    case 'bush': b.ball(OAK, -5, -5, 6.4, 5.6); b.ball(OAK, 5, -5, 6, 5); b.ball(OAK, 0, -8, 6.4, 5.8); b.stamp(); for (const x of [-6, -1, 5]) b.dot(variant % 2 ? 0xf7a8c8 : 0xffffff, x, -8 + (x % 3)); b.stamp(null); break;
+    case 'bush': { const OAK = season === 'harvest' ? AUTUMN[(variant + 1) % 3] : SUMMER_OAK; b.ball(OAK, -5, -5, 6.4, 5.6); b.ball(OAK, 5, -5, 6, 5); b.ball(OAK, 0, -8, 6.4, 5.8); b.stamp(); if (season !== 'snow') for (const x of [-6, -1, 5]) b.dot(variant % 2 ? 0xf7a8c8 : 0xffffff, x, -8 + (x % 3)); b.stamp(null); break; }
     case 'rock': b.ball(ROCK, -3, -4, 7, 5.4); b.ball(ROCK, 6, -3, 4.6, 3.8); b.stamp(); break;
     case 'tent': tent(b, c.cloth, c); break;
     case 'tentCream': tent(b, c.trim, c); break;
@@ -61,7 +86,7 @@ export function decorArt(id: DecorId, c: Livery, variant = 0): Decal {
     case 'signpost':
       b.limb(WOOD, [0, 0], [0, -22], 1.5); b.stamp(); b.poly(WOOD, 3, -3, -22, 10, -22, 13, -19, 10, -16, -3, -16); b.stamp(); b.poly(WOOD, 2, -11, -14, 3, -14, 3, -9, -11, -9, -14, -11.5); b.stamp(); break;
   }
-  return { buf: b.out, x: 32, y: 64 };
+  return { b, deep: id === 'bush' || id === 'rock' ? 3 : 2 };
 }
 
 export const FLAG_FRAMES = 4;
@@ -97,6 +122,24 @@ export function sailsArt(c: Livery, frame: number): Decal {
   }
   b.ball(GOLD, 0, 0, 3); b.stamp();
   return { buf: b.out, x: 42, y: 42 };
+}
+
+/** Bunting's height off the ground at its poles, and how far it dips between them. */
+const BUNTING_TOP = 30, BUNTING_DIP = 6;
+/** A string of pennants `tiles` long, running along the grid's x or y. Its picture stands on the back pole's foot. */
+export function buntingArt(c: Livery, along: 'x' | 'y', tiles: number, frame: number): Decal {
+  const wide = Math.round(tiles * 32), side = along === 'x' ? 1 : -1, m = 6, buf = new PixelBuffer(wide + m * 2, wide / 2 + BUNTING_TOP + m * 2);
+  const x0 = along === 'x' ? m : m + wide, y0 = BUNTING_TOP + m;
+  const rope = (i: number): { x: number; y: number } => { const t = i / wide; return { x: x0 + side * i, y: Math.round(y0 + i / 2 - BUNTING_TOP + BUNTING_DIP * 4 * t * (1 - t)) }; };
+  const cloths = [c.cloth, CREAM, c.trim];
+  for (let i = 5, k = 0; i + 6 < wide; i += 9, k++) {
+    const sway = [0, 1, 0, -1][(frame + k) % FLAG_FRAMES], ramp = cloths[k % 3];
+    for (let d = 0; d < 7; d++) for (let a = Math.ceil(d / 2); a <= 6 - Math.ceil(d / 2); a++) { const p = rope(i + a); buf.set(p.x + (d > 3 ? sway : 0), p.y + 1 + d, ramp[a < 2 ? 3 : a > 4 ? 1 : 2]); }
+  }
+  for (const i of [0, wide]) { const x = x0 + side * i, y = y0 + i / 2; buf.fillRect(x, y - BUNTING_TOP - 2, 2, BUNTING_TOP + 2, WOOD[3]); buf.fillRect(x, y - BUNTING_TOP - 4, 2, 2, GOLD[3]); }
+  buf.outline(OUTLINE);
+  for (let i = 2; i < wide; i++) { const p = rope(i); buf.set(p.x, p.y, CREAM[2]); }
+  return { buf, x: x0, y: y0 };
 }
 
 /** The ring under a selected building's name in the lab, and over a villager's head. */

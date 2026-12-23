@@ -290,7 +290,7 @@ describe('the words', () => {
     expect(Object.values(n.stats).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
     expect(fewest).toBeGreaterThanOrEqual(1); expect(most).toBeGreaterThanOrEqual(fewest);
     // What it pays has a name, and what has a name is paid.
-    expect('gear' in q).toBe(pay.gear > 0); expect('patron' in q).toBe(pay.patron > 0);
+    expect('gear' in q).toBe(pay.gear > 0); expect('patron' in q).toBe(pay.patron > 0); expect('joins' in q).toBe(pay.knight > 0);
     if ('gear' in q) expect(GEAR_IDS).toContain(q.gear.like);
   });
 

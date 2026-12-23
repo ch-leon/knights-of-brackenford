@@ -5,7 +5,9 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
-import type { Order, Stats } from '../people';
+import type { Deeds, EarnedNameId, Order, Recruit, Stats } from '../people';
+import type { GearFind } from '../quests';
+import type { CompetitionId } from '../tourney/content';
 
 export interface JoustRecord { ridden: number; won: number; unhorsings: number }
 
@@ -29,13 +31,20 @@ export interface HouseKnight extends Figure {
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
+  /** What they have done here that people might name them after. Jousts are on `record`. Nothing yet, for somebody new or from an older save. */
+  deeds?: Deeds;
+  /** Earned names the player has said yes or no to, so nobody is asked twice. */
+  namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
   /** The one other knight they feel strongly about, if there is one. */
   bond?: Bond;
-  age?: number;
-  /** Only the hired ones have these. */
+  /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
+  finds?: readonly GearFind[];
+  /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */
   byname?: string;
+  age?: number;
+  /** Only the hired ones have one. */
   background?: string;
 }
 
@@ -44,7 +53,7 @@ export interface Errand { kind: 'competition' | 'quest'; id: string; title: stri
 
 /** One thing that happened this week, and why. Lines that move crowns or renown say by how much, and add up to the change. */
 export interface Line {
-  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news';
+  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news' | 'name';
   text: string;
   crowns?: number;
   renown?: number;
@@ -78,6 +87,12 @@ export interface HouseState {
   owed: number;
   /** Experience each knight has had from the village's yards this week. It comes out of their week's training, so nobody is trained twice. */
   taught?: Readonly<Record<string, number>>;
+  /** Fields won in wars. Each pays rent every week. */
+  land: number;
+  /** Who backs the house, and the crowns each sends at a season's end. */
+  patrons: Readonly<Record<string, number>>;
+  /** Promised knights with no bed yet, first come first. They cost nothing until they move in. */
+  waiting: readonly Recruit[];
   /** Every competition already paid out, so none is paid twice. */
   applied: readonly string[];
   /** This week so far: what the house opened with, and everything since. */
@@ -100,6 +115,9 @@ export interface CompetitionResult {
   xp: Readonly<Record<string, number>>;
   hurts: readonly { knightId: string; weeks: number }[];
   record: Readonly<Record<string, JoustRecord>>;
+  /** Which competition it was and where your knights came, for the names they earn. */
+  competition?: CompetitionId;
+  finishes?: readonly { knightId: string; place: number }[];
 }
 
 /** A change to the house, or a plain reason why not. */

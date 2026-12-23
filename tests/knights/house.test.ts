@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { KNIGHT_IDS, KNIGHTS, STAT_IDS } from '../../src/art/knights/roster';
 import {
   applyResult, askingWage, atHome, change, endWeek, giveStat, giveXp, HOUSE, hire, hurt, knightIn, letGo, namedKnight, newHouse, overallOf, questsStep, SEASON, send,
-  sendOnQuest, spend, TRAINING, turnOf, WAGES, wageBill, WEEK_ORDER, weekSteps, whereabouts, type CompetitionResult, type HouseState, type Line, type Outcome, type WeekStep,
+  sendOnQuest, spend, SPOILS, takeSpoils, TRAINING, turnOf, WAGES, wageBill, WEEK_ORDER, weekSteps, whereabouts, type CompetitionResult, type HouseState, type Line, type Outcome, type WeekStep,
 } from '../../src/knights/house';
 import { makeHousehold, makeRecruit } from '../../src/knights/people';
-import { questDef, startQuests } from '../../src/knights/quests';
+import { QUEST_IDS, questDef, QUESTS, rewardFor, startQuests, type QuestId } from '../../src/knights/quests';
 import { makeRng } from '../../src/utils/rng';
 import { middle, playHouse, STYLES } from './houseBots';
 
@@ -92,7 +92,7 @@ describe('the week', () => {
   it('runs in one order, however the steps were handed over', () => {
     const extra = [spy('homecoming', 'quests'), spy('prizes', 'competitions'), spy('shops', 'village'), spy('second prizes', 'competitions')];
     expect(WEEK_ORDER).toEqual(['village', 'training', 'healing', 'wages', 'competitions', 'quests', 'season']);
-    expect(weekSteps(extra).map((s) => s.id)).toEqual(['shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'wage-review']);
+    expect(weekSteps(extra).map((s) => s.id)).toEqual(['rent', 'shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'wage-review', 'patrons', 'beds']);
     expect(endWeek<Game>({ house: start(), seen: [] }, extra).seen).toEqual(['shops', 'prizes', 'second prizes', 'homecoming']);
     expect(() => weekSteps([spy('wages', 'wages')])).toThrow('Two week steps are called wages');
   });
@@ -312,6 +312,93 @@ describe('quests in the house', () => {
   });
 });
 
+describe('what quests bring home', () => {
+  const take = (h: HouseState, id: QuestId, leader = 'torra'): HouseState => deepFreeze(takeSpoils(h, id, rewardFor(id), leader));
+  const full = (): HouseState => makeHousehold(makeRng(3), 8).reduce((h, r) => ok(hire(h, r)), { ...start(), crowns: 99999 });
+
+  it('leaves no quest promising something the house does nothing with', () => {
+    for (const id of QUEST_IDS) for (const r of rewardFor(id)) {
+      if (r.kind === 'coins' || r.kind === 'renown') continue;
+      const before = start(), after = deepFreeze(takeSpoils(before, id, [r], 'torra')), stats = (h: HouseState): number => h.knights.reduce((n, k) => n + points(h, k.id), 0);
+      const did = { land: after.land - before.land, knight: after.knights.length - 4, patron: Object.keys(after.patrons).length, gear: (stats(after) - stats(before)) / SPOILS.gear };
+      expect(did[r.kind], `${id} ${r.kind}`).toBe(r.amount);
+      expect(after.diary.lines.length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('pays the whole reward through the week, once', () => {
+    let paid = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      let game = deepFreeze({ house: start(seed), quests: { ...startQuests(seed), offers: [{ id: 'q', questId: 'matchmaker' as const, since: 1, lastWeek: 4 }] } });
+      const gone = sendOnQuest(game, 'q', ['aldous']);
+      if (!gone.ok) throw new Error(gone.message);
+      game = gone.game;
+      for (let i = 0; i < questDef('matchmaker').weeks; i++) { expect(game.house.knights).toHaveLength(4); game = deepFreeze(endWeek(game, [questsStep()])); }
+      const won = game.quests.news.some((n) => n.kind === 'returned' && n.success);
+      expect(game.house.knights).toHaveLength(won ? 5 : 4);
+      expect(lines(game.house, 'joined')).toHaveLength(won ? 1 : 0);
+      if (won) { paid++; expect(endWeek(game, [questsStep()]).house.knights).toHaveLength(5); }
+    }
+    expect(paid).toBeGreaterThan(10);
+  });
+
+  it('brings the knight the story described, free of charge, even to a house in debt', () => {
+    for (let seed = 1; seed <= 30; seed++) for (const id of ['matchmaker', 'duchess'] as const) {
+      const h = take({ ...start(seed), owed: 50 }, id), k = h.knights[4]!, joins = QUESTS[id].joins!, titles: readonly string[] = joins.titles;
+      expect(titles.some((t) => k.title.startsWith(`${t} `)), k.title).toBe(true);
+      expect(k.background).toBe(joins.background);
+      expect(k.age).toBeLessThanOrEqual(SPOILS.knight.oldest);
+      expect([h.crowns, wageBill(h)]).toEqual([start().crowns, wageBill(start()) + k.wage]);
+      expect(take({ ...start(seed), owed: 50 }, id)).toEqual(h);
+    }
+  });
+
+  it('never tells one knight\'s past twice, or gives two the same name', () => {
+    let h = start();
+    for (let i = 0; i < 6; i++) h = take(week(h), 'duchess');
+    const came = h.knights.slice(4);
+    expect(new Set(came.map((k) => k.background)).size).toBe(6);
+    expect(new Set(h.knights.map((k) => k.name)).size).toBe(10);
+  });
+
+  it('keeps a promised knight at the door of a full house until there is a bed', () => {
+    let h = take(full(), 'matchmaker');
+    expect([h.knights.length, h.waiting.length]).toEqual([12, 1]);
+    const bill = wageBill(h), them = h.waiting[0]!;
+    h = week(h);
+    expect([h.knights.length, wageBill(h)]).toEqual([12, bill]);
+    h = week(ok(letGo(h, 'cael')));
+    expect([h.knights.length, h.waiting.length, knightIn(h, them.id)?.title]).toEqual([12, 0, them.title]);
+  });
+
+  it('collects rent on land every week', () => {
+    const h = take(take(start(), 'geese'), 'duke');
+    expect(h.land).toBe(3);
+    expect(week(h).crowns).toBe(week(start()).crowns + 3 * SPOILS.rent);
+  });
+
+  it('gets a gift from every patron as a season ends, and more from one won twice', () => {
+    const base = { ...start(), crowns: 5000 }, h = take(take(take(base, 'champion'), 'ghost'), 'champion');
+    expect(h.patrons).toEqual({ 'the uncle': 2 * SPOILS.gift, 'the Grey Lady': SPOILS.gift });
+    expect(weeks(h, 11).crowns).toBe(weeks(base, 11).crowns);
+    expect(weeks(h, 12).crowns).toBe(weeks(base, 12).crowns + 3 * SPOILS.gift);
+  });
+
+  it('gives a find to whoever led, past their ceiling but never past 99', () => {
+    const was = knightIn(start(), 'torra')!, k = knightIn(take(start(), 'toe'), 'torra')!;
+    expect([k.stats.piety, k.ceilings.piety]).toEqual([was.stats.piety + SPOILS.gear, was.ceilings.piety + SPOILS.gear]);
+    expect(k.finds).toEqual([QUESTS.toe.gear]);
+    let h = start();
+    for (let i = 0; i < 40; i++) h = take(h, 'toe');
+    expect(knightIn(h, 'torra')!.stats.piety).toBe(99);
+  });
+
+  it('survives being saved as text', () => {
+    const h = take(take(take(take(full(), 'matchmaker'), 'geese'), 'ghost'), 'toe');
+    expect(JSON.parse(JSON.stringify(h))).toEqual(h);
+  });
+});
+
 describe('the money, over whole careers', () => {
   const SEASONS = 6, SEEDS = 24;
   const careers = (style: keyof typeof STYLES, seasons = SEASONS): ReturnType<typeof playHouse>[] => Array.from({ length: SEEDS }, (_, i) => playHouse(i * 7919 + 1, seasons, STYLES[style]));
@@ -327,6 +414,14 @@ describe('the money, over whole careers', () => {
     }
     expect(middle(all.map((c) => c.seasons[2]!.knights))).toBeGreaterThanOrEqual(11);
     expect(middle(all.map((c) => overallOf(c.house.knights[0]!)))).toBeGreaterThan(55);
+  }, 60_000);
+
+  it('lets a house answer quests as well without going broke or running away with it', () => {
+    const busy = careers('questing', 3), owing = busy.reduce((n, c) => n + c.owing, 0) / (SEEDS * 3 * 12);
+    expect(owing).toBeLessThan(0.08);
+    expect(busy.reduce((n, c) => n + c.house.land, 0)).toBeGreaterThan(0);
+    expect(busy.reduce((n, c) => n + c.house.knights.reduce((m, k) => m + (k.finds?.length ?? 0), 0), 0)).toBeGreaterThan(SEEDS);
+    expect(middle(busy.map((c) => c.seasons[2]!.crowns / c.seasons[2]!.bill))).toBeLessThan(18);
   }, 60_000);
 
   it('makes hiring everyone you see cost you, without ending the game', () => {

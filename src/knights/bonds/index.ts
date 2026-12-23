@@ -3,4 +3,4 @@
 export * from './bonds';
 export { BONDS } from './tuning';
 export * from './types';
-export { FEELING_NAMES } from './words';
+export { FEELING_NAMES, TOGETHER } from './words';

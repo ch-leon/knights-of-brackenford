@@ -10,6 +10,7 @@ import { bondText } from '../../../knights/bonds';
 import { button, h, labLink, picture, reloadOnHop } from '../controls';
 import { KNIGHTS_LAB_HASH, QUEST_LAB_HASH } from '../route';
 import { KNIGHTS_LAB_CSS } from '../style';
+import { bootPostcards, postcardPicture, postcardsRequested, POSTCARDS_HASH } from './postcards';
 import { hashFor, HOUSE, nextSeed, seedFromHash, togglePick, turnBonds } from './state';
 import { QUEST_LAB_CSS } from './style';
 import { boardNews, FIT_NAMES, hurtLines, partyText, rewardText, weeks, whereText } from './words';
@@ -17,12 +18,13 @@ import { boardNews, FIT_NAMES, hurtLines, partyText, rewardText, weeks, whereTex
 type Tab = 'board' | 'away';
 /** News big enough to stop for. */
 type Tale = Extract<News, { kind: 'returned' | 'tourney' }> | { kind: 'bonds'; lines: readonly string[] };
-export interface QuestLab { root: HTMLElement; state(): QuestState; stop(): void }
+export interface QuestLab { root: HTMLElement; state?(): QuestState; stop(): void }
 
 const FIRST = 'Pick a quest, then pick who goes.';
 const portrait = (id: string, alt = ''): HTMLImageElement => picture(PORTRAITS[id as KnightId], alt);
 
 export function bootQuestLab(): QuestLab {
+  if (postcardsRequested(location.hash)) return bootPostcards();
   document.title = 'Quest lab · Knights of Brackenford';
   let state = startQuests(seedFromHash(location.hash, nextSeed(Date.now() % 99_991)));
   /** The eight of them, and who is speaking to whom. */
@@ -38,7 +40,7 @@ export function bootQuestLab(): QuestLab {
   const purse = h('ul', { class: 'ql-purse', attrs: { 'aria-label': 'What the house has earned' } });
   const next = button('Next week', () => turn(), { class: 'ql-go' });
   const top = h('header', { class: 'ql-top' }, labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab'), h('div', { class: 'ql-when' }, week, tourney), purse,
-    button('New game', () => begin(nextSeed(state.seed))), next);
+    button('Postcards', () => { location.hash = POSTCARDS_HASH; location.reload(); }), button('New game', () => begin(nextSeed(state.seed))), next);
 
   // ── Left: the board, or who is away ──────────────────────────────────────
   const tabs = (['board', 'away'] as const).map((t) => button('', () => { tab = t; chosen = null; settle(); }, { attrs: { 'data-key': `tab-${t}` } }));
@@ -128,8 +130,10 @@ export function bootQuestLab(): QuestLab {
     const company = [...ties.map((t) => t.text), ...alone.flatMap((k) => { const tie = bondText(k, house); return tie ? [`${k.name}: ${tie}`] : []; })];
     const def = questDef(questId), fact = (name: string, text: string): HTMLElement[] => [h('dt', { text: name }), h('dd', { text })];
     quest.replaceChildren(
+      ...(trip ? [h('div', { class: 'ql-card-away' }, postcardPicture(questId, 'away', trip.party.map((k) => k.id)))] : []),
       h('div', { class: 'ql-head', attrs: { 'data-kind': def.kind } }, h('span', { class: 'ql-tag', text: KIND_NAMES[def.kind] }), h('h2', { text: def.title }), h('span', { class: 'ql-from', text: SOURCE_NAMES[def.source] })),
-      h('p', { class: 'ql-pitch', text: def.pitch }),
+      // The picture says the rest once they have gone.
+      ...(trip ? [] : [h('p', { class: 'ql-pitch', text: def.pitch })]),
       h('dl', { class: 'ql-facts' },
         ...(trip ? fact('Gone', `${nameList(trip.party.map((k) => k.name))}. Back in week ${trip.backWeek}.`) : fact('Takes', `${partyText(def.party)}, away for ${weeks(picks?.ok ? picks.preview.weeksAway.length : def.weeks)}`)),
         ...fact('Pays', (picks?.ok ? picks.preview.reward : rewardFor(questId, trip?.extraCoins)).map(rewardText).join(', ')), ...fact('Or else', `Home hurt for ${weeks(picks?.ok ? picks.preview.hurtWeeks : trip ? Math.max(...trip.party.map((k) => k.hurtWeeks ?? def.hurt)) : def.hurt)}, with nothing`), ...(company.length ? fact('Company', company.join(' ')) : [])));
@@ -182,7 +186,7 @@ export function bootQuestLab(): QuestLab {
     }
     const def = questDef(tale.questId), names = nameList(tale.party.map((k) => k.name)), title = tale.success ? `${names} did it` : `${names} came home hurt`;
     const spoils = tale.success ? tale.reward.map((r) => h('li', {}, ...(r.kind === 'gear' ? [picture(GEAR_ICONS[r.gear.like])] : []), h('span', { text: rewardText(r) }))) : [...hurtLines(tale.party, tale.hurtWeeks).map((text) => h('li', { class: 'is-hurt', text })), h('li', { text: 'Nothing to show for it' })];
-    veil.replaceChildren(box({ 'data-won': String(tale.success), 'data-kind': def.kind }, title, h('header', {}, h('div', { class: 'ql-faces' }, ...tale.party.map((k) => portrait(k.id, k.name))), h('div', {}, h('h2', { text: title }), h('p', { text: `${def.title} · ${Math.round(tale.chance * 100)}% chance` }))),
+    veil.replaceChildren(box({ 'data-won': String(tale.success), 'data-kind': def.kind }, title, h('div', { class: 'ql-postcard' }, postcardPicture(tale.questId, tale.success ? 'won' : 'lost', tale.party.map((k) => k.id))), h('header', {}, h('div', { class: 'ql-faces' }, ...tale.party.map((k) => portrait(k.id, k.name))), h('div', {}, h('h2', { text: title }), h('p', { text: `${def.title} · ${Math.round(tale.chance * 100)}% chance` }))),
       h('p', { text: tale.story }), h('ul', { class: 'ql-spoils', attrs: { 'aria-label': tale.success ? 'Rewards' : 'The damage' } }, ...spoils)));
   }
   function sync(): void {

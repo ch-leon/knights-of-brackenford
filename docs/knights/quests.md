@@ -5,6 +5,7 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in th
 
 - Rules: `src/knights/quests/`. Every number is in `tuning.ts`, every word in `content.ts`.
 - Lab: `src/labs/knights/quests/`, opened at `#questlab` (`#questlab?seed=12` replays one game).
+- Pictures: `src/art/knights/quests/`, one file a scene. See them all at `#questlab?view=postcards`.
 - Tests: `tests/knights/quests.test.ts`. The bots that check the balance are in `questBots.ts` beside it.
 
 ## How it works
@@ -46,6 +47,21 @@ Each pays something the others don't. To change a kind, change its row in `tunin
 | Court | 1 | 2 to 4 weeks | Hurt 1 or 2 weeks | A patron, or on two quests a new knight |
 | Monster | 1 to 3 | 1 to 3 weeks | Hurt 3 weeks | The most renown for the time |
 
+## Postcards
+
+Every quest has a painted scene with the knights you sent in it, in your house's colours, for three
+moments: out there, it went well, and it did not. The lab shows them under Away and when a party comes home.
+
+Each kind has one scene that suits any quest of that kind: a misty moor, two camps either side of a river, a
+wedding in a great hall, and something large in the woods. A quest worth its own picture gets a new scene and
+a row in `OWN` in `index.ts`. Until then it uses its kind's, and so does any quest added later.
+
+Twelve have their own so far: every monster, the griffin, the well, the Goose War, the trolls, the skeletons,
+the dragon wedding and the ghost. The creatures are in `beasts.ts`, each drawn once and reusable.
+
+The screens in the main game only need `postcardArt()` for the picture and `postcardAlt()` for the words a
+screen reader says.
+
 ## The stand-in tourney
 
 There is no real tourney to miss yet, so `tourney.ts` holds a simple one every four weeks. Every fit
@@ -76,5 +92,5 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
 - Can you call a knight home early? Now you can't.
-- What are land, patrons and renown worth in the main game? They only add up here.
-- A new knight is only counted. The recruit work should decide who turns up.
+- What are land, patrons and gear worth? They only add up in the lab. The [house](house.md#what-quests-bring-home) has a first
+  answer for each, and decides who a new knight is.
