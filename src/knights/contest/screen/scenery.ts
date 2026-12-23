@@ -2,7 +2,7 @@
 import { assetUrl, HOUSES, type HouseId } from '../../../art/knights';
 import { CREAM, GOLD, WOOD } from '../../../art/knights/palette';
 import { makeRng } from '../../../utils/rng';
-import { loadImage } from '../../joust/canvas';
+import { loadImage } from '../../../labs/knights/canvas';
 import type { ContestId } from '../content';
 
 type Ctx = CanvasRenderingContext2D;

@@ -3,7 +3,7 @@
 // Drawn at one pixel per art pixel and enlarged once. It is told how each rider stands and how far
 // through their turn they are, and draws that: the same moment always gives the same picture.
 import { CLIPS, figureFrame, figureKey, frameCount, livery, SIZES, type Figure, type HouseId, type State } from '../../../art/knights';
-import { FrameCache } from '../../joust/canvas';
+import { FrameCache } from '../../../labs/knights/canvas';
 import type { ContestId } from '../content';
 import type { Move } from '../types';
 import { arrow, BITES, bow, CROWN, dragon, hat, HATS, HIDES, lectern, pie, sausage, scarecrow, sign, table, TABLE, turnip, type Prop, type Sign, type Wings } from './props';
