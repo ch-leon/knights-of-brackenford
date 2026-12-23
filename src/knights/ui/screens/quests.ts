@@ -5,6 +5,7 @@ import { toCanvas } from '../../../labs/knights/canvas';
 import { el } from '../../../ui/dom';
 import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen } from '../../game';
 import { knightIn, weeksHurt, whereabouts, type HouseKnight } from '../../house';
+import { afterBaths } from '../../keep';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
@@ -37,6 +38,8 @@ const STYLE_ID = 'kn-quest-styles';
 
 const FITS: Readonly<Record<Fit, string>> = { ideal: 'Ideal', good: 'Good', fair: 'Fair', poor: 'Poor' };
 const weeks = (n: number): string => plural(n, 'week');
+/** How long a party is hurt for, when their traits don't all agree. */
+const upTo = (each: readonly number[]): string => `${new Set(each).size > 1 ? 'up to ' : ''}${weeks(Math.max(...each))}`;
 export function rewardWords(r: RewardItem): string {
   switch (r.kind) {
     case 'coins': return `${r.amount} crowns`;
@@ -125,6 +128,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
 
   function offered(game: Game, offer: Offer): HTMLElement[] {
     const def = questDef(offer.questId), { pitch, recall } = questWords(game, offer), all = candidates(game, offer);
+    const hurts = outing(game, offer.id, party)?.hurts.map((k) => k.weeks) ?? [def.hurt];
     const tiles = all.map(({ knight: k, busy, fit }) => {
       const b = el('button', { class: 'kn-btn', attrs: { type: 'button', 'data-knight': k.id, 'aria-pressed': String(party.includes(k.id)), 'aria-label': `${k.name}. ${busy ?? `${FITS[fit]} for this quest`}`, ...(busy ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!busy) tap(offer, k.id); else desk.say(`${k.name}: ${busy.toLowerCase()} to go.`); } });
       b.append(face(k, game.house.colours, 48), el('b', { text: k.name }), el('small', {}, busy ?? toned(fit === 'poor' ? 'bad' : fit === 'fair' ? 'mixed' : 'good', FITS[fit])));
@@ -133,7 +137,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return [
       heading(offer.questId), el('p', { text: pitch }),
       ...(recall ? [el('p', { class: 'qs-recall' }, el('b', { text: 'Last time: ' }), recall)] : []),
-      facts(['Takes', `${partyWords(def.party)}, away for ${weeks(def.weeks)}`], ['Pays', rewardFor(offer.questId).map(rewardWords).join(', ')], ['Or else', `Home hurt for ${weeks(def.hurt)}, with nothing`]),
+      facts(['Takes', `${partyWords(def.party)}, away for ${weeks(def.weeks)}`], ['Pays', rewardFor(offer.questId).map(rewardWords).join(', ')], ['Or else', `Home hurt for ${upTo(hurts.map((n) => afterBaths(game.keep, n)))}, with nothing`]),
       el('div', { class: 'qs-party', attrs: { role: 'group', 'aria-label': 'Who goes' } }, ...tiles),
     ];
   }
@@ -165,7 +169,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const names = nameList(n.party.map((k) => k.name)), still = n.party.filter((k) => whereabouts(game.house, k.id).at === 'hurt');
     return [heading(n.questId), el('div', { class: 'qs-tale' }, postcard(game, n.questId, n.success ? 'won' : 'lost', n.party), el('div', {},
       el('h2', { text: n.success ? `${names} did it` : `${names} came home hurt` }), el('p', { text: n.story }),
-      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? `Hurt for ${weeks(weeksHurt(game.house.lastWeek?.lines ?? [], n.party.map((k) => k.id)) || n.hurtWeeks)}` : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
+      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? `Hurt for ${upTo(n.party.map((k) => weeksHurt(game.house.lastWeek?.lines ?? [], [k.id]) || n.hurtWeeks))}` : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
       ...(n.more ? [el('p', { class: 'qs-more', text: 'You haven\'t heard the last of this.' })] : [])))];
   }
 

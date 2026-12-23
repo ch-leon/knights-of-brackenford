@@ -1,7 +1,9 @@
 // The paper and the prize card must name the weeks a knight really misses: traits and decrees change what the fall was worth.
 import { describe, expect, it } from 'vitest';
 import { printCrier } from '../../src/knights/crier';
+import { newGame, nextWeek } from '../../src/knights/game';
 import { applyResult, endWeek, hurt, newHouse, weeksHurt, whereabouts, type CompetitionResult, type HouseState } from '../../src/knights/house';
+import { afterBaths } from '../../src/knights/keep';
 import type { News } from '../../src/knights/quests';
 import { enter, rideOut, rivalHouses, settle, type Competition } from '../../src/knights/tourney';
 
@@ -31,6 +33,13 @@ describe('weeks hurt', () => {
     expect(whereabouts(house, 'torra')).toEqual({ at: 'hurt', weeks });
     expect(weeksHurt(paid.diary.lines, ['torra'])).toBe(weeks); // what the prize card shows
     expect(printCrier({ house, competitions: [c] })!.lead.under).toMatch(said(weeks));
+  });
+  it.each(KINDS)('with the baths: %s', (_, traits) => {
+    const g = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' }), house = hurt(houseWith(traits), 'torra', 2, 'a fall');
+    const bathed = { ...g, house, keep: { ...g.keep, rooms: ['baths' as const] } }, card = afterBaths(bathed.keep, weeksHurt(house.diary.lines, ['torra']));
+    const after = nextWeek(bathed).house;
+    expect(whereabouts(after, 'torra')).toEqual({ at: 'hurt', weeks: 1 });
+    expect([card, weeksHurt(after.lastWeek!.lines, ['torra'])]).toEqual([1, 1]);
   });
   it('says nothing when a decree left them unhurt', () => {
     const before = houseWith([]), c = ride(before), { house } = endWeek({ house: applyResult(before, { ...settle(c), hurts: [] }) }, []);

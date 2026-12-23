@@ -100,9 +100,9 @@ export function hurt(h: HouseState, id: string, weeks: number, why: string): Hou
   return remember(note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, weeks: fitFrom - turn - 1, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) }), id, ['hurt']);
 }
 
-/** The weeks these knights miss for what happened in one week's lines, the longest of them, or 0. A result only knows what the fall was worth, before traits and decrees. */
+/** The weeks these knights miss for what happened in one week's lines: the last word on each, and the longest of those, or 0. A result only knows what the fall was worth, before traits and decrees. */
 export const weeksHurt = (lines: readonly Pick<Line, 'knightId' | 'weeks'>[], ids: readonly string[]): number =>
-  Math.max(0, ...lines.map((l) => (l.knightId && ids.includes(l.knightId) ? l.weeks ?? 0 : 0)));
+  Math.max(0, ...ids.map((id) => lines.reduce((n, l) => (l.knightId === id ? l.weeks ?? n : n), 0)));
 
 // ── Getting better ─────────────────────────────────────────────────────────
 

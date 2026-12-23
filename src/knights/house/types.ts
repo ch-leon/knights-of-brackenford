@@ -60,7 +60,7 @@ export interface Line {
   knightId?: string;
   stat?: StatId;
   points?: number;
-  /** On a `hurt` line: the whole weeks they miss, once their traits have had a say. */
+  /** The whole weeks a hurt knight misses, traits and all. On the `hurt` line, and on any later line that changes it. */
   weeks?: number;
 }
 
