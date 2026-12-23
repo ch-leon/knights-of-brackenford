@@ -103,7 +103,7 @@ describe('what they talk about', () => {
 
 describe('odd contests', () => {
   it('works out who went, hurt or not, and never says they fell off a horse', () => {
-    for (const id of COMPETITION_IDS.filter((c) => COMPETITION_NUMBERS[c].shape === 'contest')) for (const hurts of [[], [{ knightId: 'pip', weeks: 1 }]]) {
+    for (const id of COMPETITION_IDS.filter((c) => (COMPETITION_NUMBERS[c].sport ?? 'joust') !== 'joust')) for (const hurts of [[], [{ knightId: 'pip', weeks: 1 }]]) {
       const said = many((h) => week(applyResult(h, { id, week: 1, crowns: 0, renown: 0, xp: { pip: 20 }, hurts, record: { pip: { ridden: 0, won: 0, unhorsings: 0 } } }, COMPETITIONS[id].title)), 30);
       expect(topics(said), id).toEqual(['contest']);
       expect(said.every((o) => o.knightId === 'pip')).toBe(true);
