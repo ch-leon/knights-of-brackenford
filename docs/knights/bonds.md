@@ -24,8 +24,8 @@ have more than six ties. It is kept on the knight (`bond`), so it saves with the
 - Only knights at home and well can take a pie, or lose one.
 - A tie ends if either knight leaves the house.
 
-In the bots' games, where a house only rides and never quests, 37% of knights have a tie after three seasons,
-and three in four of those ties are rivalries. Quests add more friends and quarrels. Rerun it with
+In the bots' games, where a house rides and builds but never quests, 35% of knights have a tie after three seasons,
+and more than half of those ties are rivalries. Quests add more friends and quarrels. Rerun it with
 `BONDS_SURVEY=1 npx vitest run tests/knights/bonds.test.ts`.
 
 ## Joining it up
