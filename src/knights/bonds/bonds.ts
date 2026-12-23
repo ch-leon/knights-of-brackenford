@@ -108,5 +108,10 @@ export function afterWeek<K extends Bonded>(before: readonly K[], home: readonly
   const next = starts(knights, taker ? pair : [pair[1], pair[0]], 'notSpeaking', 'pie', turn, dice);
   return { ...next, lines: [...lines, ...next.lines] };
 }
+/** An oath has been broken, and it was about somebody. Nothing new starts if either already has a tie. */
+export function overAnOath<K extends Bonded>(knights: readonly K[], sworn: string, other: string, turn: number, dice: Rng): Changed<K> {
+  const a = knights.find((k) => k.id === sworn), b = knights.find((k) => k.id === other);
+  return a && b && free([a, b]) ? starts(knights, [a, b], 'notSpeaking', 'oath', turn, dice) : nothing(knights);
+}
 /** Somebody has left the house, and takes their half of it with them. */
 export const forget = <K extends Bonded>(knights: readonly K[], id: string): K[] => knights.map((k) => (k.bond?.with === id ? untied(k) : k));

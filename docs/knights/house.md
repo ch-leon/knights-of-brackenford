@@ -90,8 +90,8 @@ promises what the game can't give. The numbers are drafts, under `SPOILS` in `tu
 ## Names they earn
 
 The house counts what each knight does, and enough of one thing earns a name. Lose to the Masked Stranger twice and
-Pip becomes Pip the Baker's Apprentice. There are 37, in `src/knights/people/earned.ts`: 22 from competitions, 10 from
-quests, and 5 from a life in and out of the saddle.
+Pip becomes Pip the Baker's Apprentice. There are 39, in `src/knights/people/earned.ts`: 22 from competitions, 10 from
+quests, 5 from a life in and out of the saddle, and 2 from [oaths](recruits.md#oaths-with-small-print) kept or broken.
 
 - **You choose whether it sticks.** Yes replaces the byname they had. No means nobody brings that one up again.
 - **It waits for you.** `nameOffers()` lists what to ask, one name at a time for each knight, rarest first, with the
