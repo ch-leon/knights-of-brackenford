@@ -29,6 +29,6 @@ export function faceOf(p: Person, house: HouseId = p.house): string {
   if (!face) return PORTRAITS[p.id as KnightId];
   const key = `${house}/${figureKey(p)}`;
   let url = faces.get(key);
-  if (!url) faces.set(key, url = toCanvas(portraitArt({ ...p.look, face }, house)).toDataURL());
+  if (!url) faces.set(key, url = toCanvas(portraitArt({ ...p.look, face }, house, p.traits)).toDataURL());
   return url;
 }

@@ -6,7 +6,7 @@ export const POPINJAY_CSS = `
 .pj-stage { position: absolute; inset: 0; } .pj-stage canvas { display: block; width: 100%; height: 100%; }
 .pj-top { position: relative; display: flex; align-items: stretch; gap: 6px; padding: calc(4px + env(safe-area-inset-top, 0px)) var(--kn-side-r) 4px var(--kn-side-l); background: var(--kn-ink); }
 .pj-top a { display: inline-flex; align-items: center; min-height: 48px; min-width: 48px; }
-.pj-plates { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pj-plates { container-type: inline-size; flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
 .pj-plate { min-width: 0; height: 48px; display: flex; align-items: center; gap: 5px; padding: 0 4px 0 9px; border-radius: 6px; overflow: hidden; background: var(--kn-panel); box-shadow: inset 5px 0 0 var(--cloth), inset 7px 0 0 var(--trim); border: 2px solid transparent; }
 .pj-plate.is-mine { border-color: var(--kn-gold); } .pj-plate.is-now { background: var(--kn-raised); }
 .pj-plate.is-winner { background: var(--kn-gold); color: var(--kn-onGold); }
@@ -32,7 +32,10 @@ export const POPINJAY_CSS = `
 .pj-why { min-width: 0; display: grid; gap: 3px; font-size: var(--kn-text-body); line-height: 1.3; }
 .pj-buttons { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--kn-size-gap); }
 
-@media (max-width: 760px) { .pj-face { display: none; } .pj .pj-caller { max-width: 58vw; } }
+/* Names matter more than faces, and a notch takes 47px off each side. */
+@container (max-width: 800px) { .pj-face { width: 24px; height: 24px; } }
+@container (max-width: 680px) { .pj-face { display: none; } }
+@media (max-width: 760px) { .pj .pj-caller { max-width: 58vw; } }
 @media (max-width: 760px) and (orientation: landscape) { .pj-dock { min-height: 92px; } .pj .pj-stand { min-height: 54px; } }
 /* Upright: two rows of three archers, and the caller under the tags. */
 @media (orientation: portrait) {

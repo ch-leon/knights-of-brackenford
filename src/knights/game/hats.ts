@@ -2,11 +2,12 @@
 // is ridden, so the winner has the hat on by the next round, and it is saved with the result.
 import { isHouseId, type Figure } from '../../art/knights';
 import { HEADGEAR, METAL_TONES } from '../../art/knights/people/face';
-import { hatOf, wearing } from '../../art/knights/people/trophy';
+import { hatOf, wearing as inHat } from '../../art/knights/people/trophy';
 import { knightIn, note } from '../house';
 import { hatsAfter, hatsBefore, joustKey, newRack, onHead, onlyFor, type HatOwner, type HatRack, type HatTalk } from '../rivals';
 import { nextJoust } from '../tourney';
 import { isRival } from '../tourney/field';
+import { wearing } from './banner';
 import { rivalsOf } from './competitions';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -56,12 +57,17 @@ export function settleHats(game: Game, from: number): Game {
 }
 
 const dressed = new WeakMap<Figure, { rack: HatRack; as: Figure }>();
-/** Anyone as they look today: in the hat they won, without the one they lost, or just as they are. Draw your knights and the rivals through this. */
+/** Anyone as they look today: in the hat they won, without the one they lost, and under your banner if they are yours. Draw your knights and the rivals through this. */
 export function asSeen<F extends Figure & { id: string }>(game: Game, who: F): F {
+  const now = inHatNow(game, who);
+  return knightIn(game.house, who.id) ? wearing(now, game.banner.raised) : now;
+}
+
+function inHatNow<F extends Figure & { id: string }>(game: Game, who: F): F {
   if (!game.hats.taken.some((t) => t.by === who.id || t.owner === who.id)) return who;
   // The village asks for every frame, so they are only dressed again when a hat has moved.
   let known = dressed.get(who);
-  if (known?.rack !== game.hats) dressed.set(who, known = { rack: game.hats, as: wearing(who, onHead(game.hats, { id: who.id, hat: null })) });
+  if (known?.rack !== game.hats) dressed.set(who, known = { rack: game.hats, as: inHat(who, onHead(game.hats, { id: who.id, hat: null })) });
   return known!.as as F;
 }
 

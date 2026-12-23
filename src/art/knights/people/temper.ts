@@ -1,5 +1,5 @@
 // src/art/knights/people/temper.ts — what a history with your house does to a rival's head: a bandage
-// and a dent, a smirk, a cold sweat, or steam. The eyes, brows and mouth are drawn with everyone
+// and a dent, a smirk, the shakes, or steam. The eyes, brows and mouth are drawn with everyone
 // else's in head.ts and portrait.ts; this is everything that is added around them.
 //
 // A closed helm hides the face, so there the eyes show in the slit and the rest goes on the outside.
@@ -11,10 +11,9 @@ import type { Easel } from './easel';
 import { CLOSED, SKIN_TONES, type Face, type Headgear, type Temper } from './face';
 
 const X = 36;
-export const BRUISE = 0x6b3a7a, SWEAT = 0x8fd6f5;
+export const BRUISE = 0x6b3a7a;
 const STEAM: Ramp = [0x9aa3b5, 0xc3cad8, 0xe4e8f0, 0xf6f8fc, 0xffffff];
-const DROP: Ramp = [0x2f6f9c, 0x4fa3d0, SWEAT, 0xc4ecfc, 0xffffff];
-const DARK = 0x23161f;
+const DARK = 0x23161f, SHAKES = 0xffe27a;
 
 /** Where the bandage goes: on the brow, or round the outside of a hat they would not take off. Metal gets a dent instead. */
 const BANDAGE: Partial<Record<Headgear, 'brow' | 'over'>> = {
@@ -82,8 +81,9 @@ export function smallTrimmings(b: Brush, face: Face, c: Livery, m: Mood, behind 
       b.limb(c.trim, [-9, 7], [-11, 12], 1.4); b.limb(c.trim, [-8, 7], [-6, 12], 1.4); b.stamp(); b.ball(GOLD, -8.5, 6, 3.6); b.stamp(); b.ball(c.cloth, -8.5, 6, 1.6); b.stamp(null);
       return;
     case 'nervous': {
-      const fall = Math.abs(m.sway) * 0.5;
-      for (const [x, y] of [[-14, -7], [15, -5], [-16, 2]] as const) { b.ball(DROP, x, y + fall, 1.7, 2.1); b.dot(SWEAT, x, y + fall - 3); b.stamp(DROP[0]); }
+      // The shakes, and not sweat: in the lists sweat says a rider is easy to read, which is another thing.
+      const shake = Math.round(m.sway);
+      for (const s of [-1, 1]) { b.grid(['...ww', '..ww.', '.ww..', 'ww...', '.ww..', '..ww.', '...ww', '..ww.', '.ww..', 'ww...'], { w: SHAKES }, s * 22 + shake - 2, -12); b.stamp(IRON[0]); }
       return;
     }
     case 'furious': {
@@ -140,7 +140,7 @@ export function largeTrimmings(e: Easel, face: Face, c: Livery): void {
       return;
     }
     case 'nervous':
-      for (const [x, y, r] of [[-24, 20, 2], [24.6, 25, 1.8], [-26, 32, 1.5]] as const) { e.ball(DROP, X + x, y, r, r * 1.15); e.limb(DROP, [X + x, y - r * 0.4], [X + x - Math.sign(x) * 1.2, y - r * 2.3], r * 0.72, 0.3); e.stamp(DROP[0], 0.7); }
+      for (const s of [1, -1]) { e.stroke(SHAKES, 2.6, ...[-2.6, 2.6, -2.6, 2.6, -2.6].flatMap((x, i) => [X + s * (26 + x), 12 + i * 5.5])); e.stamp(IRON[0], 1); }
       return;
     case 'furious':
       for (const s of [1, -1]) for (const [x, y, r] of [[20.5, 29, 2.4], [24.5, 24, 3.6], [29, 17, 5], [31.5, 9, 3.4]] as const) { e.ball(STEAM, X + s * x, y, r, r * 0.9); e.stamp(STEAM[0], 0.7); }

@@ -7,6 +7,8 @@ import { dealStyles, fightingTalk, metHouse, newLedger, RIVALS_TUNING as T, STYL
 import { expects } from '../../src/knights/rivals/styles';
 import { enter, rivalHouses, type Offer, type Rival } from '../../src/knights/tourney';
 import { asJouster } from '../../src/knights/tourney/sports';
+import { newGame } from '../../src/knights/game';
+import { startNeighbours } from '../../src/knights/neighbours';
 import { both, knows, reads, wins } from './styleBots';
 import { flat, RICH } from './tourneyBots';
 
@@ -27,6 +29,13 @@ function passes(id: StyleId, each = 150): { expected: Call | null; made: Call; d
 }
 
 describe('the seven riding styles', () => {
+  it('goes to the house whose letters talk that way', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const { house } = newGame({ seed, name: 'House Test', colours: 'dragon' }), writes = new Map(startNeighbours(house, 0).neighbours.map((n) => [n.house, n.who as string]));
+      for (const h of rivalHouses(seed, 1, 'dragon')) expect(h.riders[0]!.style, `${h.house}, seed ${seed}`).toBe(writes.get(h.house));
+    }
+  });
+
   it('gives each house one of its own, the same all career, whatever its riders are like', () => {
     for (let seed = 1; seed <= 40; seed++) {
       const [first, later] = [1, 6].map((season) => rivalHouses(seed, season, RICH.house).map((h) => { expect(new Set(h.riders.map((r) => r.style)).size).toBe(1); return h.riders[0]!.style; }));

@@ -7,6 +7,7 @@ import type { Season } from './seasons';
 
 export * from './catalogue';
 export * from './decor';
+export * from './keepsakes';
 export * from './layout';
 export {
   BUNTING_STAGES, buntingOf, duskAt, duskTint, glowOf, groundTiles, haloArt, SEASON_NAMES, seasonOf, SEASONS, sunsetOf, weekOfYear, YEAR_WEEKS, type GroundTiles, type Season,
@@ -19,4 +20,6 @@ export type { LotArt, Moving } from './parts';
 export function villageTextures(house: HouseId, season: Season = 'summer'): { key: string; buf: PixelBuffer }[] {
   return BUILDING_IDS.map((id) => ({ key: `village-${house}-${id}${season === 'summer' ? '' : `-${season}`}`, buf: buildingArt(id, livery(house), season).buf }));
 }
+export { SHOWGROUND, showgroundArt, type Showground } from './showground';
 export { emptyRoomArt, ROOM_ART, roomArt } from './rooms';
+export { FEAST_ART, feastArt } from './feast';

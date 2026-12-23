@@ -2,12 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextSize } from '../../src/core/state';
 import { KNIGHT_IDS, KNIGHTS, type Figure } from '../../src/art/knights';
+import { enterCompetition, newGame, onThisWeek, type Desk, type Game } from '../../src/knights/game';
 import { openJoust, tellsInWords, type JoustAudio, type JoustScreen, type JoustScreenOptions } from '../../src/knights/joust';
 import { lesson, showing } from '../../src/knights/joust/tells';
-import { joustEffects, makeRecruit } from '../../src/knights/people';
+import { joustEffects, makeRecruit, moveEffects } from '../../src/knights/people';
 import { currentJoust, enter, makeCall, rivalHouses, type Competition, type Offer } from '../../src/knights/tourney';
+import { open as openContest } from '../../src/knights/ui/screens/contest';
 import { matchFor } from '../../src/labs/knights/joust/state';
-import { habitsOf, jouster, ridePass, startJoust, tellOf, type Call, type JoustMatch } from '../../src/match/joust';
+import { habitsOf, jouster, ridePass, startJoust, tellOf, withAsk, type Call, type JoustMatch } from '../../src/match/joust';
 import { StubNode, stubDocument } from '../ui/stubDom';
 
 const named = { left: KNIGHTS.torra, right: KNIGHTS.bram };
@@ -81,6 +83,57 @@ describe('what traits show', () => {
     expect(s.phase()).toBe('call');
     call(s, 'spur');
     expect(s.phase()).toBe('ride');
+  });
+});
+
+describe('a signature move', () => {
+  const armed = (seed = 3): JoustMatch => startJoust({ seed, left: { ...jouster('torra'), effects: moveEffects('long-goodbye') }, right: jouster('bram') });
+  const button = (s: JoustScreen) => node(s).querySelector('.jl-move')! as StubNode & { hidden: boolean };
+  const host: JoustScreenOptions['onCall'] = (left, m, move) => ridePass(m, { left: withAsk(left, move) });
+
+  it('goes with the next call when armed, limits which, and is gone once spent', () => {
+    const onCall = vi.fn(host), s = show({ joust: armed(), onCall });
+    run(100);
+    expect(button(s).hidden).toBe(false);
+    expect(button(s).textContent).toContain('any solid hit is a fall');
+    button(s).click();
+    expect(button(s).getAttribute('aria-pressed')).toBe('true');
+    call(s, 'spur');
+    expect(onCall).not.toHaveBeenCalled();
+    call(s, 'high');
+    expect(onCall).toHaveBeenCalledWith('high', expect.anything(), 'long-goodbye');
+    expect(s.joust().passes[0]!.asked!.left).toBe('long-goodbye');
+    run(1000);
+    expect(node(s).words()).toContain('with The Long Goodbye');
+  });
+
+  it('can be put away again, and then nothing is asked for', () => {
+    const onCall = vi.fn(host), s = show({ joust: armed(), onCall });
+    run(100); button(s).click(); button(s).click(); call(s, 'spur');
+    expect(onCall).toHaveBeenCalledWith('spur', expect.anything(), undefined);
+  });
+
+  it('is not offered to a knight without one, and a host that loses it is told', () => {
+    const plain = show(); run(100);
+    expect(button(plain).hidden).toBe(true);
+    const s = show({ joust: armed(), onCall: (left, m) => ridePass(m, { left }) });
+    run(100); button(s).click();
+    expect(() => call(s, 'high')).toThrow(/onCall/);
+  });
+
+  it('is spent in the house game too', () => {
+    const fresh = newGame({ seed: 7, name: 'House Test', colours: 'lastlight-teal' });
+    const house = { ...fresh.house, knights: fresh.house.knights.map((k) => ({ ...k, move: 'long-goodbye' })) };
+    const into = enterCompetition({ ...fresh, house }, onThisWeek(fresh)[0]!.id, ['torra']);
+    if (!into.ok) throw new Error(into.message);
+    let game: Game = into.game;
+    const desk = { game: () => game, set: (g) => { game = g; }, keep: (g) => { game = g; }, saveNow: () => true, tell: () => {}, home: () => {} } as Partial<Desk<Game>> as Desk<Game>;
+    const contest = openContest(desk), at = contest.node as unknown as StubNode;
+    run(100);
+    at.querySelector('.jl-move')!.click();
+    at.querySelector('[data-call="high"]')!.click();
+    expect(currentJoust(game.competitions.running!)?.passes[0]!.asked?.left).toBe('long-goodbye');
+    contest.close?.();
   });
 });
 

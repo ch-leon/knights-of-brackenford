@@ -55,7 +55,7 @@ export class IsoView implements JoustView {
   }
   riderless(side: Side, state: State, frame: number): HTMLCanvasElement {
     const { mount, look } = this.cast.figures[side], house = this.cast.houses[side];
-    return this.frames.get(`horse-${side}-${state}-${frame}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem));
+    return this.frames.get(`horse-${side}-${state}-${frame}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem, look.pattern));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
     return this.frames.get(`fall-${side}-${frame}`, () => isoFallFrame(bareheaded(this.cast.figures[side]), this.cast.houses[side], HEADING[side], frame));

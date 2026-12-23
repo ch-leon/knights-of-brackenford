@@ -9,9 +9,11 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 | Names, bynames, horses, villages | `src/knights/people/names.ts` |
 | Traits and what they say | `src/knights/people/traits.ts` |
 | What a contest trait does in a joust | `src/knights/people/joustTraits.ts` |
+| Oaths: what each says, what breaks it and who asks for it | `src/knights/people/oaths.ts` (numbers: `OATHS` in `tuning.ts`) |
 | One-line backgrounds | `src/knights/people/backgrounds.ts` |
 | What each class tends to wear | `src/knights/people/looks.ts` |
 | How a rival's mood shows: bandages, steam, rosettes | `src/art/knights/people/temper.ts` (when: `src/knights/rivals/temper.ts`) |
+| Which traits you can see, and what gives each away | `src/art/knights/people/telltales.ts` (small pixels in `telltalesSmall.ts`, paintings in `telltalesLarge.ts`) |
 | How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `back.ts` for the same heads from behind, `portrait.ts` and `hats.ts` for portraits) |
 
 ## In the house game
@@ -24,6 +26,26 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 - **Knights a quest promised** are listed under the board while they wait for a bed. They have no fee, and move in at the end of
   the week if there is one. The screen warns you before you hire into the bed they were promised.
 - **Sending a knight away** is on Your knights. It says what it saves, and why not if they are hurt or busy.
+
+## Oaths with small print
+
+**Draft.** From week 14, the second of season two, three strangers in five want one thing in writing. Swear to it and 30% comes off the fee, or pay in full and promise
+nothing. There are 15, such as "I will not ride for a goose". Rules: `src/knights/people/oaths.ts` says
+what breaks each, and `src/knights/game/oaths.ts` does the hiring, the week and the arguments. Tests: `oaths.test.ts`.
+
+- **The game checks it itself,** each week after the competitions and the wages. The week they join doesn't count.
+- **You are warned first.** The entry page and the quest board say when a knight you picked would have their oath broken, and
+  Knights has a dot when one is about to be. Their page on Your knights shows the oath and how it stands.
+- **Breaking one** costs 3 renown, and they don't train for 3 weeks, or 2 with a friend at home to talk them round. If it was about another
+  knight and neither has a tie, the two are Not Speaking. One war is one argument, but an Archer who stays is a new one after each sulk.
+- **Paying the crowns you saved** ends the sulk and the oath, at any time.
+- **Keeping one** to a season's end pays 5 renown, if it was sworn, or last broken, at least 8 weeks before.
+- **Two earned names:** of the Small Print, for two seasons kept, and the Wronged, for three arguments.
+- **Traits lean on who asks for what:** Works for Pie is five times as likely to want to be home for the Pie-Off. The offer comes from the
+  recruit's own seed, so it is not saved with the board. A sworn one is saved on the knight (`oath`).
+- **You can't swear what is already untrue,** such as no Archers in a house with Cael in it.
+
+Open, for Leon: should your first four knights be able to ask for one too? Is a one-off saving enough, or should the wage be lower as well?
 
 ## How it works
 
@@ -39,6 +61,21 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 - To see a town full of them, open `/#knightslab?view=village&folk=hired`. The joust's own screen
   still asks for one of the eight until it moves into the game (step A5).
 - The eight named knights are untouched, and their names are kept out of the lists by a test.
+
+## Traits you can see
+
+**Draft.** 27 of the 41 traits show as one small thing the knight carries: a chick for a Mother Hen, a goose keeping an eye on
+someone Afraid of Geese, an arrow stuck in someone who Misses Barns.
+
+- **Everywhere at once.** Anything drawn from a figure with `traits` shows them: portraits, the village, both joust views, falls,
+  the melee, the odd contests and postcards. So keep `traits` when you copy a figure. Nothing is saved, so old saves have them too.
+- **Rivals and people for hire too,** so you can read a rival before the lances drop. The Masked Stranger shows nothing.
+- **Never on the head.** Hats, hair and moods have that. The first trait goes on the shoulder and the second at the belt; in a
+  portrait, one on each shoulder. A smug rival's rosette takes the first shoulder, so only their first trait shows, on the other.
+- **The trait list shows the same picture** beside each trait, which is how a player learns them.
+- **The other 14 have nothing** because they are about how somebody rides or feels: `cool-head`, `fast-starter`, `poor-loser` and so on.
+- **To add one:** a line in `telltales.ts`, at most 12 by 12 pixels in `telltalesSmall.ts` and a painting about 22 pixels across in
+  `telltalesLarge.ts`. See them all at `/#recruitlab?view=gallery`.
 
 ## Decided by Leon, 23 December 2026
 

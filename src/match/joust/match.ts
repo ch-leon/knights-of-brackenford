@@ -8,14 +8,25 @@
 import { isCall, ownCall } from './calls';
 import { headline, reasonsFor } from './commentary';
 import { diceFor } from './dice';
-import { allowedCalls, effectsOn, fired, rulesOf, type Effect, type Fired } from './effects';
+import { allowedCalls, askable, effectsOn, fired, ownAsk, rulesOf, type Effect, type Fired } from './effects';
 import { attack, outcomeAt, type Attack, type Rider } from './odds';
 import { JOUST_TUNING as T } from './tuning';
 import { OUTCOMES, other, SIDES, type Call, type Condition, type JoustMatch, type Jouster, type Outcome, type PassResult, type Side, type Strike, type Verdict } from './types';
 
 export interface JoustSetup { seed: number; left: Jouster; right: Jouster }
-/** The calls for one pass. A rider without one makes their own. */
-export type PassCalls = Partial<Record<Side, Call>>;
+/** A call, or a call and something to ask for with it: `high+long-goodbye`. Plain text, so a list of them is all a save needs. */
+export type FullCall = Call | `${Call}+${string}`;
+export const withAsk = (call: Call, id?: string): FullCall => (id ? `${call}+${id}` : call);
+/** What a rider did in a pass, in the words that would do it again. */
+export const fullCallOf = (p: PassResult, side: Side): FullCall => withAsk(p.calls[side], p.asked?.[side]);
+/** The calls for one pass. A rider without one makes their own, and asks for what they like. */
+export type PassCalls = Partial<Record<Side, FullCall>>;
+function read(said: FullCall | undefined): { call?: Call; ask?: string } {
+  if (said === undefined) return {};
+  const [call, ...rest] = String(said).split('+');
+  if (!isCall(call)) throw new Error(`Not a call: ${String(said)}`);
+  return rest.length ? { call, ask: rest.join('+') } : { call };
+}
 
 const FRESH: Condition = { cracks: 0, spurs: 0 };
 
@@ -54,22 +65,31 @@ function clash(m: JoustMatch, called: Readonly<Record<Side, Call>>, on: Readonly
 }
 
 /**
- * Ride one pass. Throws if the match is already decided or a call isn't one of the three. A rider told
- * to make a call an effect bars makes one of the others; `allowedCalls` says which those are.
+ * Ride one pass. Throws if the match is already decided, a call isn't one of the three, or it asks for
+ * something `askable` doesn't offer. A rider told to make a call an effect bars makes one of the others
+ * and keeps what they were asked to spend; `allowedCalls` says which those are.
  */
 export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
   if (m.verdict) throw new Error('This joust is over');
-  for (const c of [calls.left, calls.right]) if (c !== undefined && !isCall(c)) throw new Error(`Not a call: ${String(c)}`);
+  const told = { left: read(calls.left), right: read(calls.right) };
   const { number, suddenDeath } = passInfo(m), { own, lance, coin } = diceFor(m.seed, number), pressure = number >= T.passes;
-  const obeys = (side: Side): Call | undefined => { const c = calls[side]; return c && allowedCalls(m, side).includes(c) ? c : undefined; };
+  const obeys = (side: Side): Call | undefined => { const c = told[side].call; return c && allowedCalls(m, side).includes(c) ? c : undefined; };
   const called = { left: obeys('left') ?? ownCall(m, 'left', own.left), right: obeys('right') ?? ownCall(m, 'right', own.right) };
-  const on = { left: effectsOn(m, 'left', called.left), right: effectsOn(m, 'right', called.right) };
+  const asks = (side: Side): string | undefined => {
+    const { call, ask } = told[side];
+    if (!call) return ownAsk(m, side, called[side]);
+    if (ask === undefined || call !== called[side]) return undefined;
+    if (!askable(m, side).some((a) => a.effect.id === ask && a.calls.includes(call))) throw new Error(`${m.riders[side].name} can't ask for "${ask}" with that call`);
+    return ask;
+  };
+  const asked = { left: asks('left'), right: asks('right') };
+  const on = { left: effectsOn(m, 'left', called.left, asked.left), right: effectsOn(m, 'right', called.right, asked.right) };
   const { riders, hits, outcomes } = clash(m, called, on, lance, pressure);
 
   /** What mattered, and whose lance it changed, if it changed one directly. */
   let mattered: { side: Side; effect: Effect; lance?: Side }[] = [];
   for (const side of SIDES) {
-    const refused = calls[side];
+    const refused = told[side].call;
     if (refused && called[side] !== refused) for (const { effect, rule } of rulesOf(on[side], 'bar')) if (rule.call === refused) mattered.push({ side, effect });
     for (const effect of on[side]) {
       if (!effect.rules.some((r) => r.kind === 'edge' || r.kind === 'gap')) continue;
@@ -110,15 +130,18 @@ export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
   const score = { left: m.score.left + strikes.left.points, right: m.score.right + strikes.right.points };
   const best: Side = edge ?? (OUTCOMES.indexOf(outcomes.left) >= OUTCOMES.indexOf(outcomes.right) ? 'left' : 'right');
   // An effect with two rules that both mattered still pops up once, and is spent once.
-  const told = mattered.filter((x, i) => mattered.findIndex((y) => y.side === x.side && y.effect === x.effect) === i);
+  const popped: { side: Side; effect: Effect; flop?: boolean }[] = mattered.filter((x, i) => mattered.findIndex((y) => y.side === x.side && y.effect === x.effect) === i);
+  // Anything asked for is spent and announced, even if it came to nothing.
+  for (const side of SIDES) for (const effect of on[side]) if (effect.asked && !popped.some((x) => x.side === side && x.effect === effect)) popped.push({ side, effect, flop: true });
   const pass: PassResult = {
     number, suddenDeath, calls: called, strikes, outcome: outcomes[best], edge, fallen, score,
     headline: headline(strikes, { left: m.riders.left.name, right: m.riders.right.name }, edge, fallen),
     reasons: reasonsFor(riders, strikes, edge, pressure),
-    fired: told.map(({ side, effect }): Fired => fired(m, side, effect)),
+    fired: popped.map(({ side, effect, flop }): Fired => fired(m, side, effect, flop)),
+    ...(asked.left || asked.right ? { asked: { ...(asked.left ? { left: asked.left } : {}), ...(asked.right ? { right: asked.right } : {}) } } : {}),
   };
   const worn = (side: Side): Condition => {
-    const was = m.condition[side], spent = told.filter((x) => x.side === side && x.effect.uses !== undefined).map((x) => x.effect.id);
+    const was = m.condition[side], spent = popped.filter((x) => x.side === side && x.effect.uses !== undefined).map((x) => x.effect.id);
     const tire = rulesOf(on[side], 'tire').reduce((n, t) => n * t.rule.times, 1);
     return {
       ...was,
@@ -151,12 +174,12 @@ function judge(m: JoustMatch, pass: PassResult, coin: number): Verdict | null {
 }
 
 /** Calls for a whole match: a list used pass by pass, or a function asked before each one. */
-export type CallPlan = readonly Call[] | ((m: JoustMatch) => Call | undefined);
+export type CallPlan = readonly FullCall[] | ((m: JoustMatch) => FullCall | undefined);
 
 /** Ride a match to its verdict. A rider with no plan, or whose list runs out, makes their own calls. */
 export function simulateJoust(setup: JoustSetup, plans: Partial<Record<Side, CallPlan>> = {}): JoustMatch {
   let m = startJoust(setup);
-  const ask = (plan: CallPlan | undefined): Call | undefined => (typeof plan === 'function' ? plan(m) : plan?.[m.passes.length]);
+  const ask = (plan: CallPlan | undefined): FullCall | undefined => (typeof plan === 'function' ? plan(m) : plan?.[m.passes.length]);
   while (!m.verdict) {
     const left = ask(plans.left), right = ask(plans.right);
     m = ridePass(m, { ...(left ? { left } : {}), ...(right ? { right } : {}) });

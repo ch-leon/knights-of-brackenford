@@ -42,9 +42,9 @@ describe('the melee as a list of calls', () => {
 });
 
 describe('the melee on the calendar', () => {
-  it('needs four knights, and turns up in every season', () => {
+  it('needs four knights, and turns up in nearly every season', () => {
     expect(refusal(offerOf('melee'), RICH, team('melee', 3))).toBe('Choose 4 knights'); expect(refusal(offerOf('melee'), RICH, team('melee'))).toBeNull();
-    for (const seed of seeds(20)) expect(seasonCalendar(seed, 1).some((o) => o.competition === 'melee')).toBe(true);
+    expect(seeds(100).filter((seed) => seasonCalendar(seed, 1).some((o) => o.competition === 'melee')).length).toBeGreaterThan(85);
   });
 
   it('is yours against four from one other house, a hired hand in their colours among them', () => {

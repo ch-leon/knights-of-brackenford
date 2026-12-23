@@ -2,6 +2,8 @@
 // Coordinates are ground units: 32 to a tile, u down-right, v down-left, z up.
 import { mix, noise2, shade } from '../../pixel';
 import { pmod, type IsoPainter } from '../../grounds/iso3d';
+import { isTrimAt } from '../arms';
+import { emblemAt, emblemSize } from '../gear';
 import type { Livery } from '../palette';
 import { building, type BuildingId } from './catalogue';
 import { snowTone, type Season } from './seasons';
@@ -22,6 +24,20 @@ function drape(l: IsoPainter, c: Livery, v: number, u: number, z0: number, z1: n
   l.wallV(v, u, u + 2.5, z0, z0 + 2, c.cloth[3]); l.wallV(v, u + w - 2.5, u + w, z0, z0 + 2, c.cloth[1]);
   l.wallV(v, u, u + w, z1 - 1, z1, c.trim[3]);
   l.wallV(v, u + w / 2 - 1, u + w / 2 + 1, z0 + 5, z1 - 4, c.trim[2]); l.wallV(v, u + 1.5, u + w - 1.5, (z0 + z1) / 2, (z0 + z1) / 2 + 2, c.trim[2]);
+}
+
+/** The house's own banner, hung flat on the lit wall: its pattern, and its badge in the middle. Only a house with a badge has one. */
+function arms(l: IsoPainter, c: Livery, v: number, u0: number, z0: number, z1: number, w: number): void {
+  const { badge, pattern = 'plain' } = c;
+  if (!badge) return;
+  const { w: bw, h: bh } = emblemSize(badge), left = Math.floor(u0 + (w - bw) / 2), top = Math.floor((z0 + z1 + bh) / 2);
+  const on = (a: number, z: number): boolean => emblemAt(badge, Math.floor(a) - left, top - Math.floor(z));
+  l.wallV(v, u0, u0 + w, z0, z1, c.cloth[2], (a, z) => {
+    if (on(a, z)) return c.trim[4];
+    if (on(a - 1, z) || on(a + 1, z) || on(a, z - 1) || on(a, z + 1)) return c.cloth[0];
+    if (a < u0 + 1 || a > u0 + w - 1 || z > z1 - 1) return c.trim[2];
+    return (isTrimAt(pattern, ((a - u0) / w) * 2 - 1, ((z1 - z) / (z1 - z0)) * 2 - 1) ? c.trim : c.cloth)[a < u0 + w * 0.7 ? 3 : 2];
+  });
 }
 
 function cottage(lot: Lot, b: Block, roof: number, o: { wall?: number; ridge?: 'u' | 'v'; rise?: number; straw?: boolean; stone?: boolean } = {}): void {
@@ -58,6 +74,7 @@ const RECIPES: Readonly<Record<BuildingId, Recipe>> = {
     const great = block(38, 36, 82, 80, 84);
     lot.layer((l) => {
       walls(l, great, M.stone, masonry); battlements(l, great, M.stone, 9);
+      arms(l, c, great.v1, 53.5, 53, 79, 13);
       for (const z of [44, 62]) { lampV(l, great.v1, great.u0 + 8, z, 7, 10); lampV(l, great.v1, great.u1 - 15, z, 7, 10); lampU(l, great.u1, great.v0 + 18, z, 7, 10); }
     });
     lot.layer((l) => hipRoof(l, block(45, 43, 75, 73, 86), 28, c.cloth[2], undefined, 2));
@@ -374,11 +391,17 @@ const RECIPES: Readonly<Record<BuildingId, Recipe>> = {
         const row = y - 48 + i;
         for (let k = 0; k < 16; k++) {
           if (i >= 24 && Math.abs(k - 7.5) < (i - 23) * 1.3) continue;
-          const edge = k < 2 || k > 13;
-          l.buf.set(x - 7 + k, row, edge ? c.trim[k < 2 ? 3 : 1] : k < 5 ? c.cloth[3] : k > 10 ? c.cloth[1] : c.cloth[2]);
+          const edge = k < 2 || k > 13, r = !edge && c.pattern && isTrimAt(c.pattern, (k - 7.5) / 6, (i - 12.5) / 13) ? c.trim : c.cloth;
+          l.buf.set(x - 7 + k, row, edge ? c.trim[k < 2 ? 3 : 1] : k < 5 ? r[3] : k > 10 ? r[1] : r[2]);
         }
       }
-      l.buf.sprite(['..T..', '..T..', 'TTTTT', '..T..', '..T..', '..T..'], { T: c.trim[3] }, x - 1, y - 38);
+      const { badge } = c;
+      if (!badge) { l.buf.sprite(['..T..', '..T..', 'TTTTT', '..T..', '..T..', '..T..'], { T: c.trim[3] }, x - 1, y - 38); return; }
+      const { w, h } = emblemSize(badge), at = (i: number, j: number): boolean => emblemAt(badge, i, j);
+      for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
+        const on = at(i, j);
+        if (on || at(i - 1, j) || at(i + 1, j) || at(i, j - 1) || at(i, j + 1)) l.buf.set(x + 1 - Math.floor(w / 2) + i, y - 36 - Math.floor(h / 2) + j, on ? c.trim[3] : c.cloth[0]);
+      }
     });
   },
 };

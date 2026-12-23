@@ -3,8 +3,10 @@
 // Names, orders, traits and six of the stat lines come from the standalone prototype
 // (src/domain/knights.ts there). Pip and Iri never had any, so theirs are
 // marked `draft`: bible section 7 (Knights) is still open.
+import type { Badge, Pattern } from './arms';
 import type { HouseId } from './palette';
 import type { Face } from './people/face';
+import { telltalesOf } from './people/telltales';
 
 export const KNIGHT_IDS = ['torra', 'cael', 'pip', 'iri', 'hesper', 'bram', 'osric', 'aldous'] as const;
 export type KnightId = (typeof KNIGHT_IDS)[number];
@@ -27,7 +29,7 @@ export type Build = 'heavy' | 'balanced' | 'nimble' | 'compact';
 export type Head = 'bascinet' | 'hood' | 'cap' | 'winged' | 'greatHelm' | 'horned' | 'tonsure' | 'crowned';
 export type Weapon = 'broadsword' | 'longsword' | 'shortsword' | 'dagger' | 'axe' | 'mace';
 export type Shield = 'tower' | 'kite' | 'heater' | 'round' | 'buckler';
-export type Emblem = 'cross' | 'leaf' | 'star' | 'wing' | 'sun' | 'claw' | 'lion';
+export type Emblem = Badge;
 export type Metal = 'steel' | 'iron' | 'silver';
 export type Coat = 'bay' | 'dun' | 'grey' | 'black' | 'chestnut' | 'white' | 'roan' | 'palomino';
 
@@ -36,10 +38,14 @@ export interface Look {
   head: Head;
   /** A hired knight's own head, drawn instead of `head`. `head` then only picks the clothes under it. */
   face?: Face;
+  /** Theirs stays on through any fall, because nobody is to see who it is. */
+  keepsHat?: true;
   metal: Metal;
   weapon: Weapon;
   shield?: Shield;
   emblem: Emblem;
+  /** How their house divides its cloth. Missing means plain. */
+  pattern?: Pattern;
   /** Undyed surcoat with house-coloured borders, for the Templar. */
   creamSurcoat?: true;
   cape?: true;
@@ -57,7 +63,12 @@ export interface Mount {
 }
 
 /** All the drawing code needs to know about someone. */
-export interface Figure { look: Look; mount: Mount }
+export interface Figure {
+  look: Look;
+  mount: Mount;
+  /** Ids into src/knights/people/traits.ts. Some can be seen: people/telltales.ts. */
+  traits?: readonly string[];
+}
 
 export interface Knight extends Figure {
   id: KnightId;
@@ -143,6 +154,6 @@ const keys = new WeakMap<Figure, string>();
 export function figureKey(who: Someone): string {
   if (typeof who === 'string') return who;
   let key = keys.get(who);
-  if (key === undefined) { const { face, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''}`; keys.set(who, key); }
+  if (key === undefined) { const { face, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''};${telltalesOf(who).join()}`; keys.set(who, key); }
   return key;
 }
