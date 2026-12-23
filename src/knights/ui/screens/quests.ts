@@ -2,7 +2,7 @@
 // and who should go, and who is still out there. One list on the left, the chosen one on the right.
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
-import { el } from '../../../ui/dom';
+import { el, hintScroll } from '../../../ui/dom';
 import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen } from '../../game';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
@@ -13,7 +13,8 @@ import { percent, plural } from '../words';
 export const QUESTS_CSS = `
 .kn .qs { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 14px; height: 100%; }
 .kn .qs-list, .kn .qs-one { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--kn-size-gap); padding: 2px 2px 8px; }
-.kn .qs-one { gap: 6px; }
+.kn .qs-one { gap: 6px; padding-bottom: 4px; }
+.kn .qs > .nrl-scroll-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 .kn .qs-list h2 { color: var(--kn-soft); }
 .kn .qs-list .kn-btn { width: 100%; align-items: flex-start; text-align: left; padding: 7px 12px 7px 16px; box-shadow: inset 6px 0 0 var(--qs-kind); }
 .kn .qs-list b { font: 400 var(--kn-text-name)/.95 var(--kn-pixel); }
@@ -22,8 +23,8 @@ export const QUESTS_CSS = `
 .kn .qs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .kn .qs-head h2 { font-size: var(--kn-text-title); }
 .kn .qs-recall { color: var(--kn-soft); } .kn .qs-recall b, .kn .qs-more { color: var(--kn-gold); font-weight: 600; }
 .kn .qs-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; } .kn .qs-facts dt { color: var(--kn-soft); }
-.kn .qs-party { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--kn-size-gap); }
-.kn .qs-party .kn-btn { padding: 5px 4px; justify-content: flex-start; }
+.kn .qs-party { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 6px; }
+.kn .qs-party .kn-btn { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-content: center; justify-items: start; gap: 2px 6px; padding: 3px 4px; text-align: left; } .kn .qs-party .kh-face { grid-row: span 2; } .kn .qs-party b { align-self: end; }
 .kn .qs-party b { font: 400 var(--kn-text-name)/1 var(--kn-pixel); } .kn .qs-party .kn-btn[aria-pressed="true"] :is(small, [data-tone]) { color: inherit; }
 .kn .qs-party .kn-btn[aria-disabled="true"] .kh-face { filter: grayscale(1) brightness(.6); }
 .kn .qs-odds { display: flex; align-items: center; gap: 14px; min-height: var(--kn-size-thumb); max-width: 560px; } .kn .qs-odds .kn-big { min-width: 66px; text-align: center; } .kn .qs-odds > div { display: grid; gap: 2px; }
@@ -34,6 +35,8 @@ export const QUESTS_CSS = `
 @media (max-width: 700px) { .kn .qs { grid-template-columns: minmax(0, 1fr); height: auto; } .kn .qs-list, .kn .qs-one { overflow: visible; } .kn .qs-tale { grid-template-columns: minmax(0, 1fr); } }
 `;
 const STYLE_ID = 'kn-quest-styles';
+/** What scrolls: the two columns, or the whole body on a narrow phone, where one is under the other. */
+const SCROLLERS = ['.kn-body', '.qs-list', '.qs-one'] as const;
 
 const FITS: Readonly<Record<Fit, string>> = { ideal: 'Ideal', good: 'Good', fair: 'Fair', poor: 'Poor' };
 const weeks = (n: number): string => plural(n, 'week');
@@ -61,7 +64,7 @@ export const questList = (game: Game): Pick[] => [
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
   if (!document.getElementById(STYLE_ID)) document.head.append(el('style', { text: QUESTS_CSS, attrs: { id: STYLE_ID } }));
   const node = el('div', { attrs: { style: 'display:contents' } }), painted = new Map<string, HTMLCanvasElement>();
-  let sure = false, chosen = about ?? null, party: string[] = [], lastTapped: string | null = null;
+  let sure = false, chosen = about ?? null, party: string[] = [], lastTapped: string | null = null, unhint: (() => void)[] = [];
 
   /** Kept while the screen is up, so tapping about doesn't paint it again. */
   function postcard(game: Game, id: QuestId, ending: Ending, who: readonly { id: string; name: string }[]): HTMLElement {
@@ -77,7 +80,12 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return el('div', { class: 'qs-card' }, canvas);
   }
 
-  function choose(key: string): void { chosen = key; party = []; sure = false; lastTapped = null; draw(); node.querySelector('.qs-one')?.scrollTo(0, 0); }
+  function choose(key: string): void { chosen = key; party = []; sure = false; lastTapped = null; draw();
+    const one = node.querySelector<HTMLElement>('.qs-one')!, body = node.querySelector<HTMLElement>('.kn-body')!;
+    one.scrollTo(0, 0);
+    // One column: what you chose is under the list, so go down to it.
+    if (one.offsetTop > node.querySelector<HTMLElement>('.qs-list')!.offsetTop) body.scrollTop += one.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
+  }
   function tap(offer: Offer, id: string): void {
     const most = mostFor(desk.game(), offer);
     lastTapped = id;
@@ -127,7 +135,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const def = questDef(offer.questId), { pitch, recall } = questWords(game, offer), all = candidates(game, offer);
     const tiles = all.map(({ knight: k, busy, fit }) => {
       const b = el('button', { class: 'kn-btn', attrs: { type: 'button', 'data-knight': k.id, 'aria-pressed': String(party.includes(k.id)), 'aria-label': `${k.name}. ${busy ?? `${FITS[fit]} for this quest`}`, ...(busy ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!busy) tap(offer, k.id); else desk.say(`${k.name}: ${busy.toLowerCase()} to go.`); } });
-      b.append(face(k, game.house.colours, 48), el('b', { text: k.name }), el('small', {}, busy ?? toned(fit === 'poor' ? 'bad' : fit === 'fair' ? 'mixed' : 'good', FITS[fit])));
+      b.append(face(k, game.house.colours, 40), el('b', { text: k.name }), el('small', {}, busy ?? toned(fit === 'poor' ? 'bad' : fit === 'fair' ? 'mixed' : 'good', FITS[fit])));
       return b;
     });
     return [
@@ -170,7 +178,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   }
 
   function draw(focus?: string): void {
-    const game = desk.game(), all = questList(game), scroll = ['.qs-list', '.qs-one'].map((s) => node.querySelector(s)?.scrollTop ?? 0);
+    const game = desk.game(), all = questList(game), scroll = SCROLLERS.map((s) => node.querySelector(s)?.scrollTop ?? 0);
     const back = { name: 'Back to the village', go: () => desk.home() };
     const now = all.find((p) => keyOf(p) === chosen) ?? all[0];
     if (now && keyOf(now) !== chosen) { chosen = keyOf(now); party = []; }
@@ -186,9 +194,10 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       for (const how of ['safe', 'push'] as const) right.push(button(m.letter[how], () => answer(m, how), { note: `${percent(m.after[how].chance)} for ${inShort(m.after[how].pays)}` }).node);
     }
     node.replaceChildren(screen({ title: 'Quests', back, status: [crowns(game.house.crowns)], body: [el('div', { class: 'qs' }, list(game, all), one)], left, right }));
-    ['.qs-list', '.qs-one'].forEach((s, i) => { const box = node.querySelector(s); if (box) box.scrollTop = scroll[i]!; });
+    unhint.forEach((off) => off());
+    unhint = SCROLLERS.map((s, i) => { const box = node.querySelector<HTMLElement>(s)!; box.scrollTop = scroll[i]!; return hintScroll(box); });
     if (focus) node.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }
   draw();
-  return { node, changed: () => draw() };
+  return { node, changed: () => draw(), close: () => unhint.forEach((off) => off()) };
 }
