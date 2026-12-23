@@ -55,4 +55,6 @@ it is in the football game's first load.
 - **One competition at a time.** Finish one before you enter the next that week.
 - **Between two jousts comes [the tent](competitions.md#the-tent-between-rounds),** with time for one job.
 - **Walk out halfway and your knights finish without you** when the week ends.
+- **The Grand Tourney is by invitation.** The first seven in the season's race ride, and a local hero
+  ([competitions](competitions.md#the-race-to-the-grand-tourney)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.

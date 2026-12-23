@@ -13,6 +13,9 @@ import { WORDS } from './words';
 const no = (message: string): { ok: false; message: string } => ({ ok: false, message });
 export const newTally = (season: number): SeasonTally => ({ season, earned: 0, spent: 0, renown: 0, ridden: 0, won: 0, unhorsings: 0 });
 
+/** What a house has before its first quest, and what one saved before quests paid in full is given when it is opened. */
+export const NO_SPOILS: Pick<HouseState, 'land' | 'patrons' | 'waiting'> = { land: 0, patrons: {}, waiting: [] };
+
 export interface NewHouse { seed: number; name: string; colours: HouseId; /** The first four, if not the usual ones. */ knights?: readonly KnightId[] }
 
 export function newHouse({ seed, name, colours, knights = HOUSE.starters }: NewHouse): HouseState {
@@ -20,7 +23,7 @@ export function newHouse({ seed, name, colours, knights = HOUSE.starters }: NewH
   const { crowns, renown } = HOUSE;
   return {
     seed, name, colours, crowns, renown, season: 1, week: 1, knights: knights.map((id) => namedKnight(id, 1)),
-    hurt: {}, busy: {}, owed: 0, land: 0, patrons: {}, waiting: [], applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
+    hurt: {}, busy: {}, owed: 0, ...NO_SPOILS, applied: [], diary: { crowns, renown, lines: [] }, lastWeek: null, tally: newTally(1), seasons: [],
   };
 }
 
@@ -111,7 +114,7 @@ export function remember(h: HouseState, id: string, deeds: readonly Deed[], also
   if (!k) return h;
   const count: Partial<Record<Deed, number>> = { ...k.deeds };
   for (const d of deeds) count[d] = (count[d] ?? 0) + 1;
-  const knight = also({ ...k, deeds: count }), had = namesFor(h, k).map((n) => n.id);
+  const knight = also({ ...k, ...(deeds.length ? { deeds: count } : {}) }), had = namesFor(h, k).map((n) => n.id);
   const lines = namesFor(h, knight).filter((n) => !had.includes(n.id)).map((n): Line => ({ what: 'name', knightId: id, text: becauseOf(n, k) }));
   return note(swap(h, knight), ...lines);
 }
@@ -122,7 +125,7 @@ export function answerName(h: HouseState, id: string, nameId: EarnedNameId, stic
   if (!k) return no(WORDS.no.stranger);
   const n = namesFor(h, k).find((o) => o.id === nameId);
   if (!n) return no(WORDS.no.noName);
-  const answered: HouseKnight = { ...k, namesAnswered: [...k.namesAnswered, n.id] };
+  const answered: HouseKnight = { ...k, namesAnswered: [...(k.namesAnswered ?? []), n.id] };
   if (!sticks) return { ok: true, house: swap(h, answered) };
   const named = { ...answered, byname: n.name };
   return { ok: true, house: note(swap(h, named), { what: 'name', knightId: id, text: WORDS.named(knownAs(named)) }) };
