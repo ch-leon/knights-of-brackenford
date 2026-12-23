@@ -228,23 +228,27 @@ That is a good curve for a management game. Training clearly pays, and favourite
 
 ### Problems to fix
 
-1. **Your calls barely matter yet.** Across all pairings of the eight knights, a side wins
-   51% choosing its own calls, 52% picking at random, 52% always bracing and 52% countering
-   the rival's likeliest call. Only knowing the rival's call in advance lifts it, to 68%.
-   So the calls have power, but the player has no useful clue. Give a readable tell before
-   each pass and aim for about 60% with good reading. This is its own PR.
+1. **Fixed (A4): your calls barely mattered.** Whatever you called, you won 46% to 52% against
+   your equal. Now the rival gives something away before each pass: a levelled lance (aiming
+   high), a low hunched seat (setting the shield) or a horse pawing the turf (spurring on). It
+   is right about three times in four, less often for a rider with a cool nerve. Over 24,000
+   jousts between equals, someone who answers the tell wins 60%, random calls win 50%, and no
+   single call wins more than 50%. A bluff is always bait: the call that beats what it shows
+   loses to what they really do, so it pays to doubt a tell that doesn't suit a rider who
+   bluffs a lot. The table above still holds.
+   The rules are in `src/match/joust/tells.ts` and the numbers in `src/match/joust/tuning.ts`.
 2. **Nothing carries between rounds.** Cracked shields and tired horses reset for each joust.
    Fine for the first version. Later, carrying some over makes the final tense.
 3. **Horses, gear and traits do nothing.** The joust reads five stats only. Each will need to
    feed in when it arrives.
 4. **Archery does nothing in a joust.** Say so on the knight's screen until archery exists.
-5. **Only eight knights are drawn,** and each drawing is tied to a named person. Rivals must
-   share those looks in other colours at first. Hiring needs looks separated from people, and
-   more portraits. This is the main art job.
+5. **Any knight can be drawn.** Hired knights and rivals have their own faces, portraits and
+   sprites, side-on and isometric, riding and falling ([Knights for hire](recruits.md)). The
+   joust screen takes any of them.
 6. **The knights aren't even.** Pip wins 27% of jousts and Iri 59%. Pip's and Iri's stats are
    still drafts. Pip makes a good beginner, but it should be on purpose.
-7. **The joust view is a test lab.** It is left out of release builds and knows only the eight
-   named knights. It has to move into the game.
+7. **Fixed (A5): the joust view was a test lab.** It is now a game screen, `src/knights/joust/`,
+   that takes any two riders. The lab opens that same screen ([The joust screen](joust-screen.md)).
 
 ## 4. The pull requests
 
@@ -259,11 +263,11 @@ Every step leaves the rugby game or the house game running. Only PRs marked **se
 | A1 | House rules: knights, wages, healing, the week, the 12-week season | `src/knights/house/` (new) | **Together** |
 | A2 | Competition rules: many types from one set of data, the season's calendar, entry rules, prizes, hurts, resume | `src/knights/tourney/` (new) | **Together** |
 | A3 | House save, version 1, with its own `brackenford-` keys | `src/knights/save/` (new) | **Together** |
-| A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | **Together** |
-| A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | **Together**, after A0 |
+| A4 | Make the calls matter: a readable tell, measured | `src/match/joust/`, `tests/knights/joust.test.ts` | Done |
+| A5 | Joust view as a game screen: takes any two riders, each with a look and colours, and reports each call | `src/knights/joust/` (new), `src/labs/knights/joust/` | Done |
 | A6 | Screens: new house, village, knights, bracket, result, week summary. Adds the `#house` route | `src/knights/ui/` (new), `src/main.ts` | Serial, after A1, A2, A3 and A5 |
 
-**A6 is the first playable build. Leon plays it before stage B.** A4 can still be in progress.
+**A6 is the first playable build. Leon plays it before stage B.**
 
 Each PR puts its tests in a matching folder under `tests/knights/`. A2 takes riders as plain
 data and A3 stores whatever it is given, so A1, A2 and A3 don't wait for each other.

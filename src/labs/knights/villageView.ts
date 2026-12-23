@@ -1,12 +1,13 @@
 // src/labs/knights/villageView.ts — the village tab: the clock, the Build tray, placing, and
 // looking at a building or a knight. The rules are src/knights/village; this only asks and shows.
-import { building, GROUP_NAMES, GROUPS, HOUSES, isKnightId, KNIGHTS, PORTRAITS, STAT_ICONS, STAT_IDS, STAT_NAMES, type BuildingId, type HouseId } from '../../art/knights';
+import { building, GROUP_NAMES, GROUPS, HOUSES, STAT_ICONS, STAT_IDS, STAT_NAMES, type BuildingId, type HouseId } from '../../art/knights';
 import {
   advance, BONUSES, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, dayPart, effectWords, gainWords, move, offerOf, openSpots, place, placedOf, refundFor,
   refusalWords, remove, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell, type Village,
 } from '../../knights/village';
 import { button, choice, h, housePicker, picture } from './controls';
-import { startTown, TOWN_NAMES, TOWNS, townFromHash, type Town } from './villageStart';
+import { faceOf, personOf } from './folk';
+import { FOLK, FOLK_NAMES, folkFromHash, startTown, TOWN_NAMES, TOWNS, townFromHash, type Folk, type Town } from './villageStart';
 import { VillageStage, type Ghost } from './villageStage';
 
 const PACES = [0, 1, 3] as const;
@@ -47,6 +48,7 @@ export class VillageView {
   private real = 0;
   private panel: Panel | null = null;
   private town: Town;
+  private folk: Folk;
   private seed: number;
   /** The tiles a building could cover, worked out once per ghost and layout. */
   private open: { id: BuildingId; moving?: number; buildings: Village['buildings']; tiles: Cell[] } | null = null;
@@ -77,7 +79,7 @@ export class VillageView {
   private readonly placing = h('div', { class: 'kv-place' }, h('div', {}, this.placeTitle, this.placeNote), button('Cancel', () => this.cancel()), this.go);
 
   constructor(house: HouseId, onHouse: (id: HouseId) => void, still: boolean) {
-    ({ town: this.town, seed: this.seed } = townFromHash(location.hash)); this.v = startTown(this.town, this.seed);
+    ({ town: this.town, seed: this.seed } = townFromHash(location.hash)); this.folk = folkFromHash(location.hash); this.v = startTown(this.town, this.seed, this.folk);
     if (still) this.pace = 0;
     const art = h('canvas', { attrs: { role: 'img', 'aria-label': 'The village. Drag to look around, tap a building or a knight.' } }), words = h('canvas', { attrs: { 'aria-hidden': 'true' } });
     this.stage = new VillageStage(art, words, house, this.v);
@@ -103,6 +105,7 @@ export class VillageView {
     }
     this.lab = h('div', { class: 'kv-body' }, this.houseName, this.houses.node, h('h3', { text: 'Start again' }),
       h('div', { class: 'kl-grid kl-two' }, ...TOWNS.map((t) => button(TOWN_NAMES[t], () => this.restart(t)))),
+      h('h3', { text: 'Who lives here' }), h('div', { class: 'kl-grid kl-two' }, ...FOLK.map((f) => button(FOLK_NAMES[f], () => { this.folk = f; this.restart(this.town); }))),
       button('+500 coins', () => { this.v.coins += 500; this.refresh(); }));
     this.foot.append(this.moveButton, this.removeButton);
     this.side.append(h('div', { class: 'kv-head' }, this.title, button('✕', () => { this.stage.selected = null; this.show(null); }, { attrs: { 'aria-label': 'Close' } })), this.body, this.tray, this.lab, this.foot);
@@ -208,7 +211,7 @@ export class VillageView {
   private say(text: string): void { this.note.textContent = text; this.note.classList.add('kv-on'); this.sayUntil = this.real + SAY_MS; }
 
   private restart(town: Town): void {
-    this.cancel(); this.town = town; this.seed++; this.v = startTown(town, this.seed); this.ms = 0; this.spare = 0;
+    this.cancel(); this.town = town; this.seed++; this.v = startTown(town, this.seed, this.folk); this.ms = 0; this.spare = 0;
     this.stage.setVillage(this.v); this.show(null); this.stage.home(); this.say(`${TOWN_NAMES[town]}, day 1.`);
   }
 
@@ -239,7 +242,7 @@ export class VillageView {
   private aboutBuilding(all: boolean): void {
     const s = this.stage.selected, p = s?.kind === 'building' ? placedOf(this.v, s.uid) : undefined;
     if (!p) return;
-    const t = TRADES[p.id], o = offerOf(this.v, p.uid), who = visitorsOf(this.v, p.uid).inside.map((r) => (isKnightId(r.id) ? KNIGHTS[r.id].name : r.id)), sure = this.real <= this.sureUntil;
+    const t = TRADES[p.id], o = offerOf(this.v, p.uid), who = visitorsOf(this.v, p.uid).inside.map((r) => personOf(r.id)?.name ?? r.id), sure = this.real <= this.sureUntil;
     const now = JSON.stringify([p.uid, who, sure, this.v.buildings.length, o]);
     if (!all && now === this.drawn) return;
     this.drawn = now; this.title.textContent = nameOf(p.id);
@@ -256,15 +259,16 @@ export class VillageView {
 
   private aboutKnight(all: boolean): void {
     const s = this.stage.selected, r = s?.kind === 'knight' ? this.v.residents.find((k) => k.id === s.id) : undefined;
-    if (!r || !isKnightId(r.id)) return;
-    const k = KNIGHTS[r.id], d = r.doing, at = d.kind === 'use' ? d.at : d.kind === 'walk' ? d.to : null, p = at === null ? undefined : placedOf(this.v, at);
+    const k = r && personOf(r.id);
+    if (!r || !k) return;
+    const d = r.doing, at = d.kind === 'use' ? d.at : d.kind === 'walk' ? d.to : null, p = at === null ? undefined : placedOf(this.v, at);
     const doing = p ? `${d.kind === 'use' ? 'At' : 'Walking to'} the ${nameOf(p.id).toLowerCase()}.` : d.kind === 'walk' ? 'Out for a wander.' : 'Deciding what to do next.';
     const now = JSON.stringify([r.id, doing, r.stats, Math.round(r.energy)]);
     if (!all && now === this.drawn) return;
     this.drawn = now; this.title.textContent = k.name;
     const energy = h('i'); energy.style.width = `${r.energy}%`;
     this.body.replaceChildren(
-      h('div', { class: 'kl-who' }, picture(PORTRAITS[r.id], `Portrait of ${k.name}`), h('h2', { text: k.title }), h('p', { text: k.order })),
+      h('div', { class: 'kl-who' }, picture(faceOf(k), `Portrait of ${k.name}`), h('h2', { text: k.title }), h('p', { text: k.order })),
       h('p', { text: doing }), h('h3', { text: `Energy ${Math.round(r.energy)}` }), h('div', { class: 'kv-energy' }, energy),
       h('div', { class: 'kl-stats' }, ...STAT_IDS.map((id) => {
         const up = r.stats[id] - k.stats[id];
