@@ -6,6 +6,7 @@ export * from './game';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing } from './quests';
 export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
+export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type KeepsakesState } from './keepsakes';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore } from './rivals';
 export { hear, LINES, type LineId, type StewardState } from './steward';

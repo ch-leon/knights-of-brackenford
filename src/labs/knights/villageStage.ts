@@ -5,7 +5,7 @@
 // house never freezes the page; until a new colour is ready the old one stays up.
 import {
   behind, BOUNDS, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, drawOrder, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
-  lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
+  lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, frameCount, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
   type BuildingId, type Drawn, type Ground, type HouseId, type Moving, type Season, type Someone, type StatId,
 } from '../../art/knights';
 import type { Side } from '../../art/grounds/tiles';
@@ -43,6 +43,17 @@ export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: str
 /** A building being placed or moved: where it would go and what that would mean. */
 export interface Ghost { id: BuildingId; gx: number; gy: number; moving?: number; check: Check; bonuses: readonly NewBonus[]; open: readonly Cell[] }
 
+/** Whoever is in the village for show: a procession, a goose. The rules don't know about them, and taps go through. */
+export interface Company {
+  actors: readonly Actor[];
+  critters: readonly Critter[];
+  /** Residents to leave out, because they are in `actors` just now. */
+  away: ReadonlySet<string>;
+  /** Painted over the village, given the view's corner in world pixels. */
+  over?(ctx: CanvasRenderingContext2D, corner: { x: number; y: number }): void;
+}
+const NOBODY: Company = { actors: [], critters: [], away: new Set() };
+
 /** Which building's painted pixels are under a world point, front first. */
 export function pickBuilding(stills: readonly { left: number; top: number; art?: PixelBuffer; uid?: number }[], x: number, y: number): number | null {
   for (let i = stills.length - 1; i >= 0; i--) {
@@ -79,6 +90,8 @@ export class VillageStage {
   ghost: Ghost | null = null;
   onTap: (hit: { pick: Pick | null; tile: Cell }) => void = () => {};
   onDragGhost: (gx: number, gy: number) => void = () => {};
+  /** Asked once a frame, with the village's time. */
+  company: (ms: number) => Company = () => NOBODY;
   readonly cast = new Cast();
   private readonly critters = new Critters();
   private fit: Fit = { zoom: 2, w: 1, h: 1, cssW: 1, cssH: 1 };
@@ -180,6 +193,8 @@ export class VillageStage {
     const x = Math.min(Math.max(this.at.x, p.x - right), p.x + w / 2 - side), y = Math.min(Math.max(this.at.y, p.y - h / 2 + 100), p.y + h / 2 - 110);
     if (x !== this.at.x || y !== this.at.y) this.glide = this.clamped({ x, y });
   }
+  /** Paint these soon, so nobody has to wait for them. */
+  expect(id: string, mode: Actor['mode'], states: readonly Actor['state'][]): void { for (const state of states) for (let frame = 0; frame < frameCount(state); frame++) this.sprites.get({ id, mode, state, frame }); }
   /** The tile in the middle of the clear part of the view. */
   centreTile(): Cell { const t = worldToTile(this.at.x - (this.covered * this.box.dpr) / this.fit.zoom / 2, this.at.y); return { x: t.gx, y: t.gy }; }
 
@@ -361,7 +376,8 @@ export class VillageStage {
 
     const pip = this.cast.actors.find((a) => a.id === 'pip');
     const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : [])];
-    const people = [...this.cast.actors.filter((a) => !a.indoors), ...about].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
+    const guests = this.company(ms);
+    const people = [...this.cast.actors.filter((a) => !a.indoors && !guests.away.has(a.id)), ...guests.actors, ...about, ...guests.critters].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
     const dusk = this.dusk, dark = dusk.begin(duskAt(this.week, this.part), w, h);
     this.stills.forEach((s, i) => {
       const x = s.left - o.x, y = s.top - o.y;
@@ -381,6 +397,7 @@ export class VillageStage {
     this.drawArrows(ctx, o, ms);
     for (const b of this.critters.birds(ms, w, h)) ctx.drawImage(b.image, b.x, b.y);
     drawFalling(ctx, this.week, ms, w, h, o);
+    guests.over?.(ctx, o);
     dusk.end(ctx);
     if (g) this.drawGhost(ctx, g, o);
     this.drawWords(o, past);
@@ -419,7 +436,7 @@ export class VillageStage {
     const g = gridToScreen(a.gx, a.gy), { image } = a, half = Math.floor(image.width / 2);
     return { after: this.depthOf(a.gx, a.gy, half, image.height), draw: (ctx) => {
       ctx.save(); ctx.translate(Math.round(g.x) - o.x, Math.round(g.y) - o.y); if (!a.right) ctx.scale(-1, 1);
-      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; ctx.fillRect(-half + 1, -1, half * 2 - 2, 2); ctx.drawImage(image, -half, -image.height); ctx.restore();
+      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; const shade = a.shadow ?? half - 1; ctx.fillRect(-shade, -1, shade * 2, 2); ctx.drawImage(image, -half, -image.height); ctx.restore();
     } };
   }
 

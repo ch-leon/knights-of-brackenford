@@ -8,10 +8,11 @@ import { knightIn } from '../../house';
 import { openJoust, type Speed } from '../../joust';
 import { openPopinjay } from '../../popinjay';
 import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
-import { crowns, face } from '../faces';
+import { face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
 import { tentScreen } from '../tent';
+import { winnings } from '../winnings';
 import { ORDINAL, plural } from '../words';
 
 /** Kept from one joust to the next. */
@@ -166,7 +167,7 @@ export function open(desk: Desk<Game>): OpenScreen {
           el('p', { text: !jousting ? `${ORDINAL[f.place]} of ${riders}.` : `${team || !ORDINAL[f.place] ? '' : `${ORDINAL[f.place]} place. `}Won ${rode.won} of ${plural(rode.ridden, 'joust')}${rode.unhorsings ? `, and put ${rode.unhorsings} on the ground` : ''}.` }),
           el('p', {}, ...(r.xp[k.id] ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt.weeks, 'week')}`)] : [])));
       }),
-      el('p', { class: 'kn-big kh-winnings' }, crowns(r.crowns), el('span', { text: `${r.renown} renown` })));
+      el('p', { class: 'kn-big kh-winnings' }, ...winnings(r.crowns, r.renown)));
   }
 
   if (!desk.game().competitions.running) throw new Error('Nobody is competing');
