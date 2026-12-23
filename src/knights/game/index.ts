@@ -16,7 +16,7 @@ export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathS
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore, metAnybody } from './rivals';
-export { strangerCase, suspectFigure } from './stranger';
+export { strangerCase, strangerFigure, suspectFigure } from './stranger';
 export { isOpen, OPENS, type Opening } from './opening';
 export { hasSaid, hear, LINES, type LineId, type StewardState } from './steward';
 export { atSupper, type SupperState } from './supper';

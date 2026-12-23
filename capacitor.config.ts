@@ -27,9 +27,10 @@ const config: CapacitorConfig = {
   // white (#622). A literal because the Capacitor CLI loads this file without the app's
   // TypeScript; tests/brand.test.ts pins it to the brand.
   backgroundColor: '#05070d',
-  // Android links system Back and Play updates. The save mirror and share sheet stay iOS-only.
+  // Android links system Back, Play updates and the share sheet, for Knights' postcards
+  // (src/knights/postcard/native.ts). The save mirror and save export stay iOS-only.
   android: {
-    includePlugins: ['@capacitor/app', '@capawesome/capacitor-app-update'],
+    includePlugins: ['@capacitor/app', '@capawesome/capacitor-app-update', '@capacitor/filesystem', '@capacitor/share'],
   },
   plugins: {
     App: { disableBackButtonHandler: true }, // enabled while the game can handle Back

@@ -73,6 +73,7 @@ it is in the football game's first load.
   doesn't run it, so run it yourself after changing `boot.ts`, `shell.ts` or the styles.
 - **Quests:** at most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
+- **Postcards** of a win, a quest or the front page are made by a button on that page ([Postcards](postcards.md)).
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
 - **[A tourney of your own](hosting.md),** once a season, is behind the keep from the second season.
 - **Not here yet:** gear. It has rules, but no screen in this game.

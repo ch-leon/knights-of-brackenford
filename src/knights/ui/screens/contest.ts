@@ -10,6 +10,7 @@ import type { RivalNews } from '../../rivals';
 import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
 import { openPopinjay } from '../../popinjay';
+import { competitionPostcard } from '../../postcard';
 import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
 import { face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
@@ -177,7 +178,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     const { game, result: r, news } = finish(desk.game()), { title } = textOf(c.offer);
     desk.set(game); desk.saveNow();
     node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news), ...(c.bouts.length > 1 ? [board(c)] : [])],
-      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
+      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [...competitionPostcard(game, c), c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 

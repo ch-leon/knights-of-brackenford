@@ -42,6 +42,7 @@ several usually work at once.
 | `src/knights/quests/` | Quests |
 | `src/knights/people/` | Knights for hire: names, looks, traits, the hiring board |
 | `src/knights/crier/` | The Brackenford Crier, the week's news sheet |
+| `src/knights/postcard/` | Pictures of big moments, to share or save |
 | `src/knights/sound/` | Knights sounds, generated in code |
 | `src/match/joust/` | The rules of a joust, its calls and its dice (A4) |
 | `src/art/knights/` | All Knights art. `assets/` holds PNGs; the rest is drawn in code |

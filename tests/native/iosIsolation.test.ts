@@ -34,6 +34,7 @@ function staticSpecifiers(src: string): string[] {
 
 const SRC = files('src');
 const NATIVE_UPDATES = join('src', 'fx', 'nativeUpdates.ts');
+const POSTCARD_NATIVE = join('src', 'knights', 'postcard', 'native.ts');
 const NATIVE_DIR = join('src', 'native');
 const STORAGE_NATIVE = join('src', 'core', 'storage', 'native.ts');
 const CAPACITOR_FILES = join('src', 'core', 'storage', 'capacitorFiles.ts');
@@ -63,7 +64,10 @@ describe('iPhone code stays out of the website and Android', () => {
     expect(staticSpecifiers(source).filter(s => s.startsWith('@capacitor/'))).toEqual([]);
     expect(source).toContain("if (APP_PLATFORM === 'android') void installAndroidBack()");
     const users = SRC.filter((f) => specifiers(readFileSync(f, 'utf8')).some((s) => s.startsWith('@capacitor/')));
-    const expected = [back, NATIVE_UPDATES, join('src', 'native', 'clubWidgetsPlugin.ts'),
+    // The house game's postcards: the website folds native.ts away, and both apps keep it.
+    const send = readFileSync(join('src', 'knights', 'postcard', 'send.ts'), 'utf8');
+    expect(send).toMatch(/NATIVE \? \(await import\('\.\/native'\)\)/);
+    const expected = [back, POSTCARD_NATIVE, NATIVE_UPDATES, join('src', 'native', 'clubWidgetsPlugin.ts'),
       join('src', 'native', 'liveMatchPlugin.ts'), ...(existsSync(CAPACITOR_FILES) ? [CAPACITOR_FILES] : [])];
     expect(users.sort()).toEqual(expected.sort());
   });
