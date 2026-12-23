@@ -18,9 +18,11 @@ export function doubles(): (tap: Tap) => boolean {
   };
 }
 
+/** One for the whole page: "Move in" swaps the title for the village between two taps. */
+const stray = doubles();
+
 /** Everything inside `root` gets one tap at a time. Keys and screen readers are left alone. */
 export function oneTapAtATime(root: HTMLElement): void {
-  const stray = doubles();
   root.addEventListener('click', (e) => {
     if (e.detail === 0) return;
     const at = e.target as Element;
