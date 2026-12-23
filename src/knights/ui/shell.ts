@@ -6,6 +6,7 @@ import { hear, LINES, nextWeek, saveOf, SCREENS, type Desk, type Game, type Line
 import { makeRecruit } from '../people';
 import { startAutosave, type OpenHouse } from '../save';
 import { face } from './faces';
+import { oneTapAtATime } from './oneTap';
 import { button } from './parts';
 import { openVillage } from './screens/village';
 
@@ -49,7 +50,8 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
       }).catch((error: unknown) => { console.error(error); if (!closed) { desk.home(); desk.say('That page wouldn’t open. Try it again.'); } });
     },
     home() { asked++; drop(); village.cover(false); village.changed(); },
-    nextWeek() { desk.set(nextWeek(game)); desk.saveNow(); desk.go('crier'); },
+    // The village is covered at once: the paper takes a moment to load, and a second tap would turn another week.
+    nextWeek() { desk.set(nextWeek(game)); desk.saveNow(); village.cover(true); desk.go('crier'); },
     say(text) { said.textContent = text; said.classList.add('is-on'); clearTimeout(saying); saying = window.setTimeout(() => said.classList.remove('is-on'), SAY_MS); },
     tell(line) {
       if (!(line in LINES)) throw new Error(`The steward has no line called ${line}`);
@@ -69,6 +71,7 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   addEventListener('pointerdown', heard, true);
 
   const village = openVillage(desk), root = el('main', { class: 'kn kh', attrs: { 'aria-label': game.house.name } }, village.node, over, said, steward, trouble);
+  oneTapAtATime(root);
   setBackLayer(root, () => desk.leave());
   host.append(root);
   const loop = (now: number): void => {

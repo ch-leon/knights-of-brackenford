@@ -12,6 +12,7 @@ The labs keep their own styles.
 | **Every good or bad thing has a symbol** | `toned('bad', 'Heavy Sleeper')` or `change(-2, 'Speed')`. A tick is good, a warning triangle is bad, a two-way arrow is both |
 | **Buttons are at least 48px each way,** and the main one 56px | `button` and `iconButton`, 8px or more apart |
 | **Buttons sit in the bottom corners** | `screen({ left, right })`. The ways round go left; the main button goes last on the right. Over the village or a joust, use `thumbs(left, right, true)` |
+| **A double tap is one tap** | `oneTapAtATime(root)` in `oneTap.ts`, already on for the title and the whole house. The second tap never presses a button the first one brought up |
 | **One gold button a screen** | `kind: 'main'` |
 | **A button you can't press says why** | `hire.block('Needs 40 more crowns')`. It gets a padlock and stays readable |
 | **Every shake and flash has a calm version** | `shake` and `flash` for part of a page, `shakeAt` and `flashAt` for a canvas. Calm follows the phone's Reduce motion setting: a gold edge replaces a shake, a faint tint replaces a flash |

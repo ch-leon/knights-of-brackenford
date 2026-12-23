@@ -35,6 +35,8 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function ride(): void {
+    // Ride is still there underneath, and a key can press it again.
+    if (joust) return;
     const c = running(), m = currentJoust(c), next = nextJoust(c);
     if (!m || !next) { show(); return; }
     let bluffed = false;
