@@ -4,8 +4,8 @@ One line from the mess hall at the end of each week, about something that really
 Pig Fair: "Pip says it was a tactical lie-down."
 
 - The picking: `src/knights/house/supper.ts`. The lines: `supperWords.ts` beside it. The numbers: `SUPPER` in `tuning.ts`.
-- In the game: `src/knights/game/supper.ts` listens each week and keeps the line in the save. **A screen prints
-  `atSupper(game)?.text`.** `knightId` is whose portrait could go beside it.
+- In the game: `src/knights/game/supper.ts` listens each week and keeps the line in the save. The Crier's page prints
+  `atSupper(game)`, with the portrait of whoever it is about, under the paper and above the books.
 - Tests: `tests/knights/supper.test.ts`.
 
 ## How it picks
