@@ -25,5 +25,5 @@ function clue(id: Keepsake): HTMLElement {
 /** Each trait and what it does. Nothing at all for somebody who has none. */
 export function traitList(ids: readonly string[]): HTMLElement[] {
   const all = ids.flatMap((id) => TRAITS.find((t) => t.id === id) ?? []);
-  return all.length ? [el('ul', { class: 'kh-quirks' }, ...all.map((t) => el('li', {}, el('span', { class: 'kh-clue' }, ...keepsakesOf({ traits: [t.id] }).map(clue)), el('div', {}, t.kind === 'mixed' ? el('b', { text: t.name }) : toned(t.kind, t.name), el('p', { class: 'kn-soft', text: t.effect })))))] : [];
+  return all.length ? [el('ul', { class: 'kh-quirks' }, ...all.map((t) => el('li', {}, ...keepsakesOf({ traits: [t.id] }).map(clue), el('div', {}, t.kind === 'mixed' ? el('b', { text: t.name }) : toned(t.kind, t.name), el('p', { class: 'kn-soft', text: t.effect })))))] : [];
 }

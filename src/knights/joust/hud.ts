@@ -41,9 +41,10 @@ export function plate(side: Side): Plate {
   return {
     node,
     dress(m, figure) {
+      const { look } = figure;
       const r = m.riders[side], colours = HOUSES[r.house as HouseId];
       face.replaceChildren(likeness(figure, colours.id)); name.textContent = r.name; house.textContent = bannerOf(r);
-      crest.replaceChildren(toCanvas(crestArt(colours.id, figure.look.emblem)));
+      crest.replaceChildren(toCanvas(crestArt(colours.id, look.emblem)));
       node.style.setProperty('--cloth', css(colours.cloth)); node.style.setProperty('--trim', css(colours.trim));
     },
     show(m, winner) {
