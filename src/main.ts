@@ -147,6 +147,11 @@ async function boot(): Promise<void> {
   // its native copy, and mirror every write from here on, before anything reads a save.
   // Not awaited on the web or Android, where boot runs exactly as before.
   if (isIosNative()) await bootNativeMirror();
+  // Knights of Brackenford itself, in its own chunk, release builds too (src/knights/ui/boot.ts).
+  if (/^#house(\?|$)/.test(location.hash)) {
+    (await import('./knights/ui/boot')).bootHouse();
+    return;
+  }
   // Knights of Brackenford's art gallery, in its own chunk (src/labs/knights/).
   if (knightsLabRequested(location.hash)) {
     (await import('./labs/knights/boot')).bootKnightsLab();
