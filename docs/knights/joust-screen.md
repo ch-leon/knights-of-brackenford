@@ -2,7 +2,8 @@
 
 Step A5 of the [cut-over plan](cutover-plan.md). `openJoust()` in `src/knights/joust/` shows a joust
 between any two riders and asks the player for a call before each pass. Nothing in the game opens it
-yet: that is step A6. `#joustlab` opens the same screen, with buttons for choosing riders and camera.
+yet: that is step A6. `#joustlab` opens the same screen, with buttons for choosing riders and camera. The named knights bring the traits
+they join the house with, and the Riders panel says what each does.
 
 ## Using it
 

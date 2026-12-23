@@ -3,7 +3,8 @@ import { isKnightId, KNIGHT_IDS } from '../../../art/knights';
 import { COMPETITION_IDS, type CompetitionId } from '../../../knights/tourney/content';
 import { DEFAULT_VIEW, SPEEDS, VIEWS, type Speed, type ViewId } from '../../../knights/joust';
 import { awayColours, startJoust, type Jouster, type JoustMatch } from '../../../match/joust';
-import { joustEffects, moveEffects, moveOf } from '../../../knights/people';
+import { NAMED_TRAITS } from '../../../knights/house';
+import { JOUST_TRAITS, joustEffects, moveEffects, moveOf, trait } from '../../../knights/people';
 import { makeRng } from '../../../utils/rng';
 import { personOf, type Person } from '../folk';
 import { JOUST_LAB_HASH } from '../route';
@@ -42,9 +43,16 @@ export function seat(b: Bout, side: 'left' | 'right', id: string): Bout {
 /** The next seed along: a short number, easy to read out. */
 export const nextSeed = (seed: number): number => makeRng(seed + 1).int(1, 99999);
 
-/** Anyone as the joust knows them, with whatever their traits do. The eight named knights have none yet. */
-export const riding = ({ id, name, stats: s, traits = [] }: Person, house: Person['house']): Jouster =>
-  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety }, ...(traits.length ? { effects: joustEffects(traits) } : {}) });
+/** The traits of theirs that can matter in a joust. A named knight's are the ones they join the house with. */
+const joustTraitsOf = ({ id, traits }: Person): string[] => (traits ?? (isKnightId(id) ? NAMED_TRAITS[id] : [])).filter((t) => JOUST_TRAITS.includes(t));
+/** "Iron Seat: the first fall..." for each of those, or nothing. */
+export const traitWords = (p: Person): string => joustTraitsOf(p).map((id) => ` ${trait(id).name}: ${trait(id).effect}`).join('');
+
+/** Anyone as the joust knows them, with whatever their traits do. No week, so nobody has hay fever. */
+export function riding(p: Person, house: Person['house']): Jouster {
+  const { id, name, stats: s } = p, effects = joustEffects(joustTraitsOf(p));
+  return { id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety }, ...(effects.length ? { effects } : {}) };
+}
 
 export function matchFor(b: Bout): JoustMatch {
   const left = personOf(b.left)!, right = personOf(b.right)!;
