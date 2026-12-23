@@ -32,6 +32,22 @@ house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three t
 
 **A season** is 12 weeks. A competition's result can be paid in any week, as many as you like, and each one only once.
 
+## Names they earn
+
+The house counts what each knight does, and enough of one thing earns a name. Lose to the Masked Stranger twice and
+Pip becomes Pip the Baker's Apprentice. There are 32, in `src/knights/people/earned.ts`: 17 from competitions, 10 from
+quests, and 5 from a life in and out of the saddle.
+
+- **You choose whether it sticks.** Yes replaces the byname they had. No means nobody brings that one up again.
+- **It waits for you.** `nameOffers()` lists what to ask, one name at a time for each knight, rarest first, with the
+  reason in words. `answerName()` gives the answer.
+- **No two knights in one house go by the same name.** The other one can have it if the first leaves.
+- **A name is only a name.** It changes no stat, wage or prize.
+
+Bots played 100 houses for 6 seasons, riding, questing and saying yes to everything. A house was offered about 2 names in
+its first season and 10 in its sixth, by when it has more knights. Every name came up in at least 21% of houses. The numbers in
+`earned.ts` are drafts. Rerun it with `NAME_SURVEY=100 npx vite-node tests/knights/nameBots.ts`.
+
 ## The week, in order
 
 | Step | What happens |
@@ -78,6 +94,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   than a week's training here, so that needs slowing down.
 - **Quests:** `sendOnQuest()` and `questsStep()` connect them. Crowns, renown and hurts come to the house. Gear, land
   and patrons stay on the quests' own list until something uses them.
+- **Names:** ask about `nameOffers()` after the week's summary. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
 - **Traits do nothing yet,** apart from the two that change a wage.
 

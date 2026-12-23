@@ -116,7 +116,7 @@ export function settle(c: Competition): CompetitionResult {
   // A house rides as one, so it is paid as one.
   const paid = (COMPETITION_NUMBERS[c.offer.competition].shape === 'house' ? finishes.slice(0, 1) : finishes).map((f) => prizeFor(c.offer, f.place));
   const total = (what: 'crowns' | 'renown'): number => paid.reduce((n, p) => n + (p?.[what] ?? 0), 0);
-  return { id: c.offer.id, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
+  return { id: c.offer.id, competition: c.offer.competition, week: c.offer.week, crowns: total('crowns'), renown: total('renown'), xp, hurts, record, finishes };
 }
 
 export interface Outlook {

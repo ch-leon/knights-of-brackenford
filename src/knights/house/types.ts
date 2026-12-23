@@ -4,7 +4,8 @@
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
-import type { Order, Stats } from '../people';
+import type { Deeds, EarnedNameId, Order, Stats } from '../people';
+import type { CompetitionId } from '../tourney/content';
 
 export interface JoustRecord { ridden: number; won: number; unhorsings: number }
 
@@ -28,11 +29,16 @@ export interface HouseKnight extends Figure {
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
+  /** What they have done here that people might name them after. Jousts are on `record`. */
+  deeds: Deeds;
+  /** Earned names the player has said yes or no to, so nobody is asked twice. */
+  namesAnswered: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
+  /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */
+  byname?: string;
   /** Only the hired ones have these. */
   age?: number;
-  byname?: string;
   background?: string;
 }
 
@@ -41,7 +47,7 @@ export interface Errand { kind: 'competition' | 'quest'; id: string; title: stri
 
 /** One thing that happened this week, and why. Lines that move crowns or renown say by how much, and add up to the change. */
 export interface Line {
-  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news';
+  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news' | 'name';
   text: string;
   crowns?: number;
   renown?: number;
@@ -95,6 +101,9 @@ export interface CompetitionResult {
   xp: Readonly<Record<string, number>>;
   hurts: readonly { knightId: string; weeks: number }[];
   record: Readonly<Record<string, JoustRecord>>;
+  /** Which competition it was and where your knights came, for the names they earn. */
+  competition?: CompetitionId;
+  finishes?: readonly { knightId: string; place: number }[];
 }
 
 /** A change to the house, or a plain reason why not. */
