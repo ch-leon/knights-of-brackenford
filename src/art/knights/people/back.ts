@@ -7,9 +7,9 @@ import { dim } from '../body';
 import type { Brush, Vec } from '../brush';
 import type { Mood } from '../heads';
 import { drawHeadBack } from '../iso/heads';
-import { CREAM, FUR, GOLD, IRON, SILVER, type Livery, type Ramp } from '../palette';
+import { CREAM, FUR, GOLD, IRON, livery, SILVER, type Livery, type Ramp } from '../palette';
 import type { Metal } from '../roster';
-import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, METAL_TONES, SHAVEN, type Beard, type Face, type Headgear } from './face';
+import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, hatPaint, METAL_TONES, SHAVEN, type Beard, type Face, type Headgear } from './face';
 import { complexion, smallBandage, smallTrimmings } from './temper';
 
 interface Paint { b: Brush; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery; m: Mood }
@@ -177,14 +177,14 @@ const HATS: Partial<Record<Headgear, (p: Paint) => void>> = {
 
 /** Draw the back of a hired knight's head, its middle at (0, 0) of the current frame. */
 export function drawFaceBack(b: Brush, face: Face, metal: Metal, c: Livery, m: Mood): void {
-  if (CLOSED.has(face.headgear)) { drawHeadBack(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', c, m); smallTrimmings(b, face, c, m, true); return; }
+  if (CLOSED.has(face.headgear)) { drawHeadBack(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', face.hatHouse ? livery(face.hatHouse) : c, m); smallTrimmings(b, face, c, m, true); return; }
   const p: Paint = { b, face, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m }, shows = HAIR_UNDER[face.headgear];
   jaw(p);
   if (shows !== 'none') scalp(p, shows === 'all');
   // An eye patch has to be tied on somehow.
   if (face.mark === 'patch' && shows !== 'none') { b.line(0x2a1c2c, -11, 0, 0, -1, 12, -5); b.line(0x2a1c2c, -11, 1, 0, 0, 12, -4); b.stamp(null); }
   smallBandage(b, face, 'brow', true);
-  HATS[face.headgear]?.(p);
+  HATS[face.headgear]?.({ ...p, ...hatPaint(face, p) });
   smallTrimmings(b, face, c, m, true);
   b.stamp(null);
 }

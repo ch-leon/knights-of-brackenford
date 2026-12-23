@@ -1,9 +1,12 @@
 // The house game's screens: comfortable on a phone, every one of them found, and the picks they make for you.
 import { describe, expect, it } from 'vitest';
-import { COMPETITIONS } from '../../src/knights/tourney';
-import { canEnter, enterCompetition, finish, leaveThemToIt, isOver, LINES, newGame, nextWeek, onThisWeek, SCREENS, whyNotEnter, type Game } from '../../src/knights/game';
+import { COMPETITION_IDS, COMPETITIONS } from '../../src/knights/tourney';
+import { canEnter, enterCompetition, finish, leaveThemToIt, isOver, LINES, newGame, nextWeek, onThisWeek, OPENS, SCREENS, playable, sportFor, whyNotEnter, type Game } from '../../src/knights/game';
+import { FAVOUR } from '../../src/knights/liege';
+import { LODGERS } from '../../src/knights/lodgers';
 import { GAME_CSS } from '../../src/knights/ui/gameStyle';
 import { comfortProblems } from '../../src/knights/ui/rules';
+import { OPENERS } from '../../src/knights/ui/screens/contest';
 import { firstPick } from '../../src/knights/ui/screens/entry';
 import { howItWent, howMany, list, shapeOf, whoFor } from '../../src/knights/ui/words';
 
@@ -24,9 +27,24 @@ describe('the list of screens', () => {
   it('shows a new player nothing but the village', () => {
     expect(SCREENS.filter((s) => s.place === 'home' && s.when?.(start()) !== false)).toEqual([]);
   });
-  it('has the knights, the calendar and the paper from week 2', () => {
-    const game = nextWeek(start());
-    expect(SCREENS.filter((s) => s.place === 'home' && s.when?.(game) !== false).map((s) => s.id).sort()).toEqual(['calendar', 'crier', 'knights']);
+  it('brings in one new thing at a time, and says hello for each', () => {
+    const weeks = [...Object.values(OPENS), FAVOUR.firstWeek, LODGERS.first + 1];
+    expect(new Set(weeks).size).toBe(weeks.length);
+    for (const big of [4, 12]) expect(weeks).not.toContain(big);
+    // A button that comes and goes with somebody hurt or renamed is not one of them.
+    const corner = (g: Game): string[] => SCREENS.filter((s) => s.place === 'home' && s.hello && s.when?.(g) !== false).map((s) => s.id);
+    let game = start(), was = corner(game);
+    while (game.house.season === 1) {
+      game = nextWeek(game); const now = corner(game);
+      expect(now.length - was.length, `week ${game.house.week}`).toBeLessThanOrEqual(1); was = now;
+    }
+    expect(was.sort()).toEqual(['calendar', 'knights', 'letters', 'quests']);
+  });
+});
+
+describe('a competition on the calendar', () => {
+  it('has a screen to play it on, and nothing else has', () => {
+    for (const id of COMPETITION_IDS) expect(playable(id), id).toBe(sportFor(id) === 'joust' || OPENERS[sportFor(id)] !== undefined);
   });
 });
 
@@ -57,6 +75,7 @@ describe('the words', () => {
   it('say what a competition is and who it is for', () => {
     expect(shapeOf('goose')).toBe('Single joust');
     expect(shapeOf('bridge')).toBe('Hold the bridge, 5 challengers');
+    expect(shapeOf('pies')).toBe('Odd contest, 5 knights');
     expect(whoFor('goose')).toBeNull();
     expect(whoFor('garden')).toBe('Paladins, Clerics and Commanders only. Houses with 20 renown.');
     expect(howMany('neighbours')).toBe('Send 3 knights');

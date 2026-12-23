@@ -9,6 +9,7 @@ import { css } from '../joust/backdrop';
 import { SURNAMES } from '../people/names';
 import { HouseSaves, type OpenHouse, type Slot, type SlotListing } from '../save';
 import { crowns } from './faces';
+import { oneTapAtATime } from './oneTap';
 import { button, iconButton, thumbs } from './parts';
 import { townPicture } from './town';
 
@@ -89,6 +90,7 @@ export function openTitle(host: HTMLElement, play: (house: OpenHouse, game: Game
     page.replaceChildren(node); setBackLayer(node, slots); pick(colours); check();
   }
 
+  oneTapAtATime(root);
   host.append(root); slots(); raf = requestAnimationFrame(loop);
 }
 

@@ -1,12 +1,13 @@
 // The quest rules (src/knights/quests): offers, odds, being away, coming home, and the words.
 import { describe, expect, it, vi } from 'vitest';
-import { GEAR_IDS, STAT_IDS, STAT_NAMES } from '../../src/art/knights/roster';
+import { GEAR_IDS, STAT_IDS, STAT_NAMES, type KnightId } from '../../src/art/knights/roster';
 import {
-  atHome, chanceFor, costOfAbsence, endWeek, fitOf, isTourneyWeek, nameList, nextTourney, nextWeek, previewQuest, QUEST_IDS, QUEST_KINDS, QUEST_NUMBERS, QUEST_TUNING,
-  questDef, QUESTS, reasonFor, rewardFor, sendQuest, startQuests, tellStory, tourneyTakings, whereabouts, type News, type QuestId, type QuestKnight, type QuestState,
+  AGAIN, atHome, chanceFor, costOfAbsence, endWeek, fitOf, FOLLOWS, isTourneyWeek, nameList, nextPart, nextTourney, nextWeek, partNumber, pitchFor, previewQuest, QUEST_IDS, QUEST_KINDS, QUEST_NUMBERS, QUEST_TUNING,
+  questDef, QUESTS, reasonFor, recallFor, rewardFor, sendQuest, startQuests, storyOf, tellStory, tourneyTakings, whereabouts, type Ending, type News, type QuestId, type QuestKnight, type QuestState,
 } from '../../src/knights/quests';
+import { NAMED_TRAITS } from '../../src/knights/house';
 import { questLabRequested } from '../../src/labs/knights/route';
-import { HOUSE as LAB_HOUSE, hashFor, nextSeed, seedFromHash, togglePick } from '../../src/labs/knights/quests/state';
+import { HOUSE as LAB_HOUSE, hashFor, nextSeed, openingFrom, seedFromHash, togglePick } from '../../src/labs/knights/quests/state';
 import { rewardText } from '../../src/labs/knights/quests/words';
 import { HOUSE, playSeason, survey, YARDSTICK } from './questBots';
 
@@ -52,7 +53,8 @@ describe('the quest board', () => {
         state = nextWeek(state);
       }
     }
-    expect([...seen].sort()).toEqual([...QUEST_IDS].sort());
+    // Nobody was sent on anything, so no story got past its first part.
+    expect([...seen].sort()).toEqual(QUEST_IDS.filter((id) => partNumber(id) === 1).sort());
     expect([...sources].sort()).toEqual(['event', 'liege', 'villager']);
   });
 
@@ -259,6 +261,114 @@ describe('one seed, one story', () => {
   });
 });
 
+describe('quests that come back', () => {
+  const firsts = QUEST_IDS.filter((id) => storyOf(id) === id), later = QUEST_IDS.filter((id) => partNumber(id) > 1);
+  const { storyGap, storyRest, restMissed } = QUEST_TUNING.board;
+  /** A quiet house, one week after `questId` ended this way. */
+  const after = (questId: QuestId, how: Ending, seed = 1): QuestState => {
+    const first = storyOf(questId)!;
+    return { ...startQuests(seed), offers: [], stories: { [first]: { told: 0, last: { questId, ending: how, week: 1, names: ['Torra', 'Bram'] } } } };
+  };
+  const offered = (state: QuestState, id: QuestId): boolean => state.offers.some((o) => o.questId === id);
+
+  it('tells five stories of two or three parts, whichever way each part goes', () => {
+    expect(firsts).toHaveLength(5);
+    for (const first of firsts) {
+      const follow = (id: QuestId): number[] => (['success', 'failure'] as const).flatMap((how) => { const next = nextPart(id, how); return next ? follow(next) : [partNumber(id)]; });
+      const lengths = new Set(follow(first));
+      expect(lengths.size, first).toBe(1); expect([2, 3]).toContain([...lengths][0]);
+      expect(nextPart(first, 'success'), first).not.toBe(nextPart(first, 'failure'));
+    }
+    // Every ending leads to one part at most, and every part is in the story it says it is.
+    const ways = Object.values(FOLLOWS).flat().map((f) => `${f.quest}-${f.ending}`);
+    expect(new Set(ways).size).toBe(ways.length);
+    for (const id of later) for (const f of FOLLOWS[id as keyof typeof FOLLOWS]) { expect(storyOf(f.quest)).toBe(storyOf(id)); expect(partNumber(f.quest)).toBe(partNumber(id) - 1); }
+  });
+
+  it('leaves the other quests as they were', () => {
+    expect(storyOf('cheese')).toBeNull(); expect(partNumber('cheese')).toBe(1); expect(nextPart('cheese', 'success')).toBeUndefined();
+    const { state, home } = seeOut('cheese', 3, ['cael']);
+    expect(home.more).toBe(false); expect(state.stories).toEqual({}); expect(recallFor(state, 'cheese')).toBeNull();
+  });
+
+  it('remembers how it went and who was there', () => {
+    for (const how of ['success', 'failure'] as const) {
+      const { state, home } = ending('siege', how === 'success', ['torra', 'bram']);
+      expect(home.more).toBe(true);
+      expect(state.stories.siege).toEqual({ told: 0, last: { questId: 'siege', ending: how, week: state.week, names: home.party.map((k) => k.name) } });
+      const next = nextPart('siege', how)!;
+      expect(next).toBe(how === 'success' ? 'crumbPond' : 'crumbBeds');
+      expect(recallFor(state, next)).toContain(nameList(home.party.map((k) => k.name)));
+    }
+  });
+
+  it('waits a while, then puts the next part first in the queue, and keeps the first part off the board', () => {
+    for (const first of firsts) for (const how of ['success', 'failure'] as const) for (const seed of seeds(10)) {
+      const next = nextPart(first, how)!;
+      let state = after(first, how, seed), posted = 0;
+      while (!posted && state.week < 20) {
+        state = nextWeek(state);
+        expect(offered(state, first)).toBe(false);
+        for (const id of later) if (id !== next) expect(offered(state, id)).toBe(false);
+        if (offered(state, next)) posted = state.week;
+        // From the week it is due, it is the very next thing to turn up.
+        else if (state.week >= 1 + storyGap) expect(state.news.some((n) => n.kind === 'arrived')).toBe(false);
+      }
+      expect(posted, `${next} ${seed}`).toBeGreaterThanOrEqual(1 + storyGap); expect(posted).toBeLessThan(20);
+    }
+  });
+
+  it('gives everyone time to heal first', () => {
+    for (const id of QUEST_IDS) if (nextPart(id, 'failure')) expect(questDef(id).hurt, id).toBeLessThanOrEqual(storyGap);
+  });
+
+  it('comes back again if it was ignored, without holding up the board', () => {
+    let state = after('siege', 'failure'), arrived = 0;
+    for (let w = 0; w < 80; w++) {
+      state = nextWeek(state);
+      if (state.news.some((n) => n.kind === 'arrived' && n.questId === 'crumbBeds')) arrived++;
+      if (state.news.some((n) => n.kind === 'lapsed' && n.questId === 'crumbBeds')) expect(state.resting.crumbBeds).toBe(state.week + restMissed);
+      expect(state.stories.siege?.last?.questId).toBe('siege');
+    }
+    expect(arrived).toBeGreaterThan(1); expect(arrived).toBeLessThan(80 / restMissed);
+  });
+
+  it('ends after the last part, rests, and starts again with something new to say', () => {
+    let state = after('crumbBeds', 'success');
+    while (!offered(state, 'crumbPeace')) state = nextWeek(state);
+    expect(recallFor(state, 'crumbPeace')).toContain('Torra and Bram');
+    state = send(state, ['iri'], HOUSE, state.offers.find((o) => o.questId === 'crumbPeace')!.id);
+    while (state.out.length) state = nextWeek(state);
+    expect(state.news.find((n) => n.kind === 'returned')).toMatchObject({ questId: 'crumbPeace', more: false });
+    expect(state.stories.siege).toEqual({ told: 1, last: null }); expect(state.resting.siege).toBe(state.week + storyRest);
+    expect(pitchFor(state, 'siege')).toBe(AGAIN.siege); expect(pitchFor(startQuests(1), 'siege')).toBe(QUESTS.siege.pitch);
+    for (let w = 1; w < storyRest; w++) { state = nextWeek(state); expect(offered(state, 'siege')).toBe(false); expect(offered(state, 'crumbPeace')).toBe(false); }
+    for (let w = 0; w < 200 && !offered(state, 'siege'); w++) state = nextWeek(state);
+    expect(offered(state, 'siege')).toBe(true);
+  });
+
+  it('gets heard: a busy house meets later parts in a season, and every one of them over many', () => {
+    const met = new Set<QuestId>(); let parts = 0;
+    for (const seed of seeds(60)) {
+      let { state } = playSeason(seed, QUEST_KINDS);
+      parts += Object.values(state.stories).length;
+      ({ state } = playSeason(seed, QUEST_KINDS, 90));
+      for (const id of later) if (state.resting[id] !== undefined) met.add(id);
+    }
+    expect(parts / 60).toBeGreaterThan(1.5);
+    expect([...met].sort()).toEqual([...later].sort());
+  });
+
+  it('has words for what it remembers, and for telling it again', () => {
+    for (const { quest, recall } of Object.values(FOLLOWS).flat()) {
+      expect(recall.length, quest).toBeLessThanOrEqual(80); expect(recall).toContain('{before}');
+      expect(recall).not.toMatch(/\{before\} (was|were|is|are|has|have|does|do)\b|[—–]/);
+    }
+    expect(Object.keys(AGAIN).sort()).toEqual([...firsts].sort());
+    for (const pitch of Object.values(AGAIN)) { expect(pitch.length).toBeGreaterThan(60); expect(pitch.length).toBeLessThanOrEqual(190); expect(pitch).not.toMatch(/[—–{}]/); }
+  });
+});
+
 describe('the words', () => {
   it('has at least 16 quests, four or more of each kind', () => {
     expect(QUEST_IDS.length).toBeGreaterThanOrEqual(16);
@@ -351,6 +461,12 @@ describe('#questlab', () => {
     for (const s of seeds(50)) expect(seedFromHash(hashFor(nextSeed(s)), -1)).toBe(nextSeed(s));
   });
 
+  it('opens on the next part of a story when asked, and shrugs off nonsense', () => {
+    const state = openingFrom('#questlab?seed=4&after=siege-failure', 4);
+    expect(state.offers[0]!.questId).toBe('crumbBeds'); expect(recallFor(state, 'crumbBeds')).toMatch(/wardrobe on \w+/);
+    for (const bad of ['', '&after=siege', '&after=cheese-success', '&after=crumbPeace-success', '&after=cat-failure']) expect(openingFrom(`#questlab?seed=4${bad}`, 4)).toEqual(startQuests(4));
+  });
+
   it('swaps on a quest for one, and stops at the most who can go', () => {
     expect(togglePick(['torra'], 'bram', 1)).toEqual(['bram']); expect(togglePick(['torra'], 'torra', 1)).toEqual([]);
     expect(togglePick(['torra', 'bram'], 'iri', 2)).toEqual(['torra', 'bram']); expect(togglePick(['torra'], 'iri', 2)).toEqual(['torra', 'iri']);
@@ -358,6 +474,8 @@ describe('#questlab', () => {
 
   it('has words for every reward, and the eight named knights', () => {
     for (const id of QUEST_IDS) for (const r of rewardFor(id)) expect(rewardText(r)).toMatch(/\w{3}/);
-    expect(LAB_HOUSE).toEqual(HOUSE);
+    expect(LAB_HOUSE.map(({ bond: _, ...k }) => k)).toEqual(HOUSE.map((k) => ({ ...k, traits: NAMED_TRAITS[k.id as KnightId] })));
+    // Their traits must not leave a quest with nobody for it.
+    for (const id of QUEST_IDS) expect(LAB_HOUSE.some((k) => ['ideal', 'good'].includes(fitOf(id, k))), id).toBe(true);
   });
 });

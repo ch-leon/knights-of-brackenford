@@ -77,6 +77,7 @@ export class VillageView {
     this.stage.onTap = ({ pick, tile }) => {
       const g = this.stage.ghost;
       if (g) { const { w, h: d } = building(g.id); this.aim(Math.round(tile.x - w / 2), Math.round(tile.y - d / 2)); return; }
+      if (pick?.kind === 'guest') return;
       this.stage.selected = pick; this.show(pick ? pick.kind : null);
     };
     this.stage.onDragGhost = (gx, gy) => this.aim(gx, gy);

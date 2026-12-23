@@ -1,12 +1,11 @@
 // The house game with no screens: starting, entering, the week turning, and a save that comes back the same.
 import { describe, expect, it } from 'vitest';
 import {
-  canEnter, chances, CHECKS, checkCompetitions, checkHouse, enterCompetition, finish, finishedIn, gameFrom, hear, isOver, latest, leaveThemToIt, LINES, newGame, nextJoust, nextWeek,
-  onThisWeek, playable, rideCall, riderIn, saveOf, SCREENS, SYSTEMS, toMine, whyNot, whyNotEnter, type Game,
+  callIn, canEnter, chances, CHECKS, checkCompetitions, checkHouse, enterCompetition, finish, finishedIn, gameFrom, hear, isOver, latest, leaveThemToIt, LINES, newGame, nextWeek,
+  onThisWeek, playable, rideCall, riderIn, saveOf, sportFor, SCREENS, SYSTEMS, toMine, whyNot, whyNotEnter, type Game,
 } from '../../src/knights/game';
 import { SEASON, turnOf, whereabouts } from '../../src/knights/house';
-import { COMPETITION_NUMBERS, seasonCalendar } from '../../src/knights/tourney';
-import { CALLS } from '../../src/match/joust';
+import { COMPETITION_NUMBERS, seasonCalendar, SPORTS } from '../../src/knights/tourney';
 
 const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
 /** Out to text and back, as a save does it, through every check. */
@@ -27,8 +26,8 @@ function playWeek(game: Game, each: (g: Game) => Game = (g) => g): Game {
     g = must(enterCompetition(g, offer.id, free));
     for (let i = 0; !isOver(g.competitions.running!); i++) {
       g = toMine(g);
-      if (!nextJoust(g.competitions.running!)) break;
-      g = each(rideCall(g, CALLS[i % 3]!).game);
+      if (isOver(g.competitions.running!)) break;
+      g = each(callIn(g, SPORTS[sportFor(offer.competition)].calls[i % 3]!).game);
     }
     g = finish(g).game;
     expect(finishedIn(g, offer.id)).toBeDefined();
@@ -37,12 +36,12 @@ function playWeek(game: Game, each: (g: Game) => Game = (g) => g): Game {
 }
 
 describe('the opening of a new house', () => {
-  it('is a goose, then a pig fair, and never either of them twice', () => {
+  it('is a goose on its own, then a pig fair and one more joust that anybody can enter', () => {
     for (let seed = 1; seed <= 200; seed++) {
       const year = seasonCalendar(seed, 1), on = (week: number): string[] => year.filter((o) => o.week === week).map((o) => o.competition);
       expect(on(1)[0]).toBe('goose'); expect(on(2)[0]).toBe('pigfair');
-      expect(on(1)).toHaveLength(2); expect(on(2)).toHaveLength(2);
-      expect(on(1).slice(1)).not.toContain('pigfair'); expect(on(2).slice(1)).not.toContain('goose');
+      expect(on(1)).toHaveLength(1); expect(on(2)).toHaveLength(2);
+      expect(['bridge', 'cheese', 'grudge']).toContain(on(2)[1]);
     }
     expect(new Set(Array.from({ length: 40 }, (_, seed) => seasonCalendar(seed, 2)[0]!.competition)).size).toBeGreaterThan(2);
   });
@@ -52,7 +51,7 @@ describe('the opening of a new house', () => {
       const { calendar } = newGame({ seed, name: 'B', colours: 'dragon' }).competitions;
       expect(calendar.every((o) => playable(o.competition))).toBe(true);
       const later = seasonCalendar(seed, season, calendar.map((o) => o.competition));
-      expect(later.length).toBe(9 * 2 + 3 * 2);
+      expect(later.length).toBe(9 * 2 + 3 * 2 - (season === 1 ? 1 : 0));
     }
   });
 
