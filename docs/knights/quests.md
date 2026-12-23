@@ -57,6 +57,8 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 
 ## Open, for Leon
 
+- The [cut-over plan](cutover-plan.md) suggests about three knights out on quests at a time. The lab has
+  no limit, so you can feel the difference. Do you want one? A war can take four.
 - Should turning down your liege cost you something? Now, every quest can be ignored for free.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
