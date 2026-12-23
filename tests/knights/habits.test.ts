@@ -91,7 +91,7 @@ describe('training', () => {
       if (late) missed++;
       expect(trainingRate(h, 'cael')).toBe(late ? 0 : 1);
       expect(gain(h, after, 'cael')).toBe(late ? 0 : TRAINING.week);
-      expect(after.lastWeek!.lines.filter((l) => l.what === 'news' && l.knightId === 'cael')).toHaveLength(late ? 1 : 0);
+      expect(after.lastWeek!.lines.filter((l) => l.what === 'news' && l.knightId === 'cael' && l.text.includes('slept through training'))).toHaveLength(late ? 1 : 0);
     }
     expect(Math.abs(missed / 400 - HABITS['heavy-sleeper']!.misses!)).toBeLessThan(0.07);
   });

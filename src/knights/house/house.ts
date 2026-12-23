@@ -2,6 +2,7 @@
 // function takes a house and gives back a new one. Every change leaves a line in the diary saying why.
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
+import { afterCompetition, forget, type Changed } from '../bonds';
 import type { Recruit } from '../people';
 import { hurtWeeksFor, renownHabit, sulkingHabit } from '../people/habits';
 import { diceFor } from '../quests/dice';
@@ -31,6 +32,9 @@ export const knightIn = (h: Pick<HouseState, 'knights'>, id: string): HouseKnigh
 
 export const note = (h: HouseState, ...lines: readonly Line[]): HouseState => ({ ...h, diary: { ...h.diary, lines: [...h.diary.lines, ...lines] } });
 const swap = (h: HouseState, knight: HouseKnight): HouseState => ({ ...h, knights: h.knights.map((k) => (k.id === knight.id ? knight : k)) });
+
+/** Put knights back whose ties have changed, and say so in the diary. */
+export const bonded = (h: HouseState, { knights, lines }: Changed<HouseKnight>): HouseState => note({ ...h, knights }, ...lines.map((l): Line => ({ what: 'news', ...l })));
 
 // ── Crowns and renown ──────────────────────────────────────────────────────
 
@@ -121,7 +125,7 @@ export function letGo(h: HouseState, id: string): Outcome {
   const why = excuse(h, id), k = knightIn(h, id);
   if (why || !k) return no(why ?? WORDS.no.stranger);
   if (h.knights.length <= HOUSE.fewest) return no(WORDS.no.last);
-  return { ok: true, house: note({ ...h, knights: h.knights.filter((o) => o !== k) }, { what: 'left', knightId: id, text: WORDS.left(k.title) }) };
+  return { ok: true, house: note({ ...h, knights: forget(h.knights.filter((o) => o !== k), id) }, { what: 'left', knightId: id, text: WORDS.left(k.title) }) };
 }
 
 // ── Competitions ───────────────────────────────────────────────────────────
@@ -147,5 +151,5 @@ export function applyResult(h: HouseState, r: CompetitionResult, title: string =
     next = giveXp(next, id, lost ? Math.round(xp * sulkingHabit(knightIn(next, id)?.traits)) : xp, title, r.id);
   }
   for (const { knightId, weeks } of r.hurts) next = hurt(next, knightId, weeks, title);
-  return next;
+  return bonded(next, afterCompetition(next.knights, r.record, turnOf(next), diceFor(next.seed, turnOf(next), `bonds:${r.id}`)));
 }

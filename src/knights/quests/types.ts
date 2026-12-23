@@ -1,5 +1,6 @@
 // src/knights/quests/types.ts — the shapes the quest rules work in. Plain data only, so a save can hold it later.
 import type { GearId, StatId } from '../../art/knights/roster';
+import type { Bond } from '../bonds';
 import type { QuestId } from './content';
 
 export const QUEST_KINDS = ['search', 'war', 'court', 'monster'] as const;
@@ -8,7 +9,7 @@ export type QuestKind = (typeof QUEST_KINDS)[number];
 export type QuestSource = 'liege' | 'villager' | 'event';
 
 /** All the rules need to know about a knight. The house's own list is passed in, never kept here. */
-export interface QuestKnight { id: string; name: string; stats: Readonly<Record<StatId, number>>; /** Ids into people/traits.ts. */ traits?: readonly string[] }
+export interface QuestKnight { id: string; name: string; stats: Readonly<Record<StatId, number>>; /** Ids into people/traits.ts. */ traits?: readonly string[]; /** Whom they feel strongly about. It only counts if that knight goes too. */ bond?: Bond }
 
 /** How much a quest pays. Every field counts things; what the gear is called and who the patron is come from content.ts. */
 export interface Pay { coins: number; renown: number; gear: number; land: number; patron: number; knight: number }

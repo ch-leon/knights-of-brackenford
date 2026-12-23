@@ -92,7 +92,7 @@ describe('the week', () => {
   it('runs in one order, however the steps were handed over', () => {
     const extra = [spy('homecoming', 'quests'), spy('prizes', 'competitions'), spy('shops', 'village'), spy('second prizes', 'competitions')];
     expect(WEEK_ORDER).toEqual(['village', 'training', 'healing', 'wages', 'competitions', 'quests', 'season']);
-    expect(weekSteps(extra).map((s) => s.id)).toEqual(['shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'wage-review']);
+    expect(weekSteps(extra).map((s) => s.id)).toEqual(['shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'wage-review']);
     expect(endWeek<Game>({ house: start(), seen: [] }, extra).seen).toEqual(['shops', 'prizes', 'second prizes', 'homecoming']);
     expect(() => weekSteps([spy('wages', 'wages')])).toThrow('Two week steps are called wages');
   });

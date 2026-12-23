@@ -1,5 +1,6 @@
 // src/knights/quests/odds.ts — who suits a quest, why, and the chance shown before they leave.
 import { STAT_NAMES, type StatId } from '../../art/knights/roster';
+import { bondPoints } from '../bonds';
 import { extraCoins, habitsOf, questPoints } from '../people/habits';
 import { trait } from '../people/traits';
 import { questDef } from './catalogue';
@@ -54,13 +55,14 @@ export const bestFirst = <K extends QuestKnight>(questId: QuestId, knights: read
 /**
  * The chance of success, to a whole percent, because that is what is shown and what is shown is what is
  * rolled. The fewest needed are averaged, best first; anyone beyond that adds a little.
+ * Friends on it together are worth more than that, and two who are Not Speaking less.
  */
 export function chanceFor(questId: QuestId, party: readonly QuestKnight[]): number {
-  const { target, party: [fewest] } = questDef(questId), { slope, helper, min, max } = QUEST_TUNING.odds;
+  const { target, kind, party: [fewest] } = questDef(questId), { slope, helper, min, max } = QUEST_TUNING.odds;
   if (party.length === 0) return 0;
   const scores = bestFirst(questId, party).map((k) => suitability(questId, k));
   const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);
   // Dividing by the fewest, not by who is there, so a party that is still short reads as short.
-  const strength = sum(scores.slice(0, fewest)) / fewest + sum(scores.slice(fewest)) * helper;
+  const strength = sum(scores.slice(0, fewest)) / fewest + sum(scores.slice(fewest)) * helper + bondPoints(kind, party);
   return Math.round(Math.min(max, Math.max(min, 0.5 + (strength - target) * slope)) * 100) / 100;
 }

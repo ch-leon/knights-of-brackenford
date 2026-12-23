@@ -4,6 +4,7 @@
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
+import type { Bond } from '../bonds';
 import type { Order, Stats } from '../people';
 
 export interface JoustRecord { ridden: number; won: number; unhorsings: number }
@@ -30,6 +31,8 @@ export interface HouseKnight extends Figure {
   record: JoustRecord;
   /** The turn they joined. */
   joined: number;
+  /** The one other knight they feel strongly about, if there is one. */
+  bond?: Bond;
   age?: number;
   /** Only the hired ones have these. */
   byname?: string;

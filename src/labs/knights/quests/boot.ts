@@ -6,16 +6,17 @@ import {
   atHome, costOfAbsence, endWeek, fitOf, isTourneyWeek, KIND_NAMES, nameList, nextTourney, previewQuest, questDef, reasonFor, rewardFor, sendQuest, SOURCE_NAMES, startQuests, whereabouts,
   type Expedition, type News, type Offer, type QuestState,
 } from '../../../knights/quests';
+import { bondText } from '../../../knights/bonds';
 import { button, h, labLink, picture, reloadOnHop } from '../controls';
 import { KNIGHTS_LAB_HASH, QUEST_LAB_HASH } from '../route';
 import { KNIGHTS_LAB_CSS } from '../style';
-import { hashFor, HOUSE, nextSeed, seedFromHash, togglePick } from './state';
+import { hashFor, HOUSE, nextSeed, seedFromHash, togglePick, turnBonds } from './state';
 import { QUEST_LAB_CSS } from './style';
 import { boardNews, FIT_NAMES, hurtLines, partyText, rewardText, weeks, whereText } from './words';
 
 type Tab = 'board' | 'away';
 /** News big enough to stop for. */
-type Tale = Extract<News, { kind: 'returned' | 'tourney' }>;
+type Tale = Extract<News, { kind: 'returned' | 'tourney' }> | { kind: 'bonds'; lines: readonly string[] };
 export interface QuestLab { root: HTMLElement; state(): QuestState; stop(): void }
 
 const FIRST = 'Pick a quest, then pick who goes.';
@@ -24,6 +25,8 @@ const portrait = (id: string, alt = ''): HTMLImageElement => picture(PORTRAITS[i
 export function bootQuestLab(): QuestLab {
   document.title = 'Quest lab · Knights of Brackenford';
   let state = startQuests(seedFromHash(location.hash, nextSeed(Date.now() % 99_991)));
+  /** The eight of them, and who is speaking to whom. */
+  let house = HOUSE;
   let tab: Tab = 'board', chosen: string | null = null, picked: string[] = [], lastTapped: string | null = null, tales: Tale[] = [], told = 0;
   /** The last thing that happened, said under the knights until one of them is tapped. */
   let note = '';
@@ -59,7 +62,7 @@ export function bootQuestLab(): QuestLab {
   const offerNow = (): Offer | undefined => (tab === 'board' ? state.offers.find((o) => o.id === chosen) : undefined);
   const tripNow = (): Expedition | undefined => (tab === 'away' ? state.out.find((e) => e.offer.id === chosen) : undefined);
   function begin(seed: number): void {
-    state = startQuests(seed); tab = 'board'; chosen = null; tales = []; told = 0;
+    state = startQuests(seed); house = HOUSE; tab = 'board'; chosen = null; tales = []; told = 0;
     note = FIRST;
     history.replaceState(null, '', location.pathname + location.search + hashFor(seed));
     settle();
@@ -79,7 +82,7 @@ export function bootQuestLab(): QuestLab {
     sync();
   }
   function depart(): void {
-    const offer = offerNow(), sent = offer && sendQuest(state, HOUSE, offer.id, picked);
+    const offer = offerNow(), sent = offer && sendQuest(state, house, offer.id, picked);
     if (!sent?.ok) return;
     const trip = sent.state.out[sent.state.out.length - 1]!, names = nameList(trip.party.map((k) => k.name));
     state = sent.state; note = `${names} ${trip.party.length > 1 ? 'are' : 'is'} off. Back in week ${trip.backWeek}.`;
@@ -87,8 +90,9 @@ export function bootQuestLab(): QuestLab {
   }
   function turn(): void {
     if (tales.length) return;
-    state = endWeek(state, HOUSE);
-    tales = state.news.filter((n): n is Tale => n.kind === 'returned' || n.kind === 'tourney'); told = 0; note = boardNews(state.news); lastTapped = null; nudge = '';
+    state = endWeek(state, house);
+    const bonds = turnBonds(house, state); house = bonds.house;
+    tales = [...state.news.filter((n) => n.kind === 'returned' || n.kind === 'tourney'), ...(bonds.lines.length ? [{ kind: 'bonds' as const, lines: bonds.lines }] : [])]; told = 0; note = boardNews(state.news); lastTapped = null; nudge = '';
     settle();
     if (tales.length) veil.querySelector<HTMLElement>('.ql-tale')?.focus({ preventScroll: true });
   }
@@ -118,14 +122,17 @@ export function bootQuestLab(): QuestLab {
   function showQuest(): void {
     const offer = offerNow(), trip = tripNow(), questId = offer?.questId ?? trip?.offer.questId;
     if (!questId) { quest.replaceChildren(h('p', { class: 'ql-pitch', text: tab === 'board' ? 'Nothing waiting for an answer.' : 'Nobody is out on a quest.' })); return; }
-    const picks = offer && previewQuest(state, HOUSE, offer.id, picked);
+    const picks = offer && previewQuest(state, house, offer.id, picked);
+    // Whoever is picked: what their ties do to this quest or, if the other one isn't going, only that they have one.
+    const ties = picks?.ok ? picks.preview.bonds : [], alone = house.filter((k) => picked.includes(k.id) && !ties.some((t) => t.between.includes(k.id)));
+    const company = [...ties.map((t) => t.text), ...alone.flatMap((k) => { const tie = bondText(k, house); return tie ? [`${k.name}: ${tie}`] : []; })];
     const def = questDef(questId), fact = (name: string, text: string): HTMLElement[] => [h('dt', { text: name }), h('dd', { text })];
     quest.replaceChildren(
       h('div', { class: 'ql-head', attrs: { 'data-kind': def.kind } }, h('span', { class: 'ql-tag', text: KIND_NAMES[def.kind] }), h('h2', { text: def.title }), h('span', { class: 'ql-from', text: SOURCE_NAMES[def.source] })),
       h('p', { class: 'ql-pitch', text: def.pitch }),
       h('dl', { class: 'ql-facts' },
         ...(trip ? fact('Gone', `${nameList(trip.party.map((k) => k.name))}. Back in week ${trip.backWeek}.`) : fact('Takes', `${partyText(def.party)}, away for ${weeks(picks?.ok ? picks.preview.weeksAway.length : def.weeks)}`)),
-        ...fact('Pays', (picks?.ok ? picks.preview.reward : rewardFor(questId, trip?.extraCoins)).map(rewardText).join(', ')), ...fact('Or else', `Home hurt for ${weeks(picks?.ok ? picks.preview.hurtWeeks : trip ? Math.max(...trip.party.map((k) => k.hurtWeeks ?? def.hurt)) : def.hurt)}, with nothing`)));
+        ...fact('Pays', (picks?.ok ? picks.preview.reward : rewardFor(questId, trip?.extraCoins)).map(rewardText).join(', ')), ...fact('Or else', `Home hurt for ${weeks(picks?.ok ? picks.preview.hurtWeeks : trip ? Math.max(...trip.party.map((k) => k.hurtWeeks ?? def.hurt)) : def.hurt)}, with nothing`), ...(company.length ? fact('Company', company.join(' ')) : [])));
   }
   function showHouse(): void {
     const offer = offerNow();
@@ -138,20 +145,20 @@ export function bootQuestLab(): QuestLab {
     }
   }
   function showFoot(): void {
-    const offer = offerNow(), trip = tripNow(), seen = offer && previewQuest(state, HOUSE, offer.id, picked);
+    const offer = offerNow(), trip = tripNow(), seen = offer && previewQuest(state, house, offer.id, picked);
     const odds = seen?.ok ? seen.preview.chance : trip?.chance;
     chance.replaceChildren(odds === undefined ? '–' : `${Math.round(odds * 100)}%`, h('small', { text: 'chance' }));
     const lines: HTMLElement[] = [];
     const say = (text: string, cls?: string): void => { lines.push(h('span', { text, ...(cls ? { class: cls } : {}) })); };
     if (offer) {
-      const about = HOUSE.find((k) => k.id === lastTapped);
+      const about = house.find((k) => k.id === lastTapped);
       if (nudge) say(nudge); else if (about) say(`${about.name}: ${reasonFor(offer.questId, about).text}`); else say(note);
       if (seen?.ok) {
         const { party, weeksAway } = seen.preview, cost = costOfAbsence(party, weeksAway);
         if (cost.tourneys.length) say(`Misses ${cost.tourneys.length === 1 ? 'a tourney' : `${cost.tourneys.length} tourneys`} worth ${cost.coins} coins, ${cost.renown} renown.`, 'is-cost'); else say('Back before the next tourney.');
       } else if (seen && (about || note !== FIRST)) say(seen.message);
     } else if (trip) say('They left with these odds. Nothing to do now but wait.');
-    else { if (note) say(note); say(`${atHome(state, HOUSE).length} of ${HOUSE.length} knights are home.`); }
+    else { if (note) say(note); say(`${atHome(state, house).length} of ${house.length} knights are home.`); }
     why.replaceChildren(...lines);
     go.disabled = !seen?.ok; go.hidden = tab === 'away';
     go.textContent = picked.length > 1 ? `Send ${picked.length}` : 'Send';
@@ -163,6 +170,10 @@ export function bootQuestLab(): QuestLab {
     if (!tale) { veil.replaceChildren(); return; }
     const foot = h('footer', {}, h('span', { text: tales.length > 1 ? `${told + 1} of ${tales.length}` : '' }), button(told + 1 < tales.length ? 'Next' : 'Right then', onward, { class: 'ql-go' }));
     const box = (attrs: Record<string, string>, label: string, ...inside: HTMLElement[]): HTMLElement => h('article', { class: 'ql-tale', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': label, tabindex: '-1', ...attrs } }, ...inside, foot);
+    if (tale.kind === 'bonds') {
+      veil.replaceChildren(box({}, 'Among the knights', h('header', {}, h('div', {}, h('h2', { text: 'Among the knights' }))), ...tale.lines.map((text) => h('p', { text }))));
+      return;
+    }
     if (tale.kind === 'tourney') {
       const text = tale.rode.length ? `${nameList(tale.rode)} rode for the house.` : 'Nobody rode for the house. The herald read out an empty list, slowly.';
       veil.replaceChildren(box({}, 'The tourney', h('header', {}, h('div', {}, h('h2', { text: `The week ${tale.week} tourney` }), h('p', { text: 'A stand-in until the real one is plugged in' }))),

@@ -58,7 +58,7 @@ about riding and fighting are still only words.
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
 | `quests` | Knights come home, paid or hurt (`questsStep()`) |
-| `season` | In week 12 only: wages are looked at again |
+| `season` | Quarrels wear off, and somebody may take a pie ([bonds.md](bonds.md)). In week 12 only, wages are looked at again |
 
 Then the week is summed up, with a reason for every crown and every point of renown, and the next one begins.
 A system joins in by handing `endWeek()` a step with one of those names. The house never needs to know about it.
