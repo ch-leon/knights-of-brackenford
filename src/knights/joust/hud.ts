@@ -1,5 +1,5 @@
 // src/knights/joust/hud.ts — the scoreboard: a plate for each rider, pips, and the pass badge.
-import { crestArt, HOUSES, KNIGHT_IDS, KNIGHTS, portraitArt, PORTRAITS, type Figure, type HouseId } from '../../art/knights';
+import { crestArt, HOUSES, KNIGHT_IDS, KNIGHTS, keepsakesOf, keepsakesOver, portraitArt, PORTRAITS, type Figure, type HouseId } from '../../art/knights';
 import { JOUST_TUNING, other, type JoustMatch, type Outcome, type Side } from '../../match/joust';
 import { el } from '../../ui/dom';
 import { isStranger } from '../tourney';
@@ -18,9 +18,17 @@ export function tap(label: Node | string, onClick: () => void, o: { class?: stri
 }
 
 /** Their portrait. A hired knight's is painted from their look; the eight named ones have a picture each, known by their helmet. */
-export function likeness({ look }: Figure, house: HouseId): HTMLElement {
-  if (look.face) return toCanvas(portraitArt({ ...look, face: look.face }, house));
-  return el('img', { attrs: { src: PORTRAITS[KNIGHT_IDS.find((id) => KNIGHTS[id].look.head === look.head)!], alt: '', draggable: 'false', decoding: 'async' } });
+export function likeness(who: Figure, house: HouseId): HTMLElement {
+  const { look, traits } = who;
+  if (look.face) return toCanvas(portraitArt({ ...look, face: look.face }, house, traits));
+  const src = PORTRAITS[KNIGHT_IDS.find((id) => KNIGHTS[id].look.head === look.head)!], shown = keepsakesOf(who);
+  if (shown.length) {
+    // The picture goes behind, so it is still one element that can be fitted and copied like the rest.
+    const over = toCanvas(keepsakesOver(shown));
+    over.style.background = `url("${src}") 50% 20% / cover`;
+    return over;
+  }
+  return el('img', { attrs: { src, alt: '', draggable: 'false', decoding: 'async' } });
 }
 
 /** Whose banner they ride under. The Masked Stranger's black is borrowed, so naming it would be a false clue. */
@@ -32,9 +40,10 @@ export function plate(side: Side): Plate {
   const node = el('section', { class: `jl-plate jl-${side}` }, face, el('span', { class: 'jl-who' }, el('span', { class: 'jl-line' }, name, crest), el('span', { class: 'jl-line' }, pips, house)), score);
   return {
     node,
-    dress(m, { look, mount }) {
+    dress(m, figure) {
+      const { look } = figure;
       const r = m.riders[side], colours = HOUSES[r.house as HouseId];
-      face.replaceChildren(likeness({ look, mount }, colours.id)); name.textContent = r.name; house.textContent = bannerOf(r);
+      face.replaceChildren(likeness(figure, colours.id)); name.textContent = r.name; house.textContent = bannerOf(r);
       crest.replaceChildren(toCanvas(crestArt(colours.id, look.emblem, look.pattern)));
       node.style.setProperty('--cloth', css(colours.cloth)); node.style.setProperty('--trim', css(colours.trim));
     },

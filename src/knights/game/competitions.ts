@@ -186,7 +186,7 @@ export function riderIn(game: Game, c: Competition, id: string): Rider {
   const person = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
   // The Masked Stranger leaves any hat they won at home: it would give the game away.
   const { look, mount } = c.offer.competition === 'stranger' && !c.mine.includes(id) ? person : asSeen(game, { ...person, id });
-  return { id, name: e.name, title: person.title, house: e.house, look, mount };
+  return { id, name: e.name, title: person.title, house: e.house, look, mount, ...(e.traits ? { traits: e.traits } : {}) };
 }
 
 export function checkCompetitions(v: unknown): string | null {

@@ -3,7 +3,7 @@
 // Coming toward us they are the figure body.ts already draws, reseated. Going away they are new:
 // the back of the surcoat, the shield arm on our side and the lance on the far one.
 import type { Brush, Vec } from '../brush';
-import { arm, cape, kit, quiver, skirt, torso, type Kit } from '../body';
+import { arm, cape, carried, kit, quiver, skirt, torso, type Kit } from '../body';
 import type { State } from '../clips';
 import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon } from '../gear';
 import { drawHead } from '../heads';
@@ -100,6 +100,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
     b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
+    carried(b, knight, [right[0] - f.pauldron, right[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);
     return head;
   }
   const left = chest(-f.wide * 0.78, -up + 4), right = chest(f.wide * 0.76, -up + 4);
@@ -116,6 +117,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
   b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFaceBack(b, look.face, look.metal, c, pose) : drawHeadBack(b, look.head, c, pose)));
   arm(b, k, left, shieldHand, false, -1);
   if (look.shield) { const s = look.shield; b.at(shieldHand[0] - 1, shieldHand[1], lean * 0.5, () => drawShield(b, s, c, look.emblem)); }
+  carried(b, knight, [left[0] - f.pauldron, left[1]], [hip[0] + f.wide * 0.5, hip[1]]);
   horse.tail();
   return head;
 }

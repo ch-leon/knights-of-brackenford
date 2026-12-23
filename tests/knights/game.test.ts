@@ -101,7 +101,7 @@ describe('competing', () => {
   it('can draw everybody who turns up, the same way every time', () => {
     let g = start(); g = must(enterCompetition(nextWeek(g), onThisWeek(nextWeek(g))[0]!.id, ['pip']));
     const c = g.competitions.running!;
-    for (const e of c.entrants) { const r = riderIn(g, c, e.id); expect(r.look).toBeTruthy(); expect(riderIn(saved(g), c, e.id)).toEqual(r); }
+    for (const e of c.entrants) { const r = riderIn(g, c, e.id); expect(r.look).toBeTruthy(); expect(r.traits).toEqual(e.traits); expect(riderIn(saved(g), c, e.id)).toEqual(r); }
   });
 });
 
