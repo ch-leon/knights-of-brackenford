@@ -59,6 +59,8 @@ A sport is one entry in `sports.ts`, and comes in two kinds:
 
 It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
 might be hurt. The entry desk, the field, the draw, the prizes, the odds and reloading need no changes.
+`start()` is also told the day: which competition it is, and what each rider has already used up. What `result()`
+gives back as `used` is kept for their next bout.
 Only jousts count towards a knight's jousting record. `tests/knights/sports.test.ts` runs a made-up sport of
 each kind through every shape.
 
