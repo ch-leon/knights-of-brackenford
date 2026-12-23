@@ -24,13 +24,13 @@ export interface ArcherSpec {
   nocked: boolean;
 }
 
-export function archerFrame({ look: { shield: _left, ...look }, mount }: Figure, s: ArcherSpec): PixelBuffer {
+export function archerFrame({ look: { shield: _left, ...look }, mount, traits }: Figure, s: ArcherSpec): PixelBuffer {
   const { w, h, x, y } = ARCHER_SIZE, b = new Brush(w, h, x, y), rad = (s.aim * Math.PI) / 180, back = Math.max(0, Math.min(DRAWN, s.draw)) / DRAWN;
   const along = (from: Vec, d: number): Vec => [from[0] + Math.cos(rad) * d, from[1] - Math.sin(rad) * d];
   const out = along([0, 0], 13);
   // The pulling hand starts near the bow and finishes by the ear.
   const pull = along([9, -1], 9 - 17 * back);
-  const { hand, far } = drawKnight(b, { look: { ...look, quiver: true }, mount }, livery(s.house), {
+  const { hand, far } = drawKnight(b, { look: { ...look, quiver: true }, mount, ...(traits ? { traits } : {}) }, livery(s.house), {
     ...poseAt('idle', 0, false), held: 'none', far: out, near: pull, lean: -3 - s.aim * 0.1, nod: -s.aim * 0.28, blink: false,
     nearFoot: { x: -8, y: 0, toe: 0 }, farFoot: { x: 9, y: 0, toe: 0 },
   });

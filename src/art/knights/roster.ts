@@ -5,6 +5,7 @@
 // marked `draft`: bible section 7 (Knights) is still open.
 import type { HouseId } from './palette';
 import type { Face } from './people/face';
+import { telltalesOf } from './people/telltales';
 
 export const KNIGHT_IDS = ['torra', 'cael', 'pip', 'iri', 'hesper', 'bram', 'osric', 'aldous'] as const;
 export type KnightId = (typeof KNIGHT_IDS)[number];
@@ -57,7 +58,12 @@ export interface Mount {
 }
 
 /** All the drawing code needs to know about someone. */
-export interface Figure { look: Look; mount: Mount }
+export interface Figure {
+  look: Look;
+  mount: Mount;
+  /** Ids into src/knights/people/traits.ts. Some can be seen: people/telltales.ts. */
+  traits?: readonly string[];
+}
 
 export interface Knight extends Figure {
   id: KnightId;
@@ -143,6 +149,6 @@ const keys = new WeakMap<Figure, string>();
 export function figureKey(who: Someone): string {
   if (typeof who === 'string') return who;
   let key = keys.get(who);
-  if (key === undefined) { const { face, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''}`; keys.set(who, key); }
+  if (key === undefined) { const { face, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''};${telltalesOf(who).join()}`; keys.set(who, key); }
   return key;
 }

@@ -7,7 +7,7 @@ import { likeness } from '../joust/hud';
 const painted = new Map<string, HTMLElement>();
 /** Someone's portrait. `size` is in CSS pixels. Hidden from screen readers: their name is always beside it. */
 export function face(who: Figure, house: HouseId, size = 48): HTMLElement {
-  const key = `${house}/${JSON.stringify(who.look)}`;
+  const key = `${house}/${JSON.stringify(who.look)}/${who.traits?.join() ?? ''}`;
   let from = painted.get(key);
   if (!from) {
     painted.set(key, from = likeness(who, house));

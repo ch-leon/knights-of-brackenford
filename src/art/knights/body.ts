@@ -5,6 +5,8 @@ import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
 import { drawFace } from './people/head';
+import { telltalesOf } from './people/telltales';
+import { drawTelltale } from './people/telltalesSmall';
 import type { Build, Figure } from './roster';
 
 export interface Frame {
@@ -137,6 +139,13 @@ export function quiver(b: Brush, neck: Vec): void {
   });
 }
 
+/** What their traits have them carry: the first on the shoulder, the second at the belt. Last of all, so nothing they wear covers it. */
+export function carried(b: Brush, who: Figure, shoulder: Vec, belt: Vec): void {
+  const [first, second] = telltalesOf(who);
+  if (second) drawTelltale(b, second, belt);
+  if (first) drawTelltale(b, first, shoulder);
+}
+
 /** Points other drawings need: the shoulder a blade swings round, and where each hand and the head ended up. */
 export interface Anchors { shoulder: Vec; hand: Vec; far: Vec; head: Vec }
 
@@ -202,5 +211,6 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
   if (!pose.behind) held();
   arm(b, k, nearShoulder, near, false);
+  carried(b, knight, [nearShoulder[0] - f.pauldron, nearShoulder[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);
   return { shoulder: nearShoulder, hand: near, far, head };
 }

@@ -8,6 +8,8 @@ import type { Look } from '../roster';
 import { Easel, EDGE, type Shade } from './easel';
 import { CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, type Face } from './face';
 import { behindHat, frontHat } from './hats';
+import { telltalesOf } from './telltales';
+import { paintTelltales } from './telltalesLarge';
 import { BRUISE, complexion, largeBandage, largeTrimmings } from './temper';
 
 /** The middle of the picture. Portraits look straight out, so most parts come in pairs about it. */
@@ -276,8 +278,8 @@ function topHair({ e, face, hair }: Sitter): void {
   }
 }
 
-/** Paint a portrait of anyone with a `look.face`, in a house's colours. 72 × 72, no transparency. */
-export function portraitArt(look: Look & { face: Face }, house: HouseId): PixelBuffer {
+/** Paint a portrait of anyone with a `look.face`, in a house's colours, with whatever their traits give away. 72 × 72, no transparency. */
+export function portraitArt(look: Look & { face: Face }, house: HouseId, traits: readonly string[] = []): PixelBuffer {
   const { face } = look, e = new Easel();
   const s: Sitter = { e, look, face, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[look.metal], c: livery(house) };
   const shows = HAIR_UNDER[face.headgear];
@@ -291,6 +293,6 @@ export function portraitArt(look: Look & { face: Face }, house: HouseId): PixelB
     if (shows === 'all' || (shows === 'below' && (HANGS.has(face.hair) || face.hair === 'braids'))) topHair(s);
     mouthAndBeard(s); largeBandage(e, face, 'brow');
   }
-  frontHat(s); largeTrimmings(e, face, s.c);
+  frontHat(s); largeTrimmings(e, face, s.c); paintTelltales(e, telltalesOf({ traits }), face);
   return e.finish();
 }
