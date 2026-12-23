@@ -90,8 +90,12 @@ describe('which moments get one', () => {
     const { game, c } = cards[0]!; expect(competitionMoment(game, c)).toEqual(competitionMoment(game, c));
   });
   it('never takes the mask off the Masked Stranger', () => {
-    const who = strangerFigure(lives[0]!.game), fall = (masked: boolean): string => print({ what: 'fall', rider: p('torra', 'emerald'), faller: { ...who, house: 'shadow', masked }, into: 'grass' });
-    expect(fall(true)).not.toBe(fall(false));
+    const who = strangerFigure(lives[0]!.game), anybody = { ...who, look: { ...who.look, keepsHat: false } };
+    const fall = (faller: typeof who, masked: boolean): string => print({ what: 'fall', rider: p('torra', 'emerald'), faller: { ...faller, house: 'shadow', masked }, into: 'grass' });
+    // Anybody else in that helm loses it. The Stranger doesn't, whether or not the card remembers to ask.
+    expect(fall(anybody, true)).not.toBe(fall(anybody, false));
+    expect(fall(who, false)).toBe(fall(who, true));
+    expect(fall(who, false)).not.toBe(fall(anybody, false));
     const met = lives.flatMap((l) => l.ridden).filter(({ c }) => c.offer.competition === 'stranger');
     for (const { game, c } of met) {
       const m = competitionMoment(game, c), pic = m?.art.kind === 'moment' ? m.art.picture : null;

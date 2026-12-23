@@ -6,7 +6,7 @@ import { printCrier, type CrierWeek, type Story } from '../crier';
 import { asSeen, riderIn, type Game, type Homecoming } from '../game';
 import { knightIn, type HouseKnight } from '../house';
 import { nameList, questDef } from '../quests';
-import { COMPETITIONS, isStranger, type Bout, type Competition, type CompetitionId } from '../tourney';
+import { textOf, isStranger, type Bout, type Competition, type CompetitionId } from '../tourney';
 import { ALT } from './words';
 
 /** The painted part: a competition's moment, or a quest's scene. */
@@ -69,7 +69,7 @@ export function competitionMoment(game: Game, c: Competition): Moment | null {
     }
   })();
   if (!seen) return null;
-  return { headline: story.headline, under: story.under, art: { kind: 'moment', picture: seen.picture }, alt: seen.alt, occasion: COMPETITIONS[competition].title, season, week, about: story.knightId ?? c.mine[0] ?? null };
+  return { headline: story.headline, under: story.under, art: { kind: 'moment', picture: seen.picture }, alt: seen.alt, occasion: textOf(c.offer).title, season, week, about: story.knightId ?? c.mine[0] ?? null };
 }
 
 /** Somebody home from a quest, however it went. A disaster is the better card. */
