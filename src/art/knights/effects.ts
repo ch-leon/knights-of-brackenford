@@ -1,6 +1,6 @@
 // src/art/knights/effects.ts — the marks motion leaves: blade trails, dust, speed lines, sparks.
 // Drawn without an outline so they never read as part of the figure.
-import type { Brush } from './brush';
+import type { Brush, Vec } from './brush';
 import { GOLD, type Ramp } from './palette';
 
 const TRAIL: Ramp = [0x7fa6cf, 0xa9cbea, 0xd2e8f8, 0xf2fbff, 0xffffff];
@@ -30,6 +30,21 @@ export function drawDust(b: Brush, x: number, y: number, age: number, size = 1):
   if (age < 0.8) b.ball(DUST, x - 4 * size - 3 * age, y - r * 0.5, r * 0.7, r * 0.55);
   if (age < 0.6) b.ball(DUST, x + 3 * size, y - r * 0.4, r * 0.5);
   b.stamp(null);
+}
+
+const TURF: Ramp = [0x33231c, 0x553826, 0x7a5233, 0x9c7145, 0xc39a68];
+/**
+ * Turf raked up by an impatient hoof and thrown out behind the horse. `at` places a point that far
+ * behind the girth, that far off the ground and that far out to the side away from the viewer, so both views can use it.
+ * Never empty: a still picture has to show it too.
+ */
+export function drawTurf(b: Brush, at: (behind: number, up: number, out: number) => Vec, beat: number): void {
+  for (const [behind, lag, size] of [[20, 0, 1.7], [29, 5, 2], [38, 2, 1.5]] as const) drawDust(b, ...at(behind, 0, 0), (((beat + lag) % 8) + 1) / 10, size);
+  for (let i = 0; i < 6; i++) {
+    const t = ((beat + i * 3 + 1) % 8) / 8, [x, y] = at(24 + (12 + 2 * i) * t, (22 + 6 * (i % 3)) * 4 * t * (1 - t) + 2, 10 + (12 + 3 * i) * t);
+    b.ball(TURF, x, y, i % 2 ? 2.8 : 2);
+  }
+  b.stamp();
 }
 
 /** Streaks left in the air behind a charge. */
