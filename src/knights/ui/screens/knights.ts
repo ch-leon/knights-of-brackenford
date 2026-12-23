@@ -1,12 +1,12 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
-import { STAT_IDS, STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import type { Desk, Game, OpenScreen } from '../../game';
-import { knightIn, letGo, overallOf, TRAINING, wageBill, whereabouts, type HouseKnight } from '../../house';
-import { knownAs, TRAITS } from '../../people';
-import { crowns, face, statIcon } from '../faces';
+import { HIRING_FROM, type Desk, type Game, type OpenScreen } from '../../game';
+import { knightIn, letGo, overallOf, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
+import { knownAs } from '../../people';
+import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
-import { plural } from '../words';
+import { statList, traitList } from '../people';
+import { list, plural } from '../words';
 
 const where = (game: Game, k: HouseKnight): HTMLElement => {
   const at = whereabouts(game.house, k.id);
@@ -24,26 +24,28 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       face(o, house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : o.order })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
       if (!sure) { sure = true; draw(); return; }
-      const done = letGo(desk.game().house, k.id); sure = false;
-      if (done.ok) desk.set({ ...desk.game(), house: done.house }); else desk.say(done.message);
+      const done = letGo(desk.game().house, k.id), next = house.waiting[0]; sure = false;
+      if (done.ok) {
+        desk.set({ ...desk.game(), house: done.house });
+        desk.say(`${k.name} has gone. That saves ${k.wage} crowns a week.${next ? ` ${next.name} gets the bed.` : ''}`);
+      } else desk.say(done.message);
       draw();
-    }, { kind: 'careful' });
+    }, { kind: 'careful', note: sure && k.finds?.length ? `Takes ${list(k.finds.map((f) => f.name))} too` : `Saves ${k.wage} crowns a week` });
+    const may = letGo(house, k.id);
+    go.block(may.ok ? null : may.message);
     const { record: r } = k;
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(k, house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
-      el('ul', { class: 'kh-stats' }, ...STAT_IDS.map((s) => {
-        const bar = el('i', { class: 'kh-bar' }, el('i'));
-        (bar.firstChild as HTMLElement).style.width = `${k.stats[s]}%`; bar.style.setProperty('--room', `${k.ceilings[s]}%`);
-        return el('li', {}, statIcon(s), el('span', { text: STAT_NAMES[s] }), el('b', { text: String(k.stats[s]) }), bar, el('small', { text: `can reach ${k.ceilings[s]}` }));
-      })),
+      statList(k),
       el('p', { class: 'kn-soft', text: 'Archery makes no difference in a joust. Everything else does.' }),
-      ...(k.traits.length ? [el('ul', { class: 'kh-traits' }, ...k.traits.map((t) => el('li', { text: TRAITS.find((o) => o.id === t)?.name ?? t })))] : []),
+      ...traitList(k.traits),
       el('p', { text: r.ridden ? `Won ${r.won} of ${plural(r.ridden, 'joust')} and put ${r.unhorsings} on the ground.` : 'Has not ridden for you yet.' }),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` }), go.node),
     );
   }
   draw();
-  const node = screen({ title: 'Your knights', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse], body: [el('div', { class: 'kh-split is-list' }, rows, card)] });
+  const node = screen({ title: 'Your knights', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse], body: [el('div', { class: 'kh-split is-list' }, rows, card)],
+    right: turnOf(desk.game().house) >= HIRING_FROM ? [button('Hire a knight', () => desk.go('hiring')).node] : [] });
   desk.tell('knights');
   return { node, changed: draw };
 }

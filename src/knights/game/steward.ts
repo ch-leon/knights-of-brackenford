@@ -20,6 +20,7 @@ export const LINES = {
   knights: 'They get better if you leave them at home. So would I.',
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',
+  hiring: 'Five strangers at the gate, all free to start today. Ask yourself why.',
   poor: 'Steady. Knights get funny when the purse is empty.',
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   season: 'A whole year, and the keep is still standing. I had money on it.',

@@ -45,7 +45,8 @@ it is in the football game's first load.
   come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
 - **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
-- **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
+- **Hiring opens in week 3,** from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
+- **Not here yet:** quests, gear and the odd contests. Those have rules, but no screen in this game.
 
 ## The rules this step added
 
