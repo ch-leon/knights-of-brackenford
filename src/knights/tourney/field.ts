@@ -24,7 +24,7 @@ export const isRival = ({ id }: Pick<Entrant, 'id'>): boolean => id.startsWith('
 
 /**
  * The seven houses you meet all career. The same seed always gives the same people, a little better every
- * season. None of them wears your colours.
+ * season. None of them wears your colours, and each house has a riding style of its own.
  */
 export function rivalHouses(seed: number, season: number, yours: HouseId): RivalHouse[] {
   const rng = branch(seed, 'rivals'), all: Recruit[] = [], strengths = rng.shuffle(T.rivals.houses);
@@ -48,7 +48,7 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats }: Entrant): Entrant => ({ id, name, house, order, stats });
+const entrant = ({ id, name, house, order, stats, traits, style }: Entrant): Entrant => ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(style ? { style } : {}) });
 
 /** Someone passing through, good enough for this company and allowed to ride. */
 function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {

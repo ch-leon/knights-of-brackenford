@@ -45,6 +45,7 @@ house or a rider.
 
 Anything else about rivals joins it as a `RivalPart` in `src/knights/ui/rivalParts.ts`, so nobody needs a second page:
 how they look today, a line under a rider or a house, a page of its own beside the houses, or a button to another screen.
+Moods (`rivalMoods.ts`) and the race to the Grand Tourney (`rivalRace.ts`, opened by `desk.go('rivals', 'race')`) are the two so far.
 
 ## Playing it
 

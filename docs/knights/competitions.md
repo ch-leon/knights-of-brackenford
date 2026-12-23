@@ -59,6 +59,8 @@ A sport is one entry in `sports.ts`, and comes in two kinds:
 
 It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
 might be hurt. The entry desk, the field, the draw, the prizes, the odds and reloading need no changes.
+`start()` is also told the day: which competition it is, and what each rider has already used up. What `result()`
+gives back as `used` is kept for their next bout.
 Only jousts count towards a knight's jousting record. `tests/knights/sports.test.ts` runs a made-up sport of
 each kind through every shape.
 
@@ -180,7 +182,6 @@ better: weighing up every lean and tell exactly wins at most 64%. Rerun it with
 - **The letters are a clue.** Each style belongs to one of the seven lords and ladies who write to you: the
   one who trusts cows never hurries, and the one who sleeps till noon starts slowly. `dealStyles()` deals
   with the same dice as the letters do, so keep the two lists in the same order.
-- **The Masked Stranger** keeps their house's habit when they come from one, and nothing gives it away in words.
 
 ## Traits in the joust
 
@@ -221,7 +222,7 @@ often the trait mattered in an even joust.
 between rounds and signature moves later. The joust never asks where an effect came from.
 
 - **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
-  can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
+  can be used, and its rules. `asJouster()` in `src/knights/tourney/sports.ts` puts a rider's list together,
   so anything new adds to the list there.
 - **`Jouster.start`** is the state they ride in with: cracks, spurs and what is already used. A finished
   joust's `condition` is the same shape, so it can be handed straight to the next one.

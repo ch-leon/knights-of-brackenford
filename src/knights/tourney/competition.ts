@@ -60,10 +60,13 @@ export type LiveBout = { [K in SportId]: { sport: K; match: ReturnType<(typeof S
 const live = (c: Competition, match: unknown): LiveBout => ({ sport: sportIn(c), match }) as LiveBout;
 
 const seedFor = (c: Competition, bout: string): number => branch(c.offer.seed, bout).int(0, 0x7fffffff);
+/** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
+const usedBy = (c: Competition, id: string): readonly string[] => [...c.bouts].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
 /** Played again from its dice and the calls so far. */
 function replay(c: Competition, p: Pairing | null): unknown {
   const sport = sportOf(rowOf(c));
-  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)]) : sport.start(seedFor(c, 'contest'), c.entrants);
+  const day = { offer: c.offer, used: (id: string) => usedBy(c, id) };
+  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)], day) : sport.start(seedFor(c, 'contest'), c.entrants, day);
   return c.calls.reduce((m, call) => sport.play(m, call), start);
 }
 
@@ -91,6 +94,8 @@ function kept(c: Competition, p: Pairing | null, match: unknown): Competition {
   const sport = pairSport(c), done = p && sport?.result(match);
   if (!p || !done) return { ...c, calls: sportOf(rowOf(c)).callsOf(match) };
   const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen] };
+  const used = (['left', 'right'] as const).flatMap((side) => { const spent = done.used?.[side]; return spent?.length ? [[p[side], spent] as const] : []; });
+  if (used.length) bout.used = Object.fromEntries(used);
   return { ...c, bouts: [...c.bouts, bout], calls: [] };
 }
 

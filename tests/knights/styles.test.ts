@@ -6,7 +6,7 @@ import { KNIGHT_IDS } from '../../src/art/knights/roster';
 import { dealStyles, fightingTalk, metHouse, newLedger, RIVALS_TUNING as T, STYLE_IDS, STYLES, styleEffects, type RivalLedger, type StyleId } from '../../src/knights/rivals';
 import { expects } from '../../src/knights/rivals/styles';
 import { enter, rivalHouses, type Offer, type Rival } from '../../src/knights/tourney';
-import { asJouster } from '../../src/knights/tourney/field';
+import { asJouster } from '../../src/knights/tourney/sports';
 import { both, knows, reads, wins } from './styleBots';
 import { flat, RICH } from './tourneyBots';
 
