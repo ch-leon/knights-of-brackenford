@@ -10,7 +10,7 @@ import { IsoView } from './isoView';
 import { Particles } from './particles';
 import { motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
 import { SideView } from './sideView';
-import type { Cast, JoustView, ViewId, Worn } from './view';
+import { DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
 
 const WIPE = 230;
 /** However tall the window, keep this much width in shot for each pixel of height asked for. */
@@ -33,7 +33,7 @@ export class JoustScene {
   private wipe: { at: number; then: (() => void) | null } | null = null;
   private w = 1; private h = 1; private foot = 1; private top = 0; private density = 1;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = 'side') { this.view = this.viewOf(view); }
+  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = DEFAULT_VIEW) { this.view = this.viewOf(view); }
 
   /** Film time, and the film. */
   get time(): number { return this.t; }
