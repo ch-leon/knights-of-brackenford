@@ -76,8 +76,8 @@ often the trait mattered in an even joust.
 
 ### Bending the joust's rules from anywhere else
 
-`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
-between rounds and signature moves later. The joust never asks where an effect came from.
+`src/match/joust/effects.ts` is the one way in, for traits and signature moves now, and for horses, twists of
+the day and the tent between rounds later. The joust never asks where an effect came from.
 
 - **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
   can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
@@ -99,6 +99,40 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `tell` | How often their tell is true |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
+**Something the rider asks for** has `asked` on its effect and is off until then. A call carries it as plain
+text, `high+long-goodbye`, so a list of calls is still all a save needs. `askable(match, side)` says what
+the button can offer and with which calls. Asking spends it even if nothing comes of it, and the pop-up
+then has `flop`. Riders nobody is calling for ask when `asked` holds, which throws no die.
+
+## Signature moves
+
+A knight who keeps winning the same way earns a move with a name. It bends one thing for one pass, once a
+competition, and you choose when. Rivals have them too. Every joust won counts towards exactly one move.
+
+Each cell is wins in a hundred more than the same rider without the move, measured as for the traits above.
+"Reads" also spends the move at the first chance. "Worked" is how often it was used and changed something,
+in even jousts.
+
+| Move | Earned by | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Worked |
+|---|---|---|---:|---:|---:|---:|---:|
+| The Long Goodbye | 5 falls from Aim high | With Aim high, any solid hit is a fall | +10 | +8 | +11 | +6 | 25% |
+| The Runaway Wardrobe | 3 falls from Spur on | With Spur on, a scrape or a broken lance cracks the shield | +7 | +6 | +7 | +4 | 35% |
+| Closed for Lunch | 2 falls from Set shield | With Set shield, the rival can do no better than a scrape | +5 | +5 | +5 | +3 | 25% |
+| The Unwanted Encore | 3 wins in sudden death or by the judges | From the last pass on, out-calling the rival is worth three times as much | +4 | +9 | +4 | +2 | 19% |
+| The Second Breakfast | 2 wins on points from behind | When behind, a broken lance scores four | +4 | +4 | +4 | +3 | 13% |
+| The Tin Opener | 2 wins on points with two cracked shields | A scrape cracks the shield instead | +7 | +6 | +8 | +4 | 28% |
+| Nobody Home | 4 wins on points with the rival on one or none | A lance that would break on them misses instead | +7 | +6 | +7 | +5 | 30% |
+| The Sensible Option | 10 other wins on points | A miss breaks the lance anyway | +6 | +5 | +6 | +4 | 26% |
+
+- The rows are in `src/knights/people/moves.ts`. The first move takes about 12 wins, whoever the knight is.
+- The best three or four rivals have a move from the first day, each a different one. The rest earn theirs: in
+  twelve careers where a house of three entered all it could, 4 to 6 of the 21 had one after the first season and 8 to
+  15 after the fifth.
+- `makeCall(competition, call, move)` spends it. `CompetitionResult.ways` says how everybody won. Whoever
+  keeps the career adds those up with `addWays`, asks `moveEarned` and puts the answer on the knight as
+  `move`. `withMoves` does the same for rivals.
+- Not done yet: a button on the joust screen, and the house keeping count. Until then only the best rivals use moves.
 
 ## Getting hurt
 
@@ -147,4 +181,5 @@ matter (the cut-over plan's A4).
 - Which odd ones do you want? See bible section 9.
 - Is two or three things a week the right amount?
 - Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
+- A knight keeps the first signature move they earn. Should a later one be able to replace it?
 - Does losing to the same rival again and again start a feud?

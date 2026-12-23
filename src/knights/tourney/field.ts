@@ -2,14 +2,15 @@
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
 import type { Jouster } from '../../match/joust';
-import { confusable, joustEffects, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
+import { confusable, joustEffects, makeRecruit, makeUnlike, moveEarned, moveEffects, MOVES, ORDERS, overallAs, type Order, type Recruit, type Stats, type Ways } from '../people';
 import { branch } from '../people/roll';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
 
 /** A rider as the joust knows them, in this week and with this much already spent today. Archery stays at home. */
-export function asJouster({ id, name, house, stats: s, traits = [] }: Entrant, week?: number, used: readonly string[] = []): Jouster {
-  const effects = joustEffects(traits, week);
+export function asJouster({ id, name, house, stats: s, traits = [], move }: Entrant, week?: number, used: readonly string[] = []): Jouster {
+  // The move goes first: a knight who has asked for it shouldn't use up Iron Seat on the same lance.
+  const effects = [...moveEffects(move), ...joustEffects(traits, week)];
   return {
     id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
     ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),
@@ -22,26 +23,32 @@ export function rating({ stats: s }: Pick<Entrant, 'stats'>): number {
 }
 
 /** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
-export interface Rival extends Recruit { house: HouseId }
+export interface Rival extends Recruit { house: HouseId; move?: string }
 export interface RivalHouse { house: HouseId; riders: readonly Rival[] }
 
 /**
  * The seven houses you meet all career. The same seed always gives the same people, a little better every
- * season. None of them wears your colours.
+ * season. None of them wears your colours. The best riders already have a signature move, each a different
+ * one; `withMoves` adds the ones the others earn.
  */
 export function rivalHouses(seed: number, season: number, yours: HouseId): RivalHouse[] {
   const rng = branch(seed, 'rivals'), all: Recruit[] = [], strengths = rng.shuffle(T.rivals.houses);
-  const others = rng.shuffle(HOUSE_IDS).filter((h) => h !== yours);
+  const others = rng.shuffle(HOUSE_IDS).filter((h) => h !== yours), famous = branch(seed, 'moves').shuffle(MOVES).map((m) => m.id);
   return strengths.map((tiers, i) => {
     const house = others[i]!;
     const riders = tiers.map((tier, n): Rival => {
       const made = makeUnlike(rng, all, confusable, { tier });
       all.push(made);
       const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(made.ceilings[s], made.stats[s] + T.rivals.growth * (season - 1))])) as unknown as Stats;
-      return { ...made, id: `rival-${i}-${n}`, house, stats, overall: overallAs(stats, made.order) };
+      return { ...made, id: `rival-${i}-${n}`, house, stats, overall: overallAs(stats, made.order), ...(tier === 'star' ? { move: famous.pop()! } : {}) };
     });
     return { house, riders };
   });
+}
+
+/** The rivals with the moves their wins have earned. `ways` is by rider: every `CompetitionResult.ways` so far, added up. One who already has a move keeps it. */
+export function withMoves(houses: readonly RivalHouse[], ways: Readonly<Record<string, Ways>>): RivalHouse[] {
+  return houses.map((h) => ({ ...h, riders: h.riders.map((r) => { const move = r.move ?? moveEarned(ways[r.id] ?? {}); return move ? { ...r, move } : r; }) }));
 }
 
 /** Why a rider can't enter, or null if they can. Rivals keep to the same rules. */
@@ -51,7 +58,8 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats, traits }: Entrant): Entrant => ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}) });
+const entrant = ({ id, name, house, order, stats, traits, move }: Entrant): Entrant =>
+  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}) });
 
 /** Someone passing through, good enough for this company and allowed to ride. */
 function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {
