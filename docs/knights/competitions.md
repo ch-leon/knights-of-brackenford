@@ -75,6 +75,42 @@ Rerun it with `CONTEST_SURVEY=2500 npx vite-node tests/knights/contestBots.ts`.
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
+## Rivals who remember you
+
+Rules in `src/knights/rivals/`, tests in `tests/knights/rivals.test.ts`. The numbers are drafts.
+
+The house keeps a ledger of every joust with each of the 21 rivals. Each meeting adds bad blood: 1 for a
+win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
+
+| Level | Called | Bad blood | Extra renown for settling it |
+|---|---|---|---|
+| 0 | No hard feelings | 0 | – |
+| 1 | A bit of needle | 4 | 4 |
+| 2 | Bad blood | 9 | 8 |
+| 3 | Sworn enemies | 15 | 14 |
+
+- **Before a joust** you see the record ("Fourth time this season. You have won none of them.") and a taunt
+  that fits the feud and who is ahead.
+- **A Matter of Honour** is with the rival you have the worst feud with, out of those who have beaten you.
+  That holds however good they are, so its difficulty changes as your grudges do. With no such feud, the
+  opponent is picked as before.
+- **Winning it settles the feud,** pays the extra renown and starts them again at 0. Losing makes it worse.
+  Beating them anywhere else doesn't settle it.
+- **Between seasons** bad blood halves. The record is kept for good.
+- **Not remembered:** the odd contests, which have no jousts in them, wandering knights, and the Masked Stranger, because that would give the game away.
+
+Bots rode 60 careers of five seasons with four knights who enter all they can. Each row is for knights
+who start at that quality.
+
+| Quality | Sworn enemies after season 1, 3, 5 | Feuds settled | Extra renown, on top of |
+|---|---|---|---|
+| 35 | 0.2, 1.2, 1.3 | 2.3 | 20 on 421 |
+| 45 | 0.2, 0.9, 1.0 | 3.2 | 24 on 634 |
+| 55 | 0.1, 0.7, 0.6 | 3.9 | 28 on 942 |
+| 65 | 0.0, 0.4, 0.3 | 4.7 | 29 on 1,259 |
+
+Rerun it with `RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts`.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -117,6 +153,10 @@ matter (the cut-over plan's A4).
 
 - **The house (A1)** gets one plain result from `settle()`: crowns, renown, experience, hurts and each
   knight's record. Its `id` never changes, so apply each id once. The fee is paid on entry.
+- **The ledger** is the house's to keep. Start with `newLedger()`, pass the rivals through `callOut()` before
+  `enter()`, and call `noteCompetition()` beside `settle()`, adding its `renown` to the house. Save both
+  results together. Noting the same competition twice does nothing. `outlook()` leaves the extra renown out,
+  so show it from `fightingTalk()`, which also has the words for before a joust.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
   pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for
@@ -129,4 +169,4 @@ matter (the cut-over plan's A4).
 - Are these the right four odd ones, and which come next?
 - Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
 - Is two or three things a week the right amount?
-- Does losing to the same rival again and again start a feud?
+- Should beating a rival in a big final settle a feud too, or only A Matter of Honour?
