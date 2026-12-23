@@ -1,16 +1,17 @@
 // The competition rules (src/knights/tourney): the calendar, who may enter, how each shape runs, the
 // prizes, picking it up again after a reload, and whether each one is worth entering.
 import { describe, expect, it } from 'vitest';
-import { CONTEST_NUMBERS, contestOver, MOVES } from '../../src/knights/contest';
-import { CALLS } from '../../src/match/joust';
+import { CONTEST_IDS, CONTEST_NUMBERS, contestOver, MOVES } from '../../src/knights/contest';
+import { branch } from '../../src/knights/people/roll';
+import { CALLS, simulateJoust } from '../../src/match/joust';
 import {
   barred, COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, isOver, makeCall, makeMove, nextJoust, prizeFor, rating, refusal, rideNext, rideOut,
-  rivalHouses, seasonCalendar, settle, SHAPES, skipToMine, suitability, TOURNEY_TUNING,
+  rivalHouses, seasonCalendar, settle, SHAPES, skipToMine, sportOf, suitability, TOURNEY_TUNING,
 } from '../../src/knights/tourney';
 import { flat, offerOf, open, RICH, seeds, team } from './tourneyBots';
 
-/** The ones with lances, and the ones without. */
-const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].contest), ODD = COMPETITION_IDS.filter((id) => COMPETITION_NUMBERS[id].contest);
+/** The ones with lances, and the ones that share the odd contests' rules. Archery has its own tests. */
+const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].sport), ODD = COMPETITION_IDS.filter((id) => (CONTEST_IDS as readonly string[]).includes(COMPETITION_NUMBERS[id].sport ?? 'joust'));
 const inSave = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe('the season calendar', () => {
@@ -160,6 +161,26 @@ describe('riding a competition', () => {
   });
 });
 
+describe('the sports', () => {
+  it('fit their shapes: bouts of two everywhere, and everybody at once in a contest', () => {
+    for (const id of COMPETITION_IDS) {
+      const n = COMPETITION_NUMBERS[id];
+      expect(sportOf(n).kind, id).toBe(n.shape === 'contest' ? 'field' : 'pair');
+    }
+  });
+
+  it('leave a joust exactly as the joust itself would ride it', () => {
+    const jouster = (c: ReturnType<typeof open>, id: string) => { const e = c.entrants.find((x) => x.id === id)!, s = e.stats; return { id, name: e.name, house: e.house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } }; };
+    for (const id of JOUSTS) for (const seed of seeds(5)) {
+      const c = rideOut(open(id, seed));
+      c.bouts.forEach((b, i) => {
+        const m = simulateJoust({ seed: branch(c.offer.seed, `joust ${i}`).int(0, 0x7fffffff), left: jouster(c, b.left), right: jouster(c, b.right) }), fell = m.passes[m.passes.length - 1]!.fallen;
+        expect({ winner: b.winner, by: b.by, score: b.score, fallen: b.fallen }).toEqual({ winner: b[m.verdict!.winner], by: m.verdict!.by, score: m.score, fallen: fell && b[fell] });
+      });
+    }
+  });
+});
+
 describe('the odd contests on the calendar', () => {
   it('has four, open to anybody, and every season has them all', () => {
     expect(ODD).toHaveLength(4);
@@ -193,7 +214,7 @@ describe('the odd contests on the calendar', () => {
 
   it('can be left part way through and finished without you', () => {
     const one = makeMove(open('dragons', 3), 'safe').competition, done = rideOut(one);
-    expect(done.moves[0]).toBe('safe'); expect(done.moves).toHaveLength(CONTEST_NUMBERS.dragons.rounds); expect(isOver(done)).toBe(true);
+    expect(done.calls[0]).toBe('safe'); expect(done.calls).toHaveLength(CONTEST_NUMBERS.dragons.rounds); expect(isOver(done)).toBe(true);
   });
 });
 

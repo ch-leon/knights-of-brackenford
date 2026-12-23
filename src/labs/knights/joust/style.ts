@@ -16,6 +16,7 @@ export const JOUST_LAB_CSS = `
 .jl .jl-corner button.kl-face { height: 46px; }
 .jl-about { font-size: 12px; line-height: 1.35; color: var(--soft); }
 .jl-panel-foot { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; }
+.jl-field { min-height: 32px; max-width: 190px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised); color: var(--text); font: inherit; }
 .jl-seed { margin-right: auto; color: var(--soft); font-variant-numeric: tabular-nums; }
 @media (orientation: portrait) {
   .jl button.jl-view { padding: 0 3px; } .jl-views i { padding: 6px 5px; }
