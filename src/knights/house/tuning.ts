@@ -48,14 +48,14 @@ export const NAMED_AGE: Readonly<Record<KnightId, number>> = {
   torra: 30, cael: 26, pip: 17, iri: 24, hesper: 35, bram: 28, osric: 47, aldous: 45,
 };
 
-/** Ids into people/traits.ts. Each works at home, and none changes a wage. */
+/** Ids into people/traits.ts. Everyone has one that works at home, five have one for the joust, and none changes a wage. */
 export const NAMED_TRAITS: Readonly<Record<KnightId, readonly string[]>> = {
-  torra: ['thick-skull', 'geese'],
-  cael: ['good-nose', 'heavy-sleeper'],
-  pip: ['takes-notes', 'no-direction'],
+  torra: ['iron-seat', 'geese'],
+  cael: ['good-nose', 'slow-burner'],
+  pip: ['takes-notes', 'giant-killer'],
   iri: ['crowd-darling', 'silver-tongue'],
   hesper: ['perfectionist', 'no-fuss'],
-  bram: ['dragon-manners', 'foot-in-mouth'],
-  osric: ['healing-hands', 'homebody'],
+  bram: ['dragon-manners', 'hothead'],
+  osric: ['healing-hands', 'cool-head'],
   aldous: ['mother-hen', 'old-campaigner'],
 };
