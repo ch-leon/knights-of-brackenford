@@ -4,6 +4,7 @@ import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/kn
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el } from '../../../ui/dom';
 import { candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type Mail, type OpenScreen } from '../../game';
+import { bondReasons, bondText } from '../../bonds';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { crowns, face } from '../faces';
@@ -138,11 +139,20 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     ];
   }
 
+  /** The friends, rivals and quarrels in the party, and what each does here. With none, whom the last knight tapped has strong feelings about. */
+  function company(game: Game, offer: Offer, last?: HouseKnight): HTMLElement[] {
+    const { knights } = game.house, pairs = bondReasons(questDef(offer.questId).kind, knights.filter((k) => party.includes(k.id)));
+    if (pairs.length) return pairs.map((r) => toned(r.helps ? 'good' : 'bad', r.text));
+    const text = last && bondText(last, knights);
+    return text ? [el('small', { text })] : [];
+  }
+
   /** Beside Send, where it is always in sight: the chance, and why the last knight you tapped suits it or doesn't. */
   function odds(game: Game, offer: Offer): HTMLElement {
     const seen = outing(game, offer.id, party), about = candidates(game, offer).find((c) => c.knight.id === lastTapped);
     return el('div', { class: 'qs-odds', attrs: { 'aria-live': 'polite' } }, el('span', { class: 'kn-big', text: seen ? percent(seen.chance) : '–' }),
       el('div', {}, el('span', { text: about ? `${about.knight.name}: ${about.reason}` : 'Pick who goes to see their chances.' }),
+        ...company(game, offer, about?.knight),
         ...(seen?.missesGrand ? [toned('bad', 'They would miss the Grand Tourney.')] : about ? [] : [el('small', { text: `No more than ${QUESTING.mostAway} can be away on quests at once.` })])));
   }
 
