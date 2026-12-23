@@ -64,6 +64,7 @@ describe('the words', () => {
   it('say what a competition is and who it is for', () => {
     expect(shapeOf('goose')).toBe('Single joust');
     expect(shapeOf('bridge')).toBe('Hold the bridge, 5 challengers');
+    expect(shapeOf('pies')).toBe('Odd contest, 5 knights');
     expect(whoFor('goose')).toBeNull();
     expect(whoFor('garden')).toBe('Paladins, Clerics and Commanders only. Houses with 20 renown.');
     expect(howMany('neighbours')).toBe('Send 3 knights');
