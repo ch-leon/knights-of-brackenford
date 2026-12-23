@@ -154,11 +154,11 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     if (m) {
       return [heading(trip.offer.questId), el('div', { class: 'qs-tale' }, postcard(game, trip.offer.questId, 'away', trip.party),
         el('div', { class: 'kn-card kn-paper qs-letter' }, el('p', { text: m.letter.text }), el('p', { text: `Yours, ${nameList(trip.party.map((k) => k.name))}` }),
-          el('small', { text: `Say nothing and they carry on: ${percent(trip.chance)} for ${inShort(payFor(trip.offer.questId))}. Called home, they are back next week, unhurt, with nothing.` })))];
+          el('small', { text: `Say nothing and they carry on: ${percent(trip.chance)} for ${inShort(payFor(trip.offer.questId, undefined, trip.extraCoins))}. Called home, they are back next week, unhurt, with nothing.` })))];
     }
     const { questId } = trip.offer, gone = game.quests.week - trip.leftWeek, all = trip.backWeek - trip.leftWeek;
     return [heading(questId), el('div', { class: 'qs-tale' }, postcard(game, questId, 'away', trip.party), el('div', {},
-      facts(['Gone', nameList(trip.party.map((k) => k.name))], ['Back', `In ${weeks(trip.backWeek - game.quests.week)}${gone ? `, after ${gone} of ${all}` : ''}`], ...(trip.called ? [] : [['Chance', percent(trip.chance)] as const]), ...(how ? [['You said', how] as const] : []), ['Pays', trip.called ? 'Nothing' : payFor(questId, trip.answer).map(rewardWords).join(', ')])))];
+      facts(['Gone', nameList(trip.party.map((k) => k.name))], ['Back', `In ${weeks(trip.backWeek - game.quests.week)}${gone ? `, after ${gone} of ${all}` : ''}`], ...(trip.called ? [] : [['Chance', percent(trip.chance)] as const]), ...(how ? [['You said', how] as const] : []), ['Pays', trip.called ? 'Nothing' : payFor(questId, trip.answer, trip.extraCoins).map(rewardWords).join(', ')])))];
   }
 
   function returned(game: Game, n: Homecoming): HTMLElement[] {

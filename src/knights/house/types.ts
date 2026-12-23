@@ -23,7 +23,7 @@ export interface HouseKnight extends Figure {
   order: Order;
   stats: Stats;
   ceilings: Stats;
-  /** Ids into people/traits.ts. The eight named knights have none yet. */
+  /** Ids into people/traits.ts, one or two. */
   traits: readonly string[];
   /** Crowns, every week. Looked at again when a season ends. */
   wage: number;
@@ -40,8 +40,8 @@ export interface HouseKnight extends Figure {
   finds?: readonly GearFind[];
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */
   byname?: string;
-  /** Only the hired ones have these. */
   age?: number;
+  /** Only the hired ones have one. */
   background?: string;
 }
 

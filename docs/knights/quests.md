@@ -17,6 +17,18 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. The house game has it
 2. **Who goes.** Each quest uses two of the six stats. A knight is Ideal, Good, Fair or Poor for it,
    and the lab says why. Extra knights help a little. The chance shown is exactly the chance rolled,
    and it always sits between 5% and 95%.
+   Some traits count too, and the reason says so. They change the odds shown, so they are the odds rolled:
+
+   | Trait | On a quest |
+   |---|---|
+   | Good with Dragons, Afraid of Geese | 10 points better, or worse, on monster quests. The Goose War counts as geese |
+   | Silver Tongue, Says It Out Loud | 10 points better, or worse, at court |
+   | Old Campaigner, Homebody | 8 points better, or worse, on wars and anything of four weeks or more |
+   | Show-off | 5 points worse on all of them |
+   | Nose for Treasure | A quarter more crowns from a search |
+   | Holds the Map Upside Down | Everyone is away a week longer |
+
+   Ten points is worth 20% on a quest for one. Numbers: `src/knights/people/habits.ts`.
 3. **Being away.** A knight on a quest can't ride in a tourney. Before you send them, you see how
    many tourneys they'd miss and what those would have earned.
 4. **Coming home.** Success pays exactly what the board promised. Failure means hurt for a few weeks

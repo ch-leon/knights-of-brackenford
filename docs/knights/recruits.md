@@ -44,6 +44,7 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 
 ## Placeholders
 
-- **Only some traits do anything.** Fifteen work in the joust ([how](competitions.md#traits-in-the-joust)) and two change a wage.
-  The rest are words until something reads them.
+- **Most traits do something.** Fifteen work in the joust ([how](competitions.md#traits-in-the-joust)). The ones about training,
+  mending, quests, renown and wages work at home, with their numbers in `src/knights/people/habits.ts`. The rest are words
+  until something reads them.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.

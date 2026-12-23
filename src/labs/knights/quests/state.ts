@@ -1,10 +1,11 @@
 // src/labs/knights/quests/state.ts — the house the lab plays with, and the seed in its address.
 import { KNIGHT_IDS, KNIGHTS } from '../../../art/knights/roster';
+import { NAMED_TRAITS } from '../../../knights/house';
 import { bestFirst, nextPart, QUEST_IDS, QUEST_TUNING, questDef, startQuests, storyOf, type Ending, type QuestKnight, type QuestState } from '../../../knights/quests';
 import { QUEST_LAB_HASH } from '../route';
 
 /** The eight named knights. The real house (about 12) comes with the main game. */
-export const HOUSE: readonly QuestKnight[] = KNIGHT_IDS.map((id) => ({ id, name: KNIGHTS[id].name, stats: KNIGHTS[id].stats }));
+export const HOUSE: readonly QuestKnight[] = KNIGHT_IDS.map((id) => ({ id, name: KNIGHTS[id].name, stats: KNIGHTS[id].stats, traits: NAMED_TRAITS[id] }));
 
 /** `#questlab?seed=12`. A missing or silly seed gives the fallback. */
 export function seedFromHash(hash: string, fallback: number): number {

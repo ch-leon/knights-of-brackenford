@@ -1,7 +1,7 @@
 // src/knights/house/questing.ts — where the quest rules meet the house. The quests keep their own board. The
 // house decides who is free, takes everything they win and heals the hurt. The quests' purse is only the lab's.
 import { callHome, nameList, nextWeek, previewQuest, questDef, sendQuest, type QuestState } from '../quests';
-import { callBack, change, hurt, note, remember, send } from './house';
+import { callBack, change, hurt, note, remember, send, turnOf } from './house';
 import { takeSpoils } from './spoils';
 import type { HouseState } from './types';
 import type { HasHouse, WeekStep } from './week';
@@ -40,6 +40,8 @@ export function questsStep<G extends HasQuests>(): WeekStep<G> {
       for (const k of n.party) house = remember(house, k.id, n.success ? [`did:${n.questId}`] : [`failed:${n.questId}`, 'failed-quest']);
       for (const k of n.party) house = hurt(house, k.id, n.hurtWeeks, questDef(n.questId).title);
     }
-    return { ...game, house, quests };
+    // The house does the mending, and some of its knights mend faster or slower. The quests' own list follows it.
+    const next = turnOf(house) + 1, bed = Object.entries(house.hurt).filter(([, fit]) => fit > next).map(([id, fit]) => [id, quests.week + fit - next]);
+    return { ...game, house, quests: { ...quests, hurt: Object.fromEntries(bed) as QuestState['hurt'] } };
   } };
 }

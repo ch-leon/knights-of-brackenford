@@ -17,8 +17,8 @@ export function letterFrom(state: QuestState, trip: Expedition): Letter | null {
 }
 
 /** What a trip pays, after whatever you told them. Only crowns and renown change: there is no such thing as half a patron. */
-export function payFor(questId: QuestId, answer?: RoadAnswer): RewardItem[] {
-  const reward = rewardFor(questId);
+export function payFor(questId: QuestId, answer?: RoadAnswer, extraCoins = 0): RewardItem[] {
+  const reward = rewardFor(questId, extraCoins);
   if (!answer) return reward;
   const { pays } = QUEST_TUNING.letters[questDef(questId).kind][answer];
   return reward.map((r) => (r.kind === 'coins' ? { ...r, amount: Math.round(r.amount * pays / 5) * 5 } : r.kind === 'renown' ? { ...r, amount: Math.max(1, Math.round(r.amount * pays)) } : r));

@@ -13,7 +13,7 @@ import { KNIGHTS_LAB_CSS } from '../style';
 import { bootPostcards, postcardPicture, postcardsRequested, POSTCARDS_HASH } from './postcards';
 import { hashFor, HOUSE, nextSeed, openingFrom, seedFromHash, togglePick } from './state';
 import { QUEST_LAB_CSS } from './style';
-import { boardNews, FIT_NAMES, partyText, rewardText, weeks, whereText } from './words';
+import { boardNews, FIT_NAMES, hurtLines, partyText, rewardText, weeks, whereText } from './words';
 
 type Tab = 'board' | 'away';
 /** News big enough to stop for. */
@@ -121,6 +121,7 @@ export function bootQuestLab(): QuestLab {
   function showQuest(): void {
     const offer = offerNow(), trip = tripNow(), questId = offer?.questId ?? trip?.offer.questId;
     if (!questId) { quest.replaceChildren(h('p', { class: 'ql-pitch', text: tab === 'board' ? 'Nothing waiting for an answer.' : 'Nobody is out on a quest.' })); return; }
+    const picks = offer && previewQuest(state, HOUSE, offer.id, picked);
     const def = questDef(questId), part = partNumber(questId), recall = recallFor(state, questId), fact = (name: string, text: string): HTMLElement[] => [h('dt', { text: name }), h('dd', { text })];
     quest.replaceChildren(
       ...(trip ? [h('div', { class: 'ql-card-away' }, postcardPicture(questId, 'away', trip.party.map((k) => k.id)))] : []),
@@ -129,8 +130,8 @@ export function bootQuestLab(): QuestLab {
       ...(trip ? [] : [h('p', { class: 'ql-pitch', text: pitchFor(state, questId) })]),
       ...(recall ? [h('p', { class: 'ql-recall' }, h('b', { text: 'Last time: ' }), h('span', { text: recall }))] : []),
       h('dl', { class: 'ql-facts' },
-        ...(trip ? fact('Gone', `${nameList(trip.party.map((k) => k.name))}. Back in week ${trip.backWeek}.`) : fact('Takes', `${partyText(def.party)}, away for ${weeks(def.weeks)}`)),
-        ...fact('Pays', rewardFor(questId).map(rewardText).join(', ')), ...fact('Or else', `Home hurt for ${weeks(def.hurt)}, with nothing`)));
+        ...(trip ? fact('Gone', `${nameList(trip.party.map((k) => k.name))}. Back in week ${trip.backWeek}.`) : fact('Takes', `${partyText(def.party)}, away for ${weeks(picks?.ok ? picks.preview.weeksAway.length : def.weeks)}`)),
+        ...fact('Pays', (picks?.ok ? picks.preview.reward : rewardFor(questId, trip?.extraCoins)).map(rewardText).join(', ')), ...fact('Or else', `Home hurt for ${weeks(picks?.ok ? picks.preview.hurtWeeks : trip ? Math.max(...trip.party.map((k) => k.hurtWeeks ?? def.hurt)) : def.hurt)}, with nothing`)));
   }
   function showHouse(): void {
     const offer = offerNow();
@@ -175,7 +176,7 @@ export function bootQuestLab(): QuestLab {
       return;
     }
     const def = questDef(tale.questId), names = nameList(tale.party.map((k) => k.name)), title = tale.success ? `${names} did it` : `${names} came home hurt`;
-    const spoils = tale.success ? tale.reward.map((r) => h('li', {}, ...(r.kind === 'gear' ? [picture(GEAR_ICONS[r.gear.like])] : []), h('span', { text: rewardText(r) }))) : [h('li', { class: 'is-hurt', text: `Hurt for ${weeks(tale.hurtWeeks)}` }), h('li', { text: 'Nothing to show for it' })];
+    const spoils = tale.success ? tale.reward.map((r) => h('li', {}, ...(r.kind === 'gear' ? [picture(GEAR_ICONS[r.gear.like])] : []), h('span', { text: rewardText(r) }))) : [...hurtLines(tale.party, tale.hurtWeeks).map((text) => h('li', { class: 'is-hurt', text })), h('li', { text: 'Nothing to show for it' })];
     veil.replaceChildren(box({ 'data-won': String(tale.success), 'data-kind': def.kind }, title, h('div', { class: 'ql-postcard' }, postcardPicture(tale.questId, tale.success ? 'won' : 'lost', tale.party.map((k) => k.id))), h('header', {}, h('div', { class: 'ql-faces' }, ...tale.party.map((k) => portrait(k.id, k.name))), h('div', {}, h('h2', { text: title }), h('p', { text: `${def.title} · ${Math.round(tale.chance * 100)}% chance` }))),
       h('p', { text: tale.story }), h('ul', { class: 'ql-spoils', attrs: { 'aria-label': tale.success ? 'Rewards' : 'The damage' } }, ...spoils),
       ...(tale.more ? [h('p', { class: 'ql-more', text: 'You haven\'t heard the last of this.' })] : [])));

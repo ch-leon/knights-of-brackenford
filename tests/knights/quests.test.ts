@@ -1,10 +1,11 @@
 // The quest rules (src/knights/quests): offers, odds, being away, coming home, and the words.
 import { describe, expect, it, vi } from 'vitest';
-import { GEAR_IDS, STAT_IDS, STAT_NAMES } from '../../src/art/knights/roster';
+import { GEAR_IDS, STAT_IDS, STAT_NAMES, type KnightId } from '../../src/art/knights/roster';
 import {
   AGAIN, atHome, chanceFor, costOfAbsence, endWeek, fitOf, FOLLOWS, isTourneyWeek, nameList, nextPart, nextTourney, nextWeek, partNumber, pitchFor, previewQuest, QUEST_IDS, QUEST_KINDS, QUEST_NUMBERS, QUEST_TUNING,
   questDef, QUESTS, reasonFor, recallFor, rewardFor, sendQuest, startQuests, storyOf, tellStory, tourneyTakings, whereabouts, type Ending, type News, type QuestId, type QuestKnight, type QuestState,
 } from '../../src/knights/quests';
+import { NAMED_TRAITS } from '../../src/knights/house';
 import { questLabRequested } from '../../src/labs/knights/route';
 import { HOUSE as LAB_HOUSE, hashFor, nextSeed, openingFrom, seedFromHash, togglePick } from '../../src/labs/knights/quests/state';
 import { rewardText } from '../../src/labs/knights/quests/words';
@@ -473,6 +474,8 @@ describe('#questlab', () => {
 
   it('has words for every reward, and the eight named knights', () => {
     for (const id of QUEST_IDS) for (const r of rewardFor(id)) expect(rewardText(r)).toMatch(/\w{3}/);
-    expect(LAB_HOUSE).toEqual(HOUSE);
+    expect(LAB_HOUSE).toEqual(HOUSE.map((k) => ({ ...k, traits: NAMED_TRAITS[k.id as KnightId] })));
+    // Their traits must not leave a quest with nobody for it.
+    for (const id of QUEST_IDS) expect(LAB_HOUSE.some((k) => ['ideal', 'good'].includes(fitOf(id, k))), id).toBe(true);
   });
 });

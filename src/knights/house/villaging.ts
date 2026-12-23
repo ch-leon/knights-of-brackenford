@@ -3,7 +3,7 @@
 // village moves, it is lent the house's crowns and knights, and what they earn goes straight back.
 //
 // One village day is one house week. A knight's week at home is worth TRAINING.week experience whether they
-// are watched or not: lessons in the yards come out of it, and choose the stat. A town with yards side by
+// are watched or not, give or take their traits: lessons in the yards come out of it, and choose the stat. A town with yards side by
 // side can teach more than that, up to VILLAGE.lessonsPerDay.
 import { STAT_IDS, type StatId } from '../../art/knights/roster';
 import { building, BUILDING_IDS, type BuildingId } from '../../art/knights/village/catalogue';
@@ -11,6 +11,7 @@ import {
   advance, DAY, headTo, move, newVillage, place, planOf, refundFor, refusalWords, remove, TRADES, VILLAGE,
   type Check, type Land, type Resident, type Stats, type Village, type VillageEvent,
 } from '../village';
+import { trainingRate } from './habits';
 import { atHome, change, giveStat, knightIn, spend } from './house';
 import { TRAINING } from './tuning';
 import type { HouseState } from './types';
@@ -43,8 +44,8 @@ export function villageOf({ house, village }: HasTown): Village {
         : { id: k.id, x: gate?.x ?? 0, y: gate?.y ?? 0, energy: VILLAGE.homeEnergy, doing: { kind: 'idle', left: 1 + i * VILLAGE.ticksPerSecond }, last: null };
       return {
         ...at, stats: { ...k.stats }, ceilings: k.ceilings, practice: { ...practice[k.id] }, lessons: (house.taught?.[k.id] ?? 0) / LESSON_XP,
-        // Nobody trains while they are owed wages. They will still work, which helps pay them.
-        pace: house.owed > 0 ? 0 : 1,
+        // Nobody trains while they are owed wages, or in a week they slept through. They will still work, which helps pay them.
+        pace: house.owed > 0 ? 0 : trainingRate(house, k.id),
       };
     }),
   };

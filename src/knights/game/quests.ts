@@ -67,7 +67,7 @@ export function sendParty(game: Game, offerId: string, ids: readonly string[]): 
 export interface Mail { trip: Expedition; letter: Letter; /** What each answer would make of it. Saying nothing leaves it as it is. */ after: Readonly<Record<RoadAnswer, { chance: number; pays: readonly RewardItem[] }>> }
 /** Letters waiting for an answer. */
 export const mail = (game: Game): Mail[] => game.quests.out.flatMap((trip): Mail[] => {
-  const letter = letterFrom(game.quests, trip), told = (answer: RoadAnswer): Mail['after'][RoadAnswer] => ({ chance: chanceAfter(trip, answer), pays: payFor(trip.offer.questId, answer) });
+  const letter = letterFrom(game.quests, trip), told = (answer: RoadAnswer): Mail['after'][RoadAnswer] => ({ chance: chanceAfter(trip, answer), pays: payFor(trip.offer.questId, answer, trip.extraCoins) });
   return letter ? [{ trip, letter, after: { push: told('push'), safe: told('safe') } }] : [];
 });
 export function reply(game: Game, offerId: string, answer: RoadAnswer | 'home'): { ok: true; game: Game } | { ok: false; message: string } {

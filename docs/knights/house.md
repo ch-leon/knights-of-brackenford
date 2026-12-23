@@ -46,6 +46,22 @@ house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three t
 - You never owe more than two weeks. The rest is forgiven.
 - You can let a knight go, down to your last one.
 
+**Traits** change some of this. Their numbers are all in `src/knights/people/habits.ts`:
+
+| Trait | At home |
+|---|---|
+| Takes Notes | Trains a quarter faster |
+| Perfectionist | Trains a quarter faster, but learns half as much from a competition they lost a joust in |
+| Heavy Sleeper | Sleeps through one week's training in five |
+| Mother Hen | The two youngest train a quarter faster while they are at home and well |
+| Thick Skull | Hurt for a week less, but never under a week |
+| Glass Jaw, Daredevil | Hurt for a week more |
+| Healing Hands | While they are at home and well, everyone in the infirmary mends two weeks in one |
+| Crowd Darling, Hates a Fuss | A quarter more, or less, renown for their share of the wins |
+
+The ones for quests are in [quests.md](quests.md). Each of the eight named knights has two, in `NAMED_TRAITS`. Traits
+about riding and fighting are still only words.
+
 **The village** has no purse and no stats of its own. What it earns goes in the house's, buildings are paid for out
 of it, and a point earned in the pell yard is on the knight who rides. One village day, a minute at 1×, is one week.
 
@@ -53,6 +69,7 @@ of it, and a point earned in the pell yard is on the knight who rides. One villa
 - Lessons come out of the week's training, not on top of it. So a knight at home always learns about two points a
   week. The yards decide which stats, and only a town with yards side by side teaches more.
 - Lessons stop at the knight's ceiling. While wages are owed nobody takes any, but they still work.
+- A knight's own rate of learning (`trainingRate()`) counts in the yards too. A Heavy Sleeper who overslept takes no lessons that week.
 - The hurt and the busy are off the streets at once. They set out from the keep when they are back.
 - Watching the week, skipping it or watching half of it comes to the same.
 
@@ -109,15 +126,15 @@ keep, a barracks, a field and a pell yard, and built more when it had four weeks
 
 | A house that | Weeks in debt | Knights after 1 / 3 / 6 seasons | Weeks of wages put by, after 1 / 3 / 6 |
 |---|---|---|---|
-| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 13 / 21 |
-| hires and builds anything it can afford that day | 13% | 10 / 12 / 12 | 0 / 12 / 19 |
-| hires carefully, and answers quests | 0% | 10 / 12 / 12 | 4 / 13 / 22 |
-| never hires | 0% | 4 / 4 / 4 | 6 / 30 / 54 |
+| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 13 / 20 |
+| hires and builds anything it can afford that day | 15% | 10 / 12 / 12 | 0 / 11 / 15 |
+| hires carefully, and answers quests | 0% | 10 / 12 / 12 | 4 / 12 / 22 |
+| never hires | 0% | 4 / 4 / 4 | 6 / 28 / 50 |
 
 - **The village helps, but you still have to ride.** Four knights in a small town earn about 26 crowns a week, and the
   keep adds 40, against 86 of wages. A house that never rides or builds is in debt within two seasons.
 - **From the fourth season there is too much money.** A full town adds roughly 100 crowns a week, and once it is built there is
-  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 21.
+  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 20.
 - **Quests don't make a house richer.** One that answers them ends up with about the same crowns, probably because a knight away
   isn't working in the village. It gets fields, patrons, finds and new knights for its trouble.
 - **"One good tourney run pays a full house for a month"** is true of winning the Grand Tourney (1,000
@@ -141,7 +158,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   knight needs a `joins` in `content.ts`, saying who turns up.
 - **Names:** the New names screen asks. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
-- **Traits do nothing yet,** apart from the two that change a wage.
+- **Training from anywhere else:** multiply it by `trainingRate()`, so that traits count there too.
 
 ## Open, for Leon
 

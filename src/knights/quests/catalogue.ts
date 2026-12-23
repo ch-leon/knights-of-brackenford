@@ -21,9 +21,9 @@ function define(id: QuestId): QuestDef {
 const DEFS = new Map(QUEST_IDS.map((id) => [id, define(id)]));
 export const questDef = (id: QuestId): QuestDef => DEFS.get(id)!;
 
-/** What a quest pays if it goes well, all of it known before anyone leaves. */
-export function rewardFor(id: QuestId): RewardItem[] {
-  const { pay, gear, patron } = questDef(id), out: RewardItem[] = [];
+/** What a quest pays if it goes well, all of it known before anyone leaves. `extraCoins` is what this party would find on top. */
+export function rewardFor(id: QuestId, extraCoins = 0): RewardItem[] {
+  const { gear, patron, ...def } = questDef(id), pay = { ...def.pay, coins: def.pay.coins + extraCoins }, out: RewardItem[] = [];
   for (const kind of ['coins', 'renown', 'land', 'knight'] as const) if (pay[kind] > 0) out.push({ kind, amount: pay[kind] });
   if (pay.gear > 0 && gear) out.push({ kind: 'gear', amount: pay.gear, gear });
   if (pay.patron > 0 && patron) out.push({ kind: 'patron', amount: pay.patron, patron });
