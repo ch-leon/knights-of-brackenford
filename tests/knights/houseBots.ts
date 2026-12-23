@@ -2,8 +2,9 @@
 // see whether the money works. The village is only the 40 crowns its keep hands over, once a week: no shops,
 // no fields and nothing to build. Everything else comes from riding, and goes on wages, entry fees and hiring. Used by house.test.ts; for the tables, run:
 //   HOUSE_SURVEY=200 npx vite-node tests/knights/houseBots.ts
-import { applyResult, atHome, change, endWeek, hire, letGo, newHouse, overallOf, send, spend, turnOf, wageBill, type HouseKnight, type HouseState, type Outcome, type WeekStep } from '../../src/knights/house';
+import { applyResult, atHome, change, endWeek, hire, letGo, newHouse, overallOf, questsStep, send, sendOnQuest, spend, turnOf, wageBill, type HouseKnight, type HouseState, type Outcome, type WeekStep } from '../../src/knights/house';
 import { nextWeek, openBoard } from '../../src/knights/people';
+import { bestFirst, chanceFor, questDef, startQuests, type QuestState } from '../../src/knights/quests';
 import { COMPETITION_NUMBERS, COMPETITIONS, enter, rating, refusal, rideOut, rivalHouses, seasonCalendar, settle, type Offer, type RivalHouse } from '../../src/knights/tourney';
 import { VILLAGE } from '../../src/knights/village';
 
@@ -14,10 +15,14 @@ export interface Style {
   cushion: number;
   /** Watches what the last 12 weeks earned: keeps the wage bill inside this share of it, and lets somebody go after three weeks in debt. */
   within?: number;
+  /** Sends whoever is left at home on quests they will probably manage, keeping two back. */
+  quests?: boolean;
 }
 export const STYLES = {
   /** Enters what suits, and grows only as far as its earnings will carry. */
   sensible: { dare: 8, cushion: 4, within: 0.9 },
+  /** The same, and answers quests with whoever isn't riding. */
+  questing: { dare: 8, cushion: 4, within: 0.9, quests: true },
   /** The same, but the four it starts with are enough. */
   small: { dare: 8, cushion: Infinity },
   /** Hires whenever there is a little put by, whatever the wages come to. */
@@ -28,7 +33,8 @@ export const STYLES = {
   idle: { dare: -Infinity, cushion: Infinity },
 } as const satisfies Record<string, Style>;
 
-const KEEP: WeekStep<{ house: HouseState }> = { id: 'keep', when: 'village', run: (g) => ({ house: change(g.house, { crowns: VILLAGE.dawnCoins }, 'The keep') }) };
+interface Game { house: HouseState; quests: QuestState }
+const KEEP: WeekStep<Game> = { id: 'keep', when: 'village', run: (g) => ({ ...g, house: change(g.house, { crowns: VILLAGE.dawnCoins }, 'The keep') }) };
 
 const must = (o: Outcome): HouseState => { if (!o.ok) throw new Error(o.message); return o.house; };
 
@@ -51,6 +57,16 @@ function compete(h: HouseState, year: readonly Offer[], rivals: readonly RivalHo
   return h;
 }
 
+function answerQuests(game: Game): Game {
+  for (const { id, questId } of game.quests.offers) {
+    const free = bestFirst(questId, atHome(game.house)), [fewest] = questDef(questId).party, party = free.slice(0, fewest);
+    if (free.length < fewest + 2 || chanceFor(questId, party) < 0.6) continue;
+    const gone = sendOnQuest(game, id, party.map((k) => k.id));
+    if (gone.ok) game = gone.game;
+  }
+  return game;
+}
+
 export interface Career {
   house: HouseState;
   /** At the end of each season: knights, this week's wages, crowns, average overall. */
@@ -61,7 +77,7 @@ export interface Career {
 }
 
 export function playHouse(seed: number, seasons: number, style: Style, start: HouseState = newHouse({ seed, name: 'Bot', colours: 'lastlight-teal' })): Career {
-  let house = start, board = openBoard(seed), run = 0, rivals: readonly RivalHouse[] = [], year: readonly Offer[] = [];
+  let house = start, board = openBoard(seed), quests = startQuests(seed), run = 0, rivals: readonly RivalHouse[] = [], year: readonly Offer[] = [];
   const earned: number[] = [], all = (h: HouseState): number => h.tally.earned + h.seasons.reduce((n, s) => n + s.earned, 0);
   const out: Career = { house, seasons: [], weeks: seasons * 12, owing: 0, longest: 0 };
   for (let i = 0; i < out.weeks; i++) {
@@ -77,7 +93,8 @@ export function playHouse(seed: number, seasons: number, style: Style, start: Ho
       const spare = atHome(house).sort((a, b) => rating(b) - rating(a)).slice(3).sort((a, b) => b.wage - a.wage)[0];
       if (spare) house = must(letGo(house, spare.id));
     }
-    house = endWeek({ house }, [KEEP]).house; board = nextWeek(board);
+    if (style.quests) ({ house, quests } = answerQuests({ house, quests }));
+    ({ house, quests } = endWeek({ house, quests }, style.quests ? [KEEP, questsStep()] : [KEEP])); board = nextWeek(board);
     run = house.owed ? run + 1 : 0; out.owing += house.owed ? 1 : 0; out.longest = Math.max(out.longest, run);
     if (house.week === 1) out.seasons.push({
       knights: house.knights.length, bill: wageBill(house), crowns: house.crowns, earned: house.seasons[house.seasons.length - 1]!.earned,
