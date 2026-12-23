@@ -3,10 +3,11 @@
 Leon's call, 23 December 2026: **a lot of different types of tourneys and competitions to enter**
 ([bible](bible.md), section 9), **odd ones included**. These are the rules for them. The names, numbers
 and mix are drafts. Nothing here is connected to the main game. The four odd ones can be played now at
-`#contestlab`.
+`#contestlab`, on the screen the house game will use.
 
 - Rules: `src/knights/tourney/`. Every number is in `tuning.ts`, every word in `content.ts`. The odd
   contests' own games are in `src/knights/contest/`, set out the same way.
+- The odd contests' screen: `src/knights/contest/screen/`. How to open it is in [contest-screen.md](contest-screen.md).
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
 - Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
@@ -284,7 +285,7 @@ there to 41%.
 ## Open, for Leon
 
 - Are these the right four odd ones, and which come next?
-- Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
+- Do the odd contests' scenes suit them? Pies are eaten at a table, dragons are ridden, poems have a stage and hats have scarecrows. They are drafts.
 - Is two or three things a week the right amount?
 - Is seven places and a local hero the right split, and should the hero be your choice or the best of yours?
 - Should beating a rival in a big final settle a feud too, or only A Matter of Honour?
