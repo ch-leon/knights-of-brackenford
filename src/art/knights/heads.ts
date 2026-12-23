@@ -45,6 +45,39 @@ function plume(b: Brush, ramp: Ramp, x: number, y: number, sway: number, size = 
 
 const barrel: ToneAt = (x) => (x < -10 ? 1 : x < -7 ? 2 : x < -2 ? 3 : x < 7 ? 2 : x < 10 ? 1 : 0);
 
+// What sits on a head and can come off it.
+function softCap(b: Brush, c: Livery, m: Mood): void {
+  b.limb(FLAME, [-6, -9], [-14, -17 + m.sway], 1.4, 2.2); b.stamp();
+  b.ball(c.cloth, -2, -8.5, 11.5, 6.4, -8);
+  b.limb(c.cloth, [-11, -5], [12, -7], 2.4, 2);
+  b.stamp();
+  b.line(c.trim[2], -11, -4, 0, -5, 12, -6); b.line(c.cloth[1], -11, -7, 0, -8, 12, -8);
+  b.stamp(null);
+}
+const FAR_BONE: Ramp = [BONE[0], BONE[0], BONE[1], BONE[2], BONE[3]];
+function horn(b: Brush, x: number, s: number, r: Ramp): void {
+  b.limb(r, [x, -5], [x + 7 * s, -8], 3.4, 2.8); b.limb(r, [x + 7 * s, -8], [x + 9 * s, -17], 2.8, 0.9);
+  b.stamp();
+}
+function ironDome(b: Brush, c: Livery): void {
+  b.poly(IRON, (x, y) => (y < -9 && x < 2 ? 4 : x < -5 ? 3 : x < 6 ? 2 : 1), -12.5, -3, -11.5, -8, -6, -13, 2, -14.5, 9, -12, 13, -7, 13.5, -3);
+  b.stamp();
+  b.poly(IRON, 3, 6, -3, 8.5, -3, 8, 4, 6.5, 4); b.stamp();
+  b.poly(c.trim, (x) => (x < 0 ? 3 : x < 8 ? 2 : 1), -13, -5.4, 13.5, -5.4, 13.5, -2.8, -13, -2.8);
+  for (const x of [-10, -5, 1, 10]) b.dot(c.trim[4], x, -4);
+  b.line(IRON[4], 1, -13, 1, -6);
+  b.stamp(null);
+}
+function crown(b: Brush, c: Livery): void {
+  b.poly(GOLD, (x, y) => (y > -5 ? (x < -2 ? 3 : 1) : x < -5 ? 4 : x < 7 ? 3 : 2),
+    -13, -3, -14, -14, -9, -9, -5.5, -17, -1.5, -10, 3, -19, 7, -10, 11, -16, 12, -9, 15, -13, 13.5, -3);
+  b.stamp();
+  b.line(GOLD[1], -12, -6, 13, -6); b.line(GOLD[4], -12, -4, -4, -4);
+  for (const [x, y] of [[-6, -5], [10, -5]]) { b.dot(c.cloth[2], x, y); b.dot(c.cloth[3], x, y - 1); }
+  b.grid(['.r.', 'rRr', '.d.'], { r: c.cloth[2], R: c.cloth[4], d: c.cloth[0] }, 3, -8);
+  b.stamp(null);
+}
+
 const HEADS: Readonly<Record<Head, DrawHead>> = {
   // Torra: a full helm with a crossed eye slit and a big house plume.
   bascinet(b, c, m) {
@@ -96,12 +129,7 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     else b.grid(['kwwwk', '.kkk.'], { k: SKIN[0], w: 0xffffff }, 6, 8.5);
     b.dot(SKIN[1], 3, 6.5); b.dot(SKIN[1], 9.5, 7);
     b.stamp(null);
-    b.limb(FLAME, [-6, -9], [-14, -17 + m.sway], 1.4, 2.2); b.stamp();
-    b.ball(c.cloth, -2, -8.5, 11.5, 6.4, -8);
-    b.limb(c.cloth, [-11, -5], [12, -7], 2.4, 2);
-    b.stamp();
-    b.line(c.trim[2], -11, -4, 0, -5, 12, -6); b.line(c.cloth[1], -11, -7, 0, -8, 12, -8);
-    b.stamp(null);
+    softCap(b, c, m);
   },
 
   // Iri: silver helm, tall white wings, eyes lit from inside.
@@ -157,11 +185,7 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
 
   // Bram: horns, a nose guard, and mostly beard.
   horned(b, c, m) {
-    const horn = (x: number, s: number, r: Ramp): void => {
-      b.limb(r, [x, -5], [x + 7 * s, -8], 3.4, 2.8); b.limb(r, [x + 7 * s, -8], [x + 9 * s, -17], 2.8, 0.9);
-      b.stamp();
-    };
-    horn(9, 0.75, [BONE[0], BONE[0], BONE[1], BONE[2], BONE[3]]);
+    horn(b, 9, 0.75, FAR_BONE);
     b.ball(BROWN, 1, 6, 12.5, 9.5); b.stamp();
     b.ball(TAN, 4, 1, 9, 8.5, 0, 0.2); b.stamp(BROWN[0]);
     face(b, { ...m, blink: m.blink }, TAN, BROWN[0], 'fierce');
@@ -174,14 +198,8 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     else b.line(BROWN[3], 1, 7, 5, 6, 9, 7);
     for (const [x, y] of [[-3, 9], [1, 12], [5, 13], [8, 10]]) b.line(BROWN[1], x, y, x, y + 2);
     b.stamp(null);
-    b.poly(IRON, (x, y) => (y < -9 && x < 2 ? 4 : x < -5 ? 3 : x < 6 ? 2 : 1), -12.5, -3, -11.5, -8, -6, -13, 2, -14.5, 9, -12, 13, -7, 13.5, -3);
-    b.stamp();
-    b.poly(IRON, 3, 6, -3, 8.5, -3, 8, 4, 6.5, 4); b.stamp();
-    b.poly(c.trim, (x) => (x < 0 ? 3 : x < 8 ? 2 : 1), -13, -5.4, 13.5, -5.4, 13.5, -2.8, -13, -2.8);
-    for (const x of [-10, -5, 1, 10]) b.dot(c.trim[4], x, -4);
-    b.line(IRON[4], 1, -13, 1, -6);
-    b.stamp(null);
-    horn(-9, -1, BONE);
+    ironDome(b, c);
+    horn(b, -9, -1, BONE);
   },
 
   // Osric: a bald crown, a ring of grey, and patience.
@@ -215,13 +233,7 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     if (m.shout) b.grid(['kkkkk', 'krrrk', '.kkk.'], { k: 0x4a1a24, r: 0xe0605a }, 6, 8.5);
     b.line(WHITE_HAIR[4], 1, 6, 5, 5.5, 10, 6); b.line(WHITE_HAIR[1], 3, 11, 4, 14);
     b.stamp(null);
-    b.poly(GOLD, (x, y) => (y > -5 ? (x < -2 ? 3 : 1) : x < -5 ? 4 : x < 7 ? 3 : 2),
-      -13, -3, -14, -14, -9, -9, -5.5, -17, -1.5, -10, 3, -19, 7, -10, 11, -16, 12, -9, 15, -13, 13.5, -3);
-    b.stamp();
-    b.line(GOLD[1], -12, -6, 13, -6); b.line(GOLD[4], -12, -4, -4, -4);
-    for (const [x, y] of [[-6, -5], [10, -5]]) { b.dot(c.cloth[2], x, y); b.dot(c.cloth[3], x, y - 1); }
-    b.grid(['.r.', 'rRr', '.d.'], { r: c.cloth[2], R: c.cloth[4], d: c.cloth[0] }, 3, -8);
-    b.stamp(null);
+    crown(b, c);
   },
 };
 
@@ -230,3 +242,14 @@ export function drawHead(b: Brush, head: Head, colours: Livery, mood: Mood): voi
   HEADS[head](b, colours, mood);
 }
 
+
+/** The hat on its own, with nobody in it. A hood and a shaved head have nothing to lose. */
+const LOOSE: Partial<Record<Head, DrawHead>> = {
+  bascinet: HEADS.bascinet, greatHelm: HEADS.greatHelm, cap: softCap, crowned: crown,
+  // No light behind the eyes once it is empty.
+  winged(b, c, m) { HEADS.winged(b, c, { ...m, blink: true }); b.poly(IRON, 0, 1, -2, 13, -2, 12, 4, 9, 10, 5, 10, 2, 5); b.stamp(null); },
+  horned(b, c) { horn(b, 9, 0.75, FAR_BONE); ironDome(b, c); horn(b, -9, -1, BONE); },
+};
+export const losesHat = (head: Head): boolean => head in LOOSE;
+/** Draw that hat, where the head would be. */
+export function drawHat(b: Brush, head: Head, colours: Livery, mood: Mood): void { LOOSE[head]?.(b, colours, mood); }
