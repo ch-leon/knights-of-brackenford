@@ -59,6 +59,7 @@ it is in the football game's first load.
 - **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides. To add one that
   isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
+- **Between two jousts comes [the tent](competitions.md#the-tent-between-rounds),** with time for one job.
 - **Walk out halfway and your knights finish without you** when the week ends.
 - **The twist of the day** is named on the calendar from the season's first day, and explained on this week's cards and
   the entry page. The chances shown there already count it ([competitions](competitions.md)).

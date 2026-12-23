@@ -162,7 +162,6 @@ often the trait mattered in an even joust.
 - The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
   what has been spent from joust to joust.
 - `outlook()` counts traits, so the odds before you enter are honest.
-- Cracked shields and tired horses still reset between jousts.
 
 ### Bending the joust's rules from anywhere else
 
@@ -190,6 +189,50 @@ between rounds and signature moves later. The joust never asks where an effect c
 | `guess` | Their tell points anywhere, and means nothing |
 
 A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
+## The tent between rounds
+
+Cracked shields and tired horses carry into a rider's next joust in the same competition. In between there
+is time for **one job**. Everything is as good as new again at the next competition.
+
+| Job | What it does | Worth most when |
+|---|---|---|
+| Mend the shield | Every crack goes | It is cracked |
+| Rest the horse | It is fresh again, and in the next joust one scrape on a spur breaks the lance | It has been spurred a lot, and you mean to spur again |
+| Calm the knight | In the next joust, the first time being out-called would change the hit, less than half of it counts | You don't trust yourself to read the rival |
+| Send Pip to spy | The rival's tell in the first pass is certain to be true | You read tells and the rival is hard to read |
+
+Wins in a hundred in the next joust, both riders at 50 in every stat, 10,000 jousts each. "Reads" is a
+rider who answers the tell.
+
+| They come in with | Rides | No job | Mend | Rest | Calm | Spy |
+|---|---|---:|---:|---:|---:|---:|
+| Nothing wrong | Without you | 50 | | | 54 | 50 |
+| Nothing wrong | Reads | 61 | | | 64 | 64 |
+| Horse spurred twice | Without you | 50 | | 52 | 54 | 50 |
+| Horse spurred twice | Reads | 59 | | 64 | 61 | 61 |
+| One crack | Without you | 44 | 50 | | 48 | 44 |
+| One crack | Reads | 54 | 61 | | 57 | 57 |
+| One crack, spurred twice | Without you | 43 | 50 | 46 | 47 | 43 |
+| One crack, spurred twice | Reads | 52 | 59 | 57 | 55 | 55 |
+
+- **Rivals carry wear too.** Their squire mends a cracked shield first and otherwise rests a tired horse.
+  Your own squire does the same if you never choose, and for any joust you leave to your knights.
+- **Rules** are in `src/knights/tourney/tent.ts`, numbers in `TENT_TUNING`. Each finished `Bout` keeps the
+  wear in `worn`, and the job sits in the competition's `tent` until that joust is over. No dice are thrown,
+  so a reload gives the same joust.
+- **For a screen:** `tentNow(competition)` is null unless there is a job to choose, which is before every
+  joust of your knight's but their first of the day. `chooseJob()` returns the competition to save, and can
+  be called again to change it until the first call. `pointless()` says why a job would be wasted.
+- **The screen** is `tentScreen()` in `src/knights/ui/tent.ts`. The house game opens it from
+  the results, before each joust but a knight's first (`src/knights/ui/screens/contest.ts`). There, `tentIn(game)` says when and `doJob(game, job)` keeps
+  the choice:
+
+  ```ts
+  const tent = tentIn(game);
+  if (tent) root.append(tentScreen({ tent, onJob: (job) => { save(game = doJob(game, job)); return tentIn(game); }, onRide: openTheJoust }));
+  ```
+- The odds in the table further down hardly moved: at most two wins in a hundred either way.
 
 ## Getting hurt
 

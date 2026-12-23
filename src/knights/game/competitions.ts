@@ -7,8 +7,8 @@ import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUn
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, isOver, makeCall, nextJoust, playCall, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
-  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RivalHouse, type SportId,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, isOver, makeCall, nextJoust, playCall, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow,
+  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -41,7 +41,7 @@ type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
 const applicant = (h: HouseState): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown });
-const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats });
+const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}) });
 
 let met: { key: string; houses: RivalHouse[] } | null = null;
 /** The seven rival houses this season. */
@@ -128,6 +128,10 @@ const carryOn = (game: Game, c: Competition): Game => with_(game, game.house, { 
 export const toMine = (game: Game): Game => carryOn(game, skipToMine(running(game)));
 /** Let your knight ride the next joust, or the rest of this one, without you. */
 export const leaveThemToIt = (game: Game): Game => carryOn(game, rideNext(running(game)));
+/** The tent before your knight's next joust, or null when there is no job to choose. */
+export const tentIn = (game: Game): Tent | null => { const c = game.competitions.running; return c && tentNow(c); };
+/** Spend the time between two jousts on this. Save the game that comes back. */
+export const doJob = (game: Game, job: TentJob): Game => carryOn(game, chooseJob(running(game), job));
 /** Make your call. Save the game that comes back before showing the pass. */
 export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatch } {
   const { competition, joust } = makeCall(running(game), call);

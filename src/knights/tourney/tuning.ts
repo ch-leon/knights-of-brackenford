@@ -99,3 +99,13 @@ export const TOURNEY_TUNING = {
   /** The chance that a fall leaves a knight hurt, and for how many weeks. */
   hurt: { chance: 0.3, weeks: [1, 2] as const },
 } as const;
+
+/** The tent between rounds (tent.ts). A mend and a rest put right all the wear of their kind. */
+export const TENT_TUNING = {
+  /** For a calmed knight: how many times in the next joust, and the share of being out-called that still counts then. */
+  calm: { uses: 1, lost: 0.4 },
+  /** For a rested horse: how many times in the next joust a scrape on a spur breaks the lance. */
+  rest: { uses: 1 },
+  /** For a rival Pip has watched: how often their tell is true in the first pass. */
+  spy: { honest: 1 },
+} as const;

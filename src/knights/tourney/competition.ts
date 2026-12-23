@@ -11,8 +11,9 @@ import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
 import { sportOf, type FieldResult, type PairSport, type SportId, type SPORTS } from './sports';
+import { pointless, squiresJob, wearOf } from './tent';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
-import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing } from './types';
+import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing, TentJob, Wear } from './types';
 
 /** What the entry desk asks about the house. */
 export interface Applicant { house: HouseId; crowns: number; renown: number }
@@ -92,12 +93,45 @@ export function currentPopinjay(c: Competition): { me: string; game: Popinjay } 
 
 export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);
 
-/** The competition with this match played as far as it has got. A finished bout of two is written down and its calls forgotten. */
+/** The competition with this match played as far as it has got. A finished bout of two is written down, and its calls and the tent before it forgotten. */
 function kept(c: Competition, p: Pairing | null, match: unknown): Competition {
   const sport = pairSport(c), done = p && sport?.result(match);
   if (!p || !done) return { ...c, calls: sportOf(rowOf(c)).callsOf(match) };
   const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen], ...done.after };
-  return { ...c, bouts: [...c.bouts, bout], calls: [] };
+  const { tent: _done, ...rest } = c;
+  return { ...rest, bouts: [...c.bouts, bout], calls: [] };
+}
+
+/** Your knight's tent before their next joust. */
+export interface Tent {
+  knight: Entrant;
+  rival: Entrant;
+  /** "Semi-final". */
+  label: string;
+  /** How each of them came back from their last joust, before any job is done. */
+  wear: Wear;
+  rivalWear: Wear;
+  /** What the rival's squire is doing about it. */
+  rivalJob: TentJob | null;
+  /** The job already chosen. It can be changed until the first call. */
+  chosen: TentJob | null;
+  /** The job that gets done if you never choose. */
+  squire: TentJob | null;
+}
+/** The tent, if you have a job to choose: your knight has ridden today, is up next, and has not been called yet. */
+export function tentNow(c: Competition): Tent | null {
+  const next = nextJoust(c);
+  if (sportIn(c) !== 'joust' || !next?.yours || c.calls.length || !c.bouts.some((b) => b.left === next.left || b.right === next.left)) return null;
+  const wear = wearOf(c, next.left), rivalWear = wearOf(c, next.right);
+  return { knight: find(c, next.left), rival: find(c, next.right), label: next.label, wear, rivalWear, rivalJob: squiresJob(rivalWear), chosen: c.tent?.job ?? null, squire: squiresJob(wear) };
+}
+/** Spend the time on this. Save what comes back. If you never choose, the squire does the most pressing repair. */
+export function chooseJob(c: Competition, job: TentJob): Competition {
+  const tent = tentNow(c);
+  if (!tent) throw new Error('There is no time for that now');
+  const why = pointless(job, tent.wear);
+  if (why) throw new Error(why);
+  return { ...c, tent: { knight: tent.knight.id, job } };
 }
 
 /** Make your call, whatever the sport, and play on until your next one. Save what comes back before showing `bout`. */
@@ -211,7 +245,7 @@ export interface Outlook {
 }
 /** An honest guess before you enter: the same riders, over and over, with other dice than the real ones. */
 export function outlook(competition: Competition, tries = 200): Outlook {
-  const { offer, mine } = competition, fresh = { ...competition, bouts: [], calls: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
+  const { offer, mine } = competition, { tent: _none, ...entered } = competition, fresh = { ...entered, bouts: [], calls: [] }, sum = { win: 0, crowns: 0, renown: 0, hurt: 0 };
   for (let i = 0; i < tries; i++) {
     const r = settle(rideOut({ ...fresh, offer: { ...offer, seed: branch(offer.seed, `outlook ${i}`).int(0, 0x7fffffff) } }));
     sum.win += r.finishes[0]!.place === 1 ? 1 : 0; sum.crowns += r.crowns; sum.renown += r.renown; sum.hurt += r.hurts.length ? 1 : 0;

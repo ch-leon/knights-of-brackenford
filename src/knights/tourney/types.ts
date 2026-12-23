@@ -30,6 +30,16 @@ export interface Prize {
   renown: number;
 }
 
+/** What a joust takes out of a rider's kit. */
+export interface Wear {
+  /** Cracks in the shield. */
+  cracks: number;
+  /** Times the horse has been spurred since it was last rested. */
+  spurs: number;
+}
+/** The jobs there is time for between two jousts: one of them. See tent.ts. */
+export type TentJob = 'mend' | 'rest' | 'calm' | 'spy';
+
 /** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
 export interface Offer {
   id: string;
@@ -54,6 +64,8 @@ export interface Bout {
   fallen: string | null;
   /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
   used?: Readonly<Record<string, readonly string[]>>;
+  /** The state each rider left in, by rider. Anyone not here left as good as new. */
+  worn?: Readonly<Record<string, Wear>>;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */
@@ -67,6 +79,8 @@ export interface Competition {
   bouts: readonly Bout[];
   /** Your calls so far in the bout being played now. Which ones there are is up to the sport. */
   calls: readonly string[];
+  /** The job you chose for your knight before the joust being ridden now. Without one, their squire chooses. */
+  tent?: Readonly<{ knight: string; job: TentJob }>;
 }
 
 export interface Standing { id: string; place: number }

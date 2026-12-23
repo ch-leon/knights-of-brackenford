@@ -7,6 +7,7 @@ import { CALLS, ridePass, SIDES, startJoust, type Call, type Jouster, type Joust
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
 import { joustEffects } from '../people';
+import { lasting, outOfTheTent } from './tent';
 import { twistEffects } from './twists';
 import type { Bout, Competition, Entrant, Offer, Standing } from './types';
 
@@ -43,7 +44,7 @@ export interface PairResult {
   /** Who came off worst and might be hurt, if anyone did. */
   fallen: 'left' | 'right' | null;
   /** What goes down with the bout for the rest of the day. */
-  after?: Pick<Bout, 'used'>;
+  after?: Pick<Bout, 'used' | 'worn'>;
 }
 
 /** Everybody in one bout. Runs in the `contest` shape, with your knights first: a side is everyone in the same colours. */
@@ -73,9 +74,11 @@ export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twi
 }
 /** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
 const usedBy = (today: Competition | undefined, id: string): readonly string[] => [...(today?.bouts ?? [])].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
-function joustAfter(m: JoustMatch): Pick<Bout, 'used'> {
-  const used = SIDES.flatMap((side) => { const spent = m.condition[side].used; return spent?.length ? [[m.riders[side].id, spent] as const] : []; });
-  return used.length ? { used: Object.fromEntries(used) } : {};
+/** What each of them has spent, and the state their kit is in. */
+function joustAfter(m: JoustMatch): Pick<Bout, 'used' | 'worn'> {
+  const used = SIDES.flatMap((side) => { const spent = m.condition[side].used?.filter(lasting); return spent?.length ? [[m.riders[side].id, spent] as const] : []; });
+  const worn = SIDES.flatMap((side) => { const { cracks, spurs } = m.condition[side]; return cracks || spurs ? [[m.riders[side].id, { cracks, spurs }] as const] : []; });
+  return { ...(used.length ? { used: Object.fromEntries(used) } : {}), ...(worn.length ? { worn: Object.fromEntries(worn) } : {}) };
 }
 
 /** How good a jouster is, in one number: the average of the five stats the joust reads. */
@@ -86,7 +89,10 @@ export function rating({ stats: s }: Rated): number {
 const joust: PairSport<JoustMatch, Call> = {
   kind: 'pair', noun: 'joust', calls: CALLS, rating,
   start: (seed, [left, right], today) => {
-    const ready = (rider: Entrant): Jouster => asJouster(rider, today?.offer, usedBy(today, rider.id));
+    const ready = (rider: Entrant): Jouster => {
+      const jouster = asJouster(rider, today?.offer, usedBy(today, rider.id));
+      return today ? outOfTheTent(today, { left: left!.id, right: right!.id }, jouster) : jouster;
+    };
     return startJoust({ seed, left: ready(left!), right: ready(right!) });
   },
   play: (m, left) => ridePass(m, left ? { left } : {}),

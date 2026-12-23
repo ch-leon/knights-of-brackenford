@@ -2,7 +2,7 @@
 // prize-giving. It works everything out from the saved competition, so closing the game anywhere picks up here.
 import { el } from '../../../ui/dom';
 import { tellOf } from '../../../match/joust';
-import { callIn, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { openContest } from '../../contest/screen';
 import { knightIn } from '../../house';
 import { openJoust, type Speed } from '../../joust';
@@ -11,6 +11,7 @@ import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, curren
 import { crowns, face } from '../faces';
 import { button, change, iconButton, screen, toned } from '../parts';
 import { houseAudio } from '../settings';
+import { tentScreen } from '../tent';
 import { ORDINAL, plural } from '../words';
 
 /** Kept from one joust to the next. */
@@ -99,6 +100,22 @@ export function open(desk: Desk<Game>): OpenScreen {
     playing = opener({ host: node, competition: running, rider: (id) => rider(running(), id), call, speed, onSpeed: remember, back: back(), after });
   }
 
+  /** Between jousts there is time for one job. The first of the day has no tent, so it goes straight to the lists. */
+  function getReady(): void {
+    const tent = tentIn(desk.game());
+    if (!tent) { ride(); return; }
+    node.replaceChildren(tentScreen({
+      tent, back: { name: 'Back to the results', go: show }, onRide: ride,
+      onJob: (job) => {
+        const old = desk.game();
+        desk.keep(doJob(old, job));
+        if (desk.saveNow()) return tentIn(desk.game());
+        desk.keep(old);
+        return null;
+      },
+    }));
+  }
+
   function ride(): void {
     const c = running(), m = currentJoust(c), next = nextJoust(c);
     if (!m || !next) { show(); return; }
@@ -123,12 +140,12 @@ export function open(desk: Desk<Game>): OpenScreen {
     const c = running();
     if (isOver(c)) { result(c); return; }
     if (COMPETITION_NUMBERS[c.offer.competition].shape === 'contest') { play(c); return; }
-    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right);
+    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right), tent = tentIn(desk.game()) !== null;
     node.replaceChildren(screen({
       title, back: { name: 'Back to the village', go: () => desk.home() }, status: [el('span', { text: next.label })],
       body: [board(c)],
       left: [button('Let them ride without me', () => { desk.set(leaveThemToIt(desk.game())); show(); }).node],
-      right: [button('Ride', ride, { kind: 'main', note: `against ${them.name}` }).node],
+      right: [button(tent ? 'To the tent' : 'Ride', getReady, { kind: 'main', note: `${tent ? 'before' : 'against'} ${them.name}` }).node],
     }));
   }
 
