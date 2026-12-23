@@ -1,5 +1,6 @@
 // src/knights/quests/quests.ts — offers, sending, being away, and coming home. Pure: every function
 // takes a state and gives back a new one, and nothing here knows how it is drawn or saved.
+import { bondReasons, type BondReason } from '../bonds';
 import { extraCoins, extraWeeks, hurtWeeksFor } from '../people/habits';
 import { questDef, rewardFor } from './catalogue';
 import { payFor } from './road';
@@ -75,6 +76,8 @@ export interface QuestPreview {
   chance: number;
   /** Why each of them suits it, or doesn't, in party order. */
   reasons: readonly (Reason & { knightId: string })[];
+  /** The friends, rivals and quarrels among them, and what each does to the chance. */
+  bonds: readonly BondReason[];
   /** Every week they are away, from this one. */
   weeksAway: readonly number[];
   backWeek: number;
@@ -100,6 +103,7 @@ export function previewQuest(state: QuestState, house: readonly QuestKnight[], o
   const hurts = party.map((k) => ({ knightId: k.id, weeks: hurtWeeksFor(def.hurt, k.traits) }));
   return { ok: true, preview: {
     offer, party, chance: chanceFor(offer.questId, party), reasons: party.map((k) => ({ knightId: k.id, ...reasonFor(offer.questId, k) })),
+    bonds: bondReasons(def.kind, party),
     weeksAway: Array.from({ length: weeks }, (_, i) => state.week + i), backWeek: state.week + weeks,
     reward: rewardFor(offer.questId, extraCoins(party, def.kind, def.pay.coins)), hurts, hurtWeeks: Math.max(...hurts.map((k) => k.weeks)),
   } };

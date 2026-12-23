@@ -114,7 +114,7 @@ its first season and 10 in its sixth, by when it has more knights. Every name ca
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
 | `quests` | Knights come home, paid or hurt (`questsStep()`) |
-| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: anyone waiting for a bed moves in if there is one |
+| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: quarrels wear off, somebody may take a pie ([bonds.md](bonds.md)), and anyone waiting for a bed moves in if there is one |
 
 Then the week is summed up, with a reason for every crown and every point of renown, and the next one begins.
 A system joins in by handing `endWeek()` a step with one of those names. The house never needs to know about it.

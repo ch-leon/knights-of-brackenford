@@ -1,6 +1,7 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { STAT_IDS, STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
+import { bondText, TOGETHER } from '../../bonds';
 import type { Desk, Game, OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, TRAINING, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { knownAs, TRAITS } from '../../people';
@@ -12,6 +13,13 @@ const where = (game: Game, k: HouseKnight): HTMLElement => {
   const at = whereabouts(game.house, k.id);
   return at.at === 'hurt' ? toned('bad', `In the infirmary, ${plural(at.weeks, 'week')} left`) : el('span', { text: at.at === 'busy' ? `Busy: ${at.errand.title}` : 'At home, and training' });
 };
+
+/** Whom they feel strongly about, and what that does to a quest. Nothing at all for most of a new house. */
+function tie(k: HouseKnight, all: readonly HouseKnight[]): HTMLElement[] {
+  const text = bondText(k, all), feeling = k.bond?.feeling;
+  if (!text || !feeling) return [];
+  return [el('p', { class: 'kh-tie' }, feeling === 'rivals' ? el('b', { text }) : toned(feeling === 'friends' ? 'good' : 'bad', text), ` ${TOGETHER[feeling]}`)];
+}
 
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
   let shown = about && knightIn(desk.game().house, about) ? about : desk.game().house.knights[0]!.id, sure = false;
@@ -38,6 +46,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       })),
       el('p', { class: 'kn-soft', text: 'Archery makes no difference in a joust. Everything else does.' }),
       ...(k.traits.length ? [el('ul', { class: 'kh-traits' }, ...k.traits.map((t) => el('li', { text: TRAITS.find((o) => o.id === t)?.name ?? t })))] : []),
+      ...tie(k, house.knights),
       el('p', { text: r.ridden ? `Won ${r.won} of ${plural(r.ridden, 'joust')} and put ${r.unhorsings} on the ground.` : 'Has not ridden for you yet.' }),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` }), go.node),
     );

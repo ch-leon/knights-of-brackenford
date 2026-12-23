@@ -474,7 +474,7 @@ describe('#questlab', () => {
 
   it('has words for every reward, and the eight named knights', () => {
     for (const id of QUEST_IDS) for (const r of rewardFor(id)) expect(rewardText(r)).toMatch(/\w{3}/);
-    expect(LAB_HOUSE).toEqual(HOUSE.map((k) => ({ ...k, traits: NAMED_TRAITS[k.id as KnightId] })));
+    expect(LAB_HOUSE.map(({ bond: _, ...k }) => k)).toEqual(HOUSE.map((k) => ({ ...k, traits: NAMED_TRAITS[k.id as KnightId] })));
     // Their traits must not leave a quest with nobody for it.
     for (const id of QUEST_IDS) expect(LAB_HOUSE.some((k) => ['ideal', 'good'].includes(fitOf(id, k))), id).toBe(true);
   });

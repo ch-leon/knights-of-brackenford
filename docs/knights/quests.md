@@ -29,6 +29,7 @@ decided is in the [bible](bible.md), sections 7, 8 and 10. The house game has it
    | Holds the Map Upside Down | Everyone is away a week longer |
 
    Ten points is worth 20% on a quest for one. Numbers: `src/knights/people/habits.ts`.
+   Friends, rivals and knights who are Not Speaking change the odds when both go. See [bonds.md](bonds.md).
 3. **Being away.** A knight on a quest can't ride in a tourney. Before you send them, you see how
    many tourneys they'd miss and what those would have earned.
 4. **Coming home.** Success pays exactly what the board promised. Failure means hurt for a few weeks

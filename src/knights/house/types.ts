@@ -4,6 +4,7 @@
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
+import type { Bond } from '../bonds';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats } from '../people';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
@@ -36,6 +37,8 @@ export interface HouseKnight extends Figure {
   namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
+  /** The one other knight they feel strongly about, if there is one. */
+  bond?: Bond;
   /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
   finds?: readonly GearFind[];
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */
