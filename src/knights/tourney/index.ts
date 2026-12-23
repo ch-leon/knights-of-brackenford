@@ -3,7 +3,8 @@
 export { seasonCalendar } from './calendar';
 export * from './competition';
 export { COMPETITION_IDS, COMPETITIONS, SHAPE_NAMES, type CompetitionId, type CompetitionText } from './content';
-export { barred, fieldFor, rating, rivalHouses, suitability, type Rival, type RivalHouse } from './field';
+export { barred, fieldFor, rivalHouses, type Rival, type RivalHouse } from './field';
 export type { Pairing } from './shapes';
+export { rating, SPORT_IDS, sportOf, SPORTS, suitability, type FieldResult, type FieldSport, type PairResult, type PairSport, type Sport, type SportId } from './sports';
 export { COMPETITION_NUMBERS, TOURNEY_TUNING, type CompetitionNumbers } from './tuning';
 export * from './types';

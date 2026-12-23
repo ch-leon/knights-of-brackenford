@@ -155,7 +155,7 @@ export function checkCompetitions(v: unknown): string | null {
   return firstProblem(
     [Number.isInteger(v.season), 'no season'], [offers.length > 0 && offers.every(known), 'no calendar, or something unknown on it'],
     [Array.isArray(v.ridden) && Array.isArray(v.finished), 'no results'],
-    [c === null || (isRecord(c) && known(c.offer) && ['entrants', 'mine', 'bouts', 'calls', 'moves'].every((k) => Array.isArray(c[k]))), 'the competition being ridden is broken'],
+    [c === null || (isRecord(c) && known(c.offer) && ['entrants', 'mine', 'bouts', 'calls'].every((k) => Array.isArray(c[k]))), 'the competition being ridden is broken'],
   );
 }
 

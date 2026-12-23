@@ -2,20 +2,20 @@
 //
 // A competition is one row in COMPETITION_NUMBERS and one in content.ts. To add another, add both: the
 // calendar, the entry rules, the draw and the prizes all read the row.
-import type { ContestId } from '../contest';
 import type { Order, Tier } from '../people';
 import type { CompetitionId } from './content';
+import type { SportId } from './sports';
 import type { Prize, Shape } from './types';
 
 export interface CompetitionNumbers {
   shape: Shape;
-  /** Which odd contest, when the shape is `contest`. */
-  contest?: ContestId;
+  /** What is played (see sports.ts). A joust unless it says otherwise. */
+  sport?: SportId;
   /** Riders in all, yours included. For `bridge`, your knight and their challengers. */
   riders: number;
   /** Fewest and most knights you can enter. */
   enter: readonly [fewest: number, most: number];
-  /** The rating (see `suitability` in field.ts) the other riders gather around. Higher is harder. */
+  /** The rating (see `suitability` in sports.ts) the other riders gather around. Higher is harder. */
   level: number;
   /** Crowns for each knight you enter. */
   fee: number;
@@ -53,10 +53,10 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   bridge: { shape: 'bridge', riders: 6, enter: [1, 1], level: 46, fee: 0, prizes: [prize(1, 'Held off all five', 320, 24), prize(2, 'Held off four', 210, 15), prize(3, 'Held off three', 130, 9), prize(4, 'Held off two', 70, 5), prize(5, 'Held off one', 30, 2)] },
   ogre: { shape: 'bridge', riders: 7, enter: [1, 1], level: 55, fee: 0, renown: 30, prizes: [prize(1, 'Held off all six', 800, 40), prize(2, 'Held off five', 520, 26), prize(3, 'Held off four', 330, 16), prize(4, 'Held off three', 200, 10), prize(5, 'Held off two', 105, 5), prize(6, 'Held off one', 45, 2)] },
   // The odd ones: no lances. They use the stats the joust forgets, so everybody has something to win.
-  pies: { shape: 'contest', contest: 'pies', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Ate the lot', 140, 5), prize(2, 'Came second, slowly', 65, 2), prize(3, 'Came third, greenly', 25, 1)] },
-  dragons: { shape: 'contest', contest: 'dragons', riders: 5, enter: [1, 1], level: 50, fee: 15, prizes: [prize(1, 'First over the line', 190, 14), prize(2, 'Second over the line', 90, 7), prize(3, 'Third over the line', 40, 3)] },
-  poetry: { shape: 'contest', contest: 'poetry', riders: 5, enter: [1, 1], level: 48, fee: 0, prizes: [prize(1, 'Brought the tent down', 40, 25), prize(2, 'Got an encore', 20, 13), prize(3, 'Was politely clapped', 0, 5)] },
-  hats: { shape: 'contest', contest: 'hats', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Took the most hats', 170, 7), prize(2, 'Took plenty of hats', 80, 3), prize(3, 'Took some hats', 30, 1)] },
+  pies: { shape: 'contest', sport: 'pies', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Ate the lot', 140, 5), prize(2, 'Came second, slowly', 65, 2), prize(3, 'Came third, greenly', 25, 1)] },
+  dragons: { shape: 'contest', sport: 'dragons', riders: 5, enter: [1, 1], level: 50, fee: 15, prizes: [prize(1, 'First over the line', 190, 14), prize(2, 'Second over the line', 90, 7), prize(3, 'Third over the line', 40, 3)] },
+  poetry: { shape: 'contest', sport: 'poetry', riders: 5, enter: [1, 1], level: 48, fee: 0, prizes: [prize(1, 'Brought the tent down', 40, 25), prize(2, 'Got an encore', 20, 13), prize(3, 'Was politely clapped', 0, 5)] },
+  hats: { shape: 'contest', sport: 'hats', riders: 5, enter: [1, 1], level: 46, fee: 5, prizes: [prize(1, 'Took the most hats', 170, 7), prize(2, 'Took plenty of hats', 80, 3), prize(3, 'Took some hats', 30, 1)] },
 };
 
 export const TOURNEY_TUNING = {
@@ -88,9 +88,9 @@ export const TOURNEY_TUNING = {
     /** Points a rival gains in each stat every season, up to their own ceiling. */
     growth: 2,
   },
-  /** Experience for each joust: for riding it, for winning it, and for putting them on the ground. */
+  /** Experience for each bout of two: for riding it, for winning it, and for putting them on the ground. */
   xp: { ridden: 10, won: 10, unhorsing: 5 },
-  /** Experience for an odd contest: for each round, and for winning it. */
+  /** Experience for a `contest`: for each turn, and for winning it. */
   contestXp: { round: 5, won: 10 },
   /** The chance that a fall leaves a knight hurt, and for how many weeks. */
   hurt: { chance: 0.3, weeks: [1, 2] as const },
