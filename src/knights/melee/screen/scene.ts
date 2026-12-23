@@ -12,6 +12,7 @@ import { arrowsAt, facing, FIELD, filmFor, manAt, POLE, pullAt, shoutoutsAt, wai
 const SIDES: readonly Side[] = ['left', 'right'];
 /** Room over the heads of whoever stands furthest back, and under the feet of the nearest. */
 const ABOVE = 71, BELOW = 11;
+const MARK: Readonly<Record<Side, string>> = { left: '#fffaf0', right: '#e8483a' };
 /** The stands sit behind the furthest knight. */
 const STANDS = FIELD.back + 22;
 
@@ -156,9 +157,9 @@ export class MeleeScene {
 
   private person(ctx: CanvasRenderingContext2D, k: ManAt, ox: number, oy: number): void {
     const x = Math.round(ox + k.x), y = Math.round(oy + k.y), { id } = k.man.who, side = k.man.side, half = k.down ? 24 : 15;
-    // A ring in their colours, so sides can be told apart at a glance.
+    // Cream underfoot for yours and red for theirs: two houses can both be green.
     ctx.fillStyle = 'rgba(48, 34, 30, 0.32)'; ctx.fillRect(x - half, y - 1, half * 2, 4); ctx.fillRect(x - half + 3, y - 2, half * 2 - 6, 6);
-    if (!k.down) { ctx.fillStyle = css(livery(this.houses[side]).cloth[3]); ctx.fillRect(x - half + 3, y + 4, half * 2 - 6, 1); ctx.fillRect(x - half, y + 2, 3, 2); ctx.fillRect(x + half - 3, y + 2, 3, 2); }
+    if (!k.down) { ctx.fillStyle = MARK[side]; ctx.fillRect(x - half + 3, y + 4, half * 2 - 6, 2); ctx.fillRect(x - half, y + 1, 3, 3); ctx.fillRect(x + half - 3, y + 1, 3, 3); }
     const art = k.down ? this.fallen(id, side, k.down.frame) : this.art(id, side, k.state, k.frame), at = k.down ? FALL_SIZE : SIZES.foot, foot = k.down ? y - Math.round(k.down.height) : y;
     if (k.dir > 0) { ctx.drawImage(art, x - at.x, foot - at.y); return; }
     ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(art, -at.x, foot - at.y); ctx.restore();
