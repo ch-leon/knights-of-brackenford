@@ -6,7 +6,7 @@ import {
   type Call, type CallPlan, type Condition, type Effect, type Jouster, type JoustMatch, type Rule, type When,
 } from '../../src/match/joust';
 import { JOUST_TRAITS, joustEffects, SPRING_WEEKS, trait, TRAITS } from '../../src/knights/people';
-import { asJouster } from '../../src/knights/tourney/field';
+import { asJouster } from '../../src/knights/tourney/sports';
 import { enter, makeCall, nextJoust, rideNext, rideOut, rivalHouses, type Competition, type Entrant } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 

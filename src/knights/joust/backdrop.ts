@@ -3,7 +3,10 @@
 import { assetUrl, livery, type HouseId } from '../../art/knights';
 import { CREAM, GOLD, luma, SKIN, TAN, WOOD } from '../../art/knights/palette';
 import { makeRng } from '../../utils/rng';
-import { loadImage } from './canvas';
+import { supporter } from '../../art/knights/iso';
+import { PixelBuffer } from '../../art/pixel';
+import { loadImage, toCanvas } from './canvas';
+import type { SideLook } from './fields/types';
 
 /** World pixels each side of the middle that have scenery, and the barrier's reach. */
 export const YARD = 620;
@@ -11,6 +14,8 @@ export const BARRIER = 264;
 /** Feet of the far and near riders, and of the barrier. Up is negative. */
 export const LANE = { left: 2, right: -16, barrier: -7 } as const;
 const STANDS_FOOT = -31, STANDS_TALL = 92;
+/** Room under the stands for whatever stands in front of them. */
+const PORCH = 8;
 const FENCE_TALL = 24;
 
 export const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
@@ -71,15 +76,33 @@ function paintStands(ctx: Ctx, houses: { left: HouseId; right: HouseId }, beat: 
   }
 }
 
-function paintGround(ctx: Ctx, foot: number): void {
+/** No stands: everyone leans on a fence instead. */
+function paintFence(ctx: Ctx, houses: { left: HouseId; right: HouseId }, beat: 0 | 1, [dark, mid, light]: readonly [number, number, number]): void {
+  const rng = makeRng(83), w = YARD * 2, folk = new PixelBuffer(w, STANDS_TALL);
+  for (const y of [62, 74]) for (let x = 8 + rng.int(0, 8); x < w - 8; x += rng.int(13, 24)) {
+    const gap = Math.abs(x - YARD) < 36, c = livery(x < YARD ? houses.left : houses.right), loyal = rng.next() < 0.4, up = rng.next() < 0.5, pick = [rng.next(), rng.next(), rng.next()] as const;
+    if (!gap) supporter(folk, x, y + rng.int(0, 3), loyal ? c : null, pick, beat === 1 && up);
+  }
+  ctx.drawImage(toCanvas(folk), 0, 0);
+  box(ctx, dark, 0, STANDS_TALL - 20, w, 20); box(ctx, mid, 0, STANDS_TALL - 19, w, 18); box(ctx, light, 0, STANDS_TALL - 19, w, 2);
+  for (let i = 0; i < 700; i++) box(ctx, rng.pick([dark, light, mid]), rng.int(0, w), STANDS_TALL - rng.int(4, 16), rng.int(2, 7), 1);
+}
+
+function paintGround(ctx: Ctx, foot: number, { turf, fleck, flowers, lane, grit, hazard }: SideLook): void {
   const rng = makeRng(19), w = YARD * 2;
   // Mown turf in broad bands, then the two dirt lanes.
-  for (let x = 0; x < w; x += 40) { box(ctx, (x / 40) % 2 ? 0x63b041 : 0x6bbd45, x, 0, 40, 260); }
-  for (let i = 0; i < 900; i++) { const x = rng.int(0, w), y = rng.int(0, 200); box(ctx, rng.pick([0x57a038, 0x7dcb55, 0x57a038]), x, y, rng.int(1, 3), 1); }
-  for (let i = 0; i < 90; i++) { const x = rng.int(0, w), y = foot + rng.int(18, 120); box(ctx, rng.pick([0xffffff, 0xf4c653, 0xe58fb0]), x, y, 2, 2); }
+  for (let x = 0; x < w; x += 40) { box(ctx, (x / 40) % 2 ? turf[1] : turf[0], x, 0, 40, 260); }
+  for (let i = 0; i < 900; i++) { const x = rng.int(0, w), y = rng.int(0, 200); box(ctx, rng.pick(fleck), x, y, rng.int(1, 3), 1); }
+  for (let i = 0; i < (flowers ? 90 : 0); i++) { const x = rng.int(0, w), y = foot + rng.int(18, 120); box(ctx, rng.pick([0xffffff, 0xf4c653, 0xe58fb0]), x, y, 2, 2); }
+  // Where a rider comes down, on their own side of each lane.
+  if (hazard) for (const [at, y, deep] of [[-150, foot + 9, 11], [150, foot + LANE.right - 9, 7]] as const) for (let row = -deep; row < deep; row++) {
+    const half = Math.round(78 * Math.sqrt(1 - ((row + 0.5) / deep) ** 2)) + rng.int(-4, 4);
+    box(ctx, hazard[0], YARD + at - half, y + row, half * 2, 1); box(ctx, hazard[1], YARD + at - half + 4, y + row, Math.max(0, half * 2 - 8), 1);
+    for (let i = 0; i < 6; i++) box(ctx, hazard[2], YARD + at + rng.int(-half + 6, half - 6), y + row, rng.int(1, 5), 1);
+  }
   for (const [y, h] of [[foot + LANE.right - 5, 11], [foot + LANE.left - 5, 14]] as const) {
-    box(ctx, 0xdcbf86, 0, y, w, h); box(ctx, 0xb8975e, 0, y, w, 1); box(ctx, 0xc4a469, 0, y + h - 1, w, 1);
-    for (let i = 0; i < 260; i++) box(ctx, rng.pick([0xc9a96c, 0xead2a0, 0xb8975e]), rng.int(0, w), y + rng.int(2, h - 3), rng.int(1, 4), 1);
+    box(ctx, lane[0], 0, y, w, h); box(ctx, lane[1], 0, y, w, 1); box(ctx, lane[2], 0, y + h - 1, w, 1);
+    for (let i = 0; i < 260; i++) box(ctx, rng.pick(grit), rng.int(0, w), y + rng.int(2, h - 3), rng.int(1, 4), 1);
     // Chalk marks where each rider starts, and one at the middle.
     for (const x of [YARD - 278, YARD + 276, YARD - 1]) box(ctx, 0xfaf1da, x, y + 1, 2, h - 2);
   }
@@ -106,7 +129,8 @@ export class Backdrop {
   private readonly far = new Map<Far, HTMLCanvasElement>();
   private stands: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
   private barrier: HTMLCanvasElement | null = null;
-  private readonly ground = sheet(YARD * 2, 260, (ctx) => paintGround(ctx, 40));
+  private ground: HTMLCanvasElement | null = null;
+  private look: SideLook | null = null;
 
   constructor() {
     for (const t of FAR) void loadImage(assetUrl('scenery', t)).then((img) => {
@@ -115,8 +139,12 @@ export class Backdrop {
     });
   }
 
-  dress(left: HouseId, right: HouseId): void {
-    const houses = { left, right }, stand = (beat: 0 | 1): HTMLCanvasElement => sheet(YARD * 2, STANDS_TALL, (ctx) => paintStands(ctx, houses, beat));
+  dress(left: HouseId, right: HouseId, look: SideLook): void {
+    if (look !== this.look) { this.ground = sheet(YARD * 2, 260, (ctx) => paintGround(ctx, 40, look)); this.look = look; }
+    const houses = { left, right }, stand = (beat: 0 | 1): HTMLCanvasElement => sheet(YARD * 2, STANDS_TALL + PORCH, (ctx) => {
+      if (look.crowd === 'stands') paintStands(ctx, houses, beat); else paintFence(ctx, houses, beat, look.crowd);
+      for (const { prop, x, up = 0 } of look.props(beat)) ctx.drawImage(toCanvas(prop.buf), YARD + x - prop.x, STANDS_TALL + 4 - up - prop.y);
+    });
     this.stands = [stand(0), stand(1)];
     this.barrier = sheet(BARRIER * 2 + 4, FENCE_TALL + 2, (ctx) => paintBarrier(ctx, houses));
   }
@@ -124,15 +152,17 @@ export class Backdrop {
   /** Everything behind the riders. (ox, foot) is where the world's (0, 0) falls on the canvas. */
   behind(ctx: Ctx, w: number, h: number, ox: number, foot: number, camera: number, beat: 0 | 1): void {
     const horizon = foot + STANDS_FOOT;
-    ctx.fillStyle = '#7cc4ea'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#a3d8f0'; ctx.fillRect(0, horizon - 116, w, 116);
-    ctx.fillStyle = '#c9eaf5'; ctx.fillRect(0, horizon - 84, w, 84);
+    const [high, mid, low] = this.look?.night ? ['#161c44', '#1e2856', '#2b3a6c'] : ['#7cc4ea', '#a3d8f0', '#c9eaf5'];
+    ctx.fillStyle = high; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = mid; ctx.fillRect(0, horizon - 116, w, 116);
+    ctx.fillStyle = low; ctx.fillRect(0, horizon - 84, w, 84);
     this.row(ctx, 'cloud', horizon - 142, w, camera * 0.12, 96, 20); this.row(ctx, 'cloud', horizon - 118, w, camera * 0.18, 142, 70);
     this.row(ctx, 'wall', horizon - 44, w, camera * 0.5); this.row(ctx, 'trees', horizon - 22, w, camera * 0.7);
-    ctx.fillStyle = '#6bbd45'; ctx.fillRect(0, foot - 40, w, h);
-    ctx.drawImage(this.ground, ox - YARD, foot - 40);
-    if (this.stands) ctx.drawImage(this.stands[beat], ox - YARD, horizon - STANDS_TALL);
+    if (this.look?.night) { ctx.fillStyle = 'rgba(20, 26, 70, 0.6)'; ctx.fillRect(0, 0, w, foot - 40); }
+    ctx.fillStyle = css(this.look?.turf[0] ?? 0x6bbd45); ctx.fillRect(0, foot - 40, w, h);
+    if (this.ground) ctx.drawImage(this.ground, ox - YARD, foot - 40);
     ctx.fillStyle = 'rgba(40, 66, 34, 0.3)'; ctx.fillRect(0, horizon, w, 3);
+    if (this.stands) ctx.drawImage(this.stands[beat], ox - YARD, horizon - STANDS_TALL);
   }
 
   tilt(ctx: Ctx, ox: number, foot: number): void {
