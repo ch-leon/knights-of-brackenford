@@ -4,7 +4,8 @@
 // which rides it, saves it, and hands back the joust as it then stands. So a reload part way
 // through opens on the same joust, with the same tell, and no call can be taken back.
 import { HOUSES, type Figure, type HouseId } from '../../art/knights';
-import { allowedCalls, CALL_INFO, callEdge, CALLS, effectsOn, habitsOf, other, passInfo, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import { allowedCalls, askable, CALL_INFO, callEdge, CALLS, effectsOn, fullCallOf, habitsOf, other, passInfo, SIDES, tellOf, withAsk, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import { moveOf } from '../people/moves';
 import { el } from '../../ui/dom';
 import { css } from './backdrop';
 import { plate, tap } from './hud';
@@ -38,8 +39,8 @@ export interface JoustScreenOptions {
   figures: Readonly<Record<Side, Figure>>;
   /** Small print under the pass, such as "Semi-final". */
   occasion?: string;
-  /** The player has made a call. Ride the pass, save it, and return the joust. Only then does it play. Null if it could not be saved: the call is asked for again. */
-  onCall(call: Call, joust: JoustMatch): JoustMatch | null;
+  /** The player has made a call, and asked for `move` with it if they are spending one. Ride the pass, save it, and return the joust. Only then does it play. Null if it could not be saved: the call is asked for again. */
+  onCall(call: Call, joust: JoustMatch, move?: string): JoustMatch | null;
   /** What can be done once it is decided. The last one is the main button. */
   endings: readonly { label: string; act(joust: JoustMatch): void }[];
   /** Follows the film, for sound. */
@@ -75,9 +76,9 @@ const INTRO = 1100;
 /** How long after the lances meet a trait is named, so the hit is seen first. */
 const POP = 350;
 
-/** The joust `onCall` gave back, checked: one more pass, and the call the player made, unless the rider refuses it. */
-function ridden(before: JoustMatch, call: Call, after: JoustMatch): JoustMatch {
-  if (after.seed !== before.seed || after.passes.length !== before.passes.length + 1 || (after.passes[before.passes.length]!.calls.left !== call && allowedCalls(before, 'left').includes(call))) throw new Error('onCall must ride exactly the pass that was called');
+/** The joust `onCall` gave back, checked: one more pass, and the call and move the player made, unless the rider refuses the call. */
+function ridden(before: JoustMatch, call: Call, move: string | undefined, after: JoustMatch): JoustMatch {
+  if (after.seed !== before.seed || after.passes.length !== before.passes.length + 1 || (fullCallOf(after.passes[before.passes.length]!, 'left') !== withAsk(call, move) && allowedCalls(before, 'left').includes(call))) throw new Error('onCall must ride exactly the pass that was called');
   return after;
 }
 const rideable = (m: JoustMatch): JoustMatch => { if (m.verdict) throw new Error('This joust is over: there is nothing left to ride'); return m; };
@@ -86,6 +87,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let match = rideable(o.joust), before = match, { figures, occasion = '' } = o, speed: Speed = o.speed ?? 1;
   let phase: Phase = 'call', replaying = false, paused = false, wantsSize = true, last = performance.now(), raf = 0, closed = false, said = '';
+  /** The signature move going with the next call, if any. */
+  let spending: string | undefined;
 
   // ── Scoreboard ───────────────────────────────────────────────────────────
   const plates = { left: plate('left'), right: plate('right') }, badge = el('b', { class: 'jl-badge' }), sub = el('span', { class: 'jl-sub' });
@@ -104,7 +107,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     refused[c] = el('span', { class: 'jl-refused' }); refused[c].hidden = true;
     return tap(el('span', { class: 'jl-face-of' }, el('b', {}, name, el('i', { text: TRUMPS[c] })), el('small', { class: 'jl-gain', text: gain }), el('small', { class: 'jl-risk', text: risk }), refused[c]), () => ride(c), { class: 'jl-call', attrs: { 'data-call': c, 'aria-label': `${name}. It ${TRUMPS[c]}. ${gain}. ${risk}.` } });
   });
-  const callDock = el('div', { class: 'jl-dock jl-calls' }, el('p', { class: 'jl-prompt' }, prompt, read), ...callButtons);
+  const moveName = el('b'), promise = el('span'), moveButton = tap(el('span', { class: 'jl-move-of' }, moveName, promise), () => arm(), { class: 'jl-move', attrs: { 'aria-pressed': 'false' } });
+  const callDock = el('div', { class: 'jl-dock jl-calls' }, el('p', { class: 'jl-prompt' }, prompt, read), moveButton, ...callButtons);
   const chips = { left: el('span', { class: 'jl-chip' }), right: el('span', { class: 'jl-chip' }) };
   const versus = el('span', { class: 'jl-vs' });
   const rideDock = el('div', { class: 'jl-dock jl-ride' }, chips.left, versus, chips.right);
@@ -122,13 +126,22 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     scene.dress(match, figures);
     for (const side of SIDES) { plates[side].dress(match, figures[side]); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
   }
-  function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, match.seed, tellOf(match, 'right')?.sign); o.audio?.ready(); sync(); }
+  function wait(): void { before = match; spending = undefined; phase = 'call'; replaying = false; scene.ready(match, match.seed, tellOf(match, 'right')?.sign); o.audio?.ready(); sync(); }
+  /** What the player could spend now. A knight has one signature move at most. */
+  const offered = () => askable(match, 'left')[0];
+  function arm(): void {
+    const move = offered();
+    if (phase !== 'call' || paused || scene.cutting || !move) return;
+    spending = spending ? undefined : move.effect.id; sync();
+  }
+  /** The calls that can be tapped: what the knight will do, and what goes with the move if one is armed. */
+  const open = (): readonly Call[] => (spending ? offered()!.calls : allowedCalls(match, 'left'));
   function ride(call: Call): void {
-    if (phase !== 'call' || paused || scene.cutting || !allowedCalls(match, 'left').includes(call)) return;
-    const after = o.onCall(call, match);
+    if (phase !== 'call' || paused || scene.cutting || !open().includes(call)) return;
+    const after = o.onCall(call, match, spending);
     // Whoever was asked may have closed the screen.
     if (!after || closed) return;
-    before = match; match = ridden(match, call, after); roll();
+    before = match; match = ridden(match, call, spending, after); roll();
   }
   function roll(): void { phase = 'ride'; scene.play(match); o.audio?.play(scene.film!, match.seed + match.passes.length); sync(); }
   function replay(): void { if (phase !== 'after' || scene.cutting) return; scene.cut(() => { replaying = true; roll(); }); }
@@ -164,8 +177,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     const decided = settled() ? match.verdict : null;
     for (const side of SIDES) {
       plates[side].show(m, decided?.winner === side);
-      const call = pass && phase !== 'call' && shown.includes(side) ? pass.calls[side] : null;
-      chips[side].textContent = call ? `${name(side)}: ${CALL_INFO[call].name.toLowerCase()}` : `${name(side)}: ...`;
+      const call = pass && phase !== 'call' && shown.includes(side) ? pass.calls[side] : null, move = pass?.asked?.[side], spent = move && match.riders[side].effects?.find((e) => e.id === move)?.name;
+      chips[side].textContent = call ? `${name(side)}: ${CALL_INFO[call].name.toLowerCase()}${spent ? `, with ${spent}` : ''}` : `${name(side)}: ...`;
     }
     const beat = pass && shown.length === 2 ? callEdge(pass.calls.left, pass.calls.right) : null;
     versus.textContent = beat === null ? 'against' : beat > 0 ? 'beats' : beat < 0 ? 'loses to' : 'matches';
@@ -176,11 +189,18 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     const info = passInfo(phase === 'call' ? match : before), { verdict } = match;
     callDock.hidden = paused || phase !== 'call'; rideDock.hidden = paused || phase !== 'ride'; afterDock.hidden = paused || phase !== 'after'; caller.hidden = paused;
     if (phase === 'call') {
-      const open = allowedCalls(match, 'left'), bends = effectsOn(match, 'left');
+      const bends = effectsOn(match, 'left'), move = offered();
+      moveButton.hidden = !move;
+      if (move) {
+        const { id, name: called } = move.effect;
+        moveName.textContent = called; promise.textContent = moveOf(id)?.promise ?? '';
+        moveButton.setAttribute('aria-pressed', String(spending === id));
+        moveButton.setAttribute('aria-label', `${called}, once a competition. ${promise.textContent} ${spending ? 'Goes with your next call. Tap to keep it.' : 'Tap to use it with your next call.'}`);
+      }
       CALLS.forEach((c, i) => {
-        const { name: what, gain, risk } = CALL_INFO[c], no = !open.includes(c), why = no ? bends.find((e) => e.rules.some((r) => r.kind === 'bar' && r.call === c)) : undefined, button = callButtons[i]!;
-        button.disabled = no; refused[c].hidden = !no; refused[c].textContent = why ? `${why.name}: refuses` : '';
-        button.setAttribute('aria-label', why ? `${what}. ${name('left')} refuses: ${why.name}.` : `${what}. It ${TRUMPS[c]}. ${gain}. ${risk}.`);
+        const { name: what, gain, risk } = CALL_INFO[c], no = !open().includes(c), why = no ? bends.find((e) => e.rules.some((r) => r.kind === 'bar' && r.call === c)) : undefined, button = callButtons[i]!;
+        button.disabled = no; refused[c].hidden = !no; refused[c].textContent = why ? `${why.name}: refuses` : no ? 'Not with this move' : '';
+        button.setAttribute('aria-label', why ? `${what}. ${name('left')} refuses: ${why.name}.` : no ? `${what}. Not with this move.` : `${what}. It ${TRUMPS[c]}. ${gain}. ${risk}.`);
       });
     }
     badge.textContent = replaying && phase === 'ride' ? 'Replay' : verdict && phase === 'after' ? `${name(verdict.winner)} wins` : info.label;
@@ -227,6 +247,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const at = ['1', '2', '3'].indexOf(e.key);
     if (at >= 0) ride(CALLS[at]!);
+    if (e.key === '4') arm();
   };
 
   // Dress first: a rider in colours that don't exist fails here, with nothing left on the page.

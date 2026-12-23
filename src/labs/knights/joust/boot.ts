@@ -1,11 +1,12 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: the joust screen with nobody's house at stake.
 //
 // Saves nothing. The address carries the bout, so a good one can be sent to someone:
-// #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), and &view=side for the side-on camera.
+// #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=side for the
+// side-on camera, and &move=long-goodbye to lend your rider a signature move.
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
 import { makeRecruit } from '../../../knights/people';
-import { ridePass, SIDES, type JoustMatch, type Side } from '../../../match/joust';
+import { ridePass, SIDES, withAsk, type JoustMatch, type Side } from '../../../match/joust';
 import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../controls';
 import { faceOf, hiredId, personOf } from '../folk';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from '../route';
@@ -65,7 +66,7 @@ export function bootJoustLab(): JoustLab {
   document.head.append(style);
   const screen = openJoust(document.body, {
     joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), view, speed,
-    onCall: (left, joust) => ridePass(joust, { left }),
+    onCall: (left, joust, move) => ridePass(joust, { left: withAsk(left, move) }),
     onSpeed: (to) => { speed = to; share(); },
     endings: [{ label: 'New seed', act: () => rebook({ ...bout, seed: nextSeed(bout.seed) }) }, { label: 'Rematch', act: () => rebook(bout) }],
     tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [viewButton, ridersButton] },
