@@ -95,11 +95,14 @@ function shelve<G extends HasKeep>(game: G, rode: readonly Rode[]): G {
   return { ...game, house, keep };
 }
 
+/** The weeks somebody hurt this week will really miss, once the baths have had them at the week's end. */
+export const afterBaths = (keep: Keep, weeks: number): number => (hasRoom(keep, 'baths') ? Math.min(weeks, KEEP.bathWeeks) : weeks);
+
 function soak(keep: Keep, house: HouseState): HouseState {
   // Hurt this week and missing one whole week after it is what `hurt()` calls one week.
   const latest = turnOf(house) + 1 + KEEP.bathWeeks, late = house.knights.filter((k) => (house.hurt[k.id] ?? 0) > latest);
   if (!hasRoom(keep, 'baths') || !late.length) return house;
-  return note({ ...house, hurt: { ...house.hurt, ...Object.fromEntries(late.map((k) => [k.id, latest])) } }, ...late.map((k) => ({ what: 'news' as const, knightId: k.id, text: WORDS.baths(k.name) })));
+  return note({ ...house, hurt: { ...house.hurt, ...Object.fromEntries(late.map((k) => [k.id, latest])) } }, ...late.map((k) => ({ what: 'news' as const, knightId: k.id, weeks: KEEP.bathWeeks, text: WORDS.baths(k.name) })));
 }
 
 function read(keep: Keep, house: HouseState): HouseState {

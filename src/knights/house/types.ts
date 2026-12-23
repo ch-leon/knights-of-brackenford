@@ -60,6 +60,8 @@ export interface Line {
   knightId?: string;
   stat?: StatId;
   points?: number;
+  /** The whole weeks a hurt knight misses, traits and all. On the `hurt` line, and on any later line that changes it. */
+  weeks?: number;
 }
 
 interface Change { from: number; to: number }

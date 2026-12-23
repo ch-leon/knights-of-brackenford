@@ -4,7 +4,8 @@ import { el } from '../../../ui/dom';
 import { tellOf } from '../../../match/joust';
 import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { openContest } from '../../contest/screen';
-import { knightIn } from '../../house';
+import { knightIn, weeksHurt } from '../../house';
+import { afterBaths } from '../../keep';
 import { openJoust, type Speed } from '../../joust';
 import { openMelee } from '../../melee/screen';
 import { JOB_INFO } from '../../siege';
@@ -145,6 +146,8 @@ export function open(desk: Desk<Game>): OpenScreen {
   /** Ride, once anything about hats has been said. */
   function toLists(): void { const page = hatPage(desk, ride); if (page) node.replaceChildren(page); else ride(); }
   function ride(): void {
+    // Ride is still there underneath, and a key can press it again.
+    if (playing) return;
     const c = running(), m = currentJoust(c), next = nextJoust(c);
     if (!m || !next) { show(); return; }
     let bluffed = false;
@@ -198,10 +201,10 @@ export function open(desk: Desk<Game>): OpenScreen {
     return el('section', { class: `kn-card kn-paper kh-result${best.place === 1 ? ' is-won' : ''}` },
       ...(team ? [el('h2', { text: best.for })] : []),
       ...r.finishes.map((f) => {
-        const k = knightIn(house, f.knightId)!, rode = r.record[k.id]!, hurt = r.hurts.find((h) => h.knightId === k.id);
+        const k = knightIn(house, f.knightId)!, rode = r.record[k.id]!, hurt = afterBaths(game.keep, weeksHurt(house.diary.lines, [k.id]));
         return el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 72), el('div', {}, el('h2', { text: team ? k.name : `${k.name}: ${f.for}` }),
           el('p', { text: fought(c, k.id) ?? (!jousting ? `${ORDINAL[f.place]} of ${riders}.` : `${team || !ORDINAL[f.place] ? '' : `${ORDINAL[f.place]} place. `}Won ${rode.won} of ${plural(rode.ridden, 'joust')}${rode.unhorsings ? `, and put ${rode.unhorsings} on the ground` : ''}.`) }),
-          el('p', {}, ...(r.xp[k.id] ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt.weeks, 'week')}`)] : [])));
+          el('p', {}, ...(r.xp[k.id] ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt, 'week')}`)] : [])));
       }),
       // What the rivals make of it, or what the Stranger gave away.
       ...talk.map((text) => el('p', { text })),
