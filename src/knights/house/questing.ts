@@ -1,7 +1,7 @@
 // src/knights/house/questing.ts — where the quest rules meet the house. The quests keep their own board. The
 // house decides who is free, takes everything they win and heals the hurt. The quests' purse is only the lab's.
 import { nextWeek, previewQuest, questDef, sendQuest, type QuestState } from '../quests';
-import { change, hurt, note, send } from './house';
+import { change, hurt, note, remember, send } from './house';
 import { takeSpoils } from './spoils';
 import type { HouseState } from './types';
 import type { HasHouse, WeekStep } from './week';
@@ -29,6 +29,7 @@ export function questsStep<G extends HasQuests>(): WeekStep<G> {
       const paid = (what: 'coins' | 'renown'): number => n.reward.reduce((sum, r) => sum + (r.kind === what ? r.amount : 0), 0);
       house = n.success ? change(house, { crowns: paid('coins'), renown: paid('renown') }, n.story, 'news') : note(house, { what: 'news', text: n.story });
       house = takeSpoils(house, n.questId, n.reward, n.party[0]?.id);
+      for (const k of n.party) house = remember(house, k.id, n.success ? [`did:${n.questId}`] : [`failed:${n.questId}`, 'failed-quest']);
       for (const k of n.party) house = hurt(house, k.id, n.hurtWeeks, questDef(n.questId).title);
     }
     return { ...game, house, quests };

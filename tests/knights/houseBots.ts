@@ -39,7 +39,7 @@ const KEEP: WeekStep<Game> = { id: 'keep', when: 'village', run: (g) => ({ ...g,
 const must = (o: Outcome): HouseState => { if (!o.ok) throw new Error(o.message); return o.house; };
 
 /** This week's competitions: the best paid first, each with the best knights still free who are up to it. */
-function compete(h: HouseState, year: readonly Offer[], rivals: readonly RivalHouse[], { dare }: Style): HouseState {
+export function compete(h: HouseState, year: readonly Offer[], rivals: readonly RivalHouse[], { dare }: Style): HouseState {
   const today = year.filter((o) => o.week === h.week)
     .sort((a, b) => COMPETITION_NUMBERS[b.competition].prizes[0]!.crowns - COMPETITION_NUMBERS[a.competition].prizes[0]!.crowns);
   for (const offer of today) {

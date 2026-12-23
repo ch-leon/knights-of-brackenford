@@ -7,7 +7,7 @@
 //   game = endWeek(game, [market]);
 import type { Rng } from '../../utils/rng';
 import { diceFor } from '../quests/dice';
-import { atHome, change, giveXp, knightIn, newTally, note, turnOf, wageBill } from './house';
+import { atHome, change, giveXp, knightIn, newTally, note, remember, turnOf, wageBill } from './house';
 import { askingWage } from './knight';
 import { fillBeds, payGifts, payRent } from './spoils';
 import { SEASON, TRAINING, WAGES } from './tuning';
@@ -46,7 +46,7 @@ function payWages(h: HouseState): HouseState {
   let next = h;
   if (back) next = change(next, { crowns: -back }, WORDS.backPay, 'wages');
   if (now) next = change(next, { crowns: -now }, WORDS.wages(h.knights.length), 'wages');
-  if (owed) next = change(next, { renown: -WAGES.renownLost }, WORDS.unpaid(owed), 'wages');
+  if (owed) next = h.knights.reduce((now, k) => remember(now, k.id, ['unpaid']), change(next, { renown: -WAGES.renownLost }, WORDS.unpaid(owed), 'wages'));
   return { ...next, owed };
 }
 
