@@ -5,6 +5,7 @@ import {
 } from '../../src/knights/bonds';
 import { applyResult, endWeek, knightIn, letGo, newHouse, questsStep, send, sendOnQuest, turnOf, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { chanceFor, previewQuest, QUEST_IDS, QUEST_KINDS, QUEST_TUNING, questDef, sendQuest, startQuests, type QuestId, type QuestState } from '../../src/knights/quests';
+import { CHECKS } from '../../src/knights/game';
 import { HOUSE as LAB_HOUSE, turnBonds } from '../../src/labs/knights/quests/state';
 import { makeRng } from '../../src/utils/rng';
 import { playHouse, STYLES } from './houseBots';
@@ -199,6 +200,8 @@ describe('in the house', () => {
     const back = JSON.parse(JSON.stringify(h)) as HouseState;
     expect(back).toEqual(h); expect(endWeek({ house: back })).toEqual(endWeek({ house: h }));
     expect(HOME.knights.every((k) => !('bond' in k))).toBe(true);
+    for (const f of FEELINGS) expect(CHECKS.house!(withTie('torra', 'bram', f))).toBeNull();
+    expect(CHECKS.house!(HOME)).toBeNull(); expect(CHECKS.house!(withTie('torra', 'bram', 'smitten' as Feeling))).not.toBeNull();
   });
 
   it('leaves knights who are away out of the pies', () => {
