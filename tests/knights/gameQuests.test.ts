@@ -173,12 +173,12 @@ describe('the terms on the page', () => {
     const g = board(['siege', 'griffin']), traits: Readonly<Record<string, readonly string[]>> = { torra: ['thick-skull', 'no-direction'], aldous: ['good-nose'] };
     const game: Game = { ...g, house: { ...g.house, knights: g.house.knights.map((k) => ({ ...k, traits: traits[k.id] ?? [] })) } };
     const siege = questDef('siege'), search = questDef('griffin');
-    expect(termsFor('siege', outing(game, 'q0', ['torra']))).toEqual({ away: siege.weeks, pays: rewardFor('siege'), hurt: `Hurt for ${siege.hurt} weeks` });
-    const two = termsFor('siege', outing(game, 'q0', ['torra', 'aldous']));
+    expect(termsFor('siege', outing(game, 'q0', ['torra']), game.keep)).toEqual({ away: siege.weeks, pays: rewardFor('siege'), hurt: `Hurt for ${siege.hurt} weeks` });
+    const two = termsFor('siege', outing(game, 'q0', ['torra', 'aldous']), game.keep);
     expect(two.away).toBe(siege.weeks + 1);
     expect(two.hurt).toMatch(/^Hurt: /); expect(two.hurt).toContain(`Torra for ${siege.hurt - 1}`); expect(two.hurt).toContain(`Aldous for ${siege.hurt} weeks`);
     // What is shown is what is sent.
-    const [trip] = must(sendParty(game, 'q1', ['aldous'])).quests.out, one = termsFor('griffin', outing(game, 'q1', ['aldous']));
+    const [trip] = must(sendParty(game, 'q1', ['aldous'])).quests.out, one = termsFor('griffin', outing(game, 'q1', ['aldous']), game.keep);
     expect(one.pays).toEqual(payFor('griffin', undefined, trip!.extraCoins)); expect(one.pays).not.toEqual(rewardFor('griffin')); expect(one.away).toBe(search.weeks);
   });
 });

@@ -97,8 +97,12 @@ export function hurt(h: HouseState, id: string, weeks: number, why: string): Hou
   const k = knightIn(h, id), turn = turnOf(h);
   if (!k || weeks <= 0) return h;
   const fitFrom = Math.max(h.hurt[id] ?? 0, turn + 1 + hurtWeeksFor(weeks, k.traits));
-  return remember(note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) }), id, ['hurt']);
+  return remember(note({ ...h, hurt: { ...h.hurt, [id]: fitFrom } }, { what: 'hurt', knightId: id, weeks: fitFrom - turn - 1, text: WORDS.hurt(k.name, fitFrom - turn - 1, why) }), id, ['hurt']);
 }
+
+/** The weeks these knights miss for what happened in one week's lines: the last word on each, and the longest of those, or 0. A result only knows what the fall was worth, before traits and decrees. */
+export const weeksHurt = (lines: readonly Pick<Line, 'knightId' | 'weeks'>[], ids: readonly string[]): number =>
+  Math.max(0, ...ids.map((id) => lines.reduce((n, l) => (l.knightId === id ? l.weeks ?? n : n), 0)));
 
 // ── Getting better ─────────────────────────────────────────────────────────
 
