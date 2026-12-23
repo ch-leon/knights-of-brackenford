@@ -10,4 +10,6 @@ export const RIVALS_TUNING = {
   keeps: 0.5,
   /** Extra renown for settling a feud, by the level it had reached. A Matter of Honour pays 14 on its own. */
   settling: [0, 4, 8, 14] as const,
+  /** Who the Masked Stranger is: the chance of the baker, then of an old knight of yours if you have any. Otherwise it is a rival. */
+  stranger: { baker: 0.1, old: 0.35 },
 } as const;

@@ -59,7 +59,7 @@ export interface Noted { ledger: RivalLedger; news: RivalNews[]; /** Extra renow
 
 /**
  * Write down a finished competition. Doing it again changes nothing and pays nothing.
- * The Masked Stranger is left out: remembering them would give the game away.
+ * The Masked Stranger is left out: remembering them would give the game away. Their mystery is stranger.ts.
  */
 export function noteCompetition(ledger: RivalLedger, c: Competition): Noted {
   if (!isOver(c)) throw new Error('This competition is still going');

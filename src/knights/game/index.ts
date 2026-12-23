@@ -3,6 +3,7 @@ export * from './competitions';
 export { latest, type CrierState } from './crier';
 export * from './game';
 export { talkBefore } from './rivals';
+export { strangerCase } from './stranger';
 export { hear, LINES, type LineId, type StewardState } from './steward';
 export type { Desk, OpenScreen, ScreenDef, System } from './system';
 export { SCREENS, SYSTEMS, type Game } from './systems';

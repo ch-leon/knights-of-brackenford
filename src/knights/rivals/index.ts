@@ -2,5 +2,6 @@
 export { FEUD_NAMES } from './content';
 export { fightingTalk, type FightingTalk } from './talk';
 export * from './ledger';
+export * from './stranger';
 export { RIVALS_TUNING } from './tuning';
 export * from './types';

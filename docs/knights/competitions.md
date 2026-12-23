@@ -99,6 +99,24 @@ win, 2 for a loss, 3 for a loss that ends in the mud. That sets the feud level:
 - **Between seasons** bad blood halves. The record is kept for good.
 - **Not remembered:** wandering knights, and the Masked Stranger, because that would give the game away.
 
+### Who is the Masked Stranger?
+
+**Draft.** The rules are in [`rivals/stranger.ts`](../../src/knights/rivals/stranger.ts) and the words in `strangerWords.ts`.
+
+- **Under the mask** is one of the 21 rivals, somebody who has left your house (35% if anybody has) or, one time in ten, the baker.
+- **Every meeting gives a true clue,** before the joust: how they are built, then which half
+  of the alphabet their name is in, then their class, then whose colours they wear. Two clues leave three or four people and four
+  usually leave one. After that there is nothing new to learn, only a mask to knock off.
+- **Beating them is the reveal.** It goes in the week's diary. Then somebody new puts the mask on, and nobody is caught twice.
+- **A case lasts until it is solved.** The Stranger comes about twice a season, so it can run into the next, with the same face.
+- **It is your house's secret.** Every reveal swears you to silence, so the Crier never prints a name.
+- **Fresh bread is not a clue.** The Crier and the names knights earn mention it whoever it is.
+- **The joust is as hard as before,** and pays the same. How well they ride comes from the field and not from who they are,
+  so never show the Stranger's class or stats as if they were a clue.
+
+For a screen: `talkBefore(game)` already gives the clue and how many people it could be, and `strangerCase(game)` gives
+every clue so far and the list of suspects.
+
 Bots rode 60 careers of five seasons with four knights who enter all they can. Each row is for knights
 who start at that quality.
 

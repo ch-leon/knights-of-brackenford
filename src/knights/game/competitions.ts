@@ -7,10 +7,11 @@ import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import { callOut, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, isStranger, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RivalHouse,
 } from '../tourney';
 import { remember } from './rivals';
+import { afterStranger, strangerFigure } from './stranger';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -132,8 +133,9 @@ export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatc
 /** Prize-giving: the house is paid, the rivals remember it, and the competition is put away: all or none. A settled feud's extra renown is in `news`, not `result`. */
 export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
   const c = running(game), result = settle(c), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
-  const { house, ledger, news } = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
-  return { result, news, game: with_({ ...game, rivals: ledger }, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  const paid = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
+  const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
+  return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };
@@ -142,6 +144,7 @@ export { isOver, nextJoust };
 export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
 export function riderIn(game: Game, c: Competition, id: string): Rider {
   const e = c.entrants.find((o) => o.id === id)!, { house } = game;
+  if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
   const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
   const { look, mount, title } = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };

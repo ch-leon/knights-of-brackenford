@@ -32,7 +32,8 @@ export interface RivalLedger {
 
 /** Something worth telling the player after a competition. */
 export interface RivalNews {
-  kind: 'grew' | 'settled';
+  /** The last two are about the Masked Stranger, whose `rivalId` is `stranger`. */
+  kind: 'grew' | 'settled' | 'clue' | 'unmasked';
   rivalId: string;
   /** The feud's new level or, if it was settled, the level it had reached. */
   feud: FeudLevel;
