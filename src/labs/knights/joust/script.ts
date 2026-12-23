@@ -3,7 +3,7 @@
 // The sim has already decided the pass. This turns its result into positions, frames and a camera,
 // all as plain functions of time, so a replay is the same film run again. World units are art
 // pixels: x runs right with 0 at the middle of the tilt, and height is up from the lane.
-import { CLIPS, FALL_FRAMES, frameCount, type State } from '../../../art/knights';
+import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type State } from '../../../art/knights';
 import { OUTCOMES, other, type Call, type JoustMatch, type Outcome, type PassResult, type Side } from '../../../match/joust';
 
 /** Where each rider waits, either side of the middle. */
@@ -73,11 +73,13 @@ export interface RiderAt {
   speed: number;
   /** Set once they have left the saddle. `height` is the middle of the body above the ground. */
   fall: { x: number; height: number; frame: number; landed: boolean } | null;
+  /** What they are giving away while they wait. */
+  fidget?: Fidget;
 }
 
 /** Waiting at the end of the lists. */
-export function waiting(side: Side, ms: number): RiderAt {
-  return { x: -START * facing(side), state: 'idle', frame: clipFrame('idle', ms + (side === 'left' ? 0 : 510)), snapped: false, jolted: false, speed: 0, fall: null };
+export function waiting(side: Side, ms: number, fidget?: Fidget): RiderAt {
+  return { ...(fidget ? { fidget } : {}), x: -START * facing(side), state: 'idle', frame: clipFrame('idle', ms + (side === 'left' ? 0 : 510)), snapped: false, jolted: false, speed: 0, fall: null };
 }
 
 export function riderAt(s: Script, side: Side, t: number): RiderAt {
@@ -119,10 +121,10 @@ export interface Framing { lead: number; close: number; clash: number; wide: num
 /** Side-on. A rider with a raised sword is about 100 tall. */
 export const SIDE_ON: Framing = { lead: 96, close: 102, clash: 102, wide: 134 };
 
-/** Before the first call the camera finds the rival, then comes back to the player's rider. */
+/** Before the first call the camera leaves the player's rider for the rival. It stays there: the rival is who you have to read. */
 export function waitingCamera(ms: number, opening: boolean, still: boolean, f: Framing = SIDE_ON): Camera {
   const home = -START + f.lead, away = START - f.lead;
-  return { x: opening && !still ? mix(away, home, smooth((ms - 500) / 1500)) : home, tall: f.close + 4 };
+  return { x: opening && !still ? mix(home, away, smooth((ms - 500) / 1000)) : away, tall: f.close + 4 };
 }
 
 /** Off the player's end, down the barrier to the rival, then in on the clash and out after it. */
