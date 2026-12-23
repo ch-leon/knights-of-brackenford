@@ -161,9 +161,4 @@ export const competitions: System<Game, 'competitions'> = {
   // Walk out halfway through and your knights finish it without you.
   steps: [{ id: 'competitions', when: 'competitions', run: (game) => (game.competitions.running ? finish(carryOn(game, rideOut(running(game)))).game : game) }],
   morning: (game) => (game.competitions.season === game.house.season ? with_(game, game.house, { ridden: [] }) : with_(game, game.house, freshSeason(game.house))),
-  screens: [
-    { id: 'calendar', label: 'Calendar', place: 'home', load: () => import('../ui/screens/calendar') },
-    { id: 'entry', label: 'Enter', place: 'inside', load: () => import('../ui/screens/entry') },
-    { id: 'contest', label: 'Competition', place: 'inside', load: () => import('../ui/screens/contest') },
-  ],
 };
