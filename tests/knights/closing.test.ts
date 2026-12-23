@@ -55,6 +55,9 @@ async function stored(): Promise<number> {
   return gameFrom(read.sections)!.house.week;
 }
 
+/** The week in the newest copy on the phone, read without opening the house a second time. */
+const storedNow = async (): Promise<number> => Math.max(...[...kept].filter(([k]) => k.startsWith('brackenford-save-1-')).map(([, v]) => JSON.parse(v).sections.house.week as number));
+
 describe('closing a house that can’t be saved', () => {
   it('keeps the house open, says why, and leaves the last good save alone', async () => {
     const { host, left, tap, before, trouble } = await stuck();
@@ -91,6 +94,33 @@ describe('closing a house that can’t be saved', () => {
     await tap('Save and close');
     expect(await stored()).toBe(3);
   }, 30_000);
+
+  it('takes the message down when any later save works, not only a retry', async () => {
+    const { left, find, tap, trouble } = await stuck();
+    await tap('Save and close');
+    full = false;
+    await tap('‹'); await tap('Next week');
+    expect(trouble.hidden).toBe(true);
+    expect(left).not.toHaveBeenCalled();
+    expect(await storedNow()).toBe(4);
+    full = true;
+    await tap('Back to work'); await tap('Next week');
+    // They stayed. A save that fails now is told, but doesn't offer to throw the week away.
+    expect(trouble.hidden).toBe(false);
+    expect(find('Try again')).toBeTruthy();
+    expect(find('Close without saving')).toBeUndefined();
+    await tap('Back to work'); // the paper has loaded, so nothing is still on its way when the test ends
+  }, 60_000);
+
+  it('drops the way out once they play on with the phone still full', async () => {
+    const { find, tap, trouble } = await stuck();
+    await tap('Save and close');
+    expect(find('Close without saving')).toBeTruthy();
+    await tap('‹'); await tap('Next week');
+    expect(trouble.hidden).toBe(false);
+    expect(find('Close without saving')).toBeUndefined();
+    await tap('Back to work');
+  }, 60_000);
 
   it('does the same for Back from the village', async () => {
     const { left, tap, trouble } = await stuck();

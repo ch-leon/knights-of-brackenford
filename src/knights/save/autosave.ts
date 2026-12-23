@@ -20,10 +20,10 @@ export interface Autosave {
 /**
  * Save `house` whenever it changes, and whenever the player leaves: switches app, locks the
  * phone or closes the tab. `collect` gathers the whole house as it stands. Every save that
- * fails goes to `onProblem`, because the player has to know.
+ * fails goes to `onProblem`, because the player has to know, and every one that works to `onSaved`.
  */
 export function startAutosave(house: OpenHouse, collect: () => HouseChange, onProblem: (problem: Failed<SaveProblem>) => void,
-  page: AutosavePage = { doc: document, win: window }): Autosave {
+  page: AutosavePage = { doc: document, win: window }, onSaved: () => void = () => undefined): Autosave {
   let queued = false;
   let stopped = false;
   let left = false;
@@ -31,7 +31,7 @@ export function startAutosave(house: OpenHouse, collect: () => HouseChange, onPr
   const now = (): SaveResult => {
     queued = false;
     const result = house.save(collect());
-    if (!result.ok) onProblem(result);
+    if (result.ok) onSaved(); else onProblem(result);
     return result;
   };
   const onVisibility = (): void => { if (page.doc.visibilityState === 'hidden' && !left) now(); };

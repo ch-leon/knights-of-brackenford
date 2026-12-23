@@ -27,7 +27,7 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
       // They asked to go and couldn't. Nobody is kept in a house because their phone is full.
       ...(leaving && !again ? [button('Close without saving', close).node] : []));
     trouble.hidden = false;
-  });
+  }, undefined, () => { trouble.hidden = true; leaving = false; });
 
   /** Shut the house as it was last saved. */
   function close(): void {
@@ -38,9 +38,10 @@ export function openGame(host: HTMLElement, saved: OpenHouse, first: Game, left:
   function drop(): void { const was = up; up = null; over.replaceChildren(); was?.view.close?.(); }
   const desk: Desk<Game> = {
     game: () => game,
-    set(next) { if (next === game) return; game = next; autosave.changed(); village.changed(); up?.view.changed?.(); },
+    // Playing on is staying: the way out without saving goes, until they ask to leave again.
+    set(next) { if (next === game) return; game = next; leaving = false; autosave.changed(); village.changed(); up?.view.changed?.(); },
     keep(next) { game = next; },
-    saveNow() { const { ok } = autosave.now(); if (ok) { trouble.hidden = true; leaving = false; } return ok; },
+    saveNow() { return autosave.now().ok; },
     go(id, about) {
       const def = SCREENS.find((s) => s.id === id), turn = ++asked;
       if (!def) throw new Error(`No screen called ${id}`);
