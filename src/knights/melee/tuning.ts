@@ -35,6 +35,9 @@ export const MELEE_TUNING = {
     /** Whoever has the most Piety always gets up. Anyone else might. */
     up: { chance: 0, piety: 0.004, wind: 0.18 },
   },
+  /** On the season's calendar: how many beats a knight learns as much from as one turn of anything else, and the
+   *  chance that each time they are floored means a week in the infirmary. */
+  calendar: { beatsPerTurn: 3, hurt: 0.1 },
   /** How likely a captain is, in each beat, to make the shout they ought to. */
   captain: { charge: 0.25, shields: 0.5, grab: 0.25, up: 0.25 },
   /** What each post asks of a knight. Used to place rivals, and to place yours if you would rather not. */

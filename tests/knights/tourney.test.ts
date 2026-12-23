@@ -1,7 +1,7 @@
 // The competition rules (src/knights/tourney): the calendar, who may enter, how each shape runs, the
 // prizes, picking it up again after a reload, and whether each one is worth entering.
 import { describe, expect, it } from 'vitest';
-import { CONTEST_NUMBERS, contestOver, MOVES } from '../../src/knights/contest';
+import { CONTEST_IDS, CONTEST_NUMBERS, contestOver, MOVES } from '../../src/knights/contest';
 import { branch } from '../../src/knights/people/roll';
 import { CALLS, simulateJoust } from '../../src/match/joust';
 import {
@@ -10,8 +10,8 @@ import {
 } from '../../src/knights/tourney';
 import { flat, offerOf, open, RICH, seeds, team } from './tourneyBots';
 
-/** The ones with lances, and the ones without. */
-const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].sport), ODD = COMPETITION_IDS.filter((id) => COMPETITION_NUMBERS[id].sport);
+/** The ones with lances, and the ones that share the odd contests' rules. */
+const JOUSTS = COMPETITION_IDS.filter((id) => !COMPETITION_NUMBERS[id].sport), ODD = COMPETITION_IDS.filter((id) => (CONTEST_IDS as readonly string[]).includes(COMPETITION_NUMBERS[id].sport ?? 'joust'));
 const inSave = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe('the season calendar', () => {
@@ -222,7 +222,7 @@ describe('the prize-giving', () => {
   it('pays each knight for where they finished, but a house only once', () => {
     for (const id of COMPETITION_IDS) for (const seed of seeds(20)) {
       const n = COMPETITION_NUMBERS[id], r = settle(rideOut(open(id, seed, team(id, n.enter[1], 40)))), paid = r.finishes.map((f) => prizeFor(offerOf(id), f.place)?.crowns ?? 0);
-      expect(r.crowns).toBe(n.shape === 'house' ? paid[0] : paid.reduce((a, b) => a + b, 0));
+      expect(r.crowns).toBe(n.asHouse ? paid[0] : paid.reduce((a, b) => a + b, 0));
       expect(r.id).toBe(offerOf(id, seed).id);
     }
   });

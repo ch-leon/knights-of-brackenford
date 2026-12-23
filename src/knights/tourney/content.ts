@@ -20,6 +20,7 @@ export const COMPETITIONS = {
   dragons: { title: 'The Dragon Dash', pitch: 'Four laps on a borrowed dragon. Please return it with the same number of legs.' },
   poetry: { title: 'The Poetry Slam', pitch: 'Four verses, one tent, no mercy. The vegetables on sale outside are not for eating.' },
   hats: { title: 'The Hat Shoot', pitch: 'Shoot the hats off the scarecrows. If one of them says "ow", that was the verger.' },
+  melee: { title: 'The Great Muddy Melee', pitch: 'Four of yours, four of theirs, two banners and one field. Mud is provided. Laundry is not.' },
 } as const satisfies Record<string, CompetitionText>;
 
 export type CompetitionId = keyof typeof COMPETITIONS;

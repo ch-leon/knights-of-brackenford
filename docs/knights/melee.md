@@ -1,10 +1,11 @@
 # The melee
 
 Four against four on foot ([bible](bible.md), section 9). The names, numbers and jokes are drafts.
-It has no screen yet and isn't on the calendar yet.
+It is on the season's calendar as [The Great Muddy Melee](competitions.md). It has no game screen yet.
 
 - Rules: `src/knights/melee/`. Every number is in `tuning.ts` and every word in `words.ts`.
-- Tests: `tests/knights/melee.test.ts`. The bots that check the balance are in `meleeBots.ts` beside it.
+- Tests: `tests/knights/melee.test.ts`, and `meleeCalendar.test.ts` for its place in the season.
+  The bots that check the balance are in `meleeBots.ts` beside them.
 
 ## How it goes
 
@@ -69,9 +70,11 @@ Rerun it with `MELEE_SURVEY=2500 npx vite-node tests/knights/meleeBots.ts`.
 - **A screen** calls `startMelee()` and then `fightBeat()` once a beat. Each `Beat` lists what happened in
   the order to show it: people getting up, moves, blows, and a line for the crowd. Pass `null` for no shout.
   Leaving a side out lets its captain decide, which is how rivals play.
-- **A save** needs the seed, the two placings and the shouts so far. The same ones always give the same melee.
-- **The calendar** will need a row, a rule for finding four rivals from one house (they have three each),
-  and a prize paid once to the house.
+- **A save** needs only the calls: `muster.ts` turns a whole melee into a list of them, where your four stand
+  and then a shout or `wait` for every beat. The same ones always give the same melee.
+- **The calendar** plays it through `currentBout()` and `playCall()` like any other sport. Before you have
+  placed your four, the match's `melee` is null: show `rumourAt()` and each knight's `formOn()`, then call
+  `playCall()` with `placingCall()`. `against` is where the rivals really stand, so keep it off the screen.
 
 ## Open, for Leon
 

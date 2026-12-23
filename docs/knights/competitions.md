@@ -9,8 +9,8 @@ and mix are drafts. Nothing here is connected to the main game. The four odd one
   contests' own games are in `src/knights/contest/`, set out the same way.
 - Lab: `src/labs/knights/contests/`, opened at `#contestlab`
   (`#contestlab?contest=dragons&knight=iri&seed=12` replays one game).
-- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts` and `contest.test.ts` in `tests/knights/`. The bots
-  that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
+- Tests: `tourney.test.ts`, `sports.test.ts`, `tourneyBalance.test.ts`, `contest.test.ts` and
+  `meleeCalendar.test.ts` in `tests/knights/`. The bots that check the balance are in `tourneyBots.ts` and `contestBots.ts` beside them.
 
 ## How a season works
 
@@ -43,15 +43,18 @@ To add one, add a row to `tuning.ts` and one to `content.ts`. A new way of runni
 ## Adding a sport
 
 Each competition has a **shape** (who meets whom) and a **sport** (what happens when they do). A row in
-`tuning.ts` names its sport, and is a joust if it doesn't. The melee and archery join the calendar this way
-once each has rules of its own.
+`tuning.ts` names its sport, and is a joust if it doesn't. The [melee](melee.md) joined this way, and archery
+will once it has rules of its own.
 
 A sport is one entry in `sports.ts`, and comes in two kinds:
 
 - **`pair`:** two riders, one winner. Runs in every shape but `contest`. The joust is one.
 - **`field`:** everybody in one bout, your knights first, ending in a full finishing order. Runs in the
-  `contest` shape. The four odd ones are these. Riders may take turns: `play()` carries on until you have
-  to choose again.
+  `contest` shape. The four odd ones and the melee are these. Riders may take turns: `play()` carries on until
+  you have to choose again.
+
+A row marked `asHouse` is house against house: the rivals all come from one other house, and yours is paid
+once however many knights went. A house with too few riders hires a wandering knight and lends them its colours.
 
 It supplies its calls, how to start and play, what it is called, how good a rider is at it, who won and who
 might be hurt. The entry desk, the field, the draw, the prizes, the odds and reloading need no changes.
@@ -88,6 +91,14 @@ Changing your plan to suit each round is best in all four:
 
 Rerun it with `CONTEST_SURVEY=2500 npx vite-node tests/knights/contestBots.ts`.
 
+## The melee
+
+**The Great Muddy Melee:** four of yours on foot against four from one other house, open to any house with
+four knights to send. Fee 5 each. The winning house gets 320 crowns and 20 renown, and the other gets 40
+crowns and 3 renown for the laundry. You say where your four stand, then there is a call for each beat: a
+shout, or nothing. Each time a knight is floored there is a 10% chance of a week in the infirmary, so about
+one trip in three brings somebody home hurt. [Its own page](melee.md) has the rules and the balance.
+
 ## Who you meet
 
 Seven rival houses of three named riders each, the same people all career, improving a little every
@@ -101,7 +112,7 @@ A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
 
 Bots rode each one thousands of times. Each cell is the chance of first place, then what it brings the
 house on average in crowns after the fee, and in renown. "Quality" is the average of the five stats the
-joust reads, or for an odd contest the average of the stats it uses. The eight named knights run from
+joust reads, or for the others the average of the stats they use. The eight named knights run from
 33 to 56 as jousters.
 
 | Competition | Quality 30 | 40 | 50 | 60 | 70 |
@@ -124,6 +135,7 @@ joust reads, or for an odd contest the average of the stats it uses. The eight n
 | Dragon Dash | 1%, −7, 1 | 5%, 13, 2 | 17%, 43, 4 | 37%, 83, 7 | 59%, 120, 10 |
 | Poetry Slam | 1%, 1, 1 | 6%, 5, 4 | 23%, 13, 9 | 48%, 23, 15 | 67%, 30, 19 |
 | Hat Shoot | 7%, 26, 1 | 14%, 41, 2 | 26%, 62, 3 | 38%, 80, 3 | 50%, 98, 4 |
+| Muddy Melee (four knights) | 8%, 42, 4 | 20%, 76, 6 | 45%, 146, 11 | 71%, 217, 15 | 88%, 266, 18 |
 
 Every one is the best choice in its week for some house, and none is always best. Rerun it with
 `TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts`.

@@ -3,8 +3,10 @@
 //
 // To add one, write its rules in a folder of their own, describe them here, and name it in a row of
 // tuning.ts. The calendar, the entry desk, the draw, the prizes and reloading then work as they are.
+import { STAT_IDS } from '../../art/knights/roster';
 import { CALLS, ridePass, startJoust, type Call, type Jouster, type JoustMatch } from '../../match/joust';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
+import { MELEE_TUNING, muster, MUSTER_CALLS, musterCall, musterCalls, TEAM, type Muster } from '../melee';
 import type { Entrant, Standing } from './types';
 
 type Rated = Pick<Entrant, 'stats'>;
@@ -89,7 +91,26 @@ const odd = (id: ContestId): FieldSport<Contest, Move> => ({
   result: (c) => (contestOver(c) ? { places: ranking(c), did: { [c.riders[0]!.id]: { turns: myTurns(c).length, mishaps: mishapsOf(c, c.riders[0]!.id) } }, hurt: CONTEST_NUMBERS[id].hurt } : null),
 });
 
-export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats') };
+/** Four of yours against four of one other house. The first call is where yours stand, then there is one for every beat. */
+const melee: FieldSport<Muster> = {
+  kind: 'field', noun: 'beat', calls: MUSTER_CALLS,
+  // Every stat is worth about the same in a melee.
+  rating: ({ stats }) => Math.round(STAT_IDS.reduce((n, s) => n + stats[s], 0) / STAT_IDS.length),
+  start: (seed, riders) => muster(seed, riders.slice(0, TEAM), riders.slice(TEAM)),
+  play: musterCall,
+  callsOf: musterCalls,
+  result({ yours, melee: m }) {
+    if (!m?.verdict) return null;
+    const { winner } = m.verdict, { beatsPerTurn, hurt } = MELEE_TUNING.calendar, turns = Math.ceil(m.beats.length / beatsPerTurn);
+    const floored = (id: string): number => m.beats.reduce((n, b) => n + b.blows.filter((x) => x.on === id && x.floored).length, 0);
+    return {
+      places: m.men.map((k) => ({ id: k.who.id, place: k.side === winner ? 1 : 2 })).sort((a, b) => a.place - b.place),
+      did: Object.fromEntries(yours.map(({ id }) => [id, { turns, mishaps: floored(id) }])), hurt,
+    };
+  },
+};
+
+export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats'), melee };
 export type SportId = keyof typeof SPORTS;
 export const SPORT_IDS = Object.keys(SPORTS) as SportId[];
 

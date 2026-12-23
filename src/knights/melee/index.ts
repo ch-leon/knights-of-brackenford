@@ -4,5 +4,6 @@ export * from './types';
 export { bestPlacing, fit, likelyShout, rivalPlacing, rumour, SHAPES_OF_FOUR, type Rumour } from './captain';
 export { canShout, fightBeat, formOn, meleeInfo, shoutsLeft, simulateMelee, startMelee, type MeleePlan, type MeleeSetup, type Shouts } from './melee';
 export { standing } from './moves';
+export { muster, MUSTER_CALLS, musterCall, musterCalls, placingCall, rumourAt, WAIT, type Muster } from './muster';
 export { MELEE_TUNING } from './tuning';
 export { formWord, POST_INFO, SHOUT_INFO, whyItWent } from './words';
