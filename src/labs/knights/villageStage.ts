@@ -1,87 +1,137 @@
-// src/labs/knights/villageStage.ts — the village on a canvas: pan, zoom, tap a building.
+// src/labs/knights/villageStage.ts — the working village on a canvas: pan, zoom, tap, place.
 //
-// Buildings are painted a few at a time between frames, so opening the tab or changing house never
-// freezes the page; until a new colour is ready the old one stays up.
+// Two canvases, one over the other: the town in art pixels, and words and faces at full sharpness.
+// Buildings and knights are painted a few at a time between frames, so opening the tab or changing
+// house never freezes the page; until a new colour is ready the old one stays up.
 import {
-  BOUNDS, building, BUILDING_IDS, buildingArt, cornerOf, DECOR_PLACEMENTS, decorArt, drawOrder, FLAG_FRAMES, flagArt, frameCount,
-  groundAt, groundEdges, lawnVariant, livery, PLACEMENTS, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, knightFrame,
-  VILLAGE_H, VILLAGE_W, WALKS, walkAt, behind,
-  type BuildingId, type Drawn, type HouseId, type KnightId, type Moving, type Placement,
+  behind, BOUNDS, building, BUILDING_IDS, buildingArt, cornerOf, DECOR_PLACEMENTS, decorArt, drawOrder, FLAG_FRAMES, flagArt, groundAt, groundEdges,
+  lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
+  type BuildingId, type Drawn, type Ground, type HouseId, type Moving, type StatId,
 } from '../../art/knights';
 import { dirtEdge, dirtTile, grassTile, pathEdge, pathTile, SIDES, surroundTexture, type Side } from '../../art/grounds/tiles';
-import { gridToScreen } from '../../world/iso';
-import { reduce } from '../art/chibi/scale';
+import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type Check, type Gains, type NewBonus, type Placed, type Village } from '../../knights/village';
 import type { PixelBuffer } from '../../art/pixel';
-import { applyFit, toCanvas, type Fit } from './canvas';
+import { gridToScreen } from '../../world/iso';
+import { applyFit, loadImage, toCanvas, type Fit } from './canvas';
+import { Cast, feet, outdoors, Sprites, type Actor } from './villageCast';
+import { Critters, type Critter } from './villageCritters';
 
-/** Milliseconds of painting allowed per frame while buildings are being coloured. */
+/** Milliseconds of painting allowed per frame. */
 const PAINT_BUDGET = 9;
 /** How far a finger can wander and still count as a tap, in CSS pixels. */
 const TAP_SLOP = 8;
+const POP_MS = 1500;
+/** Between one line of a visit's results and the next. */
+const POP_GAP = 260;
+const INK = '#2a1d2b', GOLD = '#ffe07a', FONT = '"Jersey 10", "Inter", sans-serif';
 
 interface Still extends Drawn {
   image: HTMLCanvasElement;
-  /** For buildings: which placement, its solid pixels for tapping, and what moves on it. */
-  placement?: number; art?: PixelBuffer; moving?: Moving[];
+  /** For buildings: which one, its solid pixels for tapping, and what moves on it. */
+  uid?: number; art?: PixelBuffer; moving?: Moving[];
 }
 interface Picture { image: HTMLCanvasElement; art: PixelBuffer; x: number; y: number; moving: Moving[] }
+interface Pop { x: number; y: number; text: string; colour: string; stat?: StatId; age: number }
+
+export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string };
+/** A building being placed or moved: where it would go and what that would mean. */
+export interface Ghost { id: BuildingId; gx: number; gy: number; moving?: number; check: Check; bonuses: readonly NewBonus[]; open: readonly Cell[] }
 
 /** Which building's painted pixels are under a world point, front first. */
-export function pickBuilding(stills: readonly Pick<Still, 'left' | 'top' | 'art' | 'placement'>[], x: number, y: number): number | null {
+export function pickBuilding(stills: readonly { left: number; top: number; art?: PixelBuffer; uid?: number }[], x: number, y: number): number | null {
   for (let i = stills.length - 1; i >= 0; i--) {
     const s = stills[i];
-    if (s.art && s.placement !== undefined && s.art.get(Math.floor(x - s.left), Math.floor(y - s.top)).alpha > 0) return s.placement;
+    if (s.art && s.uid !== undefined && s.art.get(Math.floor(x - s.left), Math.floor(y - s.top)).alpha > 0) return s.uid;
   }
   return null;
 }
 
-/** Keep the view over the village, or centred when the whole width fits. */
-export function clampView(x: number, y: number, viewW: number, viewH: number): { x: number; y: number } {
+/** Keep the view over the village, or centred when the whole width fits. `covered` is how much of the right a panel hides. */
+export function clampView(x: number, y: number, viewW: number, viewH: number, covered = 0): { x: number; y: number } {
   const clamp = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
   const left = -BOUNDS.originX, m = 24;
-  return { x: clamp(x, left + viewW / 2 - m, left + BOUNDS.w - viewW / 2 + m), y: clamp(y, viewH / 2 - 90, BOUNDS.h - viewH / 2 + m) };
+  return { x: clamp(x, left + viewW / 2 - m, left + BOUNDS.w - viewW / 2 + covered + m), y: clamp(y, viewH / 2 - 90, BOUNDS.h - viewH / 2 + 90) };
+}
+
+/** How far a pop-up has floated, in CSS pixels. */
+const riseAt = (age: number): number => 34 * (1 - (1 - Math.max(0, age) / POP_MS) ** 3);
+
+/** One tile's diamond as a stamp, so a tint lines up with the pixels of the ground. */
+function diamond(colour: string, alpha: number, rim = 0): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const g = c.getContext('2d')!; g.fillStyle = colour;
+  for (let y = 0; y < 32; y++) {
+    const half = y < 16 ? 2 * (y + 1) : 2 * (32 - y);
+    g.globalAlpha = alpha; g.fillRect(32 - half, y, half * 2, 1);
+    if (rim) { g.globalAlpha = rim; g.fillRect(32 - half, y, 2, 1); g.fillRect(30 + half, y, 2, 1); }
+  }
+  return c;
 }
 
 export class VillageStage {
-  selected: number | null = null;
-  onSelect: (index: number | null) => void = () => {};
+  selected: Pick | null = null;
+  ghost: Ghost | null = null;
+  onTap: (hit: { pick: Pick | null; tile: Cell }) => void = () => {};
+  onDragGhost: (gx: number, gy: number) => void = () => {};
+  readonly cast = new Cast();
+  private readonly critters = new Critters();
   private fit: Fit = { zoom: 2, w: 1, h: 1, cssW: 1, cssH: 1 };
   private box = { w: 1, h: 1, dpr: 1 };
-  /** World pixel in the middle of the view. */
+  /** World pixel in the middle of the view, and where it is gliding to. */
   private at = { x: 0, y: 200 };
+  private glide: { x: number; y: number } | null = null;
+  /** CSS pixels of the right-hand side under a panel. */
+  private covered = 0;
   private zoomStep = 0;
   private ground: HTMLCanvasElement | null = null;
   private surround: HTMLCanvasElement | null = null;
+  private tiles: { grass: HTMLCanvasElement[]; dirt: HTMLCanvasElement; path: HTMLCanvasElement; curb: Map<Side, HTMLCanvasElement>; fringe: Map<Side, HTMLCanvasElement> } | null = null;
   private readonly pictures = new Map<string, Picture>();
   private readonly outlines = new Map<string, HTMLCanvasElement>();
   private readonly small = new Map<string, HTMLCanvasElement>();
   private readonly shown = new Map<BuildingId, HouseId>();
+  private readonly sprites: Sprites;
+  private readonly icons = new Map<StatId, HTMLImageElement>();
+  private readonly stamps = { open: diamond('#c8ff9a', 0.3, 0.2), good: diamond('#7dff6a', 0.2), bad: diamond('#ff4a3d', 0.42), friend: diamond('#ffd84f', 0.32) };
   private stills: Still[] = [];
+  private arranged: readonly Placed[] | null = null;
+  /** Tiles with a building or a footpath on them. */
+  private taken: ReadonlySet<string> = new Set();
   private house: HouseId;
   private queue: BuildingId[] = [];
   private overlays: { flag: HTMLCanvasElement[]; smoke: HTMLCanvasElement[]; sails: HTMLCanvasElement[] } | null = null;
+  private pops: Pop[] = [];
   private readonly pointers = new Map<number, { x: number; y: number }>();
   private moved = 0;
   private pinch = 0;
+  /** Set while a finger that landed on the ghost is carrying it: tiles from the finger to its corner. */
+  private carry: { gx: number; gy: number } | null = null;
+  private lastMs = 0;
+  private lastReal = 0;
 
-  constructor(readonly canvas: HTMLCanvasElement, house: HouseId) {
-    this.house = house;
+  constructor(readonly canvas: HTMLCanvasElement, readonly words: HTMLCanvasElement, house: HouseId, private village: Village) {
+    this.house = house; this.sprites = new Sprites(house);
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) canvas.addEventListener(end, (e) => this.up(e, end === 'pointerup'));
+    for (const s of STAT_IDS) void loadImage(STAT_ICONS[s]).then((img) => { if (img) this.icons.set(s, img); });
+    // A canvas doesn't wait for a font, so ask for it before the first pop-up.
+    void document.fonts?.load(`20px ${FONT}`);
   }
 
-
-  get dragging(): boolean { return this.pointers.size > 0; }
+  setVillage(v: Village): void { this.village = v; this.arranged = null; this.pops = []; this.selected = null; this.ghost = null; }
 
   setHouse(house: HouseId): void {
     if (house === this.house && this.shown.size) return;
-    this.house = house; this.overlays = null; this.small.clear();
-    this.outlines.clear();
+    this.house = house; this.overlays = null; this.small.clear(); this.outlines.clear(); this.sprites.setHouse(house);
     // What is on screen first: the keep, then the rest in order.
     this.queue = BUILDING_IDS.filter((id) => this.shown.get(id) !== house);
   }
 
+  /** A building's picture for a button, or null until it is painted. */
+  portrait(id: BuildingId): HTMLCanvasElement | null { return this.pictures.get(`${id}/${this.shown.get(id)}`)?.image ?? null; }
+
+  // ── The camera ───────────────────────────────────────────────────────────
   resize(boxW: number, boxH: number, dpr: number): void { this.box = { w: boxW, h: boxH, dpr }; this.refit(); }
   /** Zoom steps are whole device pixels per art pixel. Returns whether it changed. */
   zoom(by: 1 | -1): boolean {
@@ -90,28 +140,47 @@ export class VillageStage {
     if (this.fit.zoom === before) this.zoomStep -= by;
     return this.fit.zoom !== before;
   }
-  home(): void { this.zoomStep = 0; this.refit(); this.focus(PLACEMENTS.findIndex((p) => p.id === 'keep')); }
-
-  focus(index: number): void {
-    const p = PLACEMENTS[index], { w, h } = building(p.id), c = gridToScreen(p.gx + w / 2, p.gy + h / 2);
-    this.at = { x: c.x, y: c.y - 14 }; this.clamp();
+  /** Back to the start: the keep at the top, the crossroads in the middle. */
+  home(): void { this.zoomStep = 0; this.refit(); this.at = this.clamped({ x: 100, y: 215 }); this.glide = null; }
+  /** How much of the right-hand side a panel covers, in CSS pixels. */
+  cover(css: number): void { if (css !== this.covered) { this.covered = css; this.glide = this.clamped(this.glide ?? this.at); } }
+  /** Bring a tile into the clear part of the view if it is outside it. */
+  reveal(gx: number, gy: number): void {
+    const p = gridToScreen(gx, gy), { w, h } = this.fit, k = this.box.dpr / this.fit.zoom, side = 90, right = w / 2 - this.covered * k - side;
+    const x = Math.min(Math.max(this.at.x, p.x - right), p.x + w / 2 - side), y = Math.min(Math.max(this.at.y, p.y - h / 2 + 100), p.y + h / 2 - 110);
+    if (x !== this.at.x || y !== this.at.y) this.glide = this.clamped({ x, y });
   }
+  /** The tile in the middle of the clear part of the view. */
+  centreTile(): Cell { const t = worldToTile(this.at.x - (this.covered * this.box.dpr) / this.fit.zoom / 2, this.at.y); return { x: t.gx, y: t.gy }; }
 
+  private middleOf(p: { id: BuildingId; gx: number; gy: number }): { x: number; y: number } { const { w, h } = building(p.id); return gridToScreen(p.gx + w / 2, p.gy + h / 2); }
   private refit(): void {
-    const { w, h, dpr } = this.box, usual = Math.max(1, Math.round(dpr * 0.75));
+    // One art pixel to a CSS pixel: the knights are big enough to watch, and a step out shows the whole town.
+    const { w, h, dpr } = this.box, usual = Math.max(1, Math.round(dpr));
     const zoom = Math.max(1, Math.min(Math.ceil(dpr * 2), usual + this.zoomStep));
     const pw = Math.max(1, Math.floor((w * dpr) / zoom)), ph = Math.max(1, Math.floor((h * dpr) / zoom));
     this.fit = { zoom, w: pw, h: ph, cssW: (pw * zoom) / dpr, cssH: (ph * zoom) / dpr };
-    applyFit(this.canvas, this.fit); this.clamp();
+    applyFit(this.canvas, this.fit); applyFit(this.words, { ...this.fit, w: pw * zoom, h: ph * zoom });
+    this.at = this.clamped(this.at); this.glide = null;
   }
-  private clamp(): void { this.at = clampView(this.at.x, this.at.y, this.fit.w, this.fit.h); }
+  private clamped(at: { x: number; y: number }): { x: number; y: number } { return clampView(at.x, at.y, this.fit.w, this.fit.h, (this.covered * this.box.dpr) / this.fit.zoom); }
+  private corner(): { x: number; y: number } { return { x: Math.round(this.at.x - this.fit.w / 2), y: Math.round(this.at.y - this.fit.h / 2) }; }
+  private worldAt(e: PointerEvent): { x: number; y: number } {
+    const r = this.canvas.getBoundingClientRect(), k = this.box.dpr / this.fit.zoom, o = this.corner();
+    return { x: o.x + (e.clientX - r.left) * k, y: o.y + (e.clientY - r.top) * k };
+  }
 
   // ── Touch ────────────────────────────────────────────────────────────────
   private down(e: PointerEvent): void {
     if (this.pointers.size === 0) this.moved = 0;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     this.canvas.setPointerCapture?.(e.pointerId);
-    if (this.pointers.size === 2) { this.pinch = this.spread(); this.moved = Infinity; }
+    this.glide = null;
+    if (this.pointers.size === 2) { this.pinch = this.spread(); this.moved = Infinity; this.carry = null; return; }
+    if (this.ghost) {
+      const w = this.worldAt(e), t = worldToTile(w.x, w.y), g = this.ghost, b = building(g.id);
+      if (t.gx >= g.gx && t.gy >= g.gy && t.gx < g.gx + b.w && t.gy < g.gy + b.h) this.carry = { gx: g.gx - t.gx, gy: g.gy - t.gy };
+    }
   }
   private spread(): number { const [a, b] = [...this.pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
   private move(e: PointerEvent): void {
@@ -126,38 +195,63 @@ export class VillageStage {
     }
     this.moved += Math.hypot(dx, dy);
     if (this.moved < TAP_SLOP) return;
+    if (this.carry && this.ghost) {
+      const w = this.worldAt(e), t = worldToTile(w.x, w.y), gx = Math.round(t.gx + this.carry.gx), gy = Math.round(t.gy + this.carry.gy);
+      if (gx !== this.ghost.gx || gy !== this.ghost.gy) this.onDragGhost(gx, gy);
+      return;
+    }
     // The ground stays under the finger.
     const k = this.box.dpr / this.fit.zoom;
-    this.at.x -= dx * k; this.at.y -= dy * k; this.clamp();
+    this.at = this.clamped({ x: this.at.x - dx * k, y: this.at.y - dy * k });
   }
   private up(e: PointerEvent, tap: boolean): void {
-    if (!this.pointers.delete(e.pointerId) || this.pointers.size || !tap || this.moved >= TAP_SLOP) return;
-    const r = this.canvas.getBoundingClientRect(), k = this.box.dpr / this.fit.zoom, o = this.corner();
-    this.selected = pickBuilding(this.stills, o.x + (e.clientX - r.left) * k, o.y + (e.clientY - r.top) * k);
-    this.onSelect(this.selected);
+    if (!this.pointers.delete(e.pointerId) || this.pointers.size) return;
+    this.carry = null;
+    if (!tap || this.moved >= TAP_SLOP) return;
+    const w = this.worldAt(e), t = worldToTile(w.x, w.y);
+    this.onTap({ pick: this.pickAt(w.x, w.y), tile: { x: t.gx, y: t.gy } });
   }
-  private corner(): { x: number; y: number } { return { x: Math.round(this.at.x - this.fit.w / 2), y: Math.round(this.at.y - this.fit.h / 2) }; }
+  /** A knight if the finger is on or close to one, or the building there. */
+  private pickAt(x: number, y: number): Pick | null {
+    const reach = (16 * this.box.dpr) / this.fit.zoom;
+    let best: Actor | null = null, least = reach;
+    for (const a of this.cast.actors) {
+      if (a.indoors) continue;
+      const p = gridToScreen(a.gx, a.gy), d = Math.hypot(p.x - x, p.y - 12 - y);
+      if (d < least) { best = a; least = d; }
+    }
+    if (best) return { kind: 'knight', id: best.id };
+    const uid = pickBuilding(this.stills, x, y);
+    return uid === null ? null : { kind: 'building', uid };
+  }
 
   // ── Painting ─────────────────────────────────────────────────────────────
   private paintGround(): void {
-    const c = document.createElement('canvas'); c.width = BOUNDS.w; c.height = BOUNDS.h;
-    const ctx = c.getContext('2d')!;
-    const grass = ([0, 1, 2] as const).map((v) => toCanvas(grassTile(v))), dirt = toCanvas(dirtTile()), path = toCanvas(pathTile());
-    const edges = (make: (s: Side) => PixelBuffer): Map<Side, HTMLCanvasElement> => new Map(SIDES.map((s) => [s, toCanvas(make(s))]));
-    const curb = edges(pathEdge), fringe = edges(dirtEdge);
-    for (let gy = 0; gy < VILLAGE_H; gy++) for (let gx = 0; gx < VILLAGE_W; gx++) {
-      const p = cornerOf({ gx, gy }), x = p.x + BOUNDS.originX - 32, kind = groundAt(gx, gy);
-      ctx.drawImage(kind === 'dirt' ? dirt : kind === 'cobble' ? path : grass[lawnVariant(gx, gy)], x, p.y);
-      for (const s of groundEdges(gx, gy)) ctx.drawImage((kind === 'cobble' ? curb : fringe).get(s)!, x, p.y);
+    if (!this.tiles) {
+      const edges = (make: (s: Side) => PixelBuffer): Map<Side, HTMLCanvasElement> => new Map(SIDES.map((s) => [s, toCanvas(make(s))]));
+      this.tiles = { grass: ([0, 1, 2] as const).map((v) => toCanvas(grassTile(v))), dirt: toCanvas(dirtTile()), path: toCanvas(pathTile()), curb: edges(pathEdge), fringe: edges(dirtEdge) };
+      this.surround = toCanvas(surroundTexture());
     }
-    this.ground = c; this.surround = toCanvas(surroundTexture());
+    const { grass, dirt, path, curb, fringe } = this.tiles, c = this.ground ?? document.createElement('canvas');
+    c.width = BOUNDS.w; c.height = BOUNDS.h;
+    const ctx = c.getContext('2d')!, trodden = new Set(planOf(this.village).footpaths.map((f) => `${f.x},${f.y}`));
+    const kindAt = (gx: number, gy: number): Ground => (trodden.has(`${gx},${gy}`) ? 'dirt' : groundAt(gx, gy));
+    for (let gy = 0; gy < VILLAGE_H; gy++) for (let gx = 0; gx < VILLAGE_W; gx++) {
+      const p = cornerOf({ gx, gy }), x = p.x + BOUNDS.originX - 32, kind = kindAt(gx, gy);
+      ctx.drawImage(kind === 'dirt' ? dirt : kind === 'cobble' ? path : grass[lawnVariant(gx, gy)], x, p.y);
+      for (const s of groundEdges(gx, gy, kindAt)) ctx.drawImage((kind === 'cobble' ? curb : fringe).get(s)!, x, p.y);
+    }
+    this.ground = c;
   }
 
   /** Do a slice of whatever painting is waiting. Returns true if the picture changed. */
   prepare(): boolean {
-    if (!this.ground) { this.paintGround(); if (!this.shown.size) this.queue = [...BUILDING_IDS]; return true; }
-    if (!this.queue.length) return false;
     const until = performance.now() + PAINT_BUDGET;
+    if (!this.ground) { this.paintGround(); if (!this.shown.size) this.queue = [...BUILDING_IDS]; return true; }
+    if (!this.queue.length) {
+      if (this.arranged !== this.village.buildings) { this.paintGround(); this.arrange(); return true; }
+      return this.sprites.paint(until);
+    }
     do {
       const id = this.queue.shift()!, key = `${id}/${this.house}`;
       if (!this.pictures.has(key)) {
@@ -168,87 +262,141 @@ export class VillageStage {
     } while (this.queue.length && performance.now() < until);
     // Keep only what is on screen.
     if (!this.queue.length) for (const k of this.pictures.keys()) if (!k.endsWith(`/${this.house}`)) this.pictures.delete(k);
+    if (this.arranged !== this.village.buildings) this.paintGround();
     this.arrange();
     return true;
   }
 
   private arrange(): void {
-    const c = livery(this.house), stills: Still[] = [];
-    PLACEMENTS.forEach((p, placement) => {
-      const pic = this.pictureOf(p), { w, h } = building(p.id);
-      if (!pic) return;
+    const c = livery(this.house), stills: Still[] = [], v = this.village, busy = new Set<string>();
+    for (const p of v.buildings) {
+      for (const t of footprint(p)) busy.add(`${t.x},${t.y}`);
+      const pic = this.pictureOf(p.id), { w, h } = building(p.id);
+      if (!pic) continue;
       const o = cornerOf(p), left = o.x - pic.x, top = o.y - pic.y;
-      stills.push({ ...p, w, h, left, top, right: left + pic.art.w, bottom: top + pic.art.h, image: pic.image, art: pic.art, moving: pic.moving, placement });
-    });
+      stills.push({ gx: p.gx, gy: p.gy, w, h, left, top, right: left + pic.art.w, bottom: top + pic.art.h, image: pic.image, art: pic.art, moving: pic.moving, uid: p.uid });
+    }
+    for (const f of planOf(v).footpaths) busy.add(`${f.x},${f.y}`);
     for (const d of DECOR_PLACEMENTS) {
+      // Building over a tree clears it; take the building away and it is back.
+      if (busy.has(`${Math.floor(d.gx)},${Math.floor(d.gy)}`)) continue;
       const key = `${d.id}/${d.variant}/${this.house}`;
       let image = this.small.get(key);
       if (!image) this.small.set(key, image = toCanvas(decorArt(d.id, c, d.variant).buf));
       const o = gridToScreen(d.gx, d.gy), left = o.x - 32, top = o.y - 64;
       stills.push({ gx: d.gx, gy: d.gy, w: 0, h: 0, left, top, right: left + 64, bottom: top + 72, image });
     }
-    this.stills = drawOrder(stills);
+    this.stills = drawOrder(stills); this.arranged = v.buildings; this.taken = busy; this.outlines.clear();
   }
-  private pictureOf(p: Placement): Picture | undefined { return this.pictures.get(`${p.id}/${this.shown.get(p.id)}`); }
+  private pictureOf(id: BuildingId): Picture | undefined { return this.pictures.get(`${id}/${this.shown.get(id)}`); }
 
-  private villager(knight: KnightId, state: 'walk' | 'lanceCharge', frame: number, mounted: boolean): HTMLCanvasElement {
-    const key = `${knight}/${state}/${frame}/${mounted}`;
-    let c = this.small.get(key);
-    // The chibi study's own reducer: half size, one original colour per pixel, edges kept dark.
-    if (!c) this.small.set(key, c = toCanvas(reduce(knightFrame({ knight, house: this.house, state, frame, mode: mounted ? 'mounted' : 'foot' }), 2)));
-    return c;
-  }
-
-  draw(ms: number): void {
+  // ── Drawing ──────────────────────────────────────────────────────────────
+  /** `ms` is the village's own time, which stops when it is paused; `real` is the clock on the wall. */
+  draw(ms: number, real: number): void {
     const ctx = this.canvas.getContext('2d');
     if (!ctx || !this.ground || !this.surround) return;
+    const past = Math.min(100, Math.max(0, real - this.lastReal)); this.lastReal = real;
+    if (this.glide) {
+      const k = 1 - Math.exp(-past / 80), dx = this.glide.x - this.at.x, dy = this.glide.y - this.at.y;
+      if (Math.hypot(dx, dy) < 1) { this.at = this.glide; this.glide = null; } else this.at = { x: this.at.x + dx * k, y: this.at.y + dy * k };
+    }
+    const gone = Math.max(0, ms - this.lastMs); this.lastMs = ms;
+    this.cast.follow(this.village, ms, gone);
     const c = livery(this.house);
     this.overlays ??= {
       flag: Array.from({ length: FLAG_FRAMES }, (_, f) => toCanvas(flagArt(c, f).buf)),
       smoke: Array.from({ length: SMOKE_FRAMES }, (_, f) => toCanvas(smokeArt(f).buf)),
       sails: Array.from({ length: SAIL_FRAMES }, (_, f) => toCanvas(sailsArt(c, f).buf)),
     };
-    const o = this.corner(), { w, h } = this.fit;
+    const o = this.corner(), { w, h } = this.fit, g = this.ghost;
     ctx.imageSmoothingEnabled = false;
     const n = this.surround.width, wrap = (v: number): number => ((v % n) + n) % n;
     for (let y = -wrap(o.y); y < h; y += n) for (let x = -wrap(o.x); x < w; x += n) ctx.drawImage(this.surround, x, y);
     ctx.drawImage(this.ground, -BOUNDS.originX - o.x, -o.y);
+    if (g) for (const t of g.open) this.stamp(ctx, this.stamps.open, t.x, t.y, o);
 
-    const extras: { after: number; draw: () => void }[] = [];
-    WALKS.forEach((path, i) => {
-      const knight = (['cael', 'osric', 'pip', 'hesper'] as const)[i], t = (ms / 1000) * 0.75 + i * 5, p = walkAt(path, t);
-      extras.push(this.person(p, knight, 'walk', Math.floor(ms / 95) % frameCount('walk'), false, o));
-    });
-    // One rider practising along the near side of the tilt.
-    const yard = PLACEMENTS.findIndex((p) => p.id === 'tiltyard'), tilt = PLACEMENTS[yard];
-    const lap = (ms / 1000 / 5) % 2, back = lap > 1, u = back ? 2 - lap : lap;
-    const rider = this.person({ gx: tilt.gx + 1.1 + u * 3.4, gy: tilt.gy + 2.12, right: !back }, 'torra', back ? 'walk' : 'lanceCharge', back ? Math.floor(ms / 95) % 8 : 2 + (Math.floor(ms / 65) % 8), true, o);
-    extras.push({ ...rider, after: this.stills.findIndex((s) => s.placement === yard) });
-
+    const pip = this.cast.actors.find((a) => a.id === 'pip');
+    const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : [])];
+    const people = [...this.cast.actors.filter((a) => !a.indoors), ...about].sort((a, b) => a.gx + a.gy - b.gx - b.gy).map((a) => ('image' in a ? this.critter(a, o) : this.person(a, o)));
     this.stills.forEach((s, i) => {
       const x = s.left - o.x, y = s.top - o.y;
+      const lifted = s.uid !== undefined && s.uid === g?.moving;
       if (x < w && y < h && s.right > o.x && s.bottom > o.y) {
-        if (s.placement !== undefined && s.placement === this.selected) ctx.drawImage(this.outlineOf(s), x - 1, y - 1);
-        ctx.drawImage(s.image, x, y);
+        if (s.uid !== undefined && this.selected?.kind === 'building' && s.uid === this.selected.uid) ctx.drawImage(this.outlineOf(s), x - 1, y - 1);
+        // The one being moved stays as a ghost of itself until it is put down.
+        ctx.globalAlpha = lifted ? 0.3 : 1; ctx.drawImage(s.image, x, y); ctx.globalAlpha = 1;
       }
-      for (const m of s.moving ?? []) this.drawMoving(ctx, m, x + m.x, y + m.y, ms, i);
-      for (const e of extras) if (e.after === i) e.draw();
+      if (!lifted) for (const m of s.moving ?? []) this.drawMoving(ctx, m, x + m.x, y + m.y, ms, i);
+      for (const p of people) if (p.after === i) p.draw(ctx);
     });
-    if (this.selected !== null) this.drawTag(ctx, this.selected, o);
+    this.drawArrows(ctx, o, ms);
+    for (const b of this.critters.birds(ms, w, h)) ctx.drawImage(b.image, b.x, b.y);
+    if (g) this.drawGhost(ctx, g, o);
+    this.drawWords(o, past);
   }
 
-  private person(p: { gx: number; gy: number; right: boolean }, knight: KnightId, state: 'walk' | 'lanceCharge', frame: number, mounted: boolean, o: { x: number; y: number }): { after: number; draw: () => void } {
-    const image = this.villager(knight, state, frame, mounted), size = SIZES[mounted ? 'mounted' : 'foot'];
-    const g = gridToScreen(p.gx, p.gy), x = Math.round(g.x), y = Math.round(g.y);
-    const me: Drawn = { gx: p.gx, gy: p.gy, w: 0, h: 0, left: x - size.x / 2, top: y - size.y / 2, right: x + size.x / 2, bottom: y + 4 };
-    let after = -1;
+  private stamp(ctx: CanvasRenderingContext2D, image: HTMLCanvasElement, gx: number, gy: number, o: { x: number; y: number }): void {
+    const p = gridToScreen(gx, gy); ctx.drawImage(image, p.x - 32 - o.x, p.y - o.y);
+  }
+
+  /** A bright line round a footprint, in the ground's own two-to-one steps. */
+  private rim(ctx: CanvasRenderingContext2D, p: { id: BuildingId; gx: number; gy: number }, colour: string, o: { x: number; y: number }): void {
+    const { w, h } = building(p.id), t = gridToScreen(p.gx, p.gy), x = t.x - o.x, y = t.y - o.y, wide = w * 32, deep = h * 32;
+    ctx.fillStyle = colour;
+    for (let i = 0; i < wide; i += 2) { ctx.fillRect(x + i, y + i / 2, 2, 2); ctx.fillRect(x - deep + i, y + deep / 2 + i / 2 - 1, 2, 2); }
+    for (let i = 0; i < deep; i += 2) { ctx.fillRect(x - i - 2, y + i / 2, 2, 2); ctx.fillRect(x + wide - i - 2, y + wide / 2 + i / 2 - 1, 2, 2); }
+  }
+
+  private drawGhost(ctx: CanvasRenderingContext2D, g: Ghost, o: { x: number; y: number }): void {
+    const friends = new Set(g.bonuses.flatMap((b) => [b.to, b.from]));
+    for (const p of this.village.buildings) if (friends.has(p.uid) && p.uid !== g.moving) { for (const t of footprint(p)) this.stamp(ctx, this.stamps.friend, t.x, t.y, o); this.rim(ctx, p, '#ffd84f', o); }
+    const pic = this.pictureOf(g.id), at = cornerOf(g), ok = g.check.ok;
+    if (pic) { ctx.globalAlpha = ok ? 1 : 0.65; ctx.drawImage(pic.image, at.x - pic.x - o.x, at.y - pic.y - o.y); ctx.globalAlpha = 1; }
+    for (const t of footprint(g)) this.stamp(ctx, ok ? this.stamps.good : this.stamps.bad, t.x, t.y, o);
+    this.rim(ctx, g, ok ? '#b6ff8f' : '#ff6a5a', o);
+  }
+
+  /** Which still something small standing on the map goes straight after. */
+  private depthOf(gx: number, gy: number, halfW: number, tall: number): number {
+    const g = gridToScreen(gx, gy), me: Drawn = { gx, gy, w: 0, h: 0, left: g.x - halfW, top: g.y - tall, right: g.x + halfW, bottom: g.y + 4 };
+    let after = 0;
     this.stills.forEach((s, i) => { if (s.right > me.left && s.left < me.right && s.bottom > me.top && s.top < me.bottom && behind(s, me)) after = i; });
-    return { after: Math.max(0, after), draw: () => {
-      const ctx = this.canvas.getContext('2d')!;
-      ctx.save(); ctx.translate(x - o.x, y - o.y); if (!p.right) ctx.scale(-1, 1);
-      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; const half = mounted ? 16 : 7; ctx.fillRect(-half, -1, half * 2, 3);
-      ctx.drawImage(image, -Math.floor(size.x / 2), -Math.floor(size.y / 2)); ctx.restore();
+    return after;
+  }
+
+  private critter(a: Critter, o: { x: number; y: number }): { after: number; draw: (ctx: CanvasRenderingContext2D) => void } {
+    const g = gridToScreen(a.gx, a.gy), { image } = a, half = Math.floor(image.width / 2);
+    return { after: this.depthOf(a.gx, a.gy, half, image.height), draw: (ctx) => {
+      ctx.save(); ctx.translate(Math.round(g.x) - o.x, Math.round(g.y) - o.y); if (!a.right) ctx.scale(-1, 1);
+      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; ctx.fillRect(-half + 1, -1, half * 2 - 2, 2); ctx.drawImage(image, -half, -image.height); ctx.restore();
     } };
+  }
+
+  private person(a: Actor, o: { x: number; y: number }): { after: number; draw: (ctx: CanvasRenderingContext2D) => void } {
+    const image = this.sprites.get(a), size = SIZES[a.mode], foot = feet(a.mode), mounted = a.mode === 'mounted';
+    const g = gridToScreen(a.gx, a.gy), x = Math.round(g.x), y = Math.round(g.y);
+    // On a building's own lot they stand in front of it.
+    const lot = a.at === null ? -1 : this.stills.findIndex((s) => s.uid === a.at), after = lot >= 0 ? lot : this.depthOf(a.gx, a.gy, size.x / 2, size.y / 2);
+    return { after, draw: (ctx) => {
+      if (!image) return;
+      ctx.save(); ctx.translate(x - o.x, y - o.y); if (!a.right) ctx.scale(-1, 1);
+      ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; const half = mounted ? 16 : 7; ctx.fillRect(-half, -1, half * 2, 3);
+      if (this.selected?.kind === 'knight' && this.selected.id === a.id) { ctx.fillStyle = GOLD; ctx.fillRect(-half - 1, 2, half * 2 + 2, 1); }
+      ctx.drawImage(image, -foot.x, -foot.y); ctx.restore();
+    } };
+  }
+
+  /** Arrows in the air at the butts. */
+  private drawArrows(ctx: CanvasRenderingContext2D, o: { x: number; y: number }, ms: number): void {
+    for (const a of this.cast.actors) {
+      const p = a.at === null || a.state !== 'idle' ? undefined : this.village.buildings.find((b) => b.uid === a.at);
+      if (p?.id !== 'archeryButts') continue;
+      const t = ((ms + a.spot * 420) % 1300) / 360;
+      if (t > 1) continue;
+      const row = [0.375, 1, 1.625][Math.min(2, Math.floor(a.gy - p.gy))], from = gridToScreen(a.gx, a.gy), to = gridToScreen(p.gx + 0.55, p.gy + row);
+      const x = Math.round(from.x + (to.x - from.x) * t) - o.x, y = Math.round(from.y + (to.y - from.y) * t - 12 - Math.sin(t * Math.PI) * 7) - o.y;
+      ctx.fillStyle = '#5a3d28'; ctx.fillRect(x, y, 6, 1); ctx.fillRect(x - 1, y - 1, 3, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 5, y, 2, 2);
+    }
   }
 
   private drawMoving(ctx: CanvasRenderingContext2D, m: Moving, x: number, y: number, ms: number, i: number): void {
@@ -259,24 +407,112 @@ export class VillageStage {
   }
 
   private outlineOf(s: Still): HTMLCanvasElement {
-    const key = `${s.placement}`;
+    const key = `${s.uid}`;
     let c = this.outlines.get(key);
     if (!c) {
       const src = s.image; c = document.createElement('canvas'); c.width = src.width + 2; c.height = src.height + 2;
       const g = c.getContext('2d')!;
       for (const [dx, dy] of [[0, 1], [2, 1], [1, 0], [1, 2]]) g.drawImage(src, dx, dy);
-      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffe07a'; g.fillRect(0, 0, c.width, c.height);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = GOLD; g.fillRect(0, 0, c.width, c.height);
       this.outlines.set(key, c);
     }
     return c;
   }
 
-  /** A small arrow over the selected building, so it can be found when its outline is hidden. */
-  private drawTag(ctx: CanvasRenderingContext2D, index: number, o: { x: number; y: number }): void {
-    const s = this.stills.find((k) => k.placement === index);
-    if (!s) return;
-    const x = Math.round((s.left + s.right) / 2) - o.x, y = Math.max(2, s.top - o.y - 9);
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = '#2a1d2b'; ctx.fillRect(x - 6 + i, y + i, 13 - i * 2, 1); if (i < 5) { ctx.fillStyle = '#ffe07a'; ctx.fillRect(x - 5 + i, y + i, 11 - i * 2, 1); } }
+  // ── Words and faces, drawn sharp ─────────────────────────────────────────
+  /** Float what a visit gave over the knight who got it. */
+  pop(id: string, gains: Gains): void {
+    const a = this.cast.actors.find((k) => k.id === id), r = this.village.residents.find((k) => k.id === id);
+    if (!a || !r) return;
+    // Someone coming out of a door is still drawn inside, so start at the door.
+    const p = a.indoors ? gridToScreen(r.x + 0.5, r.y + 0.5) : gridToScreen(a.gx, a.gy);
+    const stats = STAT_IDS.filter((s) => gains.stats?.[s]);
+    gainWords(gains).forEach((text, i) => {
+      const stat = stats[i], colour = stat ? '#ffffff' : text.endsWith('coins') ? '#ffd84f' : '#9df28a';
+      const y = p.y - 34;
+      // A new one pushes any still hanging there up out of its way.
+      if (!i) for (const o of this.pops) if (Math.abs(o.x - p.x) < 90 && Math.abs(o.y - y) < 60) o.y = Math.min(o.y, y - 18 + riseAt(o.age));
+      this.pops.push({ x: p.x, y, text, colour, age: -i * POP_GAP, ...(stat ? { stat } : {}) });
+    });
+  }
+
+  private drawWords(o: { x: number; y: number }, past: number): void {
+    const g = this.words.getContext('2d')!, z = this.fit.zoom, d = this.box.dpr;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.words.width, this.words.height);
+    g.imageSmoothingEnabled = false; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const on = (x: number, y: number): [number, number] => [Math.round((x - o.x) * z), Math.round((y - o.y) * z)];
+
+    for (const p of this.village.buildings) {
+      if (p.uid === this.ghost?.moving) continue;
+      const { inside } = visitorsOf(this.village, p.uid), s = this.stills.find((k) => k.uid === p.uid);
+      if (!inside.length || !s) continue;
+      if (!outdoors(p.id)) {
+        const [x, y] = on((s.left + s.right) / 2, s.top + (p.id === 'chapel' ? 26 : 2)); this.drawFaces(g, inside, x, Math.max(16 * d, y));
+      } else for (const r of inside) {
+        const a = this.cast.actors.find((k) => k.id === r.id);
+        if (a && r.doing.kind === 'use') { const [x, y] = on(gridToScreen(a.gx, a.gy).x, gridToScreen(a.gx, a.gy).y - (a.mode === 'mounted' ? 48 : 33)); this.bar(g, x, y, 20 * d, 1 - r.doing.left / r.doing.total); }
+      }
+    }
+    const chosen = this.selected;
+    if (chosen && !this.ghost) {
+      const s = chosen.kind === 'building' ? this.stills.find((k) => k.uid === chosen.uid) : undefined, a = chosen.kind === 'knight' ? this.cast.actors.find((k) => k.id === chosen.id && !k.indoors) : undefined;
+      const at = s ? on((s.left + s.right) / 2, s.top - 12) : a ? on(gridToScreen(a.gx, a.gy).x, gridToScreen(a.gx, a.gy).y - 40) : null;
+      if (at) this.arrow(g, at[0], Math.max(12 * d, at[1]));
+    }
+    if (this.ghost?.check.ok) this.drawBonuses(g, this.ghost, on);
+    this.drawPops(g, on, past);
+  }
+
+  private bar(g: CanvasRenderingContext2D, x: number, y: number, w: number, part: number): void {
+    const d = this.box.dpr, left = Math.round(x - w / 2);
+    g.fillStyle = INK; g.fillRect(left - d, y - d, w + 2 * d, 5 * d); g.fillStyle = '#5d6b8f'; g.fillRect(left, y, w, 3 * d); g.fillStyle = '#9df28a'; g.fillRect(left, y, Math.round(w * part), 3 * d);
+  }
+
+  /** Who is indoors: their heads in a sign over the roof, each filling up as they finish. */
+  private drawFaces(g: CanvasRenderingContext2D, inside: Village['residents'], x: number, y: number): void {
+    const d = this.box.dpr, each = 22 * d, w = inside.length * each + 6 * d, h = 28 * d, left = Math.round(x - w / 2), top = Math.round(y - h / 2);
+    g.fillStyle = INK; g.beginPath(); g.roundRect(left - 1.5 * d, top - 1.5 * d, w + 3 * d, h + 3 * d, 6 * d); g.moveTo(x - 5 * d, top + h); g.lineTo(x, top + h + 6 * d); g.lineTo(x + 5 * d, top + h); g.fill();
+    g.fillStyle = '#f5ecd7'; g.beginPath(); g.roundRect(left, top, w, h, 5 * d); g.fill();
+    inside.forEach((r, i) => {
+      const a = this.cast.actors.find((k) => k.id === r.id), face = a && this.sprites.get({ id: a.id, mode: 'foot', state: 'idle', frame: 0 }), fx = left + 3 * d + i * each;
+      if (face) g.drawImage(face, 16, 18, 20, 18, fx + d, top + 2 * d, 20 * d, 18 * d);
+      if (r.doing.kind === 'use') this.bar(g, fx + each / 2, top + 22 * d, 16 * d, 1 - r.doing.left / r.doing.total);
+    });
+  }
+
+  private arrow(g: CanvasRenderingContext2D, x: number, y: number): void {
+    const d = this.box.dpr, tri = (r: number, dy: number, c: string): void => { g.fillStyle = c; g.beginPath(); g.moveTo(x - r * d, y + (dy - r) * d); g.lineTo(x + r * d, y + (dy - r) * d); g.lineTo(x, y + dy * d); g.fill(); };
+    tri(9, 9, INK); tri(6, 6, GOLD);
+  }
+
+  private label(g: CanvasRenderingContext2D, text: string, x: number, y: number, colour: string, size: number, icon?: CanvasImageSource): void {
+    const d = this.box.dpr; g.font = `${size * d}px ${FONT}`;
+    const gap = icon ? size * d + 3 * d : 0, w = g.measureText(text).width + gap, left = Math.round(Math.max(4 * d, Math.min(this.words.width - w - 4 * d, x - w / 2)));
+    if (icon) g.drawImage(icon, left, Math.round(y - (size * d) / 2), size * d, size * d);
+    g.lineWidth = 4 * d; g.strokeStyle = INK; g.strokeText(text, left + gap, y); g.fillStyle = colour; g.fillText(text, left + gap, y);
+  }
+
+  /** What each building would gain, written over it. */
+  private drawBonuses(g: CanvasRenderingContext2D, ghost: Ghost, on: (x: number, y: number) => [number, number]): void {
+    const lines = new Map<number, string[]>(), mine = ghost.moving ?? this.village.nextUid;
+    for (const b of ghost.bonuses) lines.set(b.to, [...(lines.get(b.to) ?? []), effectWords(b.effect)]);
+    for (const [uid, texts] of lines) {
+      const p = uid === mine ? ghost : this.village.buildings.find((k) => k.uid === uid);
+      if (!p) continue;
+      const c = this.middleOf(p), [x, y] = on(c.x, c.y);
+      texts.forEach((t, i) => this.label(g, t, x, y + (i - (texts.length - 1) / 2) * 18 * this.box.dpr, GOLD, 18));
+    }
+  }
+
+  private drawPops(g: CanvasRenderingContext2D, on: (x: number, y: number) => [number, number], past: number): void {
+    const d = this.box.dpr;
+    for (const p of this.pops) {
+      p.age += past;
+      if (p.age < 0) continue;
+      const t = p.age / POP_MS, up = riseAt(p.age), [x, y] = on(p.x, p.y);
+      g.globalAlpha = Math.max(0, Math.min(1, (1 - t) * 4));
+      this.label(g, p.text, x, y - up * d, p.colour, 20, p.stat && this.icons.get(p.stat));
+    }
+    g.globalAlpha = 1; this.pops = this.pops.filter((p) => p.age < POP_MS);
   }
 }
-

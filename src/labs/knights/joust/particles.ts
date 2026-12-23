@@ -13,6 +13,8 @@ export class Particles {
   private rng: Rng = makeRng(1);
 
   reset(seed: number): void { this.bits = []; this.rng = makeRng(seed); }
+  /** Drop what is in the air and carry on. */
+  clear(): void { this.bits = []; }
   private span(lo: number, hi: number): number { return lo + (hi - lo) * this.rng.next(); }
   private add(b: Bit): void { if (this.bits.length < LIMIT) this.bits.push(b); }
 
@@ -41,10 +43,10 @@ export class Particles {
     }
   }
 
-  confetti(x: number, top: number, wide: number, colors: readonly string[]): void {
+  confetti(x: number, top: number, wide: number, colors: readonly string[], ground = 0): void {
     this.add({
       kind: 'confetti', x: x + this.span(-wide / 2, wide / 2), y: top, vx: this.span(-10, 10), vy: this.span(22, 42), age: 0, life: this.span(2400, 3800), size: this.span(1, 2.6),
-      color: this.rng.pick(colors), turn: this.span(0, 6), spin: this.span(-6, 6), floor: this.span(-2, 14),
+      color: this.rng.pick(colors), turn: this.span(0, 6), spin: this.span(-6, 6), floor: ground + this.span(-2, 14),
     });
   }
 
@@ -62,10 +64,14 @@ export class Particles {
     this.bits = this.bits.filter((b) => b.age < b.life);
   }
 
-  /** Draw some kinds with (ox, oy) as the world's (0, 0). With `lanes`, only bits kicked up between those two depths. */
-  draw(ctx: CanvasRenderingContext2D, ox: number, oy: number, kinds: readonly Kind[], lanes: readonly [number, number] = [-Infinity, Infinity]): void {
+  /**
+   * Draw some kinds with (ox, oy) as the world's (0, 0). With `lanes`, only bits kicked up between
+   * those two depths. `slope` is how far the lanes drop down the picture for each pixel across.
+   */
+  draw(ctx: CanvasRenderingContext2D, ox: number, oy: number, kinds: readonly Kind[], lanes: readonly [number, number] = [-Infinity, Infinity], slope = 0): void {
     for (const b of this.bits) {
-      if (!kinds.includes(b.kind) || b.floor < lanes[0] || b.floor >= lanes[1]) continue;
+      const depth = b.floor - b.x * slope;
+      if (!kinds.includes(b.kind) || depth < lanes[0] || depth >= lanes[1]) continue;
       const x = Math.round(ox + b.x), y = Math.round(oy + b.y), left = 1 - b.age / b.life;
       ctx.fillStyle = b.color;
       if (b.kind === 'dust') {

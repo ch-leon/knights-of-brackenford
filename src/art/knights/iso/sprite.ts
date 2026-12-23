@@ -1,0 +1,84 @@
+// src/art/knights/iso/sprite.ts — one finished isometric frame: a mounted knight, a loose horse, or a
+// knight coming off one. Pure, like ../sprite.ts, and driven by the same clips and poses.
+import { PixelBuffer } from '../../pixel';
+import { FRAMES, drawKnight } from '../body';
+import { Brush } from '../brush';
+import { wrapFrame, type State } from '../clips';
+import { drawSparkles } from '../effects';
+import { DAZED, FALL_FRAMES, fallPose } from '../fall';
+import { livery, type HouseId } from '../palette';
+import { poseAt } from '../pose';
+import { KNIGHTS, type Coat, type Emblem, type KnightId } from '../roster';
+import { isoHorse } from './horse';
+import { drawIsoRider } from './rider';
+import { project, type Heading } from './rig';
+
+/** Every mounted frame is this size, with the ground under the girth at (x, y). */
+export const ISO_SIZE = { w: 204, h: 172, x: 102, y: 150 } as const;
+export const ISO_FALL_SIZE = { w: 112, h: 112, x: 56, y: 56 } as const;
+
+export interface IsoSpec {
+  knight: KnightId; house: HouseId; heading: Heading; state: State; frame: number;
+  snapped?: boolean; jolted?: boolean;
+}
+export const isoKey = (s: IsoSpec): string =>
+  `iso-${s.knight}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}`;
+
+export function isoKnightFrame(s: IsoSpec): PixelBuffer {
+  const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = KNIGHTS[s.knight], f = wrapFrame(s.state, s.frame), pose = poseAt(s.state, f, true);
+  if (s.snapped) pose.snapped = true;
+  if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
+  if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
+  drawIsoRider(b, s.heading, knight, livery(s.house), s.state, f, pose);
+  if (s.state === 'cheer' && f > 0 && f < 7) drawSparkles(b, [[-28, -84], [27, -92], [33, -70], [-34, -62]], f);
+  if (s.state === 'lanceCharge' && f >= 2) drawStreaks(back, s.heading, f - 2);
+  back.out.blit(b.out);
+  return back.out;
+}
+
+/** Streaks left in the air behind a charge, lying along the lane. */
+function drawStreaks(b: Brush, heading: Heading, beat: number): void {
+  for (let i = 0; i < 5; i++) {
+    const from = -26 - ((i * 7 + beat * 5) % 9), long = 34 * (0.5 + 0.5 * (((i * 5 + beat * 3) % 4) / 3)), up = 14 + Math.round((52 * ((i * 3 + beat) % 7)) / 7);
+    const a = project(heading, from, 0, up), z = project(heading, from - long, 0, up);
+    b.line(i % 2 ? 0xd2e8f8 : 0xf2fbff, a[0], a[1], z[0], z[1]);
+  }
+  b.stamp(null);
+}
+
+/** The horse galloping on without its rider. */
+export function isoHorseFrame(coat: Coat, heading: Heading, state: State, frame: number, house: HouseId, emblem: Emblem): PixelBuffer {
+  const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y);
+  const horse = isoHorse(b, heading, coat, state, wrapFrame(state, frame), { colours: livery(house), emblem });
+  if (heading === 'toward') { horse.tail(); horse.body(); horse.neck(); } else { horse.neck(); horse.body(); horse.tail(); }
+  return b.out;
+}
+
+/**
+ * How far over they are in each frame of the fall. They always go off backwards, and end lying along
+ * the lane: up it if they were coming toward us, down it with their head to us if they were going away.
+ */
+const TURN: Readonly<Record<Heading, readonly number[]>> = {
+  toward: [-20, -38, -54, -66, -60, -70, -63, -63, -63, -63], away: [-30, -62, -94, -120, -112, -124, -117, -117, -117, -117],
+};
+
+/** Someone falling, their middle at (ISO_FALL_SIZE.x, ISO_FALL_SIZE.y). The caller moves them along the arc. */
+export function isoFallFrame(id: KnightId, house: HouseId, heading: Heading, frame: number): PixelBuffer {
+  const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = KNIGHTS[id], { w, h, x, y } = ISO_FALL_SIZE, b = new Brush(w, h, x, y);
+  b.at(0, 0, TURN[heading][f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, livery(house), fallPose(f)); }));
+  if (f >= DAZED) {
+    const a = ((f - DAZED) / 4) * Math.PI, at = heading === 'toward' ? [-25, -30] as const : [-25, -8] as const;
+    for (let i = 0; i < 3; i++) { const r = a + (i * 2 * Math.PI) / 3; drawSparkles(b, [[at[0] + Math.cos(r) * 13, at[1] + Math.sin(r) * 4]], 1); }
+  }
+  // Going away the hit spins them round to face us, so the picture is the other hand's.
+  return heading === 'toward' ? b.out : mirrored(b.out);
+}
+
+function mirrored(src: PixelBuffer): PixelBuffer {
+  const out = new PixelBuffer(src.w, src.h);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) {
+    const from = (y * src.w + x) * 4, to = (y * src.w + src.w - 1 - x) * 4;
+    out.data.set(src.data.subarray(from, from + 4), to);
+  }
+  return out;
+}

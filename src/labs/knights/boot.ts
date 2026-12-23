@@ -2,16 +2,17 @@
 //
 // Opens before any career is read, like #artlab, and saves nothing. The address can carry a
 // starting point: #knightslab?knight=iri&house=emerald&state=lanceCharge&mode=mounted&frame=4
-import { beatAt, building, BUILDINGS, frameCount, GROUP_NAMES, HOUSES, PLACEMENTS } from '../../art/knights';
+import { beatAt, frameCount, HOUSES } from '../../art/knights';
 import { BRAND } from '../../brand';
 import { FrameCache } from './canvas';
 import { button, choice, h, housePicker, knightCard, knightPicker, labLink, modePicker, reloadOnHop, statePicker } from './controls';
 import { RosterView } from './rosterView';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from './route';
 import { KnightStage } from './stage';
-import { change, cycle, Playback, SHEETS, SPEEDS, stateFromHash, VIEWS, type Change, type LabState } from './state';
+import { change, Playback, SHEETS, SPEEDS, stateFromHash, VIEWS, type Change, type LabState } from './state';
 import { KNIGHTS_LAB_CSS } from './style';
-import { VillageStage } from './villageStage';
+import { VILLAGE_CSS } from './villageStyle';
+import { VillageView } from './villageView';
 
 const VIEW_NAMES = { knights: 'Knights', village: 'Village', roster: 'Roster' } as const;
 const SHEET_NAMES = { cast: 'Cast', frames: 'Frames', horses: 'Horses', imported: 'Imported' } as const;
@@ -22,7 +23,7 @@ export function bootKnightsLab(): KnightsLab {
   document.title = 'Knights lab · Knights of Brackenford';
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let s = stateFromHash(location.hash, !still);
-  let dirty = true, wantsSize = true, village = 0, villageHomed = false, last = performance.now(), raf = 0, stopped = false;
+  let dirty = true, wantsSize = true, villageHomed = false, last = performance.now(), raf = 0, stopped = false;
   const clock = new Playback(), frames = new FrameCache();
   const send = (c: Change): void => {
     const before = s;
@@ -52,29 +53,7 @@ export function bootKnightsLab(): KnightsLab {
     h('div', { class: 'kl-side' }, pose.node, h('h3', { text: 'Animation' }), states.node, houseName, colours.node));
 
   // ── Village ──────────────────────────────────────────────────────────────
-  const villageCanvas = h('canvas', { attrs: { role: 'img', 'aria-label': 'The village. Drag to look around, tap a building to read about it.' } });
-  const villageBox = h('div', { class: 'kl-box' }, villageCanvas), town = new VillageStage(villageCanvas, s.house);
-  const place = h('h2'), placeGroup = h('p', { class: 'kl-note' }), placeText = h('p'), villageHouse = housePicker((to) => send({ set: 'house', to })), villageHouseName = h('h3');
-  const inspect = (index: number | null): void => {
-    const def = index === null ? null : building(PLACEMENTS[index].id);
-    place.textContent = def ? def.name : 'The village';
-    placeGroup.textContent = def ? `${GROUP_NAMES[def.group]} · ${def.w}×${def.h} tiles` : `${Object.keys(BUILDINGS).length} kinds of building`;
-    placeText.textContent = def ? def.blurb : 'Drag to look around. Tap a building to read about it.';
-    dirty = true;
-  };
-  town.onSelect = inspect;
-  const visit = (by: 1 | -1): void => {
-    const all = PLACEMENTS.map((_, i) => i), next = town.selected === null ? (by > 0 ? 0 : all.length - 1) : cycle(all, town.selected, by);
-    town.selected = next; town.focus(next); inspect(next);
-  };
-  const zoomBy = (by: 1 | -1): void => { town.zoom(by); dirty = true; };
-  const villageView = h('div', { class: 'kl-view kl-village' }, villageBox, h('div', { class: 'kl-side' },
-    h('div', { class: 'kl-grid', attrs: { 'aria-live': 'polite' } }, place, placeGroup, placeText),
-    h('div', { class: 'kl-grid kl-two' }, button('‹ Previous', () => visit(-1)), button('Next ›', () => visit(1))),
-    h('div', { class: 'kl-grid kl-four' }, button('−', () => zoomBy(-1), { attrs: { 'aria-label': 'Zoom out' } }), button('+', () => zoomBy(1), { attrs: { 'aria-label': 'Zoom in' } }),
-      wide(button('Keep', () => { town.home(); dirty = true; }, { attrs: { 'aria-label': 'Back to the keep' } }))),
-    villageHouseName, villageHouse.node));
-  inspect(null);
+  const town = new VillageView(s.house, (to) => send({ set: 'house', to }), still), villageView = town.node;
 
   // ── Roster ───────────────────────────────────────────────────────────────
   const sheetNode = h('div', { class: 'kl-sheet', attrs: { tabindex: '0', role: 'region', 'aria-label': 'Roster and sprite sheets' } });
@@ -91,7 +70,7 @@ export function bootKnightsLab(): KnightsLab {
     e.preventDefault(); history.replaceState(null, '', location.pathname + location.search); location.reload();
   });
   const root = h('main', { class: 'kl' }, h('header', { class: 'kl-top' }, h('h1', { text: 'Knights lab' }), views.node, labLink('Joust', JOUST_LAB_HASH, 'Go to the joust'), back), knightsView, villageView, rosterView);
-  const style = h('style', { text: KNIGHTS_LAB_CSS });
+  const style = h('style', { text: KNIGHTS_LAB_CSS + VILLAGE_CSS });
   document.head.append(style); document.body.append(root);
 
   function sync(): void {
@@ -100,8 +79,8 @@ export function bootKnightsLab(): KnightsLab {
     for (const p of [who[0], rosterWho]) p.show(s.knight);
     for (const p of [pose, rosterPose]) p.show(s.mode);
     for (const p of [states, rosterStates]) p.show(s.state);
-    for (const p of [colours, villageHouse, rosterHouse]) p.show(s.house);
-    for (const n of [houseName, villageHouseName, rosterHouseName]) n.textContent = HOUSES[s.house].name;
+    for (const p of [colours, rosterHouse]) p.show(s.house);
+    for (const n of [houseName, rosterHouseName]) n.textContent = HOUSES[s.house].name;
     if (shownKnight !== s.knight) { shownKnight = s.knight; who[1].show(s.knight); }
     play.textContent = s.playing ? 'Pause' : 'Play';
     town.setHouse(s.house);
@@ -117,7 +96,7 @@ export function bootKnightsLab(): KnightsLab {
   function resize(): void {
     wantsSize = false;
     if (s.view === 'knights') knights.resize(stageBox.clientWidth, stageBox.clientHeight, density(), s.mode);
-    if (s.view === 'village') town.resize(villageBox.clientWidth, villageBox.clientHeight, density());
+    if (s.view === 'village') town.resize(density());
     dirty = true;
   }
 
@@ -131,9 +110,8 @@ export function bootKnightsLab(): KnightsLab {
       if (passed) { s = { ...s, frame }; knights.travel(s, passed); readFrame(); dirty = true; }
       if (dirty) knights.draw(s);
     } else if (s.view === 'village') {
-      if (s.playing) village += Math.min(ms, 250) * s.speed;
-      // Its flags and walkers never stop, so it draws every frame while it plays.
-      if (town.prepare() || s.playing || dirty || town.dragging) town.draw(village);
+      // It has its own clock and speed, and its flags never stop, so it draws every frame.
+      town.frame(ms);
     } else roster.tick(s, ms);
     dirty = false;
   }
@@ -153,5 +131,3 @@ export function bootKnightsLab(): KnightsLab {
     stopped = true; cancelAnimationFrame(raf); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); unhop(); root.remove(); style.remove();
   } };
 }
-
-function wide(b: HTMLButtonElement): HTMLButtonElement { b.style.gridColumn = 'span 2'; return b; }
