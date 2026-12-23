@@ -2,8 +2,8 @@
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
 import type { Jouster } from '../../match/joust';
-import { CONTEST_NUMBERS, MOVES } from '../contest';
 import { confusable, joustEffects, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
+import { CONTEST_NUMBERS, MOVES } from '../contest';
 import { branch } from '../people/roll';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
