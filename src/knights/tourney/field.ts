@@ -2,14 +2,19 @@
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
 import type { Jouster } from '../../match/joust';
-import { confusable, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
+import { confusable, joustEffects, makeRecruit, makeUnlike, ORDERS, overallAs, type Order, type Recruit, type Stats } from '../people';
 import { branch } from '../people/roll';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
 
-/** A rider as the joust knows them. Archery stays at home. */
-export const asJouster = ({ id, name, house, stats: s }: Entrant): Jouster =>
-  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } });
+/** A rider as the joust knows them, in this week and with this much already spent today. Archery stays at home. */
+export function asJouster({ id, name, house, stats: s, traits = [] }: Entrant, week?: number, used: readonly string[] = []): Jouster {
+  const effects = joustEffects(traits, week);
+  return {
+    id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
+    ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),
+  };
+}
 
 /** How good a jouster is, in one number: the average of the five stats the joust reads. */
 export function rating({ stats: s }: Pick<Entrant, 'stats'>): number {
@@ -46,7 +51,7 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats }: Entrant): Entrant => ({ id, name, house, order, stats });
+const entrant = ({ id, name, house, order, stats, traits }: Entrant): Entrant => ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}) });
 
 /** Someone passing through, good enough for this company and allowed to ride. */
 function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {

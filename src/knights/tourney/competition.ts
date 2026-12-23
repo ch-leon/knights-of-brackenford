@@ -3,7 +3,7 @@
 // Every step takes a competition and returns a new one. The joust being ridden is never stored: it is
 // ridden again from its dice and your calls so far, so reloading can't change a pass you have called.
 import type { HouseId } from '../../art/knights/palette';
-import { ridePass, simulateJoust, startJoust, type Call, type JoustMatch } from '../../match/joust';
+import { ridePass, simulateJoust, startJoust, SIDES, type Call, type Jouster, type JoustMatch } from '../../match/joust';
 import { branch, chance } from '../people/roll';
 import { asJouster, barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
@@ -48,12 +48,18 @@ export function nextJoust(c: Competition): NextJoust | null {
 }
 export const isOver = (c: Competition): boolean => nextJoust(c) === null;
 
-const setupFor = (c: Competition, p: Pairing): Parameters<typeof startJoust>[0] =>
-  ({ seed: branch(c.offer.seed, `joust ${c.bouts.length}`).int(0, 0x7fffffff), left: asJouster(find(c, p.left)), right: asJouster(find(c, p.right)) });
+/** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
+const usedBy = (c: Competition, id: string): readonly string[] => [...c.bouts].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
+function setupFor(c: Competition, p: Pairing): Parameters<typeof startJoust>[0] {
+  const rider = (id: string): Jouster => asJouster(find(c, id), c.offer.week, usedBy(c, id));
+  return { seed: branch(c.offer.seed, `joust ${c.bouts.length}`).int(0, 0x7fffffff), left: rider(p.left), right: rider(p.right) };
+}
 
 function record(c: Competition, p: Pairing, m: JoustMatch): Competition {
   const verdict = m.verdict!, last = m.passes[m.passes.length - 1]!, id = (side: 'left' | 'right'): string => p[side];
   const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: id(verdict.winner), by: verdict.by, score: m.score, fallen: last.fallen && id(last.fallen) };
+  const used = SIDES.flatMap((side) => { const spent = m.condition[side].used; return spent?.length ? [[p[side], spent] as const] : []; });
+  if (used.length) bout.used = Object.fromEntries(used);
   return { ...c, bouts: [...c.bouts, bout], calls: [] };
 }
 

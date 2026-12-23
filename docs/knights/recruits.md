@@ -8,6 +8,7 @@ connected to the main game yet.
 | Any number: class shapes, ages, fees, wages, board mix | `src/knights/people/tuning.ts` |
 | Names, bynames, horses, villages | `src/knights/people/names.ts` |
 | Traits and what they say | `src/knights/people/traits.ts` |
+| What a contest trait does in a joust | `src/knights/people/joustTraits.ts` |
 | One-line backgrounds | `src/knights/people/backgrounds.ts` |
 | What each class tends to wear | `src/knights/people/looks.ts` |
 | How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `back.ts` for the same heads from behind, `portrait.ts` and `hats.ts` for portraits) |
@@ -42,6 +43,6 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
 
 ## Placeholders
 
-- **Trait effects are words only**, apart from the two that change a wage. The tourney, quests and
-  village have to read them.
+- **Only some traits do anything.** Fifteen work in the joust ([how](competitions.md#traits-in-the-joust)) and two change a wage.
+  The rest are words until something reads them.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.

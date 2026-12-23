@@ -41,6 +41,65 @@ each has rules of its own.
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
+## Traits in the joust
+
+Fifteen traits change how a knight jousts, yours or a rival's. Ten more points in one stat move an even
+joust by only one to three wins in a hundred, so a trait bends a rule and never adds to a stat. When one
+matters, the pass names it.
+
+Each cell is wins in a hundred, more or less, than the same rider without the trait: 16,000 jousts each,
+all five stats equal, in the first joust of a day. "Reads" is a rider who answers the tell. "Seen" is how
+often the trait mattered in an even joust.
+
+| Trait | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Seen |
+|---|---|---:|---:|---:|---:|---:|
+| Iron Seat | The first fall of the day is only a wobble | +6 | +7 | +5 | +5 | 17% |
+| Lucky Socks | One miss a day becomes a scrape | +8 | +7 | +6 | +5 | 55% |
+| Lone Wolf | Out-calling the rival is worth half as much again | +4 | +8 | +4 | +2 | 20% |
+| Carrot Pockets | Spurring never tires the horse, and a scrape on a spur breaks the lance | +3 | +3 | +3 | +2 | 32% |
+| Cool Head | From the last pass on, being out-called costs nothing | +3 | +2 | +2 | +2 | 14% |
+| Hothead | When behind: no set shield, and scrapes break the lance | +3 | +2 | +3 | +2 | 14% |
+| Daredevil | A cracked shield scores four | +2 | +2 | +2 | +1 | 25% |
+| Show-off | When ahead, scrapes break the lance | +2 | +2 | +2 | +1 | 15% |
+| Slow Burner | Good hits scrape in the first pass, scrapes break the lance from the last | +1 | +1 | +2 | 0 | 46% |
+| Fast Starter | The other way round | −1 | −2 | 0 | −2 | 46% |
+| Giant Killer | Halves a better rider's lead in every stat | 0 | 0 | +12 | 0 | 58%, as 40 v 60 |
+| Picks on Squires | Scrapes break the lance on a weaker rider, good hits scrape on a better one | 0 | 0 | −8 | +7 | 52%, as 40 v 60 |
+| Loose Stirrups | A cracked shield is a fall, unless they set it | −5 | −4 | −3 | −5 | 18% |
+| Wobbly Knees | From the last pass on, good hits scrape and their tell is always true | −5 | −5 | −3 | −5 | 26% |
+| Hay Fever | In weeks 1 to 3, one good hit a day only scrapes | −8 | −8 | −6 | −7 | 59% |
+
+- The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
+  what has been spent from joust to joust.
+- `outlook()` counts traits, so the odds before you enter are honest.
+- Cracked shields and tired horses still reset between jousts.
+
+### Bending the joust's rules from anywhere else
+
+`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
+between rounds and signature moves later. The joust never asks where an effect came from.
+
+- **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
+  can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
+  so anything new adds to the list there.
+- **`Jouster.start`** is the state they ride in with: cracks, spurs and what is already used. A finished
+  joust's `condition` is the same shape, so it can be handed straight to the next one.
+- **`PassResult.fired`** says which effects changed the pass, with the words for a pop-up.
+- **`allowedCalls(match, side)`** says which calls to grey out. A rider told to make a barred call makes
+  another one instead, and the effect says so.
+
+| Rule | Bends |
+|---|---|
+| `turn` | One outcome into another, for their lance or the one hitting them |
+| `worth` | What an outcome scores |
+| `bar` | Which calls they can make |
+| `edge` | What out-calling the rival, or being out-called, is worth |
+| `tire` | How fast spurring tires the horse |
+| `gap` | How much of a better rival's lead counts |
+| `tell` | How often their tell is true |
+
+A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -87,4 +146,5 @@ matter (the cut-over plan's A4).
 
 - Which odd ones do you want? See bible section 9.
 - Is two or three things a week the right amount?
+- Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
 - Does losing to the same rival again and again start a feud?

@@ -4,6 +4,7 @@
 // only what can be seen: nothing in it says whether it is true, so no screen can leak that.
 import { counterTo, leanings, ownCall } from './calls';
 import { diceFor } from './dice';
+import { effectsOn, rulesOf } from './effects';
 import { startJoust } from './match';
 import { JOUST_TUNING as T } from './tuning';
 import { CALLS, type Call, type Jouster, type JoustMatch, type Side } from './types';
@@ -50,7 +51,8 @@ export function tellOf(m: JoustMatch, side: Side): Tell | null {
   const dice = diceFor(m.seed, m.passes.length + 1), rider = m.riders[side], truth = ownCall(m, side, dice.own[side]);
   // A bluff is bait: it shows the call whose answer their real call beats. So a tell that doesn't suit
   // the rider is the one to doubt, and knowing them pays.
-  const suggests = dice.tell[side] < honesty(rider) ? truth : counterTo(truth), lines = LINES[suggests];
+  const honest = rulesOf(effectsOn(m, side), 'tell')[0]?.rule.honest ?? honesty(rider);
+  const suggests = dice.tell[side] < honest ? truth : counterTo(truth), lines = LINES[suggests];
   return { sign: SIGNS[suggests], suggests, line: lines[Math.floor(dice.words[side] * lines.length)]!(rider.name) };
 }
 
@@ -63,6 +65,7 @@ export interface Habits {
 }
 
 export function habitsOf(rider: Jouster): Habits {
-  const w = leanings(startJoust({ seed: 0, left: rider, right: rider }), 'left'), h = honesty(rider);
+  const { start: _worn, ...fresh } = rider;
+  const w = leanings(startJoust({ seed: 0, left: fresh, right: fresh }), 'left'), h = honesty(rider);
   return { favourite: CALLS.reduce((best, c) => (w[c] > w[best] ? c : best)), face: h >= T.tell.open ? 'open' : h <= T.tell.poker ? 'poker' : 'fair' };
 }
