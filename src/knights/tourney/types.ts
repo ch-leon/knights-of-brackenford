@@ -1,4 +1,5 @@
 // src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
+import type { StyleId } from '../rivals/styles';
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { Call, WonBy } from '../../match/joust';
@@ -12,7 +13,17 @@ export type Shape = (typeof SHAPES)[number];
 export type JoustShape = Exclude<Shape, 'contest'>;
 
 /** All a competition needs to know about a rider, yours or anyone's. */
-export interface Entrant { id: string; name: string; house: HouseId; order: Order; stats: Readonly<Record<StatId, number>> }
+export interface Entrant {
+  id: string;
+  name: string;
+  house: HouseId;
+  order: Order;
+  stats: Readonly<Record<StatId, number>>;
+  /** Ids into people/traits.ts. The joust reads the ones in people/joustTraits.ts. */
+  traits?: readonly string[];
+  /** How they lean when they choose their own calls. Only the riders of the seven rival houses have one. */
+  style?: StyleId;
+}
 
 export interface Prize {
   /** Paid to anyone who finishes here or better, unless a better prize got there first. */
@@ -36,6 +47,8 @@ export interface Bout {
   score: Readonly<{ left: number; right: number }>;
   /** Who came off their horse, if anyone did. */
   fallen: string | null;
+  /** What each rider has spent so far today of anything that only works so often, by rider: "the first fall of the day". */
+  used?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */
