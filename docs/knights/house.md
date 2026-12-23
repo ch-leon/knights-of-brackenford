@@ -81,14 +81,14 @@ keep, a barracks, a field and a pell yard, and built more when it had four weeks
 
 | A house that | Weeks in debt | Knights after 1 / 3 / 6 seasons | Weeks of wages put by, after 1 / 3 / 6 |
 |---|---|---|---|
-| hires only what its earnings will carry | 0% | 10 / 12 / 12 | 4 / 13 / 21 |
-| hires and builds anything it can afford that day | 14% | 10 / 12 / 12 | 0 / 10 / 16 |
-| never hires | 0% | 4 / 4 / 4 | 6 / 28 / 52 |
+| hires only what its earnings will carry | 0% | 11 / 12 / 12 | 4 / 15 / 23 |
+| hires and builds anything it can afford that day | 13% | 10 / 12 / 12 | 0 / 11 / 18 |
+| never hires | 0% | 4 / 4 / 4 | 8 / 31 / 58 |
 
 - **The village helps, but you still have to ride.** Four knights in a small town earn about 26 crowns a week, and the
   keep adds 40, against 86 of wages. A house that never rides or builds is in debt within two seasons.
 - **From the fourth season there is too much money.** A full town adds roughly 100 crowns a week, and once it is built there is
-  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 21.
+  nothing left to buy. Before the village paid, the careful house had 10 weeks of wages put by after six seasons, not 23.
 - **"One good tourney run pays a full house for a month"** is true of winning the Grand Tourney (1,000
   crowns, against about 260 a week). Winning a Quarter-Day (420) pays for less than two weeks.
 - **A house that never hires gets rich** with nothing to spend it on. Gear, horses and rooms in the keep should fix that.

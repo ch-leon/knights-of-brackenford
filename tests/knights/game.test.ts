@@ -78,6 +78,13 @@ describe('competing', () => {
     expect(whyNot(game, onThisWeek(game)[1]!, 'torra')).toMatch(/^Busy/);
   });
 
+  it('takes your knights in with their own traits, and keeps them in the save', () => {
+    let g = nextWeek(start()); g = must(enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']));
+    const { traits } = g.house.knights.find((k) => k.id === 'torra')!;
+    for (const game of [g, saved(g)]) expect(game.competitions.running!.entrants.find((e) => e.id === 'torra')!.traits).toEqual(traits);
+    expect(traits).toContain('iron-seat');
+  });
+
   it('can be left at any pass and picked up at the same one', () => {
     let g = start(); g = must(enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']));
     const a = rideCall(g, 'high'), b = rideCall(saved(a.game), 'spur'), c = rideCall(a.game, 'spur');
