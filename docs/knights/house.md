@@ -19,6 +19,22 @@ The stats a class needs come up most, and nothing goes past the knight's ceiling
 **Being hurt** works one way, whatever did it. A knight hurt for two weeks misses the next two whole weeks.
 A second knock never makes it shorter. Nobody dies.
 
+**Light duties** are one gentle job a week for a hurt knight. You choose it, and are asked again each week.
+
+| Job | What it brings |
+|---|---|
+| Mind the tavern | 8 crowns |
+| Coach a beginner | One more point that week for a knight who is at home and at least 10 overall below the coach |
+| Write their memoirs | 1 renown |
+
+In the game, an Infirmary button appears beside the village while somebody is hurt, and on the infirmary if there is one.
+
+Each is less than a fit knight's week, and none of them slows the healing. The job is paid when the week ends. If the pupil
+rides out in the meantime, the lesson is lost. While wages are owed there are no lessons.
+
+Before the village paid its way, 60 bot houses played 6 seasons. A house had three or four hurt weeks a season to fill. Spending every one of them in the
+tavern changed what it had saved by less than 5% either way, and spending them on memoirs added about 2% to its renown.
+
 **Wages** go out every week, to the hurt and the away too. At the end of a season, a knight who has got
 better asks for more: about a third of the gap between what they earn and what a stranger as good would ask. So bringing on
 your own is cheaper than hiring.
@@ -111,6 +127,8 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 - **Screens (A6):** keep one game object with a `house` on it, plus whatever else there is. Use `send()` before
   a competition so nobody is in two places, `spend()` for the fee, `applyResult()` when it is over, and `endWeek()`
   for the button. `house.lastWeek` is the summary, and [`overheard()`](supper.md) is the joke under it.
+- **Light duties:** `infirmary()` lists each hurt knight, their weeks left, their job and who they could coach. `askDuty()` in
+  `src/knights/game/` sets the job, or clears it with `null`.
 - **Village:** `src/knights/house/villaging.ts`. Keep a `village` beside the `house`, made by `openTown()`. Draw
   `villageOf(game)`. Call `passTime()` every frame until it says the week is `over`, use `buildAt()`, `moveBuilding()` and
   `takeDown()` to build, and hand `villageStep()` to `endWeek()`. `checkTown()` checks a saved one.

@@ -9,3 +9,5 @@ export { HOUSE, NAMED_ROOM, SEASON, SPOILS, SUPPER, TRAINING, WAGES } from './tu
 export * from './types';
 export * from './villaging';
 export { endWeek, WEEK_ORDER, weekSteps, type HasHouse, type Moment, type WeekPlace, type WeekStep } from './week';
+export * from './duties';
+export { DUTIES } from './tuning';

@@ -1,6 +1,7 @@
 // src/knights/game — the house game's rules put together: one game, one week, one save. No drawing and no DOM.
 export * from './competitions';
 export { latest, type CrierState } from './crier';
+export { askDuty } from './duties';
 export * from './game';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing } from './quests';
 export { answerLiege, decreeNow, mustAnswer } from './liege';

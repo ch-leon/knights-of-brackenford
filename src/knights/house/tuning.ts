@@ -27,6 +27,16 @@ export const TRAINING = {
   perPoint: 10,
 } as const;
 
+/** What a hurt knight's week is worth. A fit one learns two points at home, or rides for a prize, so all of these are less. */
+export const DUTIES = {
+  /** About a third of what Torra costs that week, so nobody in the infirmary pays for themselves. */
+  tavern: { crowns: 8 },
+  /** Experience for the pupil, on top of their own training: one more point that week. The pupil must be this many overall below the coach. */
+  coach: { xp: 10, better: 10 },
+  /** Coming first at the Pig Fair is worth 3. */
+  memoirs: { renown: 1 },
+} as const;
+
 export const WAGES = {
   /** Wages never take the last of the purse: this much always stays, which is one knight's entry to the dearest competition. Without it, a broke house can't ride its way out. */
   leave: 60,
