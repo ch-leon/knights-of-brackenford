@@ -2,7 +2,7 @@
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { canEnter, finishedIn, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
+import { asSeen, canEnter, finishedIn, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { COMPETITIONS } from '../../tourney';
 import {
@@ -33,7 +33,7 @@ export interface VillageScreen {
 type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | null;
 
 export function openVillage(desk: Desk<Game>): VillageScreen {
-  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => knightIn(desk.game().house, id), 'The village. Drag to look around, tap a building or a knight.'), { stage } = town;
+  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building or a knight.'), { stage } = town;
   let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
 
   // ── The corners ──────────────────────────────────────────────────────────
@@ -108,7 +108,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       const doing = p ? `${d.kind === 'use' ? 'At' : 'Walking to'} the ${nameOf(p.id).toLowerCase()}.` : d.kind === 'walk' ? 'Out for a wander.' : 'Deciding what to do next.', now = JSON.stringify([id, doing, k.stats]);
       if (now === drawn) return;
       drawn = now; heading.textContent = k.name;
-      body.replaceChildren(el('div', { class: 'kh-who' }, face(k, game.house.colours, 64), el('div', {}, el('p', { text: k.order }), el('p', { class: 'kn-soft', text: doing }))),
+      body.replaceChildren(el('div', { class: 'kh-who' }, face(asSeen(game, k), game.house.colours, 64), el('div', {}, el('p', { text: k.order }), el('p', { class: 'kn-soft', text: doing }))),
         el('ul', { class: 'kh-mini' }, ...STAT_IDS.map((s) => el('li', {}, statIcon(s), el('span', { text: STAT_NAMES[s] }), el('b', { text: String(k.stats[s]) })))));
       foot.replaceChildren(button('More about them', () => desk.go('knights', id)).node);
     }

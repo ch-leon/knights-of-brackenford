@@ -12,6 +12,7 @@ import {
   COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, isStranger, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
+import { asSeen, settleHats } from './hats';
 import { remember } from './rivals';
 import { afterStranger, strangerFigure } from './stranger';
 import { firstProblem, isRecord, type System } from './system';
@@ -139,7 +140,8 @@ const running = (game: Game): Competition => {
   if (!c) throw new Error('Nobody is competing');
   return c;
 };
-const carryOn = (game: Game, c: Competition): Game => with_(game, game.house, { running: c });
+/** Every joust ridden comes through here, so a hat changes heads the moment it is won. */
+const carryOn = (game: Game, c: Competition): Game => settleHats(with_(game, game.house, { running: c }), running(game).bouts.length);
 
 /** Ride everybody else's jousts, up to your next one or the end. */
 export const toMine = (game: Game): Game => carryOn(game, skipToMine(running(game)));
@@ -177,8 +179,10 @@ export function riderIn(game: Game, c: Competition, id: string): Rider {
   if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
   const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
-  const { look, mount, title } = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
-  return { id, name: e.name, title, house: e.house, look, mount };
+  const person = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
+  // The Masked Stranger leaves any hat they won at home: it would give the game away.
+  const { look, mount } = c.offer.competition === 'stranger' && !c.mine.includes(id) ? person : asSeen(game, { ...person, id });
+  return { id, name: e.name, title: person.title, house: e.house, look, mount };
 }
 
 export function checkCompetitions(v: unknown): string | null {

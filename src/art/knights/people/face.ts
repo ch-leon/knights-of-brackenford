@@ -1,6 +1,6 @@
 // src/art/knights/people/face.ts — what makes one hired knight's head theirs: the parts and their
 // colours. The eight named knights keep the hand-drawn heads in ../heads.ts and have no Face.
-import { SILVER, SKIN, STEEL, IRON, TAN, type Ramp } from '../palette';
+import { livery, SILVER, SKIN, STEEL, IRON, TAN, type HouseId, type Livery, type Ramp } from '../palette';
 import type { Metal } from '../roster';
 
 export const SKINS = ['pale', 'fair', 'rosy', 'tan', 'olive', 'brown', 'deep', 'umber'] as const;
@@ -38,6 +38,9 @@ export interface Face {
   headgear: Headgear;
   /** Old enough to show it. Portraits only: a sprite has no room for wrinkles. */
   lined?: true;
+  /** The hat was somebody else's: it keeps their house's colours and their metal. See trophy.ts. */
+  hatHouse?: HouseId;
+  hatMetal?: Metal;
   temper?: Temper;
 }
 
@@ -89,4 +92,7 @@ export const IRIS_TONES: Readonly<Record<Iris, number>> = {
 };
 
 export const METAL_TONES: Readonly<Record<Metal, Ramp>> = { steel: STEEL, iron: IRON, silver: SILVER };
+/** The colours and metal to draw their hat in: their own, unless they won it. */
+export const hatPaint = ({ hatHouse, hatMetal }: Face, own: { c: Livery; metal: Ramp }): { c: Livery; metal: Ramp } =>
+  ({ c: hatHouse ? livery(hatHouse) : own.c, metal: hatMetal ? METAL_TONES[hatMetal] : own.metal });
 export const BONE: Ramp = [0x6b5648, 0xa8917a, 0xdccbaa, 0xf4e8cd, 0xffffff];
