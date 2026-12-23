@@ -47,8 +47,15 @@ function hoof(phase: number, half: number, lift: number, duty: number): Leg {
 
 const REAR = [2, -10, -22, -28, -28, -20, -8, 0];
 
-export function stanceAt(state: State, frame: number): Stance {
+// Pawing the turf: the chest comes up, the near foreleg reaches out high, then stamps and rakes back.
+const PAW: readonly Leg[] = [{ x: 2, y: -7 }, { x: 8, y: -15 }, { x: 13, y: -20 }, { x: 14, y: -19 }, { x: 12, y: -4 }, { x: 6, y: 0 }, { x: -2, y: 0 }, { x: -5, y: -2 }];
+const TUCK: readonly Leg[] = [{ x: 2, y: 0 }, { x: 3, y: -3 }, { x: 5, y: -8 }, { x: 5, y: -8 }, { x: 3, y: -2 }, { x: 2, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 0 }];
+const CHEST_UP = [-4, -12, -19, -21, -9, 3, 4, 1], TOSS = [2, 0, -3, -5, 0, 12, 12, 7];
+
+/** `pawing` is a waiting horse that won't stand still. */
+export function stanceAt(state: State, frame: number, pawing = false): Stance {
   const f = wrapFrame(state, frame), wave = Math.sin((f / 8) * 2 * Math.PI);
+  if (pawing && GAITS[state] === 'stand') return { ...stanceAt(state, f), pitch: CHEST_UP[f]!, nearFore: PAW[f]!, farFore: TUCK[f]!, nod: TOSS[f]!, tail: wave * 5 - 3, sway: wave * 1.6, ear: false };
   switch (GAITS[state]) {
     case 'stand':
       return { y: 0, pitch: 0, nearHind: { x: 1, y: 0 }, farHind: { x: -2, y: 0 }, nearFore: { x: -1, y: 0 }, farFore: { x: 2, y: f === 4 || f === 5 ? -2 : 0 }, nod: [0, 0, 1, 2, 3, 3, 2, 1][f], tail: wave * 2.4, sway: wave * 0.5, ear: f === 2 };
@@ -83,8 +90,8 @@ export const turn = (p: Vec, pitch: number, y: number): Vec => {
 };
 
 /** Where the rider sits in this frame. They stay nearly upright when the horse rears. */
-export function seatAt(state: State, frame: number): Seat {
-  const s = stanceAt(state, frame), hip = turn(SADDLE, s.pitch, s.y), foot = turn([5, -22], s.pitch, s.y);
+export function seatAt(state: State, frame: number, pawing = false): Seat {
+  const s = stanceAt(state, frame, pawing), hip = turn(SADDLE, s.pitch, s.y), foot = turn([5, -22], s.pitch, s.y);
   return { hip, foot, lean: s.pitch * 0.35 };
 }
 
@@ -94,8 +101,8 @@ export interface Barding { colours: Livery; emblem: Emblem }
  * Draw a horse. `barding` dresses it for the lists in the house's colours: caparison, neck cloth,
  * steel chanfron and crest. Without it, only saddle and bridle.
  */
-export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, barding?: Barding): void {
-  const s = stanceAt(state, frame), { hide, mane, sock } = COATS[coat], back = dim(hide);
+export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, barding?: Barding, pawing = false): void {
+  const s = stanceAt(state, frame, pawing), { hide, mane, sock } = COATS[coat], back = dim(hide);
 
   const leg = (root: Vec, home: number, foot: Leg, hind: boolean, far: boolean): void => {
     const r = far ? back : hide, top = turn(root, s.pitch, s.y);
