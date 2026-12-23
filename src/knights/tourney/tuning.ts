@@ -25,6 +25,8 @@ export interface CompetitionNumbers {
   renown?: number;
   /** House against house: the rivals all come from one other house, and yours is paid once however many went. */
   asHouse?: true;
+  /** Never on more than once in a season: somebody has to build it. */
+  yearly?: true;
   /** Only these classes. */
   orders?: readonly Order[];
   /** Only riders rated this or lower. */
@@ -63,6 +65,8 @@ export const COMPETITION_NUMBERS: Readonly<Record<CompetitionId, CompetitionNumb
   popinjay: { shape: 'contest', sport: 'popinjay', riders: 6, enter: [1, 1], level: 48, fee: 5, prizes: [prize(1, 'Brought the parrot down', 170, 10), prize(2, 'Took the most feathers after that', 75, 5), prize(3, 'Took a few feathers', 30, 2)] },
   // Four against four on foot. The house is paid once here too.
   melee: { shape: 'contest', sport: 'melee', asHouse: true, riders: 8, enter: [4, 4], level: 46, fee: 5, prizes: [prize(1, 'Won the field', 320, 20), prize(2, 'Lost the field, kept the mud', 40, 3)] },
+  // Five against five, over a wall. A set piece: the biggest team, the biggest side prize, and only once a season.
+  castle: { shape: 'contest', sport: 'castle', asHouse: true, yearly: true, riders: 10, enter: [5, 5], level: 52, fee: 5, prizes: [prize(1, 'Took the castle', 420, 28), prize(2, 'Left it standing', 50, 4)] },
 };
 
 export const TOURNEY_TUNING = {

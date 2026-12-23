@@ -18,6 +18,7 @@ export const LINES = {
   calendar: 'Two things on, four knights. You do the sums.',
   knockout: "Win and you go again. That's the catch.",
   melee: 'Everybody in, on foot. Guard the flag, mind your toes.',
+  castle: 'It took a month to build. Try to leave some of it.',
   knights: 'They get better if you leave them at home. So would I.',
   odd: 'No horses, no lances, and somehow we still need the bandages.',
   bigDay: 'Eight riders, one cup. Wear something clean.',

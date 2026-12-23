@@ -8,6 +8,7 @@ import type { Call, JoustMatch } from '../../match/joust';
 import type { Popinjay, Stand } from '../archery';
 import { CONTEST_IDS, type Contest, type Move } from '../contest';
 import type { Muster } from '../melee';
+import type { Storm } from '../siege';
 import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, type RivalHouse } from './field';
 import { RUNNING, type Pairing } from './shapes';
@@ -96,6 +97,12 @@ export function currentPopinjay(c: Competition): { me: string; game: Popinjay } 
 export function currentMelee(c: Competition): Muster | null {
   const bout = sportIn(c) === 'melee' ? currentBout(c) : null;
   return bout?.sport === 'melee' ? bout.match : null;
+}
+
+/** The siege of the wooden castle as it stands, or null if this isn't one. Until you have given out the jobs, nobody has knocked. */
+export function currentStorm(c: Competition): Storm | null {
+  const bout = sportIn(c) === 'castle' ? currentBout(c) : null;
+  return bout?.sport === 'castle' ? bout.match : null;
 }
 
 export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);

@@ -33,7 +33,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     if (picked.includes('pip')) desk.tell('pip');
     if (desk.saveNow()) desk.go('contest');
   };
-  const ride = button(onHorse ? 'Ride' : sport === 'melee' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } });
+  const ride = button(onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } });
 
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
@@ -65,6 +65,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   if (turnOf(house) === 1) desk.tell('rider');
   else if (isBig(offer)) desk.tell('bigDay');
   else if (sport === 'melee') desk.tell('melee');
+  else if (sport === 'castle') desk.tell('castle');
   else if (shape === 'knockout') desk.tell('knockout');
   else if (shape === 'contest') desk.tell('odd');
 

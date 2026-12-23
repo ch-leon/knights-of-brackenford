@@ -8,6 +8,7 @@ import { CALLS, ridePass, SIDES, startJoust, type Call, type Jouster, type Joust
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
 import { MELEE_TUNING, muster, MUSTER_CALLS, musterCall, musterCalls, TEAM, type Muster } from '../melee';
+import { SIEGE_TUNING, siegecraft, storm, STORM_CALLS, stormCall, stormCalls, TEAM as STORMERS, type Storm } from '../siege';
 import { joustEffects } from '../people';
 import { styleEffects } from '../rivals/styles';
 import { lasting, outOfTheTent } from './tent';
@@ -139,6 +140,25 @@ const melee: FieldSport<Muster> = {
   },
 };
 
+/** Five of yours storm a wooden castle and five of one other house hold it. The first call is who does what, then there is one for every beat. */
+const castle: FieldSport<Storm> = {
+  kind: 'field', noun: 'beat', calls: STORM_CALLS,
+  // There is a job for everybody, so a knight is as much use as the job they do best.
+  rating: ({ stats }) => Math.round(siegecraft({ stats })),
+  start: (seed, riders) => storm(seed, riders.slice(0, STORMERS), riders.slice(STORMERS)),
+  play: stormCall,
+  callsOf: stormCalls,
+  result({ yours, siege }) {
+    if (!siege?.verdict) return null;
+    const { winner } = siege.verdict, { beatsPerTurn, hurt } = SIEGE_TUNING.calendar, turns = Math.ceil(siege.beats.length / beatsPerTurn);
+    const floored = (id: string): number => siege.beats.reduce((n, b) => n + b.blows.filter((x) => x.on === id && x.floored).length, 0);
+    return {
+      places: siege.men.map((k) => ({ id: k.who.id, place: k.camp === winner ? 1 : 2 })).sort((a, b) => a.place - b.place),
+      did: Object.fromEntries(yours.map(({ id }) => [id, { turns, mishaps: floored(id) }])), hurt,
+    };
+  },
+};
+
 /** Archers take turns in an order of their own, so this remembers which of them is yours. */
 interface MyPopinjay { me: string; game: Popinjay }
 const myShots = ({ me, game }: MyPopinjay): Popinjay['shots'] => game.shots.filter((s) => s.archer === me);
@@ -152,7 +172,7 @@ const popinjay: FieldSport<MyPopinjay, Stand> = {
   result: (m) => m.game.verdict && { places: m.game.verdict.places, did: { [m.me]: { turns: myShots(m).length, mishaps: 0 } }, hurt: 0 },
 };
 
-export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats'), popinjay, melee };
+export const SPORTS = { joust, pies: odd('pies'), dragons: odd('dragons'), poetry: odd('poetry'), hats: odd('hats'), popinjay, melee, castle };
 export type SportId = keyof typeof SPORTS;
 export const SPORT_IDS = Object.keys(SPORTS) as SportId[];
 
