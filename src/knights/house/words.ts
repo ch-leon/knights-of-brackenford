@@ -27,6 +27,7 @@ export const WORDS = {
   sold: (building: string): string => `The ${building} came down, and some of it was sold`,
   result: 'Competition',
   jousts: (name: string, ridden: number, won: number): string => `${name} rode ${ridden} and won ${won}`,
+  named: (known: string): string => `It has stuck: ${known}`,
   no: {
     stranger: 'Pick knights from your own house.',
     nobody: 'Pick who goes.',
@@ -36,6 +37,7 @@ export const WORDS = {
     poor: (cost: number, crowns: number): string => `That costs ${cost} crowns and you have ${crowns}.`,
     full: (most: number): string => `The house is full. There are only ${most} beds.`,
     already: (name: string): string => `${name} already lives here.`,
+    noName: 'Nobody is calling them that.',
     owing: 'Nobody will join a house that owes wages.',
     last: 'You can\'t send your last knight away. Who would answer the door?',
   },

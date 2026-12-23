@@ -54,6 +54,22 @@ promises what the game can't give. The numbers are drafts, under `SPOILS` in `tu
 | Land | 6 crowns a week in rent from each field |
 | A patron | 50 crowns at the end of every season. Win the same patron again and their gift goes up by 50 |
 
+## Names they earn
+
+The house counts what each knight does, and enough of one thing earns a name. Lose to the Masked Stranger twice and
+Pip becomes Pip the Baker's Apprentice. There are 32, in `src/knights/people/earned.ts`: 17 from competitions, 10 from
+quests, and 5 from a life in and out of the saddle.
+
+- **You choose whether it sticks.** Yes replaces the byname they had. No means nobody brings that one up again.
+- **It waits for you.** `nameOffers()` lists what to ask, one name at a time for each knight, rarest first, with the
+  reason in words. `answerName()` gives the answer.
+- **No two knights in one house go by the same name.** The other one can have it if the first leaves.
+- **A name is only a name.** It changes no stat, wage or prize.
+
+Bots played 100 houses for 6 seasons, riding, questing and saying yes to everything. A house was offered about 2 names in
+its first season and 10 in its sixth, by when it has more knights. Every name came up in at least 21% of houses. The numbers in
+`earned.ts` are drafts. Rerun it with `NAME_SURVEY=100 npx vite-node tests/knights/nameBots.ts`.
+
 ## The week, in order
 
 | Step | What happens |
@@ -104,6 +120,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 - **Quests:** `sendOnQuest()` and `questsStep()` connect them. Everything won comes to the house: `house.land`,
   `house.patrons`, `house.waiting`, and `finds` on a knight. The quests' own purse is only for the lab. A quest that pays a
   knight needs a `joins` in `content.ts`, saying who turns up.
+- **Names:** ask about `nameOffers()` after the week's summary. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
 - **Traits do nothing yet,** apart from the two that change a wage.
 
