@@ -12,7 +12,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 | One-line backgrounds | `src/knights/people/backgrounds.ts` |
 | What each class tends to wear | `src/knights/people/looks.ts` |
 | How a rival's mood shows: bandages, steam, rosettes | `src/art/knights/people/temper.ts` (when: `src/knights/rivals/temper.ts`) |
-| Which traits you can see, and what gives each away | `src/art/knights/people/keepsakes.ts` (small pixels in `keepsakesSmall.ts`, paintings in `keepsakesLarge.ts`) |
+| Which traits you can see, and what gives each away | `src/art/knights/people/telltales.ts` (small pixels in `telltalesSmall.ts`, paintings in `telltalesLarge.ts`) |
 | How faces, hair and hats are drawn | `src/art/knights/people/` (`head.ts` for sprites, `back.ts` for the same heads from behind, `portrait.ts` and `hats.ts` for portraits) |
 
 ## In the house game
@@ -53,8 +53,8 @@ someone Afraid of Geese, an arrow stuck in someone who Misses Barns.
   portrait, one on each shoulder. A smug rival's rosette takes the first shoulder, so only their first trait shows, on the other.
 - **The trait list shows the same picture** beside each trait, which is how a player learns them.
 - **The other 14 have nothing** because they are about how somebody rides or feels: `cool-head`, `fast-starter`, `poor-loser` and so on.
-- **To add one:** a line in `keepsakes.ts`, at most 12 by 12 pixels in `keepsakesSmall.ts` and a painting about 22 pixels across in
-  `keepsakesLarge.ts`. See them all at `/#recruitlab?view=gallery`.
+- **To add one:** a line in `telltales.ts`, at most 12 by 12 pixels in `telltalesSmall.ts` and a painting about 22 pixels across in
+  `telltalesLarge.ts`. See them all at `/#recruitlab?view=gallery`.
 
 ## Decided by Leon, 23 December 2026
 

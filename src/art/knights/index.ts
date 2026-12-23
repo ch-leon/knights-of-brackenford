@@ -14,8 +14,8 @@ export { figureFrame, horseFrame, knightFrame, knightStrip, MODES, SIZES, sprite
 export { featherColour, PARROT_SIZE, parrotArt } from './parrot';
 export * from './village';
 export { portraitArt } from './people/portrait';
-export { KEEPSAKES, keepsakesOf, type Keepsake } from './people/keepsakes';
-export { keepsakeArt, keepsakesOver, KEEPSAKE_SIZE } from './people/keepsakesLarge';
+export { TELLTALES, telltalesOf, type Telltale } from './people/telltales';
+export { telltaleArt, telltalesOver, TELLTALE_SIZE } from './people/telltalesLarge';
 export { PORTRAIT_SIZE } from './people/easel';
 export { TEMPERS, inTemper, type Face, type Temper } from './people/face';
 export { hatOf, wearing, type Hat } from './people/trophy';

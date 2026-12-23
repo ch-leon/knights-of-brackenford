@@ -1,12 +1,12 @@
-// src/art/knights/people/keepsakesSmall.ts — keepsakes at sprite size. Plain pixels, always upright, a dozen
+// src/art/knights/people/telltalesSmall.ts — telltales at sprite size. Plain pixels, always upright, a dozen
 // across at most, in strong colours: in the village they are drawn at half this.
 import type { Brush, Vec } from '../brush';
-import type { Keepsake } from './keepsakes';
+import type { Telltale } from './telltales';
 
 const INK = 0x2a1c2c, WHITE = 0xffffff, SHADE = 0xc9d3e4, GOLD = 0xffcf4a, DULL_GOLD = 0xc98a24, GREEN = 0x58b045, DEEP_GREEN = 0x2f7a35, RED = 0xe0443c, DEEP_RED = 0xa02632, ORANGE = 0xf5842c, WOOD = 0xa0683a, DEEP_WOOD = 0x6b4226, GREY = 0x98a2b8, DEEP_GREY = 0x5e6880;
 type Pixels = readonly [rows: readonly string[], palette: Readonly<Record<string, number>>];
 
-const SMALL: Readonly<Record<Keepsake, Pixels>> = {
+const SMALL: Readonly<Record<Telltale, Pixels>> = {
   'iron-seat': [['.gg...gg.', 'gWg...gGd', 'gk.....kd', 'gW.....Gd', 'gk.....kd', 'gW.....Gd', '.gWk.kGd.', '..gWGGd..', '...ddd...'], { g: GREY, G: GREY, W: WHITE, d: DEEP_GREY, k: INK }],
   'takes-notes': [['.......ww', '......wws', '.....wws.', 'bbbbbws.b', 'bppppkppb', 'bpllkpppb', 'bppppppPb', 'bpllllpPb', 'bpppppPPb', 'bbbbbbbbb'], { w: WHITE, s: SHADE, b: 0x8a4a2c, p: 0xfff0cc, P: 0xdcc394, l: 0x9a8a78, k: INK }],
   'heavy-sleeper': [['w........w', 'wwwwwwwwww', '.wbwwbwwb.', '.wbwwbwwb.', '.wbwwbwws.', '.wbwwbwws.', 'wwwwwwwsss', 's........s'], { w: WHITE, b: 0x7fb4ea, s: SHADE }],
@@ -35,10 +35,10 @@ const SMALL: Readonly<Record<Keepsake, Pixels>> = {
   'lucky-socks': [['.rrrrr...', '.wwwww...', '.rrrrr...', '.wwwww...', '.rrrrr...', '.wwwwww..', '.rrrrrrrr', '.gwwwwwgg', '..rrrrggg'], { r: RED, w: WHITE, g: GOLD }],
   'healing-hands': [['...bb...', '...bb...', '..gGgg..', '...gg...', '..gWgg..', '.gWgggg.', 'gWttttdg', 'gtTTTTdg', 'gtTlTTdg', 'gtTTTddg', '.gggggg.'], { b: 0xb07a4a, g: 0xbfeee0, G: WHITE, W: WHITE, t: 0x46d88a, T: 0x28b468, d: 0x168048, l: 0xc8ffd8 }],
 };
-export const SMALL_PIXELS: Readonly<Record<Keepsake, readonly string[]>> = Object.fromEntries(Object.entries(SMALL).map(([id, [rows]]) => [id, rows])) as Record<Keepsake, readonly string[]>;
+export const SMALL_PIXELS: Readonly<Record<Telltale, readonly string[]>> = Object.fromEntries(Object.entries(SMALL).map(([id, [rows]]) => [id, rows])) as Record<Telltale, readonly string[]>;
 
 /** Draw one with its middle at a point of the current frame. */
-export function drawKeepsake(b: Brush, id: Keepsake, [x, y]: Vec): void {
+export function drawTelltale(b: Brush, id: Telltale, [x, y]: Vec): void {
   const [rows, palette] = SMALL[id];
   b.grid(rows, palette, x, y); b.stamp(INK);
 }

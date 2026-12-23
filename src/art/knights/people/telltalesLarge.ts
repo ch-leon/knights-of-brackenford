@@ -1,11 +1,11 @@
-// src/art/knights/people/keepsakesLarge.ts — keepsakes painted for portraits, and on their own beside a trait's name.
+// src/art/knights/people/telltalesLarge.ts — telltales painted for portraits, and on their own beside a trait's name.
 // Each is about 22 pixels across with its middle at (0, 0).
 import { PixelBuffer } from '../../pixel';
 import type { Vec } from '../brush';
 import { GOLD, IRON, LEATHER, STEEL, WOOD, type Ramp } from '../palette';
 import { Easel, EDGE, PORTRAIT_SIZE, type Shade } from './easel';
 import type { Face } from './face';
-import type { Keepsake } from './keepsakes';
+import type { Telltale } from './telltales';
 
 const WHITE: Ramp = [0x7c88a4, 0xb4c0d6, 0xe2e8f2, 0xf8fafd, 0xffffff], YELLOW: Ramp = [0x8a5a10, 0xd89a1c, 0xffd033, 0xffe878, 0xfffbd0], ORANGE: Ramp = [0x7c2c10, 0xc4541a, 0xf5842c, 0xffae5c, 0xffd8a4];
 const RED: Ramp = [0x5c1020, 0xa02632, 0xdc3e3a, 0xf87462, 0xffb8a4], PINK: Ramp = [0x8a1c58, 0xcc3c80, 0xff6aa6, 0xff9cc4, 0xffdcea], GREEN: Ramp = [0x184a28, 0x2f7a35, 0x55ac44, 0x8ad468, 0xc8f4a0];
@@ -29,7 +29,7 @@ class Pen {
 const lit = (base = 2.4): Shade => (x, y) => base - x * 0.08 - y * 0.05;
 const steam = (p: Pen, ...at: readonly number[]): void => { for (const x of at) p.line(0xffffff, 1.5, x, -5, x + 1.6, -7.4, x - 0.6, -9.4, x + 1, -11.4); p.inked(0.7); };
 
-const LARGE: Readonly<Record<Keepsake, (p: Pen) => void>> = {
+const LARGE: Readonly<Record<Telltale, (p: Pen) => void>> = {
   'iron-seat': (p) => {
     p.shape(GREY, lit(2.6), [-9, -9, -3.6, -9.6, -4.4, -1, -3, 3.6, 0, 5, 3, 3.6, 4.4, -1, 3.6, -9.6, 9, -9, 9.8, 0, 7, 8, 0, 11, -7, 8, -9.8, 0]).inked();
     for (const [x, y] of [[-6.4, -5.6], [-6.8, 0], [-5, 5], [0, 8], [5, 5], [6.8, 0], [6.4, -5.6]] as const) p.dot(EDGE, x, y, 0.9);
@@ -166,25 +166,25 @@ const LARGE: Readonly<Record<Keepsake, (p: Pen) => void>> = {
 /** The two shoulders of a portrait. Every one of them, painted or cut from the sheet, is framed the same. */
 const SHOULDERS: readonly Vec[] = [[13, 57], [59, 57]];
 /** On the shoulders of a portrait. Somebody smug has a rosette on the first, so that one stays clear. */
-export function paintKeepsakes(e: Easel, ids: readonly Keepsake[], face?: Face): void {
+export function paintTelltales(e: Easel, ids: readonly Telltale[], face?: Face): void {
   const places = face?.temper === 'smug' ? SHOULDERS.slice(1) : SHOULDERS;
   places.forEach(([x, y], i) => { const id = ids[i]; if (id) LARGE[id](new Pen(e, x, y)); });
   e.stamp(null);
 }
 
-/** Just the keepsakes, clear all round, to lay over one of the eight named knights' portraits. */
-export function keepsakesOver(ids: readonly Keepsake[]): PixelBuffer {
+/** Just the telltales, clear all round, to lay over one of the eight named knights' portraits. */
+export function telltalesOver(ids: readonly Telltale[]): PixelBuffer {
   const e = new Easel();
-  paintKeepsakes(e, ids);
+  paintTelltales(e, ids);
   return e.finish(true);
 }
 
-export const KEEPSAKE_SIZE = 32;
+export const TELLTALE_SIZE = 32;
 /** One by itself, to put beside the trait it stands for. */
-export function keepsakeArt(id: Keepsake): PixelBuffer {
-  const e = new Easel(), mid = PORTRAIT_SIZE / 2, out = new PixelBuffer(KEEPSAKE_SIZE, KEEPSAKE_SIZE), from = mid - KEEPSAKE_SIZE / 2;
+export function telltaleArt(id: Telltale): PixelBuffer {
+  const e = new Easel(), mid = PORTRAIT_SIZE / 2, out = new PixelBuffer(TELLTALE_SIZE, TELLTALE_SIZE), from = mid - TELLTALE_SIZE / 2;
   LARGE[id](new Pen(e, mid, mid)); e.stamp(null);
   const { data } = e.finish(true);
-  for (let y = 0; y < KEEPSAKE_SIZE; y++) { const k = ((y + from) * PORTRAIT_SIZE + from) * 4; out.data.set(data.subarray(k, k + KEEPSAKE_SIZE * 4), y * KEEPSAKE_SIZE * 4); }
+  for (let y = 0; y < TELLTALE_SIZE; y++) { const k = ((y + from) * PORTRAIT_SIZE + from) * 4; out.data.set(data.subarray(k, k + TELLTALE_SIZE * 4), y * TELLTALE_SIZE * 4); }
   return out;
 }
