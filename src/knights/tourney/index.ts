@@ -7,4 +7,5 @@ export { barred, fieldFor, rivalHouses, type Rival, type RivalHouse } from './fi
 export type { Pairing } from './shapes';
 export { rating, SPORT_IDS, sportOf, SPORTS, suitability, type FieldResult, type FieldSport, type PairResult, type PairSport, type Sport, type SportId } from './sports';
 export { COMPETITION_NUMBERS, TOURNEY_TUNING, type CompetitionNumbers } from './tuning';
+export { TWIST_IDS, twistOf, TWISTS, type Twist, type TwistId } from './twists';
 export * from './types';

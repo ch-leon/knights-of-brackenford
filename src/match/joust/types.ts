@@ -1,4 +1,5 @@
 // src/match/joust/types.ts — the words the joust is written in. Plain data: no DOM, no art, no dice.
+import type { Effect, Fired } from './effects';
 
 export const SIDES = ['left', 'right'] as const;
 export type Side = (typeof SIDES)[number];
@@ -15,7 +16,16 @@ export type Outcome = (typeof OUTCOMES)[number];
 /** The five stats a joust reads. Nerve is the chibi sheet's Piety: it counts when the pressure is on. */
 export interface JoustStats { strength: number; speed: number; defense: number; melee: number; nerve: number }
 
-export interface Jouster { id: string; name: string; house: string; stats: Readonly<JoustStats> }
+export interface Jouster {
+  id: string;
+  name: string;
+  house: string;
+  stats: Readonly<JoustStats>;
+  /** The rules they bend: traits, a horse, the day's twist, all in one list. See effects.ts. */
+  effects?: readonly Effect[];
+  /** The state they ride in with, if not fresh: usually `condition` from their last joust. */
+  start?: Readonly<Partial<Condition>>;
+}
 
 /** What a rider carries from one pass into the next. */
 export interface Condition {
@@ -23,6 +33,8 @@ export interface Condition {
   cracks: number;
   /** Times they have spurred: the horse has less to give each time. */
   spurs: number;
+  /** The id of each effect with limited uses that has been spent, once a time. */
+  used?: readonly string[];
 }
 
 /** The chance of each outcome for one lance. Adds up to 1. */
@@ -34,6 +46,7 @@ export interface Strike {
   odds: Odds;
   /** The die, 0 to 1. Low is bad: it is read up through the odds from a miss to an unhorsing. */
   roll: number;
+  /** What the die says, unless an effect or a double fall changed it. */
   outcome: Outcome;
   points: number;
 }
@@ -59,6 +72,8 @@ export interface PassResult {
   headline: string;
   /** Why it went that way, three at most. The calls always come first. */
   reasons: readonly Reason[];
+  /** The effects that changed this pass, for the pop-ups. Empty when none did. */
+  fired: readonly Fired[];
 }
 
 export type WonBy = 'unhorsing' | 'points' | 'sudden death' | 'judges';

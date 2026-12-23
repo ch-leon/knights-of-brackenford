@@ -95,11 +95,101 @@ Rerun it with `CONTEST_SURVEY=2500 npx vite-node tests/knights/contestBots.ts`.
 renown. Six archers take turns at one wooden parrot, and whoever knocks off its last feather wins. It uses
 Archery, then Piety, then a little Strength, and nobody gets hurt. [Its own page](archery.md) has the rules
 and the balance.
+## Twists of the day
+
+About one joust in three has a twist, announced with the calendar and the same for everybody riding,
+rivals too. The first two weeks of season 1 have none. A season deals its twists from a shuffled deck, so
+none comes twice until all ten have been. They are drafts, in `src/knights/tourney/twists.ts`.
+
+Each cell is wins in a hundred at the Cheese Round, over 3,600 of them, riding without your calls. The best
+of the eight in each row is in bold, and so is anyone level with them.
+
+| Twist | What it does | Torra | Cael | Pip | Iri | Hesper | Bram | Osric | Aldous |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| None | | 35 | 24 | 9 | **40** | 36 | 33 | 33 | 39 |
+| Rain | Every spur tires the horse three times as much | 35 | 22 | 9 | **41** | 36 | 34 | 31 | 39 |
+| Thick Fog | Tells mean nothing | 35 | 24 | 9 | **40** | 36 | 33 | 33 | 39 |
+| The Duke's Nephew Is Judging | A miss scores 2 | 33 | 27 | 9 | 36 | 32 | 30 | 32 | **37** |
+| The Bishop Is Judging | A broken lance scores 3 for Paladins, Templars and Clerics | 28 | 18 | 6 | **47** | 44 | 26 | 40 | 32 |
+| Low Bunting | Nobody can aim high | 38 | 24 | 7 | 38 | **39** | 23 | 36 | **39** |
+| Wet Paint | Nobody can set their shield | 34 | 29 | 10 | **42** | 36 | 32 | 37 | 38 |
+| Second Breakfast | A third of a better rider's lead counts | 29 | 25 | 19 | **31** | 29 | 28 | 28 | 30 |
+| Boggy Ground | More Strength than Speed: broken lances only scrape | 27 | 34 | 15 | **50** | 46 | 27 | 44 | 48 |
+| Howling Gale | More Speed than Strength: broken lances only scrape | 39 | 15 | 5 | 28 | 40 | 37 | 21 | **42** |
+| Hay Everywhere | Falls only crack the shield, so nobody is hurt | 36 | 24 | 9 | **43** | 38 | 32 | 34 | 40 |
+
+- Fog matches None here because these odds are for riding without your calls. It takes away what you would
+  gain by reading the rival.
+- `twistOf(offer)` gives a screen the title, the announcement and the rule in plain words. `outlook()` counts
+  the twist already.
+- The house game shows it on the calendar and the entry page (`src/knights/ui/twist.ts`).
+- Twists only go on jousts. The other sports have no hook for them yet.
+- Horses drawn from a hat is left out until horses have stats.
 
 ## Who you meet
 
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
+
+## Traits in the joust
+
+Fifteen traits change how a knight jousts, yours or a rival's. Ten more points in one stat move an even
+joust by only one to three wins in a hundred, so a trait bends a rule and never adds to a stat. When one
+matters, the pass names it.
+
+Each cell is wins in a hundred, more or less, than the same rider without the trait: 16,000 jousts each,
+all five stats equal, in the first joust of a day. "Reads" is a rider who answers the tell. "Seen" is how
+often the trait mattered in an even joust.
+
+| Trait | What it does | Even | Even, reads | 40 v 60 | 60 v 40 | Seen |
+|---|---|---:|---:|---:|---:|---:|
+| Iron Seat | The first fall of the day is only a wobble | +6 | +7 | +5 | +5 | 17% |
+| Lucky Socks | One miss a day becomes a scrape | +8 | +7 | +6 | +5 | 55% |
+| Lone Wolf | Out-calling the rival is worth half as much again | +4 | +8 | +4 | +2 | 20% |
+| Carrot Pockets | Spurring never tires the horse, and a scrape on a spur breaks the lance | +3 | +3 | +3 | +2 | 32% |
+| Cool Head | From the last pass on, being out-called costs nothing | +3 | +2 | +2 | +2 | 14% |
+| Hothead | When behind: no set shield, and scrapes break the lance | +3 | +2 | +3 | +2 | 14% |
+| Daredevil | A cracked shield scores four | +2 | +2 | +2 | +1 | 25% |
+| Show-off | When ahead, scrapes break the lance | +2 | +2 | +2 | +1 | 15% |
+| Slow Burner | Good hits scrape in the first pass, scrapes break the lance from the last | +1 | +1 | +2 | 0 | 46% |
+| Fast Starter | The other way round | −1 | −2 | 0 | −2 | 46% |
+| Giant Killer | Halves a better rider's lead in every stat | 0 | 0 | +12 | 0 | 58%, as 40 v 60 |
+| Picks on Squires | Scrapes break the lance on a weaker rider, good hits scrape on a better one | 0 | 0 | −8 | +7 | 52%, as 40 v 60 |
+| Loose Stirrups | A cracked shield is a fall, unless they set it | −5 | −4 | −3 | −5 | 18% |
+| Wobbly Knees | From the last pass on, good hits scrape and their tell is always true | −5 | −5 | −3 | −5 | 26% |
+| Hay Fever | In weeks 1 to 3, one good hit a day only scrapes | −8 | −8 | −6 | −7 | 59% |
+
+- The rows are in `src/knights/people/joustTraits.ts`. "A day" is one competition: `Bout.used` carries
+  what has been spent from joust to joust.
+- `outlook()` counts traits, so the odds before you enter are honest.
+- Cracked shields and tired horses still reset between jousts.
+
+### Bending the joust's rules from anywhere else
+
+`src/match/joust/effects.ts` is the one way in, for traits now and for horses, twists of the day, the tent
+between rounds and signature moves later. The joust never asks where an effect came from.
+
+- **`Jouster.effects`** is a list of plain data: a name, the caller's line, when it is on, how many times it
+  can be used, and its rules. `asJouster()` in `src/knights/tourney/field.ts` puts a rider's list together,
+  so anything new adds to the list there.
+- **`Jouster.start`** is the state they ride in with: cracks, spurs and what is already used. A finished
+  joust's `condition` is the same shape, so it can be handed straight to the next one.
+- **`PassResult.fired`** says which effects changed the pass, with the words for a pop-up.
+- **`allowedCalls(match, side)`** says which calls to grey out. A rider told to make a barred call makes
+  another one instead, and the effect says so.
+
+| Rule | Bends |
+|---|---|
+| `turn` | One outcome into another, for their lance or the one hitting them |
+| `worth` | What an outcome scores |
+| `bar` | Which calls they can make |
+| `edge` | What out-calling the rival, or being out-called, is worth |
+| `tire` | How fast spurring tires the horse |
+| `gap` | How much of a better rival's lead counts |
+| `tell` | How often their tell is true |
+| `guess` | Their tell points anywhere, and means nothing |
+
+A new kind of rule is a line in `Rule` and a line where that rule is applied. It must not throw a die.
 
 ## Getting hurt
 
@@ -159,4 +249,6 @@ matter (the cut-over plan's A4).
 - Are these the right four odd ones, and which come next?
 - Do the odd contests' scenes suit them? Pies are eaten at a table, dragons are ridden, poems have a stage and hats have scarecrows. They are drafts.
 - Is two or three things a week the right amount?
+- Lucky Socks works once a competition here. Its first sketch said once a season, which nobody would notice. Right?
+- Are twists on a third of jousts the right amount, and may the Grand Tourney have one? It can now.
 - Does losing to the same rival again and again start a feud?

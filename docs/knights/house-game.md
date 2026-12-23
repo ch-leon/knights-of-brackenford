@@ -60,4 +60,6 @@ it is in the football game's first load.
   isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
 - **Walk out halfway and your knights finish without you** when the week ends.
+- **The twist of the day** is named on the calendar from the season's first day, and explained on this week's cards and
+  the entry page. The chances shown there already count it ([competitions](competitions.md)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.

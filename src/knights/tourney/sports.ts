@@ -3,10 +3,12 @@
 //
 // To add one, write its rules in a folder of their own, describe them here, and name it in a row of
 // tuning.ts. The calendar, the entry desk, the draw, the prizes and reloading then work as they are.
-import { CALLS, ridePass, startJoust, type Call, type Jouster, type JoustMatch } from '../../match/joust';
+import { CALLS, ridePass, SIDES, startJoust, type Call, type Jouster, type JoustMatch } from '../../match/joust';
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
-import type { Entrant, Standing } from './types';
+import { joustEffects } from '../people';
+import { twistEffects } from './twists';
+import type { Bout, Competition, Entrant, Offer, Standing } from './types';
 
 type Rated = Pick<Entrant, 'stats'>;
 
@@ -28,6 +30,8 @@ interface Rules<M, C extends string> {
 /** Two riders, one winner. Runs in every shape but `contest`. */
 export interface PairSport<M = unknown, C extends string = string> extends Rules<M, C> {
   kind: 'pair';
+  /** `today` is the competition so far, for a sport where the day itself or an earlier bout matters. */
+  start(seed: number, riders: readonly Entrant[], today?: Competition): M;
   /** Null until it is over. */
   result(m: M): PairResult | null;
 }
@@ -38,6 +42,8 @@ export interface PairResult {
   score: Readonly<{ left: number; right: number }>;
   /** Who came off worst and might be hurt, if anyone did. */
   fallen: 'left' | 'right' | null;
+  /** What goes down with the bout for the rest of the day. */
+  after?: Pick<Bout, 'used'>;
 }
 
 /** Everybody in one bout. Runs in the `contest` shape, with your knights first: a side is everyone in the same colours. */
@@ -56,9 +62,21 @@ export interface FieldResult {
 }
 export type Sport<M = unknown, C extends string = string> = PairSport<M, C> | FieldSport<M, C>;
 
-/** A rider as the joust knows them. Archery stays at home. */
-const asJouster = ({ id, name, house, stats: s }: Entrant): Jouster =>
-  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } });
+/** A rider as the joust knows them, on this day and with this much already spent. Archery stays at home. */
+export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twist'>> = {}, used: readonly string[] = []): Jouster {
+  const { id, name, house, stats: s, traits = [] } = rider;
+  const effects = [...joustEffects(traits, day.week), ...twistEffects(day, rider)];
+  return {
+    id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
+    ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),
+  };
+}
+/** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
+const usedBy = (today: Competition | undefined, id: string): readonly string[] => [...(today?.bouts ?? [])].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
+function joustAfter(m: JoustMatch): Pick<Bout, 'used'> {
+  const used = SIDES.flatMap((side) => { const spent = m.condition[side].used; return spent?.length ? [[m.riders[side].id, spent] as const] : []; });
+  return used.length ? { used: Object.fromEntries(used) } : {};
+}
 
 /** How good a jouster is, in one number: the average of the five stats the joust reads. */
 export function rating({ stats: s }: Rated): number {
@@ -67,10 +85,13 @@ export function rating({ stats: s }: Rated): number {
 
 const joust: PairSport<JoustMatch, Call> = {
   kind: 'pair', noun: 'joust', calls: CALLS, rating,
-  start: (seed, [left, right]) => startJoust({ seed, left: asJouster(left!), right: asJouster(right!) }),
+  start: (seed, [left, right], today) => {
+    const ready = (rider: Entrant): Jouster => asJouster(rider, today?.offer, usedBy(today, rider.id));
+    return startJoust({ seed, left: ready(left!), right: ready(right!) });
+  },
   play: (m, left) => ridePass(m, left ? { left } : {}),
   callsOf: (m) => m.passes.map((p) => p.calls.left),
-  result: ({ verdict, score, passes }) => verdict && { winner: verdict.winner, by: verdict.by, score, fallen: passes[passes.length - 1]!.fallen },
+  result: (m) => m.verdict && { winner: m.verdict.winner, by: m.verdict.by, score: m.score, fallen: m.passes[m.passes.length - 1]!.fallen, after: joustAfter(m) },
 };
 
 /** Once your knight is out there is nothing left to choose, so the rest is played to the end. */

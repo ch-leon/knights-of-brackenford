@@ -3,7 +3,7 @@
 // Every reason is read off the numbers that decided the pass, so the game never blames a thing that
 // didn't matter.
 import { callEdge } from './calls';
-import { chanceOf, type Rider } from './odds';
+import { chanceOf, outcomeAt, type Rider } from './odds';
 import { JOUST_TUNING as T } from './tuning';
 import { other, type Call, type Outcome, type Reason, type Side, type Strike } from './types';
 
@@ -23,6 +23,8 @@ const SAME: Readonly<Record<Call, string>> = {
 export function headline(strikes: Pair<Strike>, names: Pair<string>, edge: Side | null, fallen: Side | null): string {
   if (fallen) return `${names[other(fallen)]} knocks ${names[fallen]} clean out of the saddle!`;
   const best = strikes[edge ?? 'left'].outcome;
+  // Only an effect on what an outcome is worth can level two different hits.
+  if (!edge && strikes.right.outcome !== best) return 'Two very different hits, and the same score. The judges look pleased with themselves.';
   if (!edge) {
     return ({
       miss: 'Two clean misses. The crowd wants its money back.', glance: 'A scrape each. Nothing in it.',
@@ -31,7 +33,7 @@ export function headline(strikes: Pair<Strike>, names: Pair<string>, edge: Side 
   }
   const won = names[edge], lost = names[other(edge)];
   return ({
-    miss: '', glance: `${won} gets a scrape on ${lost}. It counts.`, shatter: `${won} shatters a lance on ${lost}!`,
+    miss: `${won} misses, and somehow comes out of it ahead.`, glance: `${won} gets a scrape on ${lost}. It counts.`, shatter: `${won} shatters a lance on ${lost}!`,
     crack: `${won} cracks ${lost}'s shield!`, unhorse: '',
   } satisfies Record<Outcome, string>)[best];
 }
@@ -59,8 +61,8 @@ export function reasonsFor(riders: Pair<Rider>, strikes: Pair<Strike>, edge: Sid
   if (them.call === 'spur') add('horse', to, them.condition.spurs * T.tired, `${rival}'s horse has been spurred before and had less to give.`);
   if (pressure) add('nerve', to, ((a.nerve - d.nerve) * T.aim.nerve) / half, `${name} held their nerve with the match on the line.`);
   found.sort((x, y) => y.size - x.size);
-  // Own up when it was the dice.
-  const chance = edge ? chanceOf(strikes[edge].odds, strikes[edge].outcome) : 1, lucky = chance < 0.2;
+  // Own up when it was the dice, and not when an effect made the hit.
+  const best = edge && strikes[edge], chance = best && outcomeAt(best.odds, best.roll) === best.outcome ? chanceOf(best.odds, best.outcome) : 1, lucky = chance < 0.2;
   out.push(...found.slice(0, lucky ? 1 : 2).map(({ size: _size, ...r }) => r));
   if (edge && lucky) out.push({ kind: 'luck', favours: edge, text: `It was about a 1 in ${Math.round(1 / chance)} shot for ${riders[edge].who.name}.` });
   return out;

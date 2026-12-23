@@ -239,8 +239,8 @@ That is a good curve for a management game. Training clearly pays, and favourite
    The rules are in `src/match/joust/tells.ts` and the numbers in `src/match/joust/tuning.ts`.
 2. **Nothing carries between rounds.** Cracked shields and tired horses reset for each joust.
    Fine for the first version. Later, carrying some over makes the final tense.
-3. **Horses, gear and traits do nothing.** The joust reads five stats only. Each will need to
-   feed in when it arrives.
+3. **Horses and gear do nothing yet.** Traits do: a rider can now bring effects that bend the joust's
+   rules, and a starting condition ([how](competitions.md#traits-in-the-joust)). Horses and gear can use the same way in.
 4. **Archery does nothing in a joust.** Say so on the knight's screen until archery exists.
 5. **Any knight can be drawn.** Hired knights and rivals have their own faces, portraits and
    sprites, side-on and isometric, riding and falling ([Knights for hire](recruits.md)). The

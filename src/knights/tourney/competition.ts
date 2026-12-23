@@ -64,7 +64,7 @@ const seedFor = (c: Competition, bout: string): number => branch(c.offer.seed, b
 /** Played again from its dice and the calls so far. */
 function replay(c: Competition, p: Pairing | null): unknown {
   const sport = sportOf(rowOf(c));
-  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)]) : sport.start(seedFor(c, 'contest'), c.entrants);
+  const start = p ? sport.start(seedFor(c, `${sportIn(c)} ${c.bouts.length}`), [find(c, p.left), find(c, p.right)], c) : sport.start(seedFor(c, 'contest'), c.entrants);
   return c.calls.reduce((m, call) => sport.play(m, call), start);
 }
 
@@ -96,7 +96,7 @@ export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) ==
 function kept(c: Competition, p: Pairing | null, match: unknown): Competition {
   const sport = pairSport(c), done = p && sport?.result(match);
   if (!p || !done) return { ...c, calls: sportOf(rowOf(c)).callsOf(match) };
-  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen] };
+  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen], ...done.after };
   return { ...c, bouts: [...c.bouts, bout], calls: [] };
 }
 
