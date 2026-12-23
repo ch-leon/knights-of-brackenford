@@ -2,6 +2,7 @@
 import { isKnightId, KNIGHT_IDS } from '../../../art/knights';
 import { SPEEDS, VIEWS, type Speed, type ViewId } from '../../../knights/joust';
 import { awayColours, startJoust, type Jouster, type JoustMatch } from '../../../match/joust';
+import { joustEffects } from '../../../knights/people';
 import { makeRng } from '../../../utils/rng';
 import { personOf, type Person } from '../folk';
 import { JOUST_LAB_HASH } from '../route';
@@ -37,9 +38,9 @@ export function seat(b: Bout, side: 'left' | 'right', id: string): Bout {
 /** The next seed along: a short number, easy to read out. */
 export const nextSeed = (seed: number): number => makeRng(seed + 1).int(1, 99999);
 
-/** Anyone as the joust knows them. */
-export const riding = ({ id, name, stats: s }: Person, house: Person['house']): Jouster =>
-  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety } });
+/** Anyone as the joust knows them, with whatever their traits do. The eight named knights have none yet. */
+export const riding = ({ id, name, stats: s, traits = [] }: Person, house: Person['house']): Jouster =>
+  ({ id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety }, ...(traits.length ? { effects: joustEffects(traits) } : {}) });
 
 export function matchFor(b: Bout): JoustMatch {
   const left = personOf(b.left)!, right = personOf(b.right)!;

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KNIGHTS, type Figure } from '../../src/art/knights';
 import { openJoust, type JoustAudio, type JoustScreen, type JoustScreenOptions } from '../../src/knights/joust';
-import { makeRecruit } from '../../src/knights/people';
+import { joustEffects, makeRecruit } from '../../src/knights/people';
 import { currentJoust, enter, makeCall, rivalHouses, type Competition, type Offer } from '../../src/knights/tourney';
 import { matchFor } from '../../src/labs/knights/joust/state';
 import { jouster, ridePass, startJoust, tellOf, type Call, type JoustMatch } from '../../src/match/joust';
@@ -40,6 +40,45 @@ const press = (s: JoustScreen, label: string): void => node(s).all().find((n) =>
 /** Let the clock run for `ms`, a tenth of a second at a time. */
 const run = (ms: number): void => { for (const end = now + ms; now < end;) { now += 100; frames.splice(0).forEach((f) => f(now)); } };
 const said = (s: JoustScreen): string => node(s).querySelector('.jl-caller')!.textContent;
+
+describe('what traits show', () => {
+  const setup = (left: string[], right: string[] = []) => (seed: number): JoustMatch =>
+    startJoust({ seed, left: { ...jouster('torra'), effects: joustEffects(left) }, right: { ...jouster('bram'), effects: joustEffects(right) } });
+  const pops = (s: JoustScreen): string[] => node(s).querySelectorAll('.jl-pop').map((n) => n.textContent);
+  const first = (make: (seed: number) => JoustMatch, test: (m: JoustMatch) => boolean): JoustMatch => {
+    for (let seed = 1; seed < 2000; seed++) if (test(make(seed))) return make(seed);
+    throw new Error('No such joust');
+  };
+
+  it('names a trait under its owner once the hit has been seen, and clears it for the next pass', () => {
+    const joust = first(setup(['lucky-socks']), (m) => { const p = ridePass(m, { left: 'high' }); return p.passes[0]!.fired.length === 1 && !p.verdict; });
+    const s = show({ joust });
+    run(100); call(s, 'high'); run(2700);
+    expect(pops(s)).toEqual([]);
+    run(700);
+    const { name, text } = s.joust().passes[0]!.fired[0]!;
+    expect(pops(s)).toEqual([name + text]);
+    expect(node(s).querySelectorAll('.jl-bent')[0]!.childNodes).toHaveLength(1);
+    run(4000);
+    expect(pops(s)).toHaveLength(1);
+    press(s, 'Next pass'); run(600);
+    expect(s.phase()).toBe('call');
+    expect(pops(s)).toEqual([]);
+  });
+
+  it('greys out a call the knight refuses and says why, by button and by key', () => {
+    const behind = (seed: number): JoustMatch => ridePass(setup(['hothead'])(seed), { left: 'high' });
+    const joust = first(behind, (m) => !m.verdict && m.score.left < m.score.right), s = show({ joust });
+    run(100);
+    const brace = node(s).querySelector('[data-call="brace"]')! as StubNode & { disabled: boolean };
+    expect(brace.disabled).toBe(true);
+    expect(brace.textContent).toContain('Hothead: refuses');
+    for (const f of keys.keydown!) f({ key: '2' });
+    expect(s.phase()).toBe('call');
+    call(s, 'spur');
+    expect(s.phase()).toBe('ride');
+  });
+});
 
 describe('who can ride', () => {
   it('takes two strangers it has never heard of, in the colours they came in', () => {

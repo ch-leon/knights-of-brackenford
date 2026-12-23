@@ -4,7 +4,7 @@
 // which rides it, saves it, and hands back the joust as it then stands. So a reload part way
 // through opens on the same joust, with the same tell, and no call can be taken back.
 import { HOUSES, type Figure, type HouseId } from '../../art/knights';
-import { CALL_INFO, callEdge, CALLS, habitsOf, other, passInfo, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import { allowedCalls, CALL_INFO, callEdge, CALLS, effectsOn, habitsOf, other, passInfo, SIDES, tellOf, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
 import { el } from '../../ui/dom';
 import { css } from './backdrop';
 import { plate, tap } from './hud';
@@ -72,10 +72,12 @@ const READS: Readonly<Record<Habits['face'], string>> = { open: 'Easy to read', 
 export const knownFor = (r: Jouster): string => { const { favourite, face } = habitsOf(r); return `${LIKES[favourite]}. ${READS[face]}.`; };
 /** How long the first shot stays on the player's rider before the rival's tell is read out. */
 const INTRO = 1100;
+/** How long after the lances meet a trait is named, so the hit is seen first. */
+const POP = 350;
 
-/** The joust `onCall` gave back, checked: one more pass, and the call the player made. */
+/** The joust `onCall` gave back, checked: one more pass, and the call the player made, unless the rider refuses it. */
 function ridden(before: JoustMatch, call: Call, after: JoustMatch): JoustMatch {
-  if (after.seed !== before.seed || after.passes.length !== before.passes.length + 1 || after.passes[before.passes.length]!.calls.left !== call) throw new Error('onCall must ride exactly the pass that was called');
+  if (after.seed !== before.seed || after.passes.length !== before.passes.length + 1 || (after.passes[before.passes.length]!.calls.left !== call && allowedCalls(before, 'left').includes(call))) throw new Error('onCall must ride exactly the pass that was called');
   return after;
 }
 const rideable = (m: JoustMatch): JoustMatch => { if (m.verdict) throw new Error('This joust is over: there is nothing left to ride'); return m; };
@@ -89,13 +91,18 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const plates = { left: plate('left'), right: plate('right') }, badge = el('b', { class: 'jl-badge' }), sub = el('span', { class: 'jl-sub' });
   const speedButton = tap('1×', () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!; o.onSpeed?.(speed); sync(); });
   const top = el('header', { class: 'jl-top' }, ...(o.tools?.start ?? []), plates.left.node, el('div', { class: 'jl-mid' }, badge, sub), plates.right.node, speedButton, ...(o.tools?.end ?? []));
+  /** What bent the rules this pass, each under the rider it belongs to. */
+  const bent = { left: el('div', { class: 'jl-bent' }), right: el('div', { class: 'jl-bent' }) };
+  const head = el('div', { class: 'jl-head' }, top, el('div', { class: 'jl-fired', attrs: { 'aria-live': 'polite' } }, bent.left, bent.right));
   const caller = el('p', { class: 'jl-caller', attrs: { 'aria-live': 'polite' } });
 
   // ── The dock: calls, then the two calls as ridden, then why ──────────────
   const prompt = el('b'), read = el('span');
+  const refused = {} as Record<Call, HTMLElement>;
   const callButtons = CALLS.map((c) => {
     const { name, gain, risk } = CALL_INFO[c];
-    return tap(el('span', { class: 'jl-face-of' }, el('b', {}, name, el('i', { text: TRUMPS[c] })), el('small', { class: 'jl-gain', text: gain }), el('small', { class: 'jl-risk', text: risk })), () => ride(c), { class: 'jl-call', attrs: { 'data-call': c, 'aria-label': `${name}. It ${TRUMPS[c]}. ${gain}. ${risk}.` } });
+    refused[c] = el('span', { class: 'jl-refused' }); refused[c].hidden = true;
+    return tap(el('span', { class: 'jl-face-of' }, el('b', {}, name, el('i', { text: TRUMPS[c] })), el('small', { class: 'jl-gain', text: gain }), el('small', { class: 'jl-risk', text: risk }), refused[c]), () => ride(c), { class: 'jl-call', attrs: { 'data-call': c, 'aria-label': `${name}. It ${TRUMPS[c]}. ${gain}. ${risk}.` } });
   });
   const callDock = el('div', { class: 'jl-dock jl-calls' }, el('p', { class: 'jl-prompt' }, prompt, read), ...callButtons);
   const chips = { left: el('span', { class: 'jl-chip' }), right: el('span', { class: 'jl-chip' }) };
@@ -107,7 +114,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const afterDock = el('div', { class: 'jl-dock jl-after' }, why, el('div', { class: 'jl-buttons' }, again, onward, ...endings));
 
   const canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, o.view);
-  const root = el('main', { class: 'jl' }, stage, top, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
+  const root = el('main', { class: 'jl' }, stage, head, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
 
   // ── The joust ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
@@ -117,7 +124,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   }
   function wait(): void { before = match; phase = 'call'; replaying = false; scene.ready(match, match.seed, tellOf(match, 'right')?.sign); o.audio?.ready(); sync(); }
   function ride(call: Call): void {
-    if (phase !== 'call' || paused || scene.cutting) return;
+    if (phase !== 'call' || paused || scene.cutting || !allowedCalls(match, 'left').includes(call)) return;
     const after = o.onCall(call, match);
     // Whoever was asked may have closed the screen.
     if (!after || closed) return;
@@ -147,11 +154,13 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
 
   /** Bring the words up to date. Called every frame, so it only touches what has changed. */
   function speak(): void {
-    const text = line(), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${shown.length}|${settled()}|${phase}`;
+    const pops = phase !== 'call' && scene.film !== null && (phase === 'after' || scene.time >= scene.film.contact + POP);
+    const text = line(), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${shown.length}|${settled()}|${phase}|${pops}`;
     if (key === said) return;
     said = key;
     caller.textContent = text;
     const m = settled() ? match : before, pass = match.passes[match.passes.length - 1];
+    for (const side of SIDES) bent[side].replaceChildren(...(pops ? pass!.fired : []).filter((f) => f.side === side).map((f) => el('p', { class: 'jl-pop' }, el('b', { text: f.name }), el('span', { text: f.text }))));
     const decided = settled() ? match.verdict : null;
     for (const side of SIDES) {
       plates[side].show(m, decided?.winner === side);
@@ -166,6 +175,14 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   function sync(): void {
     const info = passInfo(phase === 'call' ? match : before), { verdict } = match;
     callDock.hidden = paused || phase !== 'call'; rideDock.hidden = paused || phase !== 'ride'; afterDock.hidden = paused || phase !== 'after'; caller.hidden = paused;
+    if (phase === 'call') {
+      const open = allowedCalls(match, 'left'), bends = effectsOn(match, 'left');
+      CALLS.forEach((c, i) => {
+        const { name: what, gain, risk } = CALL_INFO[c], no = !open.includes(c), why = no ? bends.find((e) => e.rules.some((r) => r.kind === 'bar' && r.call === c)) : undefined, button = callButtons[i]!;
+        button.disabled = no; refused[c].hidden = !no; refused[c].textContent = why ? `${why.name}: refuses` : '';
+        button.setAttribute('aria-label', why ? `${what}. ${name('left')} refuses: ${why.name}.` : `${what}. It ${TRUMPS[c]}. ${gain}. ${risk}.`);
+      });
+    }
     badge.textContent = replaying && phase === 'ride' ? 'Replay' : verdict && phase === 'after' ? `${name(verdict.winner)} wins` : info.label;
     badge.classList.toggle('is-hot', info.suddenDeath || (verdict !== null && phase === 'after'));
     sub.textContent = occasion; sub.hidden = !occasion;

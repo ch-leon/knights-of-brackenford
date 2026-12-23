@@ -35,6 +35,8 @@ const screen = openJoust(document.body, {
 - **The helmet.** Whatever comes off is drawn by `src/art/knights/helmet.ts`, which also draws its
   owner without it. Hoods, coifs and head wraps stay on. The faces under the named knights' helmets
   are drafts.
+- **Traits.** Whatever is in the pass's `fired` pops up under the rider it belongs to, just after the
+  hit. A call the player's knight refuses (`allowedCalls()`) is greyed out and names the trait.
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
   waiting, and when the screen closes (`JoustAudio`).
 
