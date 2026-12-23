@@ -7,6 +7,7 @@ import { asSeen, CHECKS, enterCompetition, finish, gameFrom, hatTalk, isOver, le
 import { hatsAfter, hatsBefore, joustKey, newLedger, newRack, onHead, onlyFor, RIVALS_TUNING, type HatOwner, type HatRack, type RivalLedger } from '../../src/knights/rivals';
 import { HAT_NAMES, HAT_NEWS, HAT_TALK } from '../../src/knights/rivals/hatWords';
 import type { Offer } from '../../src/knights/tourney';
+import { hatStory } from '../../src/knights/ui/hatDare';
 import { hatYears } from './hatBots';
 
 const hat = (headgear: Hat['headgear'], house: Hat['house'] = 'dragon'): Hat => ({ headgear, house, metal: 'steel' });
@@ -125,6 +126,16 @@ describe('in the house game', () => {
       expect(asSeen(next, next.house.knights.find((k) => k.id === 'torra')!).look.face!.headgear).toBe(won_ ? theirs : 'none');
     }
     expect(kinds.size).toBe(2);
+  });
+  it('tells the screen what became of a hat, and only when one moved', () => {
+    const asked = dared(1), yes = takeDare(asked), over = rideOn(yes);
+    expect(hatStory(yes, over)).toEqual([over.house.diary.lines[over.house.diary.lines.length - 1]!.text]);
+    expect(hatStory(asked, rideOn(asked))).toEqual([]); expect(hatStory(over, finish(over).game)).toEqual([]);
+  });
+  it('dresses somebody once for each time a hat moves', () => {
+    const over = rideOn(takeDare(dared(1))), torra = over.house.knights.find((k) => k.id === 'torra')!, pip = over.house.knights.find((k) => k.id === 'pip')!;
+    expect(asSeen(over, torra)).toBe(asSeen(over, torra)); expect(asSeen(over, pip)).toBe(pip);
+    expect(asSeen({ ...over, hats: newRack() }, torra)).toBe(torra);
   });
   it('lets a dare lapse at the first pass, and still settles one the week finished for you', () => {
     const asked = dared(1);

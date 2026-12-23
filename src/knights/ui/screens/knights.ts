@@ -1,7 +1,7 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { STAT_IDS, STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import type { Desk, Game, OpenScreen } from '../../game';
+import { asSeen, type Desk, type Game, type OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, TRAINING, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { knownAs, TRAITS } from '../../people';
 import { crowns, face, statIcon } from '../faces';
@@ -21,7 +21,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const game = desk.game(), { house } = game, k = knightIn(house, shown) ?? house.knights[0]!;
     purse.replaceChildren(`${house.knights.length} knights, `, crowns(wageBill(house)), ' a week');
     rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; draw(); } },
-      face(o, house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : o.order })))));
+      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : o.order })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
       if (!sure) { sure = true; draw(); return; }
       const done = letGo(desk.game().house, k.id); sure = false;
@@ -30,7 +30,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     }, { kind: 'careful' });
     const { record: r } = k;
     card.replaceChildren(
-      el('div', { class: 'kh-who' }, face(k, house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
+      el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
       el('ul', { class: 'kh-stats' }, ...STAT_IDS.map((s) => {
         const bar = el('i', { class: 'kh-bar' }, el('i'));
         (bar.firstChild as HTMLElement).style.width = `${k.stats[s]}%`; bar.style.setProperty('--room', `${k.ceilings[s]}%`);

@@ -1,6 +1,6 @@
 // src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
 import { el } from '../../../ui/dom';
-import { chances, enterCompetition, finishedIn, offerIn, toMine, whyNot, whyNotEnter, type Desk, type Game, type OpenScreen } from '../../game';
+import { asSeen, chances, enterCompetition, finishedIn, offerIn, toMine, whyNot, whyNotEnter, type Desk, type Game, type OpenScreen } from '../../game';
 import { turnOf } from '../../house';
 import { COMPETITION_NUMBERS, COMPETITIONS, suitability, type Offer } from '../../tourney';
 import { crowns, face } from '../faces';
@@ -34,7 +34,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
     const node = el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': 'false', ...(why ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!why) toggle(k.id); } },
-      face(k, house.colours, 52), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label' }, why ? mark('locked') : mark('chosen'), k.name), el('small', { text: k.order }), odds));
+      face(asSeen(start, k), house.colours, 52), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label' }, why ? mark('locked') : mark('chosen'), k.name), el('small', { text: k.order }), odds));
     return { k, why, odds, node };
   });
   function toggle(id: string): void {

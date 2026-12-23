@@ -179,8 +179,8 @@ matter (the cut-over plan's A4).
 - **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
   the words before a joust.
-- **Hats** are the `hats` section (`src/knights/game/hats.ts`). Before the first pass, a screen shows `hatTalk()` and, for a
-  dare, calls `takeDare()` on a yes. The hats then change heads by themselves. Draw knights and rivals through `asSeen()`;
+- **Hats** are the `hats` section (`src/knights/game/hats.ts`). Before the first pass, `hatPage()` in
+  `src/knights/ui/hatDare.ts` shows `hatTalk()` and, for a dare, calls `takeDare()` on a yes. The hats then change heads by themselves. Draw knights and rivals through `asSeen()`;
   `riderIn()` already does. A named knight then has a `look.face` for `portraitArt()`, so use that and not their painted portrait.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
   pass: a reload replays the same pass. Odd contests are the same, with `makeMove()`.
