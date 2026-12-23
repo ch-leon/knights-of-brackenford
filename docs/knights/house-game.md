@@ -30,11 +30,27 @@ A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)
 
 - **`place: 'home'`** gives it a button in the village's bottom left corner. There is room for about five at 844 wide.
   Use `when` to keep it away until it is needed.
+- **Pick it a week** in `opening.ts`, and give it a `hello` ([one new thing a week](#one-new-thing-a-week)).
 - **`at: 'keep'`** gives it a button when that building is tapped, which takes no room in the corner.
+- **`post(game)`** instead gives an `inside` screen a row at the top of the Post page, for anyone who writes to you.
+  `waiting(game)` puts a dot on a `home` button.
+- **`notice(game)`** puts a button on the village's notice while something there is waiting for an answer. The
+  [lodgers](lodgers.md) use it.
 - **Build it from `screen()`, `button()` and `picker()`** in `src/knights/ui/`. One gold button at most, in the bottom right.
 - **The desk** is everything round it. `desk.set(game)` saves by itself. Call `desk.saveNow()` before showing the outcome of
   a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
 - **The village is always underneath,** and stops while another screen is up.
+
+## The Rivals page
+
+`src/knights/ui/screens/rivals.ts` is the one page about the seven rival houses: riders, records, feuds and how
+each house rides. It opens from the calendar and the keep once you have met a rival. `rivalBook(game)` holds the facts, and it opens at
+the rival a Matter of Honour would be with, or the house you have met most. `desk.go('rivals', id)` opens it at a
+house or a rider.
+
+Anything else about rivals joins it as a `RivalPart` in `src/knights/ui/rivalParts.ts`, so nobody needs a second page:
+how they look today, a line under a rider or a house, a page of its own beside the houses, or a button to another screen.
+Moods (`rivalMoods.ts`) and the race to the Grand Tourney (`rivalRace.ts`, opened by `desk.go('rivals', 'race')`) are the two so far.
 
 ## Playing it
 
@@ -42,18 +58,56 @@ Open `#house`. Three slots, each with its own save. The file for each screen loa
 it is in the football game's first load.
 
 - **The first day unfolds:** Build comes first, on a sparring ring already in its best place. The notice and Next week
-  come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
+  come after it, or after 20 seconds. After that, [one new thing a week](#one-new-thing-a-week).
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
-- **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
-- **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
+- **Closing the game anywhere is safe,** in the middle of a joust or any other contest included: each call is saved
+  before it is shown.
+- **On an iPhone:** `npm run e2e:webkit -- --house-only` plays the first day in Safari's engine: finger sizes, the notch,
+  sound on the first tap, three reloads in the middle of a joust, and Back. A pull request that only changes Knights code
+  doesn't run it, so run it yourself after changing `boot.ts`, `shell.ts` or the styles.
+- **Quests:** at most three knights can be out at once, so there is always a choice of riders. The
+  Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
+- **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
+- **Not here yet:** gear. It has rules, but no screen in this game.
+- **A melee is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
+  back to one part way waits for you to press Play.
+
+## One new thing a week
+
+The weeks are first guesses. They live in `OPENS` in `src/knights/game/opening.ts`, except the last two, which are in the
+liege's and the lodgers' own tuning files. A test keeps any two from landing in the same week.
+
+| Week | New |
+|---:|---|
+| 1 | Building, and one competition: the goose |
+| 2 | The calendar, a knockout, and a second joust beside it |
+| 3 | Your knights, and competitions of every other kind |
+| 4 | The first Quarter-Day, and nothing else |
+| 5 | Quests |
+| 6 | Hiring |
+| 7 | The Post |
+| 8 | Rooms in the keep |
+| 9 | The liege's first decree |
+| 10 | Lodgers, unless a quest brings one home sooner |
+| 12 | The Grand Tourney |
+
+- **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he
+  says it as the screen first opens, and the dot goes. Something new inside a building has a row on the village's notice instead.
+- **The steward's line goes at the next tap or when the page changes,** and on a page it lies over the title bar.
+- **The Crier has no button in the village.** It comes to you every week, and the calendar has a button to read it again.
+- **A second house starts the same gentle way.** The storyboard wanted everything there from the start for that one. Not built.
 
 ## The rules this step added
 
-- **Season 1 opens the same way for everybody:** Trial by Joust in week 1, the Pig Fair Tilt in week 2
+- **Season 1 opens the same way for everybody:** Trial by Joust alone in week 1, the Pig Fair Tilt and one other joust in week 2
   ([first ten minutes](first-ten-minutes.md)).
-- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides.
+- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides. To add one that
+  isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
+- **Between two jousts comes [the tent](competitions.md#the-tent-between-rounds),** with time for one job.
 - **Walk out halfway and your knights finish without you** when the week ends.
+- **The twist of the day** is named on the calendar from the season's first day, and explained on this week's cards and
+  the entry page. The chances shown there already count it ([competitions](competitions.md)).
 - **The Grand Tourney is by invitation.** The first seven in the season's race ride, and a local hero
   ([competitions](competitions.md#the-race-to-the-grand-tourney)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.

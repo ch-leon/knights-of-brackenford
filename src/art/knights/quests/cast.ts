@@ -76,3 +76,8 @@ export function place(s: Stage, knight: Figure, house: HouseId, at: Spot): Place
   s.out.blit(at.flip ? flipped(b.out) : b.out, Math.round(at.x) - (at.flip ? w - 1 - x : x), Math.round(at.y) - y);
   return { hand: [at.x + hand[0] * side, at.y + hand[1]], head: [at.x + head[0] * side, at.y + head[1]] };
 }
+
+/** Up to four spots along the front, all doing the same thing. The leader's comes first. */
+export function row(xs: readonly number[], pose: PoseId, more: Partial<Spot> = {}): readonly Spot[] {
+  return xs.map((x, i) => ({ x, y: [149, 146, 152, 156][i]!, pose, ...more }));
+}

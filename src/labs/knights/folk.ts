@@ -4,7 +4,7 @@ import { figureKey, isKnightId, KNIGHTS, PORTRAITS, portraitArt, type Figure, ty
 import { makeRecruit, ORDERS, TIERS, type Order, type Recruit, type Tier } from '../../knights/people';
 import { toCanvas } from './canvas';
 
-export interface Person extends Figure { id: string; name: string; title: string; order: string; stats: Readonly<Record<StatId, number>>; house: HouseId }
+export interface Person extends Figure { id: string; name: string; title: string; order: string; stats: Readonly<Record<StatId, number>>; house: HouseId; traits?: readonly string[] }
 
 /** "r1z-solid-Archer": the three things makeRecruit() needs to bring the same person back. */
 export const hiredId = (r: Pick<Recruit, 'seed' | 'tier' | 'order'>): string => `r${r.seed.toString(36)}-${r.tier}-${r.order}`;
@@ -23,10 +23,10 @@ export function personOf(id: string | null): Person | undefined {
 }
 
 const faces = new Map<string, string>();
-/** Their portrait as a picture's address: the named knights' own, or one painted for a hired knight. */
+/** Their portrait as a picture's address: the named knights' own, or one painted for a hired knight or anyone in a hat they won. */
 export function faceOf(p: Person, house: HouseId = p.house): string {
   const { face } = p.look;
-  if (isKnightId(p.id) || !face) return PORTRAITS[p.id as KnightId];
+  if (!face) return PORTRAITS[p.id as KnightId];
   const key = `${house}/${figureKey(p)}`;
   let url = faces.get(key);
   if (!url) faces.set(key, url = toCanvas(portraitArt({ ...p.look, face }, house)).toDataURL());

@@ -2,21 +2,81 @@
 // prize-giving. It works everything out from the saved competition, so closing the game anywhere picks up here.
 import { el } from '../../../ui/dom';
 import { tellOf } from '../../../match/joust';
-import { finish, isOver, leaveThemToIt, nextJoust, rideCall, riderIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
-import { knightIn } from '../../house';
-import { openJoust, type JoustScreen, type Speed } from '../../joust';
-import { COMPETITION_NUMBERS, COMPETITIONS, currentJoust, type Bout, type Competition, type CompetitionResult } from '../../tourney';
+import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { openContest } from '../../contest/screen';
+import { knightIn, weeksHurt } from '../../house';
+import { afterBaths } from '../../keep';
+import { openJoust, type Speed } from '../../joust';
+import { openMelee } from '../../melee/screen';
+import { openPopinjay } from '../../popinjay';
+import { COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, currentMelee, currentPopinjay, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId } from '../../tourney';
 import { crowns, face } from '../faces';
+import { hatPage, hatStory } from '../hatDare';
 import { button, change, iconButton, screen, toned } from '../parts';
-import { houseAudio } from '../settings';
+import { houseAudio, wordyTells } from '../settings';
+import { tentScreen } from '../tent';
 import { ORDINAL, plural } from '../words';
+import { caseButton } from './stranger';
 
 /** Kept from one joust to the next. */
 let speed: Speed = 1;
 
+/** What a sport's screen is given to play on. */
+export interface Floor {
+  /** Where the screen goes. */
+  host: HTMLElement;
+  /** The competition as it stands. */
+  competition(): Competition;
+  /** Anyone in it, with all it takes to draw them. */
+  rider(id: string): Rider;
+  /** Make your call and save it. Null if it could not be saved: then nothing has happened, so ask again. */
+  call(call: string): LiveBout | null;
+  /** The speed button remembers its setting from one contest to the next. */
+  speed: Speed;
+  onSpeed(speed: Speed): void;
+  /** For the top bar: the way out. */
+  back: HTMLElement;
+  /** The player has seen how it ended. */
+  after(): void;
+}
+/** Opens a sport's screen part way or fresh, but never once it is over. */
+export type Opener = (floor: Floor) => { close(): void };
+/** Pies, dragons, poetry and hats share a screen: everybody at once, a move each round. */
+const odd: Opener = ({ host, competition, rider, call, back, after }) => {
+  const c = competition(), figures = Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)]));
+  return openContest(host, {
+    contest: currentContest(c)!, figures, occasion: `Week ${c.offer.week}`, tools: { start: [back] },
+    onCall: (move) => {
+      const bout = call(move);
+      return bout && bout.sport !== 'joust' && bout.sport !== 'popinjay' && bout.sport !== 'melee' ? bout.match : null;
+    },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
+const popinjay: Opener = ({ host, competition, rider, call, speed: at, onSpeed, back, after }) => {
+  const c = competition(), { me, game } = currentPopinjay(c)!;
+  return openPopinjay(host, {
+    game, me, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: `Week ${c.offer.week}`, speed: at, onSpeed, tools: { start: [back] },
+    onCall: (stand) => { const bout = call(stand); return bout?.sport === 'popinjay' ? bout.match.game : null; },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
+const melee: Opener = ({ host, competition, rider, call, speed: at, onSpeed, back, after }) => {
+  const c = competition();
+  return openMelee(host, {
+    muster: currentMelee(c)!, figures: Object.fromEntries(c.entrants.map((e) => [e.id, rider(e.id)])), occasion: COMPETITIONS[c.offer.competition].title, speed: at, onSpeed, tools: { start: [back] },
+    onCall: (order) => { const bout = call(order); return bout?.sport === 'melee' ? bout.match : null; },
+    endings: [{ label: 'Carry on', act: after }],
+  });
+};
+/** One for each sport that isn't a joust and is `playable()` (src/knights/game/competitions.ts). */
+export const OPENERS: Partial<Record<SportId, Opener>> = { popinjay, melee, pies: odd, dragons: odd, poetry: odd, hats: odd };
+
 export function open(desk: Desk<Game>): OpenScreen {
   const node = el('div', { class: 'kh-fill' });
-  let joust: JoustScreen | null = null;
+  let playing: { close(): void } | null = null;
+  /** What became of anybody's hat since the last page. */
+  let hats: string[] = [];
   const running = (): Competition => desk.game().competitions.running!;
   const rider = (c: Competition, id: string): Rider => riderIn(desk.game(), c, id);
   const name = (c: Competition, id: string): HTMLElement => {
@@ -34,22 +94,64 @@ export function open(desk: Desk<Game>): OpenScreen {
     ...(next ? [el('section', {}, el('h3', { text: single ? 'Next' : next.label }), el('div', { class: 'kh-bout is-next' }, el('p', {}, name(c, next.left)), el('p', {}, name(c, next.right))))] : []));
   }
 
+  /** Make a call and save it. */
+  function call(choice: string): LiveBout | null {
+    const old = desk.game(), { game, bout } = callIn(old, choice);
+    desk.keep(game);
+    // Not saved, not played: otherwise closing the game would be a second go.
+    if (!desk.saveNow()) { desk.keep(old); return null; }
+    hats.push(...hatStory(old, game));
+    return bout;
+  }
+  const back = (): HTMLElement => iconButton('‹', 'Back to the village', () => desk.home());
+  const after = (): void => { playing?.close(); playing = null; show(); };
+  const remember = (s: Speed): void => { speed = s; };
+
+  /** Everyone in one contest: no board to look at, so it goes straight there. */
+  function play(c: Competition): void {
+    const opener = OPENERS[sportFor(c.offer.competition)];
+    if (!opener) throw new Error(`No screen for ${c.offer.competition}`);
+    node.replaceChildren();
+    playing = opener({ host: node, competition: running, rider: (id) => rider(running(), id), call, speed, onSpeed: remember, back: back(), after });
+  }
+
+  /** Between jousts there is time for one job. The first of the day has no tent, so it goes straight to the lists. */
+  function getReady(): void {
+    const tent = tentIn(desk.game());
+    if (!tent) { toLists(); return; }
+    node.replaceChildren(tentScreen({
+      tent, back: { name: 'Back to the results', go: show }, onRide: toLists,
+      onJob: (job) => {
+        const old = desk.game();
+        desk.keep(doJob(old, job));
+        if (desk.saveNow()) return tentIn(desk.game());
+        desk.keep(old);
+        return null;
+      },
+    }));
+  }
+
+  const hatNews = (): HTMLElement[] => { const told = hats.map((text) => el('p', { class: 'kn-card kn-paper kh-hat-news', text })); hats = []; return told; };
+
+  /** Ride, once anything about hats has been said. */
+  function toLists(): void { const page = hatPage(desk, ride); if (page) node.replaceChildren(page); else ride(); }
   function ride(): void {
+    // Ride is still there underneath, and a key can press it again.
+    if (playing) return;
     const c = running(), m = currentJoust(c), next = nextJoust(c);
     if (!m || !next) { show(); return; }
     let bluffed = false;
-    joust = openJoust(node, {
-      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, speed, onSpeed: (s) => { speed = s; }, audio: houseAudio(),
-      tools: { start: [iconButton('‹', 'Back to the village', () => desk.home())] },
-      onCall: (call, before) => {
-        const old = desk.game(), sign = tellOf(before, 'right'), { game, joust: after } = rideCall(old, call), pass = after.passes[after.passes.length - 1]!;
-        desk.keep(game);
-        // Not saved, not ridden: otherwise closing the game would be a second go.
-        if (!desk.saveNow()) { desk.keep(old); return null; }
+    playing = openJoust(node, {
+      joust: m, figures: { left: rider(c, next.left), right: rider(c, next.right) }, occasion: COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' ? COMPETITIONS[c.offer.competition].title : next.label, field: c.offer.competition, speed, onSpeed: remember, audio: houseAudio(), words: wordyTells(),
+      tools: { start: [back()] },
+      onCall: (choice, before) => {
+        const sign = tellOf(before, 'right'), bout = call(choice);
+        if (bout?.sport !== 'joust') return null;
+        const pass = bout.match.passes[bout.match.passes.length - 1]!;
         bluffed ||= sign !== null && sign.suggests !== pass.calls.right;
-        return after;
+        return bout.match;
       },
-      endings: [{ label: 'Carry on', act: () => { joust?.close(); joust = null; if (bluffed) desk.tell('bluff'); show(); } }],
+      endings: [{ label: 'Carry on', act: () => { if (bluffed) desk.tell('bluff'); after(); } }],
     });
     desk.tell('tell');
   }
@@ -58,38 +160,48 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!isOver(running())) desk.set(toMine(desk.game()));
     const c = running();
     if (isOver(c)) { result(c); return; }
-    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right);
+    if (COMPETITION_NUMBERS[c.offer.competition].shape === 'contest') { play(c); return; }
+    const { title } = COMPETITIONS[c.offer.competition], next = nextJoust(c)!, them = rider(c, next.right), tent = tentIn(desk.game()) !== null;
     node.replaceChildren(screen({
       title, back: { name: 'Back to the village', go: () => desk.home() }, status: [el('span', { text: next.label })],
-      body: [board(c)],
-      left: [button('Let them ride without me', () => { desk.set(leaveThemToIt(desk.game())); show(); }).node],
-      right: [button('Ride', ride, { kind: 'main', note: `against ${them.name}` }).node],
+      body: [...hatNews(), board(c)],
+      left: [button('Let them ride without me', () => { const old = desk.game(); desk.set(leaveThemToIt(old)); hats.push(...hatStory(old, desk.game())); show(); }).node],
+      right: [button(tent ? 'To the tent' : 'Ride', getReady, { kind: 'main', note: `${tent ? 'before' : 'against'} ${them.name}` }).node],
     }));
   }
 
   function result(c: Competition): void {
-    const { game, result: r } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
+    const { game, result: r, news } = finish(desk.game()), { title } = COMPETITIONS[c.offer.competition];
     desk.set(game); desk.saveNow();
-    node.replaceChildren(screen({ title, body: [prizes(game, r), ...(c.bouts.length > 1 ? [board(c)] : [])], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
+    node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news.map((n) => n.line)), ...(c.bouts.length > 1 ? [board(c)] : [])],
+      left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
   }
 
-  function prizes({ house }: Game, r: CompetitionResult): HTMLElement {
-    const best = r.finishes[0]!, team = COMPETITION_NUMBERS[r.competition].shape === 'house';
+  /** What one of your four did in the melee. */
+  function fought(c: Competition, id: string): string | null {
+    const man = currentMelee(c)?.melee?.men.find((k) => k.who.id === id);
+    return man ? `Floored ${plural(man.floored, 'rival')}${man.tended ? `, picked up ${plural(man.tended, 'friend')}` : ''}, and ended ${man.wind > 0 ? 'on their feet' : 'on the floor'}.` : null;
+  }
+
+  function prizes(game: Game, c: Competition, r: CompetitionResult, talk: readonly string[]): HTMLElement {
+    const { house } = game, best = r.finishes[0]!, { asHouse: team, riders } = COMPETITION_NUMBERS[r.competition], jousting = sportFor(r.competition) === 'joust';
     return el('section', { class: `kn-card kn-paper kh-result${best.place === 1 ? ' is-won' : ''}` },
       ...(team ? [el('h2', { text: best.for })] : []),
       ...r.finishes.map((f) => {
-        const k = knightIn(house, f.knightId)!, rode = r.record[k.id]!, hurt = r.hurts.find((h) => h.knightId === k.id);
-        return el('div', { class: 'kh-who' }, face(k, house.colours, 72), el('div', {}, el('h2', { text: team ? k.name : `${k.name}: ${f.for}` }),
-          el('p', { text: `${team || !ORDINAL[f.place] ? '' : `${ORDINAL[f.place]} place. `}Won ${rode.won} of ${plural(rode.ridden, 'joust')}${rode.unhorsings ? `, and put ${rode.unhorsings} on the ground` : ''}.` }),
-          el('p', {}, ...(r.xp[k.id] ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt.weeks, 'week')}`)] : [])));
+        const k = knightIn(house, f.knightId)!, rode = r.record[k.id]!, hurt = afterBaths(game.keep, weeksHurt(house.diary.lines, [k.id]));
+        return el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 72), el('div', {}, el('h2', { text: team ? k.name : `${k.name}: ${f.for}` }),
+          el('p', { text: fought(c, k.id) ?? (!jousting ? `${ORDINAL[f.place]} of ${riders}.` : `${team || !ORDINAL[f.place] ? '' : `${ORDINAL[f.place]} place. `}Won ${rode.won} of ${plural(rode.ridden, 'joust')}${rode.unhorsings ? `, and put ${rode.unhorsings} on the ground` : ''}.`) }),
+          el('p', {}, ...(r.xp[k.id] ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt, 'week')}`)] : [])));
       }),
+      // What the rivals make of it, or what the Stranger gave away.
+      ...talk.map((text) => el('p', { text })),
       el('p', { class: 'kn-big kh-winnings' }, crowns(r.crowns), el('span', { text: `${r.renown} renown` })));
   }
 
   if (!desk.game().competitions.running) throw new Error('Nobody is competing');
   const c = running();
   // One joust needs no bracket: straight to the lists. Unless it was already won or lost when the game closed.
-  if (COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' && !isOver(c)) ride(); else show();
-  return { node, close: () => { joust?.close(); joust = null; } };
+  if (COMPETITION_NUMBERS[c.offer.competition].shape === 'duel' && !isOver(c)) toLists(); else show();
+  return { node, close: () => { playing?.close(); playing = null; } };
 }

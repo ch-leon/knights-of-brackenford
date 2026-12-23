@@ -27,6 +27,16 @@ export const TRAINING = {
   perPoint: 10,
 } as const;
 
+/** What a hurt knight's week is worth. A fit one learns two points at home, or rides for a prize, so all of these are less. */
+export const DUTIES = {
+  /** About a third of what Torra costs that week, so nobody in the infirmary pays for themselves. */
+  tavern: { crowns: 8 },
+  /** Experience for the pupil, on top of their own training: one more point that week. The pupil must be this many overall below the coach. */
+  coach: { xp: 10, better: 10 },
+  /** Coming first at the Pig Fair is worth 3. */
+  memoirs: { renown: 1 },
+} as const;
+
 export const WAGES = {
   /** Wages never take the last of the purse: this much always stays, which is one knight's entry to the dearest competition. Without it, a broke house can't ride its way out. */
   leave: 60,
@@ -71,3 +81,20 @@ export const SUPPER = {
     fell: 10, won: 8, contest: 8, questWon: 8, questLost: 8, unpaid: 6, joined: 6, left: 6, lost: 5, mixed: 5, backPay: 4, fit: 3, raise: 2, stat: 3, quiet: 2, empty: 1,
   },
 } as const;
+
+/** How old each named knight is when they join. Only a Mother Hen asks. */
+export const NAMED_AGE: Readonly<Record<KnightId, number>> = {
+  torra: 30, cael: 26, pip: 17, iri: 24, hesper: 35, bram: 28, osric: 47, aldous: 45,
+};
+
+/** Ids into people/traits.ts. Everyone has one that works at home, five have one for the joust, and none changes a wage. */
+export const NAMED_TRAITS: Readonly<Record<KnightId, readonly string[]>> = {
+  torra: ['iron-seat', 'geese'],
+  cael: ['good-nose', 'slow-burner'],
+  pip: ['takes-notes', 'giant-killer'],
+  iri: ['crowd-darling', 'silver-tongue'],
+  hesper: ['perfectionist', 'no-fuss'],
+  bram: ['dragon-manners', 'hothead'],
+  osric: ['healing-hands', 'cool-head'],
+  aldous: ['mother-hen', 'old-campaigner'],
+};

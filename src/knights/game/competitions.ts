@@ -2,15 +2,20 @@
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
-import { applyResult, atHome, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { applyResult, atHome, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { hasRoom, homeEarly } from '../keep';
+import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import { callOut, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, invite, isOver, makeCall, nextJoust, outlook, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, uninvited,
-  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RaceRow, type RivalHouse,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, isStranger, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
+  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
+import { asSeen, settleHats } from './hats';
+import { isOpen } from './opening';
 import { remember } from './rivals';
+import { afterStranger, strangerFigure } from './stranger';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -29,8 +34,11 @@ export interface CompetitionsState {
   finished: readonly Finished[];
 }
 
+/** Sports with a screen to play them on. All but the joust need an opener in src/knights/ui/screens/contest.ts. */
+const ON_SCREEN: readonly SportId[] = ['joust', 'popinjay', 'melee', 'pies', 'dragons', 'poetry', 'hats'];
+export const sportFor = (id: CompetitionId): SportId => COMPETITION_NUMBERS[id].sport ?? 'joust';
 /** Whether there is a screen to play it on. The rest stay off the calendar until there is. */
-export const playable = (id: CompetitionId): boolean => COMPETITION_NUMBERS[id].shape !== 'contest';
+export const playable = (id: CompetitionId): boolean => ON_SCREEN.includes(sportFor(id));
 const PLAYABLE = COMPETITION_IDS.filter(playable);
 
 const freshSeason = (house: HouseState): CompetitionsState => ({ season: house.season, calendar: seasonCalendar(house.seed, house.season, PLAYABLE), running: null, ridden: [], finished: [] });
@@ -38,8 +46,8 @@ const freshSeason = (house: HouseState): CompetitionsState => ({ season: house.s
 type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
-const applicant = (h: HouseState): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown });
-const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats });
+const applicant = ({ house: h, keep }: Game): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') });
+const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}) });
 
 let met: { key: string; houses: RivalHouse[] } | null = null;
 /** The seven rival houses this season. */
@@ -65,12 +73,18 @@ export const offerIn = (game: Game, id: string): Offer | undefined => game.compe
 export const onThisWeek = (game: Game): Offer[] => game.competitions.calendar.filter((o) => o.week === game.house.week);
 export const finishedIn = (game: Game, offerId: string): Finished | undefined => game.competitions.finished.find((f) => f.id === offerId);
 
+/** What each knight costs to enter this week, his lordship's ideas included. Show this, not the number in the tuning file. */
+export const feeFor = (game: Game, offer: Offer): number => feeUnder(game.liege, offer);
+/** What it pays this season, and the fewest and most knights it takes, with the same warning. */
+export const prizesFor = (game: Game, offer: Offer): ReturnType<typeof prizesUnder> => prizesUnder(game.liege, offer);
+export const seatsFor = (game: Game, offer: Offer): readonly [fewest: number, most: number] => seatsUnder(game.liege, offer);
+
 /** Whether anybody at home could enter it, which is what a red dot means. */
 export function canEnter(game: Game, offer: Offer): boolean {
   if (game.competitions.running || finishedIn(game, offer.id)) return false;
   const free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
-  const { enter: [fewest], fee, renown = 0 } = COMPETITION_NUMBERS[offer.competition];
-  return free.length >= fewest && game.house.renown >= renown && game.house.crowns >= fee * fewest;
+  const { renown = 0 } = COMPETITION_NUMBERS[offer.competition], fewest = fewestUnder(game.liege, offer);
+  return fewest !== null && free.length >= fewest && game.house.renown >= renown && game.house.crowns >= feeFor(game, offer) * fewest;
 }
 
 /** Why this one knight can't go, or null: hurt, busy, or the wrong sort of knight. Says nothing about the fee. */
@@ -85,7 +99,7 @@ export function whyNot(game: Game, offer: Offer, id: string): string | null {
   if (unplaced) return unplaced;
   if (!orders && noBetterThan === undefined) return null;
   // The entry desk's own words, asked with a full purse and a famous house so only the knight can be refused.
-  const why = refusal(offer, { house: house.colours, crowns: Infinity, renown: Infinity }, [entrantOf(house, k)]);
+  const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(house, k)]);
   return why && why.startsWith(k.name) ? why : null;
 }
 
@@ -97,7 +111,7 @@ export function whyNotEnter(game: Game, offer: Offer, ids: readonly string[]): s
   if (finishedIn(game, offer.id)) return 'That one is over';
   const knights = ids.map((id) => knightIn(house, id));
   for (const id of ids) { const why = whyNot(game, offer, id); if (why) return why; }
-  return noPlace(game, offer, ids) ?? refusal(offer, applicant(house), knights.map((k) => entrantOf(house, k!)));
+  return noPlace(game, offer, ids) ?? refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k!)));
 }
 
 /** Pay the fee, send them off and take the field. */
@@ -107,7 +121,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = COMPETITIONS[offer.competition];
-  const entry = enter(offer, applicant(house), ids.map((id) => entrantOf(house, knightIn(house, id)!)), comers(game, offer, ids));
+  const entry = enterUnder(game.liege, offer, applicant(game), ids.map((id) => entrantOf(house, knightIn(house, id)!)), comers(game, offer, ids));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
@@ -118,8 +132,8 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
 /** The odds for these knights, or null if they can't enter. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enter(offer, applicant(house), knights.map((k) => entrantOf(house, k)), comers(game, offer, ids));
-  return entry.ok ? outlook(entry.competition, tries) : null;
+  const entry = enterUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k)), comers(game, offer, ids));
+  return entry.ok ? outlookUnder(game.liege, entry.competition, tries) : null;
 }
 
 const running = (game: Game): Competition => {
@@ -127,23 +141,34 @@ const running = (game: Game): Competition => {
   if (!c) throw new Error('Nobody is competing');
   return c;
 };
-const carryOn = (game: Game, c: Competition): Game => with_(game, game.house, { running: c });
+/** Every joust ridden comes through here, so a hat changes heads the moment it is won. */
+const carryOn = (game: Game, c: Competition): Game => settleHats(with_(game, game.house, { running: c }), running(game).bouts.length);
 
 /** Ride everybody else's jousts, up to your next one or the end. */
 export const toMine = (game: Game): Game => carryOn(game, skipToMine(running(game)));
 /** Let your knight ride the next joust, or the rest of this one, without you. */
 export const leaveThemToIt = (game: Game): Game => carryOn(game, rideNext(running(game)));
+/** The tent before your knight's next joust, or null when there is no job to choose. */
+export const tentIn = (game: Game): Tent | null => { const c = game.competitions.running; return c && tentNow(c); };
+/** Spend the time between two jousts on this. Save the game that comes back. */
+export const doJob = (game: Game, job: TentJob): Game => carryOn(game, chooseJob(running(game), job));
 /** Make your call. Save the game that comes back before showing the pass. */
 export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatch } {
   const { competition, joust } = makeCall(running(game), call);
   return { game: carryOn(game, competition), joust };
 }
+/** `rideCall` for any sport. */
+export function callIn(game: Game, call: string): { game: Game; bout: LiveBout } {
+  const { competition, bout } = playCall(running(game), call);
+  return { game: carryOn(game, competition), bout };
+}
 
 /** Prize-giving: the house is paid, the rivals remember it, and the competition is put away: all or none. A settled feud's extra renown is in `news`, not `result`. */
 export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
-  const c = running(game), result = settle(c), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
-  const { house, ledger, news } = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
-  return { result, news, game: with_({ ...game, rivals: ledger }, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
+  const paid = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
+  const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
+  return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };
@@ -152,10 +177,13 @@ export { isOver, nextJoust };
 export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
 export function riderIn(game: Game, c: Competition, id: string): Rider {
   const e = c.entrants.find((o) => o.id === id)!, { house } = game;
+  if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
   const known = (c.mine.includes(id) && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
-  const { look, mount, title } = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
-  return { id, name: e.name, title, house: e.house, look, mount };
+  const person = known || { ...makeRecruit(branch(c.offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
+  // The Masked Stranger leaves any hat they won at home: it would give the game away.
+  const { look, mount } = c.offer.competition === 'stranger' && !c.mine.includes(id) ? person : asSeen(game, { ...person, id });
+  return { id, name: e.name, title: person.title, house: e.house, look, mount };
 }
 
 export function checkCompetitions(v: unknown): string | null {
@@ -177,7 +205,7 @@ export const competitions: System<Game, 'competitions'> = {
   steps: [{ id: 'competitions', when: 'competitions', run: (game) => (game.competitions.running ? finish(carryOn(game, rideOut(running(game)))).game : game) }],
   morning: (game) => (game.competitions.season === game.house.season ? with_(game, game.house, { ridden: [] }) : with_(game, game.house, freshSeason(game.house))),
   screens: [
-    { id: 'calendar', label: 'Calendar', place: 'home', when: (game) => turnOf(game.house) > 1, load: () => import('../ui/screens/calendar') },
+    { id: 'calendar', label: 'Calendar', place: 'home', when: (game) => isOpen(game, 'calendar'), hello: 'calendar', load: () => import('../ui/screens/calendar') },
     { id: 'entry', label: 'Enter', place: 'inside', load: () => import('../ui/screens/entry') },
     { id: 'contest', label: 'Competition', place: 'inside', load: () => import('../ui/screens/contest') },
   ],

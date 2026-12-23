@@ -43,6 +43,10 @@ export const QUEST_TUNING = {
     /** Weeks before the same quest can come back, after it lapsed or failed, and after it was done. Too long, and a busy house runs out of quests. */
     restMissed: 6,
     restDone: 18,
+    /** Weeks after one part of a story ends before the next can turn up. Shorter than the longest hurt, and nobody has healed in time to go. */
+    storyGap: 4,
+    /** Weeks after a story ends before it can start again. */
+    storyRest: 30,
   },
   odds: {
     /** Chance gained for each point of suitability over the target. */
@@ -61,6 +65,18 @@ export const QUEST_TUNING = {
     court: { often: 2, weeks: 3, party: [1, 1], open: 3, hurt: 1, pay: { ...nothing, coins: 35, renown: 3, patron: 1 } },
     monster: { often: 3, weeks: 2, party: [1, 3], open: 3, hurt: 3, pay: { ...nothing, coins: 75, renown: 12 } },
   } satisfies Record<QuestKind, KindNumbers>,
+  /**
+   * A letter halfway through a quest of `from` weeks or more (road.ts): what each answer adds to the chance, and
+   * what it multiplies crowns and renown by. Pushing on should suit a party that was likely to win, and playing it
+   * safe one that wasn't. Court quests move less, because most of what they pay is the patron.
+   */
+  letters: {
+    from: 3,
+    search: { push: { chance: -0.15, pays: 1.5 }, safe: { chance: 0.2, pays: 0.5 } },
+    war: { push: { chance: -0.15, pays: 1.5 }, safe: { chance: 0.2, pays: 0.4 } },
+    court: { push: { chance: -0.08, pays: 1.5 }, safe: { chance: 0.1, pays: 0.5 } },
+    monster: { push: { chance: -0.2, pays: 1.5 }, safe: { chance: 0.2, pays: 0.7 } },
+  },
   /**
    * The stand-in tourney (tourney.ts), so that being away costs something you can see. Every fit knight at
    * home rides, and earns by how far their jousting stats average over `from`.
@@ -97,4 +113,18 @@ export const QUEST_NUMBERS: Readonly<Record<QuestId, QuestNumbers>> = {
   serpent: { target: 50, stats: { archery: 0.6, defense: 0.4 }, weeks: 3, rich: 1.4 },
   giant: { target: 47, stats: { strength: 0.5, archery: 0.5 }, rich: 0.9 },
   basilisk: { target: 52, stats: { archery: 0.6, speed: 0.4 }, rich: 1.2 },
+  // Later parts of stories (stories.ts). A last part pays a little more, for seeing it through.
+  crumbPond: { target: 50, stats: { strength: 0.5, defense: 0.5 }, weeks: 4 },
+  crumbBeds: { target: 49, stats: { strength: 0.6, defense: 0.4 }, weeks: 4 },
+  crumbPeace: { target: 54, stats: { piety: 0.6, defense: 0.4 }, weeks: 2, rich: 1.5 },
+  dukeSocks: { target: 51, stats: { speed: 0.5, defense: 0.5 }, rich: 1.2 },
+  dukeGuest: { target: 52, stats: { melee: 0.6, defense: 0.4 }, weeks: 4 },
+  dukeHobby: { target: 55, stats: { piety: 0.6, speed: 0.4 }, rich: 1.8 },
+  griffinEgg: { target: 49, stats: { speed: 0.5, archery: 0.5 }, rich: 1.2 },
+  griffinHats: { target: 48, stats: { speed: 0.5, archery: 0.5 }, rich: 1.2 },
+  griffinGone: { target: 50, stats: { speed: 0.6, piety: 0.4 }, weeks: 3, rich: 1.8 },
+  ghostDuets: { target: 54, stats: { piety: 0.6, defense: 0.4 }, rich: 1.4 },
+  ghostPoems: { target: 54, stats: { piety: 0.6, speed: 0.4 }, weeks: 2, rich: 1.2 },
+  dragonBaby: { target: 55, stats: { defense: 0.5, piety: 0.5 }, weeks: 2, hurt: 2, rich: 1.6 },
+  dragonDinner: { target: 55, stats: { piety: 0.6, defense: 0.4 }, weeks: 2, hurt: 2, rich: 1.4 },
 };

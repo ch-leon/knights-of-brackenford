@@ -1,9 +1,13 @@
 // src/knights/quests/quests.ts — offers, sending, being away, and coming home. Pure: every function
 // takes a state and gives back a new one, and nothing here knows how it is drawn or saved.
+import { bondReasons, type BondReason } from '../bonds';
+import { extraCoins, extraWeeks, hurtWeeksFor } from '../people/habits';
 import { questDef, rewardFor } from './catalogue';
+import { payFor } from './road';
 import { QUEST_IDS, QUESTS, type QuestId } from './content';
 import { diceFor } from './dice';
 import { bestFirst, chanceFor, reasonFor, type Reason } from './odds';
+import { dueParts, isOpen, nameList, remember, storyOf } from './storyline';
 import { QUEST_TUNING } from './tuning';
 import { QUEST_KINDS, type Expedition, type News, type Offer, type Purse, type QuestKind, type QuestKnight, type QuestState, type RewardItem } from './types';
 import type { Rng } from '../../utils/rng';
@@ -12,7 +16,7 @@ const EMPTY_PURSE: Purse = { coins: 0, renown: 0, land: 0, gear: [], patrons: []
 
 export function startQuests(seed: number): QuestState {
   if (!Number.isInteger(seed)) throw new Error('A quest seed is a whole number');
-  const blank: QuestState = { seed, week: 1, offers: [], out: [], hurt: {}, resting: {}, purse: EMPTY_PURSE, news: [] };
+  const blank: QuestState = { seed, week: 1, offers: [], out: [], hurt: {}, resting: {}, stories: {}, purse: EMPTY_PURSE, news: [] };
   const dice = diceFor(seed, 1, 'opening');
   let state = blank;
   for (let i = 0; i < QUEST_TUNING.board.opening; i++) state = postOffer(state, dice, state.offers.map((o) => QUESTS[o.questId].kind));
@@ -21,23 +25,27 @@ export function startQuests(seed: number): QuestState {
 
 // ── The board ──────────────────────────────────────────────────────────────
 
-/** Quests that could turn up now: not on the board, not being done, and not seen lately. A bare board can't be fussy, so then it is whichever has rested longest. */
+/** Quests that could turn up now: not on the board, not being done, not seen lately, and not out of turn in a story. A bare board can't be fussy, so then it is whichever has rested longest. */
 function waiting(state: QuestState): QuestId[] {
-  const free = QUEST_IDS.filter((id) => !state.offers.some((o) => o.questId === id) && !state.out.some((e) => e.offer.questId === id));
+  const free = QUEST_IDS.filter((id) => !state.offers.some((o) => o.questId === id) && !state.out.some((e) => e.offer.questId === id) && isOpen(state, id));
   const until = (id: QuestId): number => state.resting[id] ?? 0, rested = free.filter((id) => until(id) <= state.week);
   if (rested.length || state.offers.length) return rested;
   const soonest = Math.min(...free.map(until));
   return free.filter((id) => until(id) === soonest);
 }
 
-/** Pick a kind by how often it turns up, then one of its quests. Nothing happens if every quest is resting. */
+/** The next part of a story comes first. Otherwise pick a kind by how often it turns up, then one of its quests. Nothing happens if every quest is resting. */
 function postOffer(state: QuestState, dice: Rng, skip: readonly QuestKind[] = []): QuestState {
-  const ready = waiting(state), kindRoll = dice.next(), questRoll = dice.next();
+  const ready = waiting(state), kindRoll = dice.next(), questRoll = dice.next(), next = dueParts(state).find((id) => ready.includes(id));
+  if (next) return post(state, next);
   const kinds = QUEST_KINDS.filter((k) => !skip.includes(k) && ready.some((id) => QUESTS[id].kind === k));
   let left = kindRoll * kinds.reduce((n, k) => n + QUEST_TUNING.kinds[k].often, 0);
   const kind = kinds.find((k) => (left -= QUEST_TUNING.kinds[k].often) < 0);
   if (!kind) return state;
-  const choices = ready.filter((id) => QUESTS[id].kind === kind), questId = choices[Math.floor(questRoll * choices.length)]!;
+  const choices = ready.filter((id) => QUESTS[id].kind === kind);
+  return post(state, choices[Math.floor(questRoll * choices.length)]!);
+}
+function post(state: QuestState, questId: QuestId): QuestState {
   const offer: Offer = { id: `${questId}-${state.week}`, questId, since: state.week, lastWeek: state.week + questDef(questId).open - 1 };
   return { ...state, offers: [...state.offers, offer], news: [...state.news, { kind: 'arrived', questId }] };
 }
@@ -68,11 +76,15 @@ export interface QuestPreview {
   chance: number;
   /** Why each of them suits it, or doesn't, in party order. */
   reasons: readonly (Reason & { knightId: string })[];
+  /** The friends, rivals and quarrels among them, and what each does to the chance. */
+  bonds: readonly BondReason[];
   /** Every week they are away, from this one. */
   weeksAway: readonly number[];
   backWeek: number;
   reward: readonly RewardItem[];
-  /** Weeks hurt if it fails. */
+  /** Weeks each is hurt if it fails, in party order. */
+  hurts: readonly { knightId: string; weeks: number }[];
+  /** The longest of those. */
   hurtWeeks: number;
 }
 
@@ -87,27 +99,29 @@ export function previewQuest(state: QuestState, house: readonly QuestKnight[], o
   if (busy) return refuse('busy', `${busy.name} is ${whereabouts(state, busy.id).at === 'hurt' ? 'still in the infirmary' : 'already away'}.`);
   if (chosen.length < fewest) return refuse('too-few', fewest === 1 ? 'Pick who goes.' : `This one needs at least ${fewest} knights.`);
   if (chosen.length > most) return refuse('too-many', most === 1 ? 'They only asked for one.' : `No more than ${most} on this one.`);
-  const party = bestFirst(offer.questId, chosen);
+  const party = bestFirst(offer.questId, chosen), weeks = def.weeks + extraWeeks(party);
+  const hurts = party.map((k) => ({ knightId: k.id, weeks: hurtWeeksFor(def.hurt, k.traits) }));
   return { ok: true, preview: {
     offer, party, chance: chanceFor(offer.questId, party), reasons: party.map((k) => ({ knightId: k.id, ...reasonFor(offer.questId, k) })),
-    weeksAway: Array.from({ length: def.weeks }, (_, i) => state.week + i), backWeek: state.week + def.weeks, reward: rewardFor(offer.questId), hurtWeeks: def.hurt,
+    bonds: bondReasons(def.kind, party),
+    weeksAway: Array.from({ length: weeks }, (_, i) => state.week + i), backWeek: state.week + weeks,
+    reward: rewardFor(offer.questId, extraCoins(party, def.kind, def.pay.coins)), hurts, hurtWeeks: Math.max(...hurts.map((k) => k.weeks)),
   } };
 }
 
 export function sendQuest(state: QuestState, house: readonly QuestKnight[], offerId: string, partyIds: readonly string[]): { ok: true; state: QuestState } | Refusal {
   const seen = previewQuest(state, house, offerId, partyIds);
   if (!seen.ok) return seen;
-  const { offer, party, chance, backWeek } = seen.preview;
-  const trip: Expedition = { offer, party: party.map(({ id, name }) => ({ id, name })), chance, leftWeek: state.week, backWeek };
+  const { offer, party, chance, backWeek, hurts } = seen.preview, { kind, pay, hurt } = questDef(offer.questId);
+  // Settled now, with everything else they were shown: only what differs from the quest's own numbers is written down.
+  const extra = extraCoins(party, kind, pay.coins);
+  const going = party.map(({ id, name }, i) => ({ id, name, ...(hurts[i]!.weeks === hurt ? {} : { hurtWeeks: hurts[i]!.weeks }) }));
+  const trip: Expedition = { offer, party: going, chance, ...(extra ? { extraCoins: extra } : {}), leftWeek: state.week, backWeek };
   return { ok: true, state: { ...state, offers: state.offers.filter((o) => o.id !== offer.id), out: [...state.out, trip] } };
 }
 
 // ── The week turns ─────────────────────────────────────────────────────────
 
-/** "Torra", "Torra and Bram", "Torra, Bram and Cael". */
-export function nameList(names: readonly string[]): string {
-  return names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-}
 export function tellStory(questId: QuestId, success: boolean, names: readonly string[]): string {
   return QUESTS[questId][success ? 'success' : 'failure'].split('{party}').join(nameList(names)).split('{lead}').join(names[0] ?? '');
 }
@@ -128,13 +142,18 @@ function bank(purse: Purse, reward: readonly RewardItem[]): Purse {
 
 /** They made it, or they come home hurt with nothing. Nobody dies. */
 function comeHome(state: QuestState, trip: Expedition): QuestState {
-  const { questId } = trip.offer, def = questDef(questId), { restDone, restMissed } = QUEST_TUNING.board;
+  const { questId } = trip.offer, def = questDef(questId), { restDone, restMissed, storyRest } = QUEST_TUNING.board;
+  // Called home, it never ended: a story stays where it was, and the quest can turn up again.
+  if (trip.called) return rest({ ...state, out: state.out.filter((e) => e !== trip), news: [...state.news, { kind: 'recalled', questId, party: trip.party }] }, questId, restMissed);
   const success = diceFor(state.seed, trip.offer.since, `fate:${questId}`).next() < trip.chance;
-  const reward = success ? rewardFor(questId) : [], hurtWeeks = success ? 0 : def.hurt;
+  const reward = success ? payFor(questId, trip.answer, trip.extraCoins) : [], hurtWeeks = success ? 0 : def.hurt;
   const hurt = { ...state.hurt };
-  if (!success) for (const k of trip.party) hurt[k.id] = state.week + hurtWeeks;
-  const news: News = { kind: 'returned', questId, party: trip.party, success, chance: trip.chance, story: tellStory(questId, success, trip.party.map((k) => k.name)), reward, hurtWeeks };
-  return rest({ ...state, out: state.out.filter((e) => e !== trip), hurt, purse: bank(state.purse, reward), news: [...state.news, news] }, questId, success ? restDone : restMissed);
+  if (!success) for (const k of trip.party) hurt[k.id] = state.week + (k.hurtWeeks ?? hurtWeeks);
+  const names = trip.party.map((k) => k.name), { stories, more } = remember(state, questId, success ? 'success' : 'failure', names);
+  const news: News = { kind: 'returned', questId, party: trip.party, success, chance: trip.chance, story: tellStory(questId, success, names), reward, hurtWeeks, more };
+  const home = rest({ ...state, stories, out: state.out.filter((e) => e !== trip), hurt, purse: bank(state.purse, reward), news: [...state.news, news] }, questId, success ? restDone : restMissed);
+  const first = storyOf(questId);
+  return first && !more ? rest(home, first, storyRest) : home;
 }
 
 /** On to the next week: knights come home, old offers lapse, new ones turn up. */

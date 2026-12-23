@@ -1,13 +1,15 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: the joust screen with nobody's house at stake.
 //
-// Saves nothing. The address carries the bout, so a good one can be sent to someone:
+// Saves nothing but the sound being on or off. The address carries the bout, so a good one can be sent to someone:
 // #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=side for the side-on camera
-// and &field=pigfair for the field of any competition.
+// and &field=pigfair for the field of any competition. &words=1 prints the rival's tells as well as showing them.
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
 import { COMPETITION_IDS, COMPETITIONS } from '../../../knights/tourney/content';
 import { makeRecruit } from '../../../knights/people';
+import { changeSettings, houseAudio, settings } from '../../../knights/ui/settings';
 import { ridePass, SIDES, type JoustMatch, type Side } from '../../../match/joust';
+import { applyTextSize } from '../../../ui/textSize';
 import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../controls';
 import { faceOf, hiredId, personOf } from '../folk';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from '../route';
@@ -20,8 +22,8 @@ export interface JoustLab { root: HTMLElement; match(): JoustMatch; phase(): Pha
 export function bootJoustLab(): JoustLab {
   document.title = 'Joust lab · Knights of Brackenford';
   const start = boutFromHash(location.hash, nextSeed(Date.now() % 99999));
-  let bout: Bout = start.bout, draft = bout, speed: Speed = start.speed, view: ViewId = start.view, field = start.field;
-  const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed, view, field));
+  let bout: Bout = start.bout, draft = bout, speed: Speed = start.speed, view: ViewId = start.view, field = start.field, words = start.words;
+  const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed, view, field, words));
   const looks = (b: Bout) => ({ left: personOf(b.left)!, right: personOf(b.right)! });
   const occasion = (b: Bout): string => `Seed ${b.seed}`;
 
@@ -33,6 +35,12 @@ export function bootJoustLab(): JoustLab {
     viewButton.setAttribute('aria-label', view === 'side' ? 'Side-on view. Tap for isometric.' : 'Isometric view. Tap for side-on.');
   }
 
+  // The house's own Sound setting: off here is off in the game, and the other way about.
+  applyTextSize(settings().textSize);
+  const soundButton = button('Sound', () => { changeSettings({ muted: !settings().muted }); showSound(); });
+  const showSound = (): void => soundButton.setAttribute('aria-pressed', String(!settings().muted));
+  showSound();
+
   // ── Who rides ────────────────────────────────────────────────────────────
   const ridersButton = button('Riders', () => showPanel(panel.hidden), { attrs: { 'aria-expanded': 'false', 'aria-controls': 'jl-panel' } });
   const pick = { left: knightPicker((id) => { draft = seat(draft, 'left', id); showDraft(); }), right: knightPicker((id) => { draft = seat(draft, 'right', id); showDraft(); }) };
@@ -43,11 +51,12 @@ export function bootJoustLab(): JoustLab {
   };
   const anyone = { left: stranger('left'), right: stranger('right') };
   const about = { left: h('p', { class: 'jl-about' }), right: h('p', { class: 'jl-about' }) }, seedText = h('span', { class: 'jl-seed' });
+  const wordsButton = button('Tells in words', () => { words = !words; screen.words(words); wordsButton.setAttribute('aria-pressed', String(words)); share(); }, { attrs: { 'aria-pressed': String(words) } });
   // Where they ride: every competition by name.
   const fieldPick = h('select', { class: 'jl-field', attrs: { 'aria-label': 'Field' } }, ...COMPETITION_IDS.map((id) => h('option', { text: COMPETITIONS[id].title, attrs: { value: id } })));
   const panel = h('section', { class: 'jl-panel', attrs: { id: 'jl-panel', role: 'dialog', 'aria-label': 'Choose the riders', tabindex: '-1' } },
     h('div', { class: 'jl-corner' }, h('h2', { text: 'Your rider' }), pick.left.node, anyone.left.node, about.left), h('div', { class: 'jl-corner' }, h('h2', { text: 'Rival' }), pick.right.node, anyone.right.node, about.right),
-    h('div', { class: 'jl-panel-foot' }, seedText, button('New seed', () => { draft = { ...draft, seed: nextSeed(draft.seed) }; showDraft(); }), fieldPick, button('Close', () => showPanel(false)), button('Ride', () => { field = COMPETITION_IDS.find((id) => id === fieldPick.value) ?? field; showPanel(false); rebook(draft); }, { class: 'jl-go' })));
+    h('div', { class: 'jl-panel-foot' }, seedText, wordsButton, button('New seed', () => { draft = { ...draft, seed: nextSeed(draft.seed) }; showDraft(); }), fieldPick, button('Close', () => showPanel(false)), button('Ride', () => { field = COMPETITION_IDS.find((id) => id === fieldPick.value) ?? field; showPanel(false); rebook(draft); }, { class: 'jl-go' })));
   panel.hidden = true;
   function showDraft(): void {
     for (const side of SIDES) {
@@ -68,11 +77,11 @@ export function bootJoustLab(): JoustLab {
   const style = h('style', { text: KNIGHTS_LAB_CSS + JOUST_LAB_CSS });
   document.head.append(style);
   const screen = openJoust(document.body, {
-    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), field, view, speed,
+    joust: matchFor(bout), figures: looks(bout), occasion: occasion(bout), field, view, speed, audio: houseAudio(), words,
     onCall: (left, joust) => ridePass(joust, { left }),
     onSpeed: (to) => { speed = to; share(); },
     endings: [{ label: 'New seed', act: () => rebook({ ...bout, seed: nextSeed(bout.seed) }) }, { label: 'Rematch', act: () => rebook(bout) }],
-    tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [viewButton, ridersButton] },
+    tools: { start: [labLink('Art lab', KNIGHTS_LAB_HASH, 'Go to the art lab')], end: [soundButton, viewButton, ridersButton] },
   });
   screen.root.classList.add('kl'); screen.root.append(panel);
   function rebook(to: Bout): void {

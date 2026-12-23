@@ -3,7 +3,7 @@ import type { Competition } from '../tourney';
 import type { News } from '../quests';
 
 /** One line of the house's week, as src/knights/house writes them. Only the parts the Crier reads. */
-export interface WeekLine { what: string; text: string; crowns?: number; renown?: number; knightId?: string }
+export interface WeekLine { what: string; text: string; crowns?: number; renown?: number; knightId?: string; weeks?: number }
 interface Change { from: number; to: number }
 
 /** The parts of the house the Crier reads. A whole `HouseState` fits as it is. */

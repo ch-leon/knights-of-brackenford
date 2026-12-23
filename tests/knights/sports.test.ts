@@ -50,6 +50,8 @@ vi.mock('../../src/knights/tourney/tuning', async (original) => {
 const { barred, COMPETITION_IDS, COMPETITION_NUMBERS, currentBout, currentContest, currentJoust, isOver, makeCall, nextJoust, outlook, playCall, rating, rideNext, rideOut, settle, SHAPES, skipToMine, suitability } = await import('../../src/knights/tourney');
 const { flat, open, seeds, team } = await import('./tourneyBots');
 const inSave = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+/** In the queue, a second knight of yours always gets hurt. */
+const hurts = (mine: readonly string[], shape: string): { knightId: string; weeks: number }[] => (shape === 'contest' && mine.includes('k1') ? [{ knightId: 'k1', weeks: 1 }] : []);
 const PAIRS = COMPETITION_IDS.filter((id) => COMPETITION_NUMBERS[id].shape !== 'contest'), FIELDS = COMPETITION_IDS.filter((id) => COMPETITION_NUMBERS[id].shape === 'contest');
 
 describe('a sport that is not a joust', () => {
@@ -57,7 +59,7 @@ describe('a sport that is not a joust', () => {
     const seen = new Set<string>();
     for (const id of COMPETITION_IDS) for (const seed of seeds(12)) {
       const n = COMPETITION_NUMBERS[id], c = rideOut(open(id, seed)), r = settle(c);
-      expect(isOver(c), id).toBe(true); expect(r.finishes, id).toHaveLength(c.mine.length); expect(r.hurts, id).toEqual([]);
+      expect(isOver(c), id).toBe(true); expect(r.finishes, id).toHaveLength(c.mine.length); expect(r.hurts, id).toEqual(hurts(c.mine, n.shape));
       for (const f of r.finishes) { expect(f.place).toBeGreaterThanOrEqual(1); expect(f.place).toBeLessThanOrEqual(n.riders); }
       for (const mine of c.mine) { expect(r.record[mine]).toEqual({ ridden: 0, won: 0, unhorsings: 0 }); expect(r.xp[mine]).toBeGreaterThan(0); }
       expect(c.bouts.every((b) => b.by === 'coins')).toBe(true);
@@ -117,6 +119,6 @@ describe('a sport that is not a joust', () => {
   });
 
   it('can be weighed up before you enter', () => {
-    for (const id of [...PAIRS, ...FIELDS]) { const o = outlook(open(id, 3, team(id)), 20); expect(o.win).toBeGreaterThanOrEqual(0); expect(o.win).toBeLessThanOrEqual(1); expect(o.hurt).toBe(0); }
+    for (const id of [...PAIRS, ...FIELDS]) { const c = open(id, 3, team(id)), o = outlook(c, 20); expect(o.win).toBeGreaterThanOrEqual(0); expect(o.win).toBeLessThanOrEqual(1); expect(o.hurt).toBe(hurts(c.mine, COMPETITION_NUMBERS[id].shape).length); }
   });
 });
