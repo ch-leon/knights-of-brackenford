@@ -1,8 +1,8 @@
 // The mounted joust (src/match/joust) and the film #joustlab makes of it.
 import { describe, expect, it, vi } from 'vitest';
 import {
-  attack, BEATS, callEdge, CALLS, jouster, JOUST_TUNING, leanings, other, OUTCOMES, passInfo, ridePass, simulateJoust, SIDES, startJoust,
-  type Call, type JoustMatch, type JoustSetup, type Outcome, type Side,
+  attack, BEATS, callEdge, CALLS, counterTo, habitsOf, honesty, jouster, JOUST_TUNING, leanings, other, OUTCOMES, passInfo, ridePass, simulateJoust, SIDES, SIGNS, startJoust, tellOf,
+  type Call, type CallPlan, type Jouster, type JoustMatch, type JoustSetup, type Outcome, type Side,
 } from '../../src/match/joust';
 import { FALL_FRAMES, fallFrame, KNIGHT_IDS, knightFrame, spriteKey } from '../../src/art/knights';
 import { joustLabRequested } from '../../src/labs/knights/route';
@@ -173,6 +173,105 @@ describe('the live call', () => {
     const seen = seeds(50).map((s) => ridePass(startJoust(even(s)), { left: 'brace', right: 'brace' })).find((m) => !m.verdict)!;
     expect(leanings(seen, 'right').high).toBeGreaterThan(leanings(start, 'right').high);
     expect(new Set(sample.map((m) => m.passes[0]!.calls.right)).size).toBe(3);
+  });
+});
+
+/** Ride on from `m`, asking about every state before a pass. */
+const beforeEachPass = (n: number, right: Parameters<typeof jouster>[0] = 'bram'): JoustMatch[] => seeds(n).flatMap((seed) => {
+  const states: JoustMatch[] = [];
+  for (let m = startJoust({ seed, left: jouster('torra'), right: jouster(right) }); !m.verdict; m = ridePass(m, { left: CALLS[(seed + m.passes.length) % 3]! })) states.push(m);
+  return states;
+});
+/** What the rival does next, left to themselves. */
+const next = (m: JoustMatch): Call => ridePass(m, { left: 'high' }).passes[m.passes.length]!.calls.right;
+
+describe('the tell', () => {
+  it('is the same on a reload, and so is the pass that follows', () => {
+    for (const m of beforeEachPass(60)) {
+      const again = m.passes.reduce((n, p) => ridePass(n, { left: p.calls.left }), startJoust({ seed: m.seed, left: m.riders.left, right: m.riders.right }));
+      expect(tellOf(again, 'right')).toEqual(tellOf(m, 'right'));
+      expect(tellOf(JSON.parse(JSON.stringify(m)) as JoustMatch, 'right')).toEqual(tellOf(m, 'right'));
+      expect(ridePass(again, { left: 'brace' })).toEqual(ridePass(m, { left: 'brace' }));
+    }
+  });
+
+  it('never lets the rival see the call being made now', () => {
+    for (const m of beforeEachPass(60)) expect(new Set(CALLS.map((left) => ridePass(m, { left }).passes[m.passes.length]!.calls.right)).size).toBe(1);
+  });
+
+  it('says only what can be seen, and nothing about whether it is true', () => {
+    for (const m of beforeEachPass(60)) {
+      const t = tellOf(m, 'right')!;
+      expect(Object.keys(t).sort()).toEqual(['line', 'sign', 'suggests']);
+      expect(t.sign).toBe(SIGNS[t.suggests]);
+      expect(t.line).toContain('Bram');
+    }
+    expect(tellOf(sample[0]!, 'right')).toBeNull();
+    expect(new Set(CALLS.map((c) => SIGNS[c])).size).toBe(3);
+  });
+
+  it('is usually right, less so from a cool head, and a bluff is always bait', () => {
+    for (const id of ['bram', 'aldous', 'osric'] as const) {
+      const states = beforeEachPass(500, id), wrong = states.filter((m) => tellOf(m, 'right')!.suggests !== next(m));
+      expect(1 - wrong.length / states.length, id).toBeCloseTo(honesty(jouster(id)), 1);
+      expect(wrong.length, id).toBeGreaterThan(0);
+      for (const m of wrong) expect(BEATS[next(m)]).toBe(counterTo(tellOf(m, 'right')!.suggests));
+    }
+    expect(honesty(jouster('bram'))).toBeGreaterThan(honesty(jouster('osric')));
+  });
+
+  it('gives riders habits that suit them, whatever their level', () => {
+    expect(habitsOf(jouster('bram'))).toEqual({ favourite: 'high', face: 'open' });
+    expect(habitsOf(jouster('osric'))).toEqual({ favourite: 'brace', face: 'poker' });
+    expect(habitsOf(jouster('pip')).favourite).toBe('spur');
+    const osric = jouster('osric'), better = { ...osric, stats: { ...osric.stats, strength: 65, speed: 70, defense: 80, melee: 60 } };
+    expect(habitsOf(better).favourite).toBe('brace');
+  });
+});
+
+describe('what the calls are worth', () => {
+  /** Every knight against their own double, so only the calls can tell them apart. */
+  const twins = KNIGHT_IDS.map((id) => jouster(id));
+  const wins = (left: CallPlan | undefined, riders: readonly Jouster[] = twins, n = 900): number => {
+    let won = 0;
+    riders.forEach((r, i) => { for (const s of seeds(n)) if (simulateJoust({ seed: s * 7919 + i * 1000003, left: r, right: r }, left ? { left } : {}).verdict!.winner === 'left') won++; });
+    return won / (riders.length * n);
+  };
+  const read: CallPlan = (m) => counterTo(tellOf(m, 'right')!.suggests);
+  /** Someone who also knows the rival: a tell that doesn't suit a rider who bluffs a lot is not believed. */
+  const know: CallPlan = (m) => {
+    const { favourite, face } = habitsOf(m.riders.right), { suggests } = tellOf(m, 'right')!;
+    return counterTo(face === 'poker' && suggests === counterTo(favourite) ? favourite : suggests);
+  };
+
+  it('pays someone who reads tells about 60%, and someone who calls at random about 50%', () => {
+    const reader = wins(read), random = wins((m) => CALLS[(Math.imul(m.seed + m.passes.length * 7, 0x9e3779b1) >>> 8) % 3]);
+    expect(reader).toBeGreaterThan(0.58); expect(reader).toBeLessThan(0.63);
+    expect(random).toBeGreaterThan(0.48); expect(random).toBeLessThan(0.52);
+  });
+
+  it('pays no one for making the same call every time', () => {
+    for (const c of CALLS) expect(wins(always(c)), c).toBeLessThan(0.52);
+  });
+
+  it('answers each tell best with the call that beats it', () => {
+    for (const told of CALLS) {
+      const [best, ...rest] = [counterTo(told), ...CALLS.filter((c) => c !== counterTo(told))].map((answer) => wins((m) => { const t = tellOf(m, 'right')!.suggests; return t === told ? answer : counterTo(t); }, twins, 500));
+      for (const r of rest) expect(best, told).toBeGreaterThan(r - 0.01);
+    }
+  });
+
+  it('pays for knowing a rival who bluffs', () => {
+    const osric = [jouster('osric')];
+    expect(wins(know, osric, 3000)).toBeGreaterThan(wins(read, osric, 3000) + 0.025);
+  });
+
+  it('leaves a better knight worth what the plan says', () => {
+    const flat = (v: number): Jouster => ({ id: `r${v}`, name: 'Rider', house: 'dragon', stats: { strength: v, speed: v, defense: v, melee: v, nerve: v } });
+    for (const [gap, worth] of [[10, 0.63], [20, 0.75], [30, 0.84]] as const) {
+      const won = seeds(4000).filter((seed) => simulateJoust({ seed, left: flat(50 + gap / 2), right: flat(50 - gap / 2) }).verdict!.winner === 'left').length / 4000;
+      expect(Math.abs(won - worth), `${gap} better won ${won}`).toBeLessThan(0.025);
+    }
   });
 });
 

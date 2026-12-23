@@ -72,9 +72,9 @@ function held(b: Brush, k: Kit, pose: Pose, at: Vec, flip: boolean): void {
 }
 
 /** Draw horse and rider together: they overlap in a different order each way. */
-export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose): void {
-  const k = kit(knight, c), { f } = k, { look } = knight, seat = isoSeat(heading, state, frame);
-  const horse = isoHorse(b, heading, knight.mount.coat, state, frame, { colours: c, emblem: look.emblem });
+export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose, pawing = false): void {
+  const k = kit(knight, c), { f } = k, { look } = knight, seat = isoSeat(heading, state, frame, pawing);
+  const horse = isoHorse(b, heading, knight.mount.coat, state, frame, { colours: c, emblem: look.emblem }, pawing);
   // One set of numbers, facing right; going away they are read in a mirror.
   const m = heading === 'toward' ? 1 : -1, hip: Vec = [seat.hip[0] + pose.hip[0] * m, seat.hip[1] + pose.hip[1]];
   const lean = (pose.lean + seat.lean) * m, a = (lean * Math.PI) / 180, up = f.torso - pose.sink;
