@@ -186,11 +186,14 @@ are part of the world, because it leaves more room for creativity. The base is
 still a medieval house of knights; the fantasy shows up in quests, events,
 buildings and gear.
 
+**Decided** (23 December 2026): the tone is **cheeky**, like NRL Sim's. Knights, lords
+and monsters are fair game for a joke, and the limits in NRL Sim's
+[tone guide](../hub/tone.md) still apply.
+
 **Open.**
 
 - Where is Brackenford, and who rules it?
 - How much magic do knights themselves use? The chibi sheet's Cleric and Piety stat hint at some.
-- NRL Sim's humour is cheeky and Australian. What is the voice here?
 
 ## 11. Never
 
@@ -217,3 +220,4 @@ buildings and gear.
 | 2026-12-23 | Bring NRL Sim work across only when Knights will use it, not on a schedule | Leon |
 | 2026-12-23 | A house has about 12 knights to start with | Leon |
 | 2026-12-23 | A failed quest sends the knight home hurt and empty-handed | Leon |
+| 2026-12-23 | The tone is cheeky | Leon |
