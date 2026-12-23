@@ -1,7 +1,7 @@
-// src/knights/ui/screens/crier.ts — the week's paper, and the week's books under it.
+// src/knights/ui/screens/crier.ts — the week's paper, what was said about it at supper, and the week's books.
 import { el } from '../../../ui/dom';
 import type { Story } from '../../crier';
-import { homeThisWeek, latest, type Desk, type Game, type OpenScreen } from '../../game';
+import { atSupper, homeThisWeek, latest, type Desk, type Game, type OpenScreen } from '../../game';
 import { answerName, knightIn, nameOffers, wageBill, WAGES, type Line } from '../../house';
 import { crowns, face } from '../faces';
 import { button, change, screen, toned } from '../parts';
@@ -42,6 +42,11 @@ export function open(desk: Desk<Game>): OpenScreen {
   };
   askNames();
 
+  // The paper is the village talking. This is the house, so it goes under the paper and not in it.
+  const heard = atSupper(start), about = heard?.knightId ? knightIn(house, heard.knightId) : undefined;
+  const supper = heard && el('section', { class: 'kn-card kh-supper' }, ...(about ? [face(about, house.colours, 44)] : []),
+    el('div', {}, el('h2', { text: 'Overheard at supper' }), el('p', { text: heard.text })));
+
   // Season's end: the week printed is the last one, and the house has a finished season with that number.
   const year = house.week === 1 ? house.seasons.find((s) => s.season === paper.season) : undefined;
   const summary = year && el('section', { class: 'kn-card kn-paper kh-year' }, el('h2', { text: `Season ${year.season}, all told` }),
@@ -51,7 +56,7 @@ export function open(desk: Desk<Game>): OpenScreen {
   const node = screen({
     title: 'The Brackenford Crier', status: [el('span', { text: `Season ${paper.season}, week ${paper.week}` })],
     body: [...(summary ? [summary] : []), el('div', { class: 'kn-card kn-paper kh-paper' }, story(paper.lead, true), ...paper.others.map((s) => story(s)),
-      el('div', { class: 'kh-ads' }, ...paper.ads.map((a) => el('p', { text: a.text })))), names,
+      el('div', { class: 'kh-ads' }, ...paper.ads.map((a) => el('p', { text: a.text })))), ...(supper ? [supper] : []), names,
     el('section', { class: 'kn-card kh-books' }, el('h2', { text: 'The books' }), el('p', { class: 'kh-row' }, el('span', {}, 'Purse ', crowns(c.to)), change(c.to - c.from, 'crowns'), change(r.to - r.from, 'renown')), el('ul', {}, ...books(start)))],
     left: homeThisWeek(start).length ? [button('Home from a quest', () => desk.go('quests')).node] : [],
     right: [button(year ? `Start season ${house.season}` : 'Back to work', () => desk.home(), { kind: 'main' }).node],

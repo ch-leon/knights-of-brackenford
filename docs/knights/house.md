@@ -110,7 +110,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 
 - **Screens (A6):** keep one game object with a `house` on it, plus whatever else there is. Use `send()` before
   a competition so nobody is in two places, `spend()` for the fee, `applyResult()` when it is over, and `endWeek()`
-  for the button. `house.lastWeek` is the summary.
+  for the button. `house.lastWeek` is the summary, and [`overheard()`](supper.md) is the joke under it.
 - **Village:** `src/knights/house/villaging.ts`. Keep a `village` beside the `house`, made by `openTown()`. Draw
   `villageOf(game)`. Call `passTime()` every frame until it says the week is `over`, use `buildAt()`, `moveBuilding()` and
   `takeDown()` to build, and hand `villageStep()` to `endWeek()`. `checkTown()` checks a saved one.
