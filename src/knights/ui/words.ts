@@ -8,10 +8,10 @@ export const plural = (n: number, one: string): string => `${n} ${one}${n === 1 
 export const percent = (part: number): string => `${Math.round(part * 100)}%`;
 export const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'] as const;
 
-/** "Knockout, 4 riders". */
+/** "Knockout, 4 riders". Nobody rides anything in an odd contest. */
 export function shapeOf(id: CompetitionId): string {
   const { shape, riders } = COMPETITION_NUMBERS[id];
-  return shape === 'duel' ? SHAPE_NAMES.duel : `${SHAPE_NAMES[shape]}, ${shape === 'bridge' ? plural(riders - 1, 'challenger') : plural(riders, 'rider')}`;
+  return shape === 'duel' ? SHAPE_NAMES.duel : `${SHAPE_NAMES[shape]}, ${shape === 'bridge' ? plural(riders - 1, 'challenger') : plural(riders, shape === 'contest' ? 'knight' : 'rider')}`;
 }
 /** Who may enter, or null for anybody. */
 export function whoFor(id: CompetitionId): string | null {

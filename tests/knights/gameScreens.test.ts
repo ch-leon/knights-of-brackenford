@@ -1,9 +1,10 @@
 // The house game's screens: comfortable on a phone, every one of them found, and the picks they make for you.
 import { describe, expect, it } from 'vitest';
-import { COMPETITIONS } from '../../src/knights/tourney';
-import { canEnter, enterCompetition, finish, leaveThemToIt, isOver, LINES, newGame, nextWeek, onThisWeek, SCREENS, whyNotEnter, type Game } from '../../src/knights/game';
+import { COMPETITION_IDS, COMPETITIONS } from '../../src/knights/tourney';
+import { canEnter, enterCompetition, finish, leaveThemToIt, isOver, LINES, newGame, nextWeek, onThisWeek, SCREENS, playable, sportFor, whyNotEnter, type Game } from '../../src/knights/game';
 import { GAME_CSS } from '../../src/knights/ui/gameStyle';
 import { comfortProblems } from '../../src/knights/ui/rules';
+import { OPENERS } from '../../src/knights/ui/screens/contest';
 import { firstPick } from '../../src/knights/ui/screens/entry';
 import { howItWent, howMany, list, shapeOf, whoFor } from '../../src/knights/ui/words';
 
@@ -27,6 +28,12 @@ describe('the list of screens', () => {
   it('has the knights, the calendar and the paper from week 2', () => {
     const game = nextWeek(start());
     expect(SCREENS.filter((s) => s.place === 'home' && s.when?.(game) !== false).map((s) => s.id).sort()).toEqual(['calendar', 'crier', 'knights']);
+  });
+});
+
+describe('a competition on the calendar', () => {
+  it('has a screen to play it on, and nothing else has', () => {
+    for (const id of COMPETITION_IDS) expect(playable(id), id).toBe(sportFor(id) === 'joust' || OPENERS[sportFor(id)] !== undefined);
   });
 });
 
@@ -57,6 +64,7 @@ describe('the words', () => {
   it('say what a competition is and who it is for', () => {
     expect(shapeOf('goose')).toBe('Single joust');
     expect(shapeOf('bridge')).toBe('Hold the bridge, 5 challengers');
+    expect(shapeOf('pies')).toBe('Odd contest, 5 knights');
     expect(whoFor('goose')).toBeNull();
     expect(whoFor('garden')).toBe('Paladins, Clerics and Commanders only. Houses with 20 renown.');
     expect(howMany('neighbours')).toBe('Send 3 knights');

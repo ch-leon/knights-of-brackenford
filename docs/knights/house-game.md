@@ -44,14 +44,16 @@ it is in the football game's first load.
 - **The first day unfolds:** Build comes first, on a sparring ring already in its best place. The notice and Next week
   come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
-- **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
-- **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
+- **Closing the game anywhere is safe,** in the middle of a joust or an odd contest included: each call is saved before
+  it is shown.
+- **Not here yet:** hiring, quests and gear. Those have rules, but no screen in this game.
 
 ## The rules this step added
 
 - **Season 1 opens the same way for everybody:** Trial by Joust in week 1, the Pig Fair Tilt in week 2
   ([first ten minutes](first-ten-minutes.md)).
-- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides.
+- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides. To add one that
+  isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
 - **Walk out halfway and your knights finish without you** when the week ends.
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.
