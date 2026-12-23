@@ -1,18 +1,28 @@
-// src/labs/knights/joust/view.ts — what a camera angle has to bring. scene.ts owns the film and its
+// src/knights/joust/view.ts — what a camera angle has to bring. scene.ts owns the film and its
 // clock; a view only turns a moment of that film into pixels, so any view can take over mid-pass.
-import type { HouseId, KnightId, State } from '../../../art/knights';
-import type { Side } from '../../../match/joust';
+import { isHouseId, type Fidget, type Figure, type HouseId, type State } from '../../art/knights';
+import type { JoustMatch, Side } from '../../match/joust';
 import { css } from './backdrop';
-import { GOLD } from '../../../art/knights/palette';
+import { GOLD } from '../../art/knights/palette';
 import type { Particles } from './particles';
 import type { RiderAt, Script } from './script';
 
 export const VIEWS = ['side', 'iso'] as const;
 export type ViewId = (typeof VIEWS)[number];
 
-export interface Cast { knights: Readonly<Record<Side, KnightId>>; houses: Readonly<Record<Side, HouseId>> }
-/** How the lance and the rider are after the hit. */
-export interface Worn { snapped?: boolean; jolted?: boolean }
+/** Who is on each side as the painter needs them: a look and a horse, and the colours they ride in. */
+export interface Cast { figures: Readonly<Record<Side, Figure>>; houses: Readonly<Record<Side, HouseId>> }
+/** Anyone can ride: the match brings the colours and `figures` brings the looks. */
+export function castOf({ riders }: JoustMatch, figures: Cast['figures']): Cast {
+  const house = (side: Side): HouseId => {
+    const { name, house: id } = riders[side];
+    if (!isHouseId(id)) throw new Error(`${name} rides in no known colours: ${id}`);
+    return id;
+  };
+  return { figures, houses: { left: house('left'), right: house('right') } };
+}
+/** How the lance and the rider are after the hit, or what they give away before it. */
+export interface Worn { snapped?: boolean; jolted?: boolean; fidget?: Fidget }
 /** Where the camera looks, in the view's own world pixels, and how many of them fit above that point. */
 export interface Shot { x: number; y: number; tall: number }
 /** The world canvas: its size, and where the world's (0, 0) falls on it. */
@@ -43,7 +53,10 @@ export interface JoustView {
 }
 
 /** What to draw a horse and rider wearing at this moment of the film. */
-export const wornBy = (r: RiderAt): Worn => ({ ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}) });
+export const wornBy = (r: RiderAt): Worn => ({ ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}), ...(r.fidget ? { fidget: r.fidget } : {}) });
+
+/** What a view keeps a rider's picture under. A new cast empties the shelf, so the side is enough to say who. */
+export const riderKey = (side: Side, state: State, frame: number, w: Worn): string => `${side}-${state}-${frame}${w.snapped ? '-snapped' : ''}${w.jolted ? '-jolted' : ''}${w.fidget ? `-${w.fidget}` : ''}`;
 
 /** The white star where the lances meet. */
 export function drawBurst(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {

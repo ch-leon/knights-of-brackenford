@@ -1,6 +1,6 @@
-// src/labs/knights/joust/particles.ts — dust, splinters, sparks and confetti. Decoration only:
+// src/knights/joust/particles.ts — dust, splinters, sparks and confetti. Decoration only:
 // nothing here is read by the sim. Seeded, so a replay throws the same splinters.
-import { makeRng, type Rng } from '../../../utils/rng';
+import { makeRng, type Rng } from '../../utils/rng';
 
 export type Kind = 'dust' | 'splinter' | 'spark' | 'confetti';
 interface Bit { kind: Kind; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; turn: number; spin: number; floor: number }

@@ -6,7 +6,8 @@ import { HOUSES, MODES, SIZES, STATE_NAMES, STATES, type HouseId, type Mode, typ
 import { ORDERS, type Order, type Recruit } from '../../../knights/people';
 import { applyFit, fitPixels } from '../canvas';
 import { button, choice, h, labLink, reloadOnHop } from '../controls';
-import { KNIGHTS_LAB_HASH, RECRUIT_LAB_HASH } from '../route';
+import { hiredId } from '../folk';
+import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH, RECRUIT_LAB_HASH } from '../route';
 import { Playback } from '../state';
 import { KNIGHTS_LAB_CSS } from '../style';
 import { boardSlip, facts, galleryTile, namedTiles, terms, weeks } from './cards';
@@ -83,8 +84,9 @@ export function bootRecruitLab(): RecruitLab {
   const mode = choice('Pose', MODES, (m) => ({ face: m === 'foot' ? 'On foot' : 'Mounted', label: m === 'foot' ? 'On foot' : 'Mounted' }), (to: Mode) => set({ mode: to }), 'kl-grid kl-two');
   const action = button('', () => set({ action: STATES[(STATES.indexOf(s.action) + 1) % STATES.length]! }));
   const hop = (by: number) => (): void => { const n = cast(s).length; if (s.open !== null) set({ open: (s.open + by + n) % n }); };
+  const joust = labLink('Joust', JOUST_LAB_HASH, 'Ride a joust with this knight');
   const card = h('section', { class: 'rl-full', attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'About this knight', tabindex: '-1' } }, side, about,
-    h('div', { class: 'rl-right' }, h('div', { class: 'rl-hop' }, button('‹', hop(-1), { attrs: { 'aria-label': 'Knight before' } }), button('›', hop(1), { attrs: { 'aria-label': 'Next knight' } }), button('Close', () => set({ open: null }), { class: 'rl-close' })), stage, mode.node, action));
+    h('div', { class: 'rl-right' }, h('div', { class: 'rl-hop' }, button('‹', hop(-1), { attrs: { 'aria-label': 'Knight before' } }), button('›', hop(1), { attrs: { 'aria-label': 'Next knight' } }), button('Close', () => set({ open: null }), { class: 'rl-close' })), stage, mode.node, h('div', { class: 'kl-grid kl-two' }, action, joust)));
 
   const main = h('div', { class: 'rl-main' }, slips, gallery);
   const root = h('main', { class: 'kl rl' }, top, main, card), style = h('style', { text: KNIGHTS_LAB_CSS + RECRUIT_LAB_CSS });
@@ -101,6 +103,7 @@ export function bootRecruitLab(): RecruitLab {
     if (!r) { shown = ''; return; }
     mode.show(s.mode); action.textContent = STATE_NAMES[s.action]; action.setAttribute('aria-label', `Animation: ${STATE_NAMES[s.action]}. Tap for the next one.`);
     canvas.setAttribute('aria-label', `${r.name}, ${s.mode === 'foot' ? 'on foot' : 'mounted'}`);
+    joust.href = `${JOUST_LAB_HASH}?left=${hiredId(r)}`;
     const key = `${r.id}/${houseOf(r)}/${s.view}/${s.week}`;
     if (key === shown) return;
     shown = key;

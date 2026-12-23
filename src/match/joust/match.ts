@@ -5,9 +5,9 @@
 //
 // Each pass has its own dice, made from the seed and the pass number, and always throws them in the
 // same order. A call changes what the dice mean, never which dice come next.
-import { makeRng, type Rng } from '../../utils/rng';
 import { isCall, ownCall } from './calls';
 import { headline, reasonsFor } from './commentary';
+import { diceFor } from './dice';
 import { attack, outcomeAt, type Rider } from './odds';
 import { JOUST_TUNING as T } from './tuning';
 import { other, type Call, type Condition, type JoustMatch, type Jouster, type Outcome, type PassResult, type Side, type Strike, type Verdict } from './types';
@@ -31,26 +31,23 @@ export function passInfo(m: JoustMatch): PassInfo {
   return { number, suddenDeath, label: suddenDeath ? 'Sudden death' : `Pass ${number} of ${T.passes}` };
 }
 
-const diceFor = (seed: number, pass: number): Rng => makeRng(Math.imul(seed ^ Math.imul(pass, 0x9e3779b1), 0x85ebca6b));
-
 /** Ride one pass. Throws if the match is already decided or a call isn't one of the three. */
 export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
   if (m.verdict) throw new Error('This joust is over');
   for (const c of [calls.left, calls.right]) if (c !== undefined && !isCall(c)) throw new Error(`Not a call: ${String(c)}`);
-  const { number, suddenDeath } = passInfo(m), dice = diceFor(m.seed, number);
-  const rolls = { ownLeft: dice.next(), ownRight: dice.next(), left: dice.next(), right: dice.next(), coin: dice.next() };
-  const called = { left: calls.left ?? ownCall(m, 'left', rolls.ownLeft), right: calls.right ?? ownCall(m, 'right', rolls.ownRight) };
+  const { number, suddenDeath } = passInfo(m), { own, lance, coin } = diceFor(m.seed, number);
+  const called = { left: calls.left ?? ownCall(m, 'left', own.left), right: calls.right ?? ownCall(m, 'right', own.right) };
   const rider = (side: Side): Rider => ({ who: m.riders[side], call: called[side], condition: m.condition[side] });
   const riders = { left: rider('left'), right: rider('right') }, pressure = number >= T.passes;
 
   const hits = { left: attack(riders.left, riders.right, pressure), right: attack(riders.right, riders.left, pressure) };
-  const outcomes: Record<Side, Outcome> = { left: outcomeAt(hits.left.odds, rolls.left), right: outcomeAt(hits.right.odds, rolls.right) };
+  const outcomes: Record<Side, Outcome> = { left: outcomeAt(hits.left.odds, lance.left), right: outcomeAt(hits.right.odds, lance.right) };
   // Both lances good enough for a fall: the heavier one gets there, and the other breaks on the way.
   if (outcomes.left === 'unhorse' && outcomes.right === 'unhorse') {
-    outcomes[hits.left.heft === hits.right.heft ? (rolls.coin < 0.5 ? 'left' : 'right') : hits.left.heft > hits.right.heft ? 'right' : 'left'] = 'shatter';
+    outcomes[hits.left.heft === hits.right.heft ? (coin < 0.5 ? 'left' : 'right') : hits.left.heft > hits.right.heft ? 'right' : 'left'] = 'shatter';
   }
   const strike = (side: Side): Strike => ({
-    side, call: called[side], odds: hits[side].odds, roll: rolls[side], outcome: outcomes[side], points: T.points[outcomes[side]],
+    side, call: called[side], odds: hits[side].odds, roll: lance[side], outcome: outcomes[side], points: T.points[outcomes[side]],
   });
   const strikes = { left: strike('left'), right: strike('right') }, gap = strikes.left.points - strikes.right.points;
   const edge: Side | null = gap > 0 ? 'left' : gap < 0 ? 'right' : null;
@@ -65,7 +62,7 @@ export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
     cracks: m.condition[side].cracks + (outcomes[other(side)] === 'crack' ? 1 : 0),
     spurs: m.condition[side].spurs + (called[side] === 'spur' ? 1 : 0),
   });
-  return { ...m, passes: [...m.passes, pass], condition: { left: worn('left'), right: worn('right') }, score, verdict: judge(m, pass, rolls.coin) };
+  return { ...m, passes: [...m.passes, pass], condition: { left: worn('left'), right: worn('right') }, score, verdict: judge(m, pass, coin) };
 }
 
 function judge(m: JoustMatch, pass: PassResult, coin: number): Verdict | null {
