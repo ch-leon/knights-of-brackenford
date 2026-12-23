@@ -69,7 +69,7 @@ export function motionTime(s: Script, t: number): number {
 }
 
 /** The other way round: when in the film a moment of the motion is seen. What a sound should be timed by. */
-export function filmTime(s: Script, motion: number): number {
+export function filmTime(s: Pick<Script, 'contact' | 'stop' | 'slow'>, motion: number): number {
   const since = motion - s.contact, { span, rate, ease } = SLOW;
   if (since <= 0) return motion;
   const start = s.contact + s.stop;

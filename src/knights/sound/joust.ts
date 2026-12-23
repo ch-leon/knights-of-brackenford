@@ -4,6 +4,7 @@
 // the hit and a replay sounds the same. Plain data: no audio, no DOM.
 import { SIDES, type Outcome, type PassResult, type Side } from '../../match/joust';
 import { makeRng } from '../../utils/rng';
+import { filmTime } from '../joust/script';
 import type { KnightSound } from './presets';
 
 /** What the sound needs to know about a pass on film. The joust view's `Script` is one. Times are film milliseconds. */
@@ -12,6 +13,8 @@ export interface JoustFilm {
   /** When the lances meet, and how long the picture holds there. */
   contact: number;
   stop: number;
+  /** Someone falls, and it plays slowly. */
+  slow: boolean;
   winner: Side | null;
 }
 
@@ -42,8 +45,8 @@ const STRIDE = { slow: 680, fast: 270, easy: 640 } as const;
 /** Three beats and a gap, the last the heaviest: a gallop. */
 const GALLOP: readonly (readonly [number, number])[] = [[0, 0.7], [0.2, 0.75], [0.4, 1]];
 
-/** When in the film a moment of the motion is seen: the picture holds on the hit. If the film ever slows down too, this is the one place to say so. */
-const seen = (film: JoustFilm, motion: number): number => (motion <= film.contact ? motion : motion + film.stop);
+/** When in the film a moment of the motion is seen: the picture holds on the hit, and a fall plays slowly. */
+const seen = (film: JoustFilm, motion: number): number => filmTime(film, motion);
 const mix = (a: number, b: number, p: number): number => a + (b - a) * Math.min(1, Math.max(0, p));
 
 export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
