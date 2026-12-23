@@ -7,22 +7,32 @@ import type { QuestKind } from '../../../knights/quests/types';
 import type { PixelBuffer } from '../../pixel';
 import { livery, type HouseId } from '../palette';
 import type { Figure } from '../roster';
+import { bathhouse } from './bathhouse';
+import { cellar } from './cellar';
 import { court } from './court';
+import { dragonWedding } from './dragonWedding';
+import { ford } from './ford';
+import { lake } from './lake';
+import { maze } from './maze';
 import { monster } from './monster';
+import { road } from './road';
 import type { Ending, Scene } from './scene';
 import { search } from './search';
 import { Stage } from './stage';
+import { tor } from './tor';
 import { war } from './war';
 
 export { ENDINGS, MOST, type Ending } from './scene';
 export { CARD } from './stage';
 
-export const SCENES = { search, war, court, monster } as const satisfies Record<QuestKind, Scene> & Record<string, Scene>;
+export const SCENES = { search, war, court, monster, lake, cellar, road, bathhouse, maze, tor, ford, dragonWedding } as const satisfies Record<QuestKind, Scene> & Record<string, Scene>;
 export type SceneId = keyof typeof SCENES;
 export const SCENE_IDS = Object.keys(SCENES) as readonly SceneId[];
 
 /** Quests with a scene all to themselves. */
-const OWN: Readonly<Partial<Record<QuestId, SceneId>>> = {};
+const OWN: Readonly<Partial<Record<QuestId, SceneId>>> = {
+  serpent: 'lake', cellar: 'cellar', giant: 'road', basilisk: 'bathhouse', hedge: 'maze', griffin: 'tor', geese: 'ford', dragonWedding: 'dragonWedding',
+};
 export const sceneFor = (quest: { id: QuestId; kind: QuestKind }): SceneId => OWN[quest.id] ?? quest.kind;
 
 export interface Postcard {

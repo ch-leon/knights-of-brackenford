@@ -2,12 +2,19 @@
 //
 // Backgrounds go straight onto the board as flat, dithered colour with no outline. Anything that matters
 // is drawn with the Brush, inside its dark edge, so knights and monsters always stand off the scenery.
-import { bayer, mix, noise2, type PixelBuffer } from '../../pixel';
+import { bayer, mix, noise2, PixelBuffer } from '../../pixel';
 import { Brush } from '../brush';
 import type { Ramp } from '../palette';
 
 /** Every postcard is this size. A knight on foot is about 60 tall. */
 export const CARD = { w: 256, h: 160 } as const;
+
+/** The same picture facing the other way. */
+export function flipped(src: PixelBuffer): PixelBuffer {
+  const out = new PixelBuffer(src.w, src.h), from = new Uint32Array(src.data.buffer), to = new Uint32Array(out.data.buffer);
+  for (let y = 0; y < src.h; y++) for (let x = 0; x < src.w; x++) to[y * src.w + x] = from[y * src.w + src.w - 1 - x]!;
+  return out;
+}
 
 export interface Light { x: number; y: number; r: number }
 
@@ -65,6 +72,27 @@ export class Stage {
       const c = mix((data[k]! << 16) | (data[k + 1]! << 8) | data[k + 2]!, color, depth * (1 - lit));
       this.out.set(x, y, c);
     }
+  }
+
+  /** Draw something that faces right on its own sheet, with (0, 0) at its feet, then put it down facing either way. `sunk` leaves off whatever is below its feet. */
+  put(x: number, y: number, left: boolean, draw: (b: Brush) => void, sunk = false): void {
+    const b = new Brush(CARD.w, 200, CARD.w / 2, 170);
+    draw(b); b.stamp(); this.b.stamp();
+    if (sunk) b.out.data.fill(0, 170 * CARD.w * 4);
+    this.out.blit(left ? flipped(b.out) : b.out, Math.round(x) - CARD.w / 2 + (left ? 1 : 0), Math.round(y) - 170);
+  }
+
+  /** Water from `y0` to `y1`, between two sides. Paint it over somebody's legs and they are in it. */
+  water(deep: number, light: number, y0: number, y1: number = CARD.h, x0 = 0, x1: number = CARD.w): void {
+    for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) {
+      const n = noise2((x + y * 5) >> 3, y >> 1, 43), t = (y - 70) / 90 + bayer(x, y) * 0.2;
+      this.out.set(x, y, n > 0.86 ? mix(deep, light, 0.75) : mix(light, deep, Math.min(1, Math.max(0, 0.35 + Math.round(t * 4) / 5))));
+    }
+  }
+  /** In the water up to `depth` above their feet, with a ripple round them. */
+  wade(deep: number, light: number, x: number, y: number, depth: number, half = 20): void {
+    this.water(deep, light, y - depth, Math.min(CARD.h, y + 8), Math.max(0, x - half), Math.min(CARD.w, x + half));
+    for (let k = -half; k <= half; k++) { const e = Math.round(Math.sqrt(1 - (k / (half + 1)) ** 2) * 3); this.out.set(x + k, y - depth + e, light); if (Math.abs(k) < half - 4) this.out.set(x + k, y - depth + e + 1, 0xffffff, 0.5); }
   }
 
   rain(seed: number): void {

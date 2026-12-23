@@ -17,6 +17,12 @@ describe('which picture', () => {
     for (const id of QUEST_IDS) expect(SCENE_IDS, id).toContain(sceneFor({ id, kind: questDef(id).kind }));
     for (const kind of QUEST_KINDS) expect(sceneFor({ id: 'written-tomorrow' as QuestId, kind })).toBe(kind);
   });
+  it('gives every monster its own, and uses every scene for something', () => {
+    const used = new Set(QUEST_IDS.map((id) => sceneFor({ id, kind: questDef(id).kind })));
+    const monsters = QUEST_IDS.filter((id) => questDef(id).kind === 'monster');
+    expect(new Set(monsters.map((id) => sceneFor({ id, kind: 'monster' }))).size).toBe(monsters.length);
+    expect([...used].sort()).toEqual([...SCENE_IDS].sort());
+  });
   it('has room for the biggest party any quest takes', () => {
     expect(Math.max(...QUEST_IDS.map((id) => questDef(id).party[1]))).toBeLessThanOrEqual(MOST);
   });
