@@ -4,6 +4,7 @@
 // (src/domain/knights.ts there). Pip and Iri never had any, so theirs are
 // marked `draft`: bible section 7 (Knights) is still open.
 import type { HouseId } from './palette';
+import type { Face } from './people/face';
 
 export const KNIGHT_IDS = ['torra', 'cael', 'pip', 'iri', 'hesper', 'bram', 'osric', 'aldous'] as const;
 export type KnightId = (typeof KNIGHT_IDS)[number];
@@ -33,6 +34,8 @@ export type Coat = 'bay' | 'dun' | 'grey' | 'black' | 'chestnut' | 'white' | 'ro
 export interface Look {
   build: Build;
   head: Head;
+  /** A hired knight's own head, drawn instead of `head`. `head` then only picks the clothes under it. */
+  face?: Face;
   metal: Metal;
   weapon: Weapon;
   shield?: Shield;
@@ -53,7 +56,10 @@ export interface Mount {
   coat: Coat;
 }
 
-export interface Knight {
+/** All the drawing code needs to know about someone. */
+export interface Figure { look: Look; mount: Mount }
+
+export interface Knight extends Figure {
   id: KnightId;
   name: string;
   title: string;
@@ -65,8 +71,6 @@ export interface Knight {
   gear: readonly GearId[];
   /** The colours they are shown in first. Any knight can wear any house. */
   house: HouseId;
-  look: Look;
-  mount: Mount;
 }
 
 const sheet = (strength: number, speed: number, defense: number, melee: number, archery: number, piety: number) =>

@@ -11,7 +11,7 @@ import { REACH } from './gear';
 import { drawHorse, seatAt } from './horse';
 import { livery, type HouseId } from './palette';
 import { poseAt, SLASH_ARC } from './pose';
-import { KNIGHTS, type Coat, type Emblem, type KnightId } from './roster';
+import { KNIGHTS, type Coat, type Emblem, type Figure, type KnightId } from './roster';
 
 export type Mode = 'foot' | 'mounted';
 export const MODES: readonly Mode[] = ['foot', 'mounted'];
@@ -40,7 +40,12 @@ export function spriteKey(s: SpriteSpec): string {
 
 /** Paint a frame. Sixty or so parts, so callers that animate should cache by spriteKey(). */
 export function knightFrame(s: SpriteSpec): PixelBuffer {
-  const size = SIZES[s.mode], knight = KNIGHTS[s.knight], colours = livery(s.house);
+  return figureFrame(KNIGHTS[s.knight], s);
+}
+
+/** The same frame for anyone with a look and a horse, such as a knight for hire. */
+export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): PixelBuffer {
+  const size = SIZES[s.mode], colours = livery(s.house);
   const mounted = s.mode === 'mounted', f = wrapFrame(s.state, s.frame);
   // Dust, streaks and blade trails go on their own layer behind the figure, so faces stay clear.
   const b = new Brush(size.w, size.h, size.x, size.y), back = new Brush(size.w, size.h, size.x, size.y);
