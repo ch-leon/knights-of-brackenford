@@ -1,7 +1,7 @@
 // src/labs/knights/joust/boot.ts — `/#joustlab`: the joust screen with nobody's house at stake.
 //
 // Saves nothing. The address carries the bout, so a good one can be sent to someone:
-// #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=iso for the isometric camera
+// #joustlab?left=torra&right=r1z-solid-Archer&seed=12 (a hired knight), &view=side for the side-on camera
 // and &field=pigfair for the field of any competition.
 import { isKnightId } from '../../../art/knights';
 import { knownFor, openJoust, VIEWS, type Phase, type Speed, type ViewId } from '../../../knights/joust';
