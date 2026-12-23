@@ -5,22 +5,23 @@ import {
   askable, CALLS, counterTo, fullCallOf, ridePass, SIDES, simulateJoust, startJoust, tellOf, withAsk,
   type CallPlan, type Effect, type FullCall, type Jouster, type JoustMatch,
 } from '../../src/match/joust';
-import { addWays, moveEarned, moveEffects, moveOf, MOVES, WAYS, wayWon, type MoveId, type Ways } from '../../src/knights/people';
-import { asJouster, withMoves } from '../../src/knights/tourney/field';
-import { currentJoust, enter, makeCall, nextJoust, rideNext, rideOut, rivalHouses, settle, skipToMine, type Competition, type Entrant } from '../../src/knights/tourney';
+import { addWays, moveEarned, moveEffects, moveOf, SIGNATURE_MOVES, WAYS, wayWon, type SignatureMoveId, type Ways } from '../../src/knights/people';
+import { CHECKS, enterCompetition, finish, gameFrom, isOver, newGame, nextWeek, onThisWeek, rideCall, saveOf, toMine, whyNot, whyNotEnter, type Game } from '../../src/knights/game';
+import { asJouster } from '../../src/knights/tourney/field';
+import { currentJoust, enter, makeCall, nextJoust, rideNext, rideOut, rivalHouses, settle, skipToMine, withMoves, type Competition, type Entrant } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
 const seeds = (n: number): number[] => Array.from({ length: n }, (_, i) => i + 1);
 const rider = (id: string, effects: readonly Effect[] = [], level = 50): Jouster =>
   ({ id, name: id, house: 'dragon', stats: { strength: level, speed: level, defense: level, melee: level, nerve: level }, effects });
-const start = (seed: number, left: MoveId | null, right: MoveId | null = null): JoustMatch =>
+const start = (seed: number, left: SignatureMoveId | null, right: SignatureMoveId | null = null): JoustMatch =>
   startJoust({ seed, left: rider('Ann', moveEffects(left ?? undefined)), right: rider('Bo', moveEffects(right ?? undefined)) });
-const ride = (seed: number, left: MoveId | null, plan?: CallPlan): JoustMatch =>
+const ride = (seed: number, left: SignatureMoveId | null, plan?: CallPlan): JoustMatch =>
   simulateJoust({ seed, left: rider('Ann', moveEffects(left ?? undefined)), right: rider('Bo') }, plan ? { left: plan } : {});
 
 describe('asking for a move', () => {
   it('does nothing until it is asked for, down to the last pass', () => {
-    for (const seed of seeds(60)) for (const { id } of MOVES) {
+    for (const seed of seeds(60)) for (const { id } of SIGNATURE_MOVES) {
       const without = ride(seed, null, () => 'high'), kept = ride(seed, id, () => 'high');
       expect(kept.passes).toEqual(without.passes);
       expect(kept.passes.every((p) => !('asked' in p))).toBe(true);
@@ -71,7 +72,7 @@ describe('asking for a move', () => {
 
   it('is used by riders left to themselves, on either side, and rides the same again from what was said', () => {
     let rivals = 0;
-    for (const seed of seeds(80)) for (const { id } of MOVES) {
+    for (const seed of seeds(80)) for (const { id } of SIGNATURE_MOVES) {
       const m = simulateJoust({ seed, ...start(seed, id, id).riders }), again = simulateJoust({ seed, ...m.riders }, { left: m.passes.map((p) => fullCallOf(p, 'left')), right: m.passes.map((p) => fullCallOf(p, 'right')) });
       expect(again).toEqual(m);
       for (const side of SIDES) expect(m.passes.filter((p) => p.asked?.[side]).length).toBeLessThanOrEqual(1);
@@ -83,10 +84,10 @@ describe('asking for a move', () => {
 
 describe('the eight moves', () => {
   it('has one for every way of winning, each saying what it does', () => {
-    expect(MOVES.map((m) => m.way).sort()).toEqual([...WAYS].sort());
-    expect(new Set(MOVES.map((m) => m.name)).size).toBe(MOVES.length);
+    expect(SIGNATURE_MOVES.map((m) => m.way).sort()).toEqual([...WAYS].sort());
+    expect(new Set(SIGNATURE_MOVES.map((m) => m.name)).size).toBe(SIGNATURE_MOVES.length);
     const words = ['', 'once', 'two|twice', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-    for (const m of MOVES) {
+    for (const m of SIGNATURE_MOVES) {
       expect(m.promise.length, m.id).toBeLessThanOrEqual(80);
       expect(m.because, m.id).toMatch(new RegExp(`\\{name\\}.*(${words[m.times]})`));
       expect(`${m.line}${m.flop}`, m.id).not.toMatch(/[–—]| (he|she|his|her) /);
@@ -96,8 +97,8 @@ describe('the eight moves', () => {
 
   it('are each worth having, and none wins a joust alone', () => {
     const N = 3000, reads: CallPlan = (m) => { const call = counterTo(tellOf(m, 'right')!.suggests); return withAsk(call, askable(m, 'left').find((a) => a.calls.includes(call))?.effect.id); };
-    const wins = (id: MoveId | null): number => (100 * seeds(N).filter((s) => ride(s * 7919, id, reads).verdict!.winner === 'left').length) / N, plain = wins(null);
-    for (const { id } of MOVES) { const more = wins(id) - plain; expect(more, id).toBeGreaterThan(1.5); expect(more, id).toBeLessThan(13); }
+    const wins = (id: SignatureMoveId | null): number => (100 * seeds(N).filter((s) => ride(s * 7919, id, reads).verdict!.winner === 'left').length) / N, plain = wins(null);
+    for (const { id } of SIGNATURE_MOVES) { const more = wins(id) - plain; expect(more, id).toBeGreaterThan(1.5); expect(more, id).toBeLessThan(13); }
   });
 });
 
@@ -117,7 +118,7 @@ describe('earning one', () => {
 
   it('takes enough of the same, and goes to what they do most', () => {
     expect(moveEarned({})).toBeNull();
-    for (const m of MOVES) { expect(moveEarned({ [m.way]: m.times - 1 })).toBeNull(); expect(moveEarned({ [m.way]: m.times })).toBe(m.id); }
+    for (const m of SIGNATURE_MOVES) { expect(moveEarned({ [m.way]: m.times - 1 })).toBeNull(); expect(moveEarned({ [m.way]: m.times })).toBe(m.id); }
     expect(moveEarned({ 'fall-high': 5, cracks: 4 })).toBe('tin-opener');
     expect(addWays({ cracks: 1, extra: 2 }, { cracks: 2, steady: 1 })).toEqual({ cracks: 3, extra: 2, steady: 1 });
   });
@@ -183,5 +184,53 @@ describe('a day with a move', () => {
       expect(won('k0')).toBe(record['k0']!.won);
       for (const { id } of c.entrants) expect(won(id), id).toBe(id.startsWith('wanderer') ? 0 : c.bouts.filter((b) => b.winner === id).length);
     }
+  });
+});
+
+describe('a career', () => {
+  const saved = (game: Game): Game => {
+    const { sections } = JSON.parse(JSON.stringify(saveOf(game))) as ReturnType<typeof saveOf>;
+    for (const [name, value] of Object.entries(sections)) expect(CHECKS[name]!(value), name).toBeNull();
+    return gameFrom(sections)!;
+  };
+  /** Send whoever is free to everything, for this many weeks. The first knight a competition will have rides, and uses a move as soon as they can. */
+  function play(weeks: number): { game: Game; news: string[]; used: number } {
+    let g = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' }), used = 0;
+    const news: string[] = [];
+    for (let w = 0; w < weeks; w++) {
+      for (const offer of onThisWeek(g)) {
+        const id = g.house.knights.find((k) => whyNot(g, offer, k.id) === null && whyNotEnter(g, offer, [k.id]) === null)?.id, went = id && enterCompetition(g, offer.id, [id]);
+        if (!went || !went.ok) continue;
+        g = toMine(went.game);
+        while (!isOver(g.competitions.running!)) {
+          const now = currentJoust(g.competitions.running!)!, call = counterTo(tellOf(now, 'right')!.suggests), move = askable(now, 'left').find((a) => a.calls.includes(call))?.effect.id;
+          if (move) { expect(move).toBe(g.house.knights.find((k) => k.id === id)!.move); used++; }
+          g = toMine(saved(rideCall(g, call, move).game));
+        }
+        g = finish(g).game;
+      }
+      news.push(...g.house.diary.lines.filter((l) => l.text.includes('It has a name now')).map((l) => l.text));
+      g = saved(nextWeek(g));
+    }
+    return { game: g, news, used };
+  }
+
+  it('teaches your knights a move, tells you once, and lets you spend it; the rivals keep theirs over the winter', () => {
+    const { game, news, used } = play(26), have = game.house.knights.filter((k) => k.move);
+    expect(have.length).toBeGreaterThan(0); expect(news).toHaveLength(have.length); expect(used).toBeGreaterThan(0);
+    for (const k of have) {
+      const m = moveOf(k.move)!;
+      expect(k.ways![m.way]).toBeGreaterThanOrEqual(m.times);
+      expect(news.filter((n) => n.includes(k.name) && n.includes(m.name) && n.includes(m.promise))).toHaveLength(1);
+    }
+    expect(game.house.season).toBe(3);
+    const wins = Object.entries(game.competitions.rivalWays!);
+    expect(wins.length).toBeGreaterThan(10); expect(wins.every(([id]) => id.startsWith('rival-'))).toBe(true);
+  });
+
+  it('opens a house saved before there were any moves', () => {
+    const { rivalWays: _new, ...old } = newGame({ seed: 3, name: 'Old', colours: 'dragon' }).competitions;
+    expect(CHECKS['competitions']!(old)).toBeNull();
+    expect(CHECKS['competitions']!({ ...old, rivalWays: 'lots' })).not.toBeNull();
   });
 });

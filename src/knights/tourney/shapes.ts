@@ -1,6 +1,6 @@
 // src/knights/tourney/shapes.ts — how each kind of competition runs: who rides next, and who finished
 // where. Both are worked out from the draw and the jousts so far, so there is no bracket to keep in step.
-import type { Bout, Shape, Standing } from './types';
+import type { Bout, JoustShape, Standing } from './types';
 
 export interface Pairing { label: string; left: string; right: string }
 interface Running {
@@ -86,4 +86,4 @@ const bridge: Running = {
   },
 };
 
-export const RUNNING: Readonly<Record<Shape, Running>> = { knockout, duel: house, house, table, bridge };
+export const RUNNING: Readonly<Record<JoustShape, Running>> = { knockout, duel: house, house, table, bridge };

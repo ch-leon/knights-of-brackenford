@@ -13,7 +13,7 @@ export type Way = (typeof WAYS)[number];
 /** How many jousts somebody has won in each way. Anything missing is none. */
 export type Ways = Readonly<Partial<Record<Way, number>>>;
 
-export interface Move {
+export interface SignatureMove {
   id: string;
   name: string;
   /** The way of winning that earns it, and how many times it takes. */
@@ -33,7 +33,7 @@ export interface Move {
   rules: readonly Rule[];
 }
 
-export const MOVES = [
+export const SIGNATURE_MOVES = [
   {
     id: 'long-goodbye', name: 'The Long Goodbye', way: 'fall-high', times: 5,
     because: '{name} has put five riders on the ground by aiming high. They all had time to wave.',
@@ -90,11 +90,11 @@ export const MOVES = [
     line: '{name} had packed a spare lance, just in case.', flop: '{name} was so sensible that nobody noticed.',
     asked: {}, rules: [{ kind: 'turn', lance: 'own', from: 'miss', to: 'shatter' }],
   },
-] as const satisfies readonly Move[];
-export type MoveId = (typeof MOVES)[number]['id'];
+] as const satisfies readonly SignatureMove[];
+export type SignatureMoveId = (typeof SIGNATURE_MOVES)[number]['id'];
 
 /** The move with this id, or undefined for one that has since been taken out of the game. */
-export const moveOf = (id: string | undefined): (Move & { id: MoveId }) | undefined => MOVES.find((m) => m.id === id);
+export const moveOf = (id: string | undefined): (SignatureMove & { id: SignatureMoveId }) | undefined => SIGNATURE_MOVES.find((m) => m.id === id);
 
 /** How this joust was won, or null if it isn't over. */
 export function wayWon({ verdict, passes, score }: JoustMatch): Way | null {
@@ -114,8 +114,8 @@ export const addWays = (a: Ways, b: Ways): Ways => {
 };
 
 /** The move these wins have earned: the one they are furthest past the mark for, or null. */
-export function moveEarned(ways: Ways): MoveId | null {
-  const past = MOVES.map((m) => ({ id: m.id, far: (ways[m.way] ?? 0) / m.times })).filter((m) => m.far >= 1);
+export function moveEarned(ways: Ways): SignatureMoveId | null {
+  const past = SIGNATURE_MOVES.map((m) => ({ id: m.id, far: (ways[m.way] ?? 0) / m.times })).filter((m) => m.far >= 1);
   return past.length ? past.reduce((best, m) => (m.far > best.far ? m : best)).id : null;
 }
 

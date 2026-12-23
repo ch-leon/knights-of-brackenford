@@ -2,12 +2,14 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { FullCall, WonBy } from '../../match/joust';
+import type { Move } from '../contest';
 import type { Order, Way, Ways } from '../people';
 import type { CompetitionId } from './content';
 
-/** How a competition is run. Each one is a few lines in shapes.ts. */
-export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge'] as const;
+/** How a competition is run. The jousting ones are a few lines each in shapes.ts; `contest` is src/knights/contest/. */
+export const SHAPES = ['knockout', 'duel', 'house', 'table', 'bridge', 'contest'] as const;
 export type Shape = (typeof SHAPES)[number];
+export type JoustShape = Exclude<Shape, 'contest'>;
 
 /** All a competition needs to know about a rider, yours or anyone's. */
 export interface Entrant {
@@ -57,10 +59,12 @@ export interface Competition {
   entrants: readonly Entrant[];
   /** Which of them are yours. */
   mine: readonly string[];
-  /** Finished jousts, in order. */
+  /** Finished jousts, in order. Always empty in an odd contest. */
   bouts: readonly Bout[];
   /** Your calls so far in the joust being ridden now, each with the move spent on it, if any: `high+long-goodbye`. */
   calls: readonly FullCall[];
+  /** Your knight's moves so far in an odd contest, one a round. */
+  moves: readonly Move[];
 }
 
 export interface Standing { id: string; place: number }
