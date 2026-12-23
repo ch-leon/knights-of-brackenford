@@ -1,6 +1,7 @@
 // src/knights/tourney/index.ts — the competitions: many types, one set of rules, jousts and otherwise. No drawing, no saving,
 // not in the main game yet.
 export { seasonCalendar } from './calendar';
+export * from './circuit';
 export * from './competition';
 export { COMPETITION_IDS, COMPETITIONS, SHAPE_NAMES, type CompetitionId, type CompetitionText } from './content';
 export { barred, fieldFor, rivalHouses, type Rival, type RivalHouse } from './field';

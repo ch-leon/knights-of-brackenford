@@ -2,18 +2,12 @@
 import { noise2 } from '../../pixel';
 import { type Ramp } from '../palette';
 import { griffin, millersHat } from './beasts';
-import { heart, stars, STONE } from './props';
+import { heart, sheep, stars, STONE } from './props';
 import { enter, type Scene } from './scene';
 import type { Stage } from './stage';
 
 const FELL: Ramp = [0x2c4148, 0x48655a, 0x6c8a63, 0x9cb277, 0xd6dca0];
 
-function sheep({ b }: Stage, x: number, y: number, left: boolean): void {
-  const d = left ? -1 : 1, wool: Ramp = [0x9a94a8, 0xc9c4cf, 0xf1ede8, 0xffffff, 0xffffff], face: Ramp = [0x1f1a2c, 0x2f2838, 0x463c4e, 0x5e5266, 0x7a6d80];
-  for (const dx of [-5, 5]) b.limb(face, [x + dx, y - 5], [x + dx, y], 1.4);
-  b.stamp(); for (const [dx, dy, r] of [[-6, -9, 5], [0, -11, 6], [6, -9, 5], [0, -7, 6]] as const) b.ball(wool, x + dx, y + dy, r, r * 0.85);
-  b.stamp(); b.ball(face, x + 11 * d, y - 12, 4, 4.4); b.stamp(); b.dot(0xffffff, x + 12 * d, y - 13); b.dot(0xffffff, x + 10 * d, y - 13); b.stamp(null);
-}
 function crag({ b }: Stage, x: number, y: number, w: number, h: number): void {
   b.poly(STONE, (px, py) => ((Math.floor((px + py * 0.6) / 7) + Math.floor((py - px * 0.3) / 11)) % 4 === 0 ? 1 : px < x - w * 0.2 ? 3 : px < x + w * 0.4 ? 2 : 1),
     x - w, y, x - w * 0.86, y - h * 0.44, x - w * 0.5, y - h * 0.62, x - w * 0.42, y - h, x + w * 0.5, y - h * 0.97, x + w * 0.7, y - h * 0.5, x + w, y - h * 0.3, x + w * 1.1, y); b.stamp();

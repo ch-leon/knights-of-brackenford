@@ -28,8 +28,46 @@ const screen = openJoust(document.body, {
 - **Resuming.** Open it with the saved joust. The pass, score and tell are the same as before. A
   joust that is already decided has nothing to ride, so the screen refuses it: show the result instead.
 - **Camera.** Isometric, unless `view` says `side`.
+- **A fall.** The pass holds for a moment, then plays slowly until they land. `script.ts` runs on two
+  clocks: film time, which is what the screen counts, and motion time, which is what the riders,
+  dust and splinters follow. `motionTime()` and `filmTime()` turn one into the other, so time a
+  sound for a landing with `filmTime(film, …)`. Reduced motion has no hold and no slow motion.
+- **The helmet.** Whatever comes off is drawn by `src/art/knights/helmet.ts`, which also draws its
+  owner without it. Hoods, coifs and head wraps stay on. The faces under the named knights' helmets
+  are drafts.
+- **The field.** Pass `field`, the competition's id, and it is ridden on that competition's ground.
+  See below.
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
   waiting, and when the screen closes (`JoustAudio`).
+
+## Fields
+
+`src/knights/joust/fields/` has one file for each kind of field. Each brings its ground, its crowd and
+something to fall into, and reacts when somebody does. `fieldOf()` in `index.ts` says who rides where.
+
+| Competition | Where | What you land in |
+|---|---|---|
+| The Pig Fair Tilt | Mud and hurdles, with farmers and the evicted pigs looking on | A wallow, sometimes occupied |
+| The Duke's Garden Party | Gravel, hedges and topiary, with everyone in a hat | The roses. The Duke faints |
+| The Grand Tourney | Sand and gold, the King and Queen, every house's banner | The royal buffet |
+| Hold the Bridge | A stone bridge, with a crowd that came by boat | The river |
+| The Ogre's Toll Bridge | The same, mossier, with his booth and his slippers | The river |
+| The Squeaky Boots Cup | A meadow wrapped in quilts, with parents behind the rope | Pillows. A parent crosses the rope |
+| Trial by Joust | A field with a magistrate's bench, and the goose on a cushion | A haystack |
+| A Neighbourly Disagreement | Between two cottages, along the hedge | Somebody's cabbages |
+| The Cheese Round | A barrier made of one long cheese, with cows | The cheese, which has melted |
+| The Immovable Cup | Bare rock, a stone barrier and boulders | The crater the last one left |
+| A Matter of Honour | A misty meadow at dawn, with two seconds and the hat | Nettles. The hat flies off |
+| The Masked Stranger | Midnight, by lantern, beside a shut bakery | Flour |
+| The Clash of Banners | Under a castle wall hung with colours, with the band | The drums |
+| The Quarter-Day Tourney | The ordinary tiltyard | The grass |
+
+A competition with no field of its own gets the ordinary tiltyard too.
+
+To add one, write a `Field` (`types.ts`) from the parts in `kit.ts` and list it in `index.ts`. Keep
+anything in `near` low or well off to the side, so it never hides a rider: a test checks this. A field changes
+nothing about the joust itself. Side-on is a plainer picture of the same places, because the game is
+ridden in isometric. To look at one, open `#joustlab?field=pigfair`, or tap Riders in the lab.
 
 ## For step A6
 

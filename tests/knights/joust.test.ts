@@ -4,9 +4,9 @@ import {
   attack, BEATS, callEdge, CALLS, counterTo, habitsOf, honesty, jouster, JOUST_TUNING, leanings, other, OUTCOMES, passInfo, ridePass, simulateJoust, SIDES, SIGNS, startJoust, tellOf,
   type Call, type CallPlan, type Jouster, type JoustMatch, type JoustSetup, type Outcome, type Side,
 } from '../../src/match/joust';
-import { FALL_FRAMES, fallFrame, KNIGHT_IDS, knightFrame, spriteKey } from '../../src/art/knights';
+import { bareheaded, FALL_FRAMES, fallFrame, HELMET_SIZE, helmetFrame, helmetTurn, KNIGHTS, KNIGHT_IDS, knightFrame, spriteKey } from '../../src/art/knights';
 import { joustLabRequested } from '../../src/labs/knights/route';
-import { cameraAt, clipFrame, riderAt, scriptFor, shakeAt, START } from '../../src/knights/joust/script';
+import { cameraAt, clipFrame, filmTime, motionTime, riderAt, scriptFor, shakeAt, START } from '../../src/knights/joust/script';
 import { boutFromHash, hashFor, seat } from '../../src/labs/knights/joust/state';
 
 const setup = (seed: number): JoustSetup => ({ seed, left: jouster('torra'), right: jouster('bram') });
@@ -342,6 +342,40 @@ describe('the film of a pass', () => {
     expect(cameraAt(still, 0)).toEqual(cameraAt(still, still.length));
   });
 
+  it('plays a fall slowly, comes back to speed without a jump, and never does either under reduced motion', () => {
+    const fell = find((x) => x.passes[x.passes.length - 1]!.fallen !== null), stood = find((x) => x.verdict!.by === 'points');
+    const s = scriptFor(fell, false), from = s.contact + s.stop, rate = (f: typeof s, t: number): number => (motionTime(f, t + 1) - motionTime(f, t - 1)) / 2;
+    expect(rate(s, from + 400)).toBeLessThan(0.5);
+    expect(rate(s, s.length)).toBeCloseTo(1);
+    for (let t = 0; t < s.length; t += 10) { const step = motionTime(s, t + 10) - motionTime(s, t); expect(step).toBeGreaterThanOrEqual(0); expect(step).toBeLessThanOrEqual(10 + 1e-6); }
+    for (const other of [scriptFor(stood, false), scriptFor(fell, true)]) expect(rate(other, other.contact + other.stop + 400)).toBeCloseTo(1);
+    expect(s.length).toBeGreaterThan(scriptFor(fell, true).length);
+    // A sound asks the other way round.
+    for (const f of [s, scriptFor(stood, false), scriptFor(fell, true)]) for (let t = f.contact + f.stop + 1; t < f.length; t += 37) expect(filmTime(f, motionTime(f, t))).toBeCloseTo(t, 4);
+  });
+
+  it('keeps whoever is up and whoever is down in the picture, apart, from the hit to the cheer', () => {
+    for (const side of ['left', 'right'] as const) {
+      const s = scriptFor(find((x) => x.passes.some((p) => p.fallen === side)), false);
+      for (let t = s.contact; t < s.length + 1000; t += 50) {
+        const cam = cameraAt(s, t), down = riderAt(s, side, t).fall!, up = riderAt(s, other(side), t);
+        // The narrowest picture there is: a phone held upright.
+        for (const x of [down.x, down.helmet.x, up.x]) expect(Math.abs(x - cam.x), `${side} at ${t}`).toBeLessThan(cam.tall * 1.5 - 20);
+      }
+      const down = riderAt(s, side, s.length).fall!, up = riderAt(s, other(side), s.length);
+      expect(Math.abs(down.x - up.x)).toBeGreaterThan(80);
+    }
+  });
+
+  it('knocks the helmet off, which rolls to a stop and stays put', () => {
+    const s = scriptFor(find((x) => x.passes.some((p) => p.fallen === 'right')), false), at = (t: number) => riderAt(s, 'right', t).fall!.helmet;
+    let was = at(s.contact);
+    expect(was.height).toBeGreaterThan(70);
+    for (let t = s.contact + 16; t < s.length; t += 16) { const now = at(t); expect(Math.abs(now.x - was.x) + Math.abs(now.height - was.height), `at ${t}`).toBeLessThan(12); was = now; }
+    expect(at(s.length + 3000)).toEqual(at(s.length));
+    expect(at(s.length).height).toBeLessThan(15);
+  });
+
   it('plays a clip through its intro once, then loops', () => {
     expect(clipFrame('lanceCharge', 0)).toBe(0);
     expect(clipFrame('lanceCharge', 220)).toBe(2);
@@ -353,6 +387,22 @@ describe('the fall and the broken lance, drawn', () => {
   const opaque = (d: Uint8ClampedArray): number => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
   it('draws every knight in every frame of the fall', () => {
     for (const id of KNIGHT_IDS) for (let f = 0; f < FALL_FRAMES; f++) expect(opaque(fallFrame(id, 'emerald', f).data), `${id} ${f}`).toBeGreaterThan(500);
+  });
+  it('takes the hat off everyone who has one, and off nobody whose hat is tied on', () => {
+    for (const id of KNIGHT_IDS) {
+      const tied = id === 'cael' || id === 'osric', art = helmetFrame(id, 'emerald', 0);
+      expect(bareheaded(id) === KNIGHTS[id], id).toBe(tied);
+      expect(opaque(art.data) > 100, id).toBe(!tied);
+      if (!tied) expect(fallFrame(bareheaded(id), 'emerald', 6).data.join() === fallFrame(id, 'emerald', 6).data.join(), id).toBe(false);
+    }
+  });
+  it('turns a helmet right round, whole and in frame', () => {
+    const { w, h } = HELMET_SIZE;
+    expect(helmetTurn(360)).toBe(0); expect(helmetTurn(-90)).toBe(helmetTurn(270));
+    for (const id of KNIGHT_IDS) for (let step = 0; step < 16; step++) {
+      const { data } = helmetFrame(id, 'emerald', step);
+      for (let i = 0; i < w; i++) for (const p of [i, (h - 1) * w + i, i * w, i * w + w - 1]) expect(data[p * 4 + 3], `${id} ${step}`).toBe(0);
+    }
   });
   it('gives a snapped lance and a jolted rider their own pictures and keys', () => {
     const base = { knight: 'torra', house: 'emerald', state: 'lanceCharge', frame: 4, mode: 'mounted' } as const;
@@ -374,9 +424,9 @@ describe('#joustlab', () => {
 
   it('reads a bout from the address, writes it back, and ignores nonsense', () => {
     const read = boutFromHash('#joustlab?left=iri&right=osric&seed=12&speed=2', 5);
-    expect(read).toEqual({ bout: { left: 'iri', right: 'osric', seed: 12 }, speed: 2, view: 'iso' });
+    expect(read).toEqual({ bout: { left: 'iri', right: 'osric', seed: 12 }, speed: 2, view: 'iso', field: 'quarterday' });
     expect(boutFromHash(hashFor(read.bout, read.speed), 5)).toEqual(read);
-    expect(boutFromHash('#joustlab?left=nobody&right=torra&seed=-1&speed=9', 5)).toEqual({ bout: { left: 'torra', right: 'cael', seed: 5 }, speed: 1, view: 'iso' });
+    expect(boutFromHash('#joustlab?left=nobody&right=torra&seed=-1&speed=9', 5)).toEqual({ bout: { left: 'torra', right: 'cael', seed: 5 }, speed: 1, view: 'iso', field: 'quarterday' });
   });
 
   it('never seats a knight against themselves', () => {

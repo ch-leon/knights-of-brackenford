@@ -92,6 +92,25 @@ export const TOURNEY_TUNING = {
     /** Points a rival gains in each stat every season, up to their own ceiling. */
     growth: 2,
   },
+  /** The race to the Grand Tourney (circuit.ts). */
+  circuit: {
+    /** For turning up, whatever it is. */
+    rode: 1,
+    /** By jousts won in one competition, none first. Times its stars. */
+    wins: [0, 2, 5, 9, 12, 15, 18] as readonly number[],
+    /** By place in an odd contest, times its stars. */
+    contest: [9, 5, 2, 0] as readonly number[],
+    /** A competition has a star, and another for each of these levels it reaches. Harder ones are worth more. */
+    stars: [45, 55] as readonly number[],
+    /** The Quarter-Day has as many as there are. */
+    most: ['quarterday'] as readonly CompetitionId[],
+    /** Each week, the best rivals who aren't at anything on your calendar ride a knockout in the next county. Without it the best riders are too good for most of what you see, and never score. */
+    elsewhere: { riders: 8, stars: 2 },
+    /** Riders who earn a place in the Grand Tourney. The eighth place is the local hero's. */
+    places: 7,
+    /** Before this week the table jumps about too much to be news. */
+    newsFrom: 4,
+  },
   /** Experience for each bout of two: for riding it, for winning it, and for putting them on the ground. */
   xp: { ridden: 10, won: 10, unhorsing: 5 },
   /** Experience for a `contest`: for each turn, and for winning it. */

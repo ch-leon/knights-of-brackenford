@@ -2,15 +2,17 @@
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
-import { applyResult, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { applyResult, atHome, knightIn, send, spend, turnOf, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { hasRoom, homeEarly } from '../keep';
 import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
+import { callOut, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, isOver, makeCall, nextJoust, playCall, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow,
-  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RivalHouse, type SportId, type Tent, type TentJob,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, chooseJob, invite, isOver, makeCall, nextJoust, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, uninvited,
+  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
+import { remember } from './rivals';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -52,6 +54,17 @@ export function rivalsOf(h: Pick<HouseState, 'seed' | 'season' | 'colours'>): Ri
   return met.houses;
 }
 
+/** The race to the Grand Tourney as it stands, best first. It moves on as each week ends. */
+export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game.house), game.house.colours, game.house.knights);
+
+/** The same houses for the entry desk, with whoever you have a Matter of Honour with marked, and whoever earned a place in the Grand Tourney. */
+function comers(game: Game, offer: Offer, ids: readonly string[]): RivalHouse[] {
+  const rivals = callOut(rivalsOf(game.house), game.rivals, game.house.season);
+  return offer.competition === 'grand' ? invite(rivals, raceIn(game), ids) : rivals;
+}
+/** Why these knights have no place in the Grand Tourney, or null if they have. */
+const noPlace = (game: Game, offer: Offer, ids: readonly string[]): string | null => (offer.competition === 'grand' ? uninvited(raceIn(game), ids, atHome(game.house).map((k) => k.id)) : null);
+
 export const offerIn = (game: Game, id: string): Offer | undefined => game.competitions.calendar.find((o) => o.id === id);
 /** What is on this week, the main event first. */
 export const onThisWeek = (game: Game): Offer[] => game.competitions.calendar.filter((o) => o.week === game.house.week);
@@ -79,6 +92,8 @@ export function whyNot(game: Game, offer: Offer, id: string): string | null {
   if (at.at === 'hurt') return `Hurt for ${at.weeks === 1 ? 'this week' : `${at.weeks} weeks`}`;
   if (at.at === 'busy') return `Busy: ${at.errand.title}`;
   const { orders, noBetterThan } = COMPETITION_NUMBERS[offer.competition];
+  const unplaced = noPlace(game, offer, [id]);
+  if (unplaced) return unplaced;
   if (!orders && noBetterThan === undefined) return null;
   // The entry desk's own words, asked with a full purse and a famous house so only the knight can be refused.
   const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(house, k)]);
@@ -93,7 +108,7 @@ export function whyNotEnter(game: Game, offer: Offer, ids: readonly string[]): s
   if (finishedIn(game, offer.id)) return 'That one is over';
   const knights = ids.map((id) => knightIn(house, id));
   for (const id of ids) { const why = whyNot(game, offer, id); if (why) return why; }
-  return refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k!)));
+  return noPlace(game, offer, ids) ?? refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k!)));
 }
 
 /** Pay the fee, send them off and take the field. */
@@ -103,7 +118,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = COMPETITIONS[offer.competition];
-  const entry = enterUnder(game.liege, offer, applicant(game), ids.map((id) => entrantOf(house, knightIn(house, id)!)), rivalsOf(house));
+  const entry = enterUnder(game.liege, offer, applicant(game), ids.map((id) => entrantOf(house, knightIn(house, id)!)), comers(game, offer, ids));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
@@ -114,7 +129,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
 /** The odds for these knights, or null if they can't enter. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enterUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k)), rivalsOf(house));
+  const entry = enterUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k)), comers(game, offer, ids));
   return entry.ok ? outlookUnder(game.liege, entry.competition, tries) : null;
 }
 
@@ -144,11 +159,11 @@ export function callIn(game: Game, call: string): { game: Game; bout: LiveBout }
   return { game: carryOn(game, competition), bout };
 }
 
-/** Prize-giving: the house is paid, and the competition put away, both or neither. */
-export function finish(game: Game): { game: Game; result: CompetitionResult } {
+/** Prize-giving: the house is paid, the rivals remember it, and the competition is put away: all or none. A settled feud's extra renown is in `news`, not `result`. */
+export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
-  const house = homeEarly(game.keep, applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), c.mine);
-  return { result, game: with_(game, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  const { house, ledger, news } = remember(applyResult(game.house, result, COMPETITIONS[c.offer.competition].title), game.rivals, c);
+  return { result, news, game: with_({ ...game, rivals: ledger }, homeEarly(game.keep, house, c.mine), { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };

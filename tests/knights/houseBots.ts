@@ -44,13 +44,13 @@ export const STYLES = {
   idle: { dare: -Infinity, cushion: Infinity },
 } as const satisfies Record<string, Style>;
 
-interface Game { house: HouseState; quests: QuestState }
+interface Game extends HasTown { quests: QuestState }
 const LAND = { w: VILLAGE_W, h: VILLAGE_H, rows: VILLAGE_ROADS };
 /** The first town from the storyboard, then one of everything, yards beside their partners. */
 const FIRST: readonly { id: BuildingId; gx: number; gy: number }[] = [{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'field', gx: 1, gy: 5 }, { id: 'pellYard', gx: 11, gy: 5 }];
 const NEXT: readonly BuildingId[] = ['sparringRing', 'market', 'mill', 'armoury', 'smithy', 'tiltyard', 'stables', 'archeryButts', 'fletcher', 'tavern', 'messHall', 'chapel', 'statue', 'banner', 'garden'];
 
-function build(game: HasTown, { builds }: Style): HasTown {
+function build<G extends HasTown>(game: G, { builds }: Style): G {
   const up = game.village.buildings, id = NEXT[up.length - FIRST.length];
   if (builds === undefined || !id || game.house.crowns - TRADES[id].cost < builds * wageBill(game.house)) return game;
   const spot = suggestSpot(villageOf(game), id, { x: up[up.length - 1]!.gx, y: up[up.length - 1]!.gy }), done = spot && buildAt(game, id, spot.x, spot.y);
@@ -127,7 +127,7 @@ export function playHouse(seed: number, seasons: number, style: Style, start: Ho
       const spare = atHome(house).sort((a, b) => rating(b) - rating(a)).slice(3).sort((a, b) => b.wage - a.wage)[0];
       if (spare) house = must(letGo(house, spare.id));
     }
-    if (style.quests) ({ house, quests } = answerQuests({ house, quests }));
+    if (style.quests) ({ house, village, quests } = answerQuests({ house, village, quests }));
     const steps = [villageStep<Kept>(), ...keepSteps<Kept>(() => rode), ...(style.quests ? [questsStep<Kept>()] : [])];
     ({ house, village, quests, keep } = endWeek(furnish({ ...build({ house, village }, style), quests, keep }, style), steps)); earned.push(all(house) - before); board = nextWeek(board);
     run = house.owed ? run + 1 : 0; out.owing += house.owed ? 1 : 0; out.longest = Math.max(out.longest, run);
