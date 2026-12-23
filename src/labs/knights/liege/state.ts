@@ -13,7 +13,7 @@ const DARE = 8;
 
 export function newGame(seed: number): LabGame {
   const house = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
-  return { house, liege: startLiege(house) };
+  return { house, liege: startLiege(house, 1) };
 }
 const KEEP: WeekStep<LabGame> = { id: 'keep', when: 'village', run: (g) => ({ ...g, house: change(g.house, { crowns: VILLAGE.dawnCoins }, 'Takings from the keep') }) };
 

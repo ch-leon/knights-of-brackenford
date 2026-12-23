@@ -3,10 +3,11 @@
 import type { Figure, HouseId } from '../../art/knights';
 import type { Call, JoustMatch } from '../../match/joust';
 import { applyResult, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
+import { enterUnder, feeUnder, fewestUnder, outlookUnder, refusalUnder, resultUnder } from '../liege';
 import { makeRecruit } from '../people';
 import { branch } from '../people/roll';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, enter, isOver, makeCall, nextJoust, outlook, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
+  COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, isOver, makeCall, nextJoust, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Offer, type Outlook, type RivalHouse,
 } from '../tourney';
 import { firstProblem, isRecord, type System } from './system';
@@ -52,12 +53,15 @@ export const offerIn = (game: Game, id: string): Offer | undefined => game.compe
 export const onThisWeek = (game: Game): Offer[] => game.competitions.calendar.filter((o) => o.week === game.house.week);
 export const finishedIn = (game: Game, offerId: string): Finished | undefined => game.competitions.finished.find((f) => f.id === offerId);
 
+/** What each knight costs to enter this week, his lordship's ideas included. Show this, not the number in the tuning file. */
+export const feeFor = (game: Game, offer: Offer): number => feeUnder(game.liege, offer);
+
 /** Whether anybody at home could enter it, which is what a red dot means. */
 export function canEnter(game: Game, offer: Offer): boolean {
   if (game.competitions.running || finishedIn(game, offer.id)) return false;
   const free = game.house.knights.filter((k) => whyNot(game, offer, k.id) === null);
-  const { enter: [fewest], fee, renown = 0 } = COMPETITION_NUMBERS[offer.competition];
-  return free.length >= fewest && game.house.renown >= renown && game.house.crowns >= fee * fewest;
+  const { renown = 0 } = COMPETITION_NUMBERS[offer.competition], fewest = fewestUnder(game.liege, offer);
+  return fewest !== null && free.length >= fewest && game.house.renown >= renown && game.house.crowns >= feeFor(game, offer) * fewest;
 }
 
 /** Why this one knight can't go, or null: hurt, busy, or the wrong sort of knight. Says nothing about the fee. */
@@ -82,7 +86,7 @@ export function whyNotEnter(game: Game, offer: Offer, ids: readonly string[]): s
   if (finishedIn(game, offer.id)) return 'That one is over';
   const knights = ids.map((id) => knightIn(house, id));
   for (const id of ids) { const why = whyNot(game, offer, id); if (why) return why; }
-  return refusal(offer, applicant(house), knights.map((k) => entrantOf(house, k!)));
+  return refusalUnder(game.liege, offer, applicant(house), knights.map((k) => entrantOf(house, k!)));
 }
 
 /** Pay the fee, send them off and take the field. */
@@ -92,7 +96,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = COMPETITIONS[offer.competition];
-  const entry = enter(offer, applicant(house), ids.map((id) => entrantOf(house, knightIn(house, id)!)), rivalsOf(house));
+  const entry = enterUnder(game.liege, offer, applicant(house), ids.map((id) => entrantOf(house, knightIn(house, id)!)), rivalsOf(house));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
@@ -103,8 +107,8 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
 /** The odds for these knights, or null if they can't enter. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enter(offer, applicant(house), knights.map((k) => entrantOf(house, k)), rivalsOf(house));
-  return entry.ok ? outlook(entry.competition, tries) : null;
+  const entry = enterUnder(game.liege, offer, applicant(house), knights.map((k) => entrantOf(house, k)), rivalsOf(house));
+  return entry.ok ? outlookUnder(game.liege, entry.competition, tries) : null;
 }
 
 const running = (game: Game): Competition => {
@@ -126,7 +130,7 @@ export function rideCall(game: Game, call: Call): { game: Game; joust: JoustMatc
 
 /** Prize-giving: the house is paid, and the competition put away, both or neither. */
 export function finish(game: Game): { game: Game; result: CompetitionResult } {
-  const c = running(game), result = settle(c), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
+  const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
   const house = applyResult(game.house, result, COMPETITIONS[c.offer.competition].title);
   return { result, game: with_(game, house, { running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }

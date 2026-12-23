@@ -17,7 +17,7 @@ function deepFreeze<T>(x: T): T {
 }
 /** A new house under one decree, already answered. He never visits unless a test says so. */
 function under(id: DecreeId, answer: Answer | null = 'obey', visitChance = 0, seed = 7): HasLiege {
-  const house = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), liege = startLiege(house);
+  const house = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), liege = startLiege(house, 1);
   const game = deepFreeze({ house, liege: { ...liege, decree: { ...liege.decree, id, visitChance } } });
   if (!answer) return game;
   const said = answerDecree(game, answer);
@@ -48,7 +48,7 @@ describe('the decrees', () => {
 
   it('all come round once before any comes back, and never the same twice running', () => {
     for (let seed = 0; seed < 40; seed++) {
-      const seen = Array.from({ length: 36 }, (_, i) => startLiege({ seed, season: i + 1 }).decree.id);
+      const seen = Array.from({ length: 36 }, (_, i) => startLiege({ seed, season: i + 1, week: 1 }).decree.id);
       for (let r = 0; r < 3; r++) expect(new Set(seen.slice(r * 12, r * 12 + 12)).size).toBe(12);
       seen.forEach((id, i) => { if (i) expect(id).not.toBe(seen[i - 1]); });
     }

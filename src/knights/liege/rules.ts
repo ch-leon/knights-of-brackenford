@@ -2,7 +2,7 @@
 // about him: these stand between the two, so without a decree everything passes through untouched.
 import { STAT_NAMES, type StatId } from '../../art/knights/roster';
 import type { CompetitionResult } from '../house';
-import { COMPETITION_NUMBERS, enter, refusal, type Applicant, type Entrant, type Entry, type Offer, type RivalHouse } from '../tourney';
+import { COMPETITION_NUMBERS, enter, outlook, refusal, type Applicant, type Competition, type Entrant, type Entry, type Offer, type Outlook, type RivalHouse } from '../tourney';
 import { WORDS, type DecreeId } from './content';
 import { DECREE_RULES, PLAIN, type Rules } from './tuning';
 import type { LiegeState } from './types';
@@ -35,11 +35,19 @@ export function ruleLines(id: DecreeId): RuleLine[] {
 
 // ── Competitions under a decree ────────────────────────────────────────────
 
+/** What each knight costs to enter. */
+export const feeUnder = (liege: LiegeState, offer: Offer): number => COMPETITION_NUMBERS[offer.competition].fee + rulesNow(liege).fee;
+/** The fewest knights it takes, or null if the decree rules it out altogether. */
+export function fewestUnder(liege: LiegeState, offer: Offer): number | null {
+  const { most } = rulesNow(liege), [fewest] = COMPETITION_NUMBERS[offer.competition].enter;
+  return most && fewest > most ? null : fewest;
+}
+
 type Hopeful = Pick<Entrant, 'id' | 'name' | 'order' | 'stats'>;
 /** tourney's refusal(), with the decree on top. */
 export function refusalUnder(liege: LiegeState, offer: Offer, who: Applicant, knights: readonly Hopeful[]): string | null {
-  const { most, fee } = rulesNow(liege), numbers = COMPETITION_NUMBERS[offer.competition], cost = knights.length * (numbers.fee + fee);
-  if (most && numbers.enter[0] > most) return WORDS.no.team;
+  const { most } = rulesNow(liege), cost = knights.length * feeUnder(liege, offer);
+  if (fewestUnder(liege, offer) === null) return WORDS.no.team;
   if (most && knights.length > most) return WORDS.no.solo;
   return refusal(offer, who, knights) ?? (cost > who.crowns ? WORDS.no.fee(cost) : null);
 }
@@ -50,7 +58,13 @@ export function enterUnder(liege: LiegeState, offer: Offer, who: Applicant, knig
   if (message) return { ok: false, message };
   const riding = knights.map((k) => ({ ...k, stats: Object.fromEntries(Object.entries(k.stats).map(([s, n]) => [s, Math.max(1, n + (r.stats[s as StatId] ?? 0))])) as Entrant['stats'] }));
   const entry = enter(offer, who, riding, rivals);
-  return entry.ok ? { ...entry, fee: entry.fee + r.fee * knights.length } : entry;
+  return entry.ok ? { ...entry, fee: feeUnder(liege, offer) * knights.length } : entry;
+}
+
+/** tourney's outlook(), with the decree on top. Give it the competition from enterUnder(), so they already ride as they will. */
+export function outlookUnder(liege: LiegeState, c: Competition, tries?: number): Outlook {
+  const r = rulesNow(liege), plain = outlook(c, tries), knights = c.mine.length, { fee } = COMPETITION_NUMBERS[c.offer.competition];
+  return { ...plain, crowns: (plain.crowns + fee * knights) * r.crowns - feeUnder(liege, c.offer) * knights, renown: plain.renown * r.renown };
 }
 
 /** What a finished competition really comes to. Put it between settle() and applyResult(). */

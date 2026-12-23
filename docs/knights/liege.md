@@ -2,16 +2,16 @@
 
 Each season your liege has a new enthusiasm, and it is law. You obey it and live with it for twelve weeks, or
 ignore it and hope he doesn't visit. This is the first half of step D4 of the [cut-over plan](cutover-plan.md).
-The numbers are drafts. It is not in the main game yet, and nothing is saved yet.
+The numbers are drafts.
 
 - Rules: `src/knights/liege/`. The words are in `content.ts` and every number is in `tuning.ts`.
 - Try it: `/#liegelab`, or `/#liegelab?seed=12` for a certain game. The knights enter competitions by themselves.
-- Tests: `tests/knights/liege.test.ts`. The bots are in `liegeBots.ts` beside it.
+- Tests: `tests/knights/liege.test.ts`, and `gameLiege.test.ts` for the game. The bots are in `liegeBots.ts` beside it.
 
 ## The rules
 
-**A decree** is read out when a season begins. You see what it does and the chance of a visit before you answer.
-Your answer stands for the season. If the first week ends without one, that is a no. All twelve come round
+**A decree** is read out when a season begins (in week 5 of a new house's first). You see what it does and the chance of a visit before you answer.
+Your answer stands for the season. If that week ends without one, that is a no. All twelve come round
 before any comes back.
 
 **Ignoring one** changes nothing in your house and costs nothing, unless he visits. He comes once a season at most,
@@ -62,13 +62,17 @@ Neither always saying yes nor always saying no is the clever answer. The same 60
 The gap is small on purpose: he should be a nuisance, not a second economy. These houses never hire, and the
 favour from his quests is not counted. Rerun it with `LIEGE_SURVEY=60 npx vite-node tests/knights/liegeBots.ts`.
 
-## Joining it to the game
+## In the game
 
-- Keep a `liege` beside the `house`, from `startLiege(house)`.
-- Hand `liegeSteps()` to `endWeek()`. A game with quests also adds `liegeQuestsStep()`, after `questsStep()`.
-- Use `enterUnder()` and `refusalUnder()` in place of the competitions' `enter()` and `refusal()`, and pass
-  what `settle()` gives you through `resultUnder()` before `applyResult()`. With no decree in force they change nothing.
-- A screen needs `ruleLines()` for what a decree does, and `answerDecree()` for the two buttons.
+He is a system in the [house game](house-game.md): `src/knights/game/liege.ts`, with a screen in
+`src/knights/ui/screens/liege.ts`. His decree, his favour and the old decrees are saved with the house.
+
+- **A new house hears from him in week 5,** after its first Quarter-Day, so the first month stays simple. That
+  decree lasts the rest of the season. Later ones are read out in week 1. A house saved before he existed gets one at once.
+- **The competitions ask him about everything:** who may enter, the fee, the odds shown and what is paid.
+  `src/knights/game/competitions.ts` does it, so a screen only has to show `feeFor(game, offer)`, not the number in the tuning file.
+- **`mustAnswer(game)`** is true while he waits for an answer: use it for a red dot, or to ask before the week ends.
+- **When quests join the game,** hand `liegeQuestsStep()` over after `questsStep()`, and his quests start to count.
 - **To add a decree,** write its words in `content.ts` and its numbers in `tuning.ts`. The plain line about what it does is made from the numbers.
 
 ## Open, for Leon

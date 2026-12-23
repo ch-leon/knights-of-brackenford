@@ -7,6 +7,8 @@ export type Answer = 'obey' | 'ignore';
 export interface Standing {
   id: DecreeId;
   season: number;
+  /** The week it is read out. Until then he has said nothing, and nor should any screen. */
+  from: number;
   /** The chance of a visit, fixed and shown on the day it was read out. */
   visitChance: number;
   /** Null until you answer. If the first week ends without one, that is a no. */

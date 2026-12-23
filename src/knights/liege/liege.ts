@@ -19,10 +19,15 @@ function decreeFor(seed: number, season: number): DecreeId {
   if (before[before.length - 1] === now[0]) [now[0], now[1]] = [now[1]!, now[0]!];
   return now[at]!;
 }
-const proclaim = (seed: number, season: number, favour: number): Standing =>
-  ({ id: decreeFor(seed, season), season, visitChance: FAVOUR.visits[bandOf(favour)], answer: null, visited: null });
+const proclaim = (seed: number, season: number, favour: number, from = 1): Standing =>
+  ({ id: decreeFor(seed, season), season, from, visitChance: FAVOUR.visits[bandOf(favour)], answer: null, visited: null });
 
-export const startLiege = (house: Pick<HouseState, 'seed' | 'season'>): LiegeState => ({ favour: FAVOUR.start, decree: proclaim(house.seed, house.season, FAVOUR.start), past: [] });
+/** For a new house, and for one that was going before he turned up, which hears from him at once. `from` is the week of the first decree. */
+export const startLiege = (house: Pick<HouseState, 'seed' | 'season' | 'week'>, from = Math.max(house.week, house.season === 1 ? FAVOUR.firstWeek : 1)): LiegeState =>
+  ({ favour: FAVOUR.start, decree: proclaim(house.seed, house.season, FAVOUR.start, from), past: [] });
+
+/** Whether this season's decree has been read out yet. */
+export const isOut = ({ house, liege: { decree } }: HasLiege): boolean => decree.season === house.season && house.week >= decree.from;
 
 /** Move his favour, inside its limits. `by` is what really moved, for the line that says so. */
 function please(liege: LiegeState, points: number): { liege: LiegeState; by: number } {
@@ -33,7 +38,7 @@ function please(liege: LiegeState, points: number): { liege: LiegeState; by: num
 /** Obey or ignore this season's decree. Once said, it stands for the season. Ignoring is free unless he visits. */
 export function answerDecree<G extends HasLiege>(game: G, answer: Answer): { ok: true; game: G } | { ok: false; message: string } {
   const { house, liege } = game, { id } = liege.decree, { title } = DECREES[id];
-  if (liege.decree.season !== house.season) return { ok: false, message: WORDS.no.none };
+  if (!isOut(game)) return { ok: false, message: WORDS.no.none };
   if (liege.decree.answer) return { ok: false, message: WORDS.no.answered };
   const paid = spend(house, answer === 'obey' ? rulesFor(id).once : 0, WORDS.cost(title));
   if (!paid.ok) return paid;
@@ -45,8 +50,8 @@ export function answerDecree<G extends HasLiege>(game: G, answer: Answer): { ok:
 
 /** Whether he comes this season, and when. Nothing shows this to the player until he is at the gate. */
 function visitWeek(seed: number, d: Standing): number | null {
-  const dice = diceFor(seed, d.season, 'visit');
-  return dice.next() < d.visitChance ? dice.int(...FAVOUR.visitWeeks) : null;
+  const dice = diceFor(seed, d.season, 'visit'), [first, last] = FAVOUR.visitWeeks, soonest = Math.max(first, d.from + 1);
+  return dice.next() < d.visitChance && soonest <= last ? dice.int(soonest, last) : null;
 }
 
 function visit<G extends HasLiege>(game: G, week: number): G {
@@ -74,6 +79,7 @@ export function liegeSteps<G extends HasLiege>(): WeekStep<G>[] {
   return [
     { id: 'decree-duty', when: 'village', run: (g, at) => {
       const { answer, id } = g.liege.decree;
+      if (!isOut(g)) return g;
       if (!answer) return { ...g, liege: { ...g.liege, decree: { ...g.liege.decree, answer: 'ignore' } }, house: note(g.house, { what: 'news', text: WORDS.silence(title(g)) }) };
       let house = g.house;
       const errand = WORDS.dutyTitle[id] ?? title(g);
@@ -97,7 +103,11 @@ export function liegeSteps<G extends HasLiege>(): WeekStep<G>[] {
       if (levy) house = change(house, { crowns: -levy }, WORDS.cost(title(g)));
       return { ...g, house: grumble && house.renown ? change(house, { renown: -grumble }, WORDS.grumble(title(g))) : house };
     } },
-    { id: 'decree-season', when: 'season', run: (g, at) => { const seen = visit(g, at.week); return at.lastOfSeason ? newSeason(seen) : seen; } },
+    { id: 'decree-season', when: 'season', run: (g, at) => {
+      const { decree } = g.liege, seen = visit(g, at.week), text = DECREES[decree.id];
+      if (at.lastOfSeason) return newSeason(seen);
+      return at.week === decree.from - 1 ? { ...seen, house: note(seen.house, { what: 'news', text: WORDS.proclaimed(text.title, text.law) }) } : seen;
+    } },
   ];
 }
 
