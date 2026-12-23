@@ -52,7 +52,8 @@ it is in the football game's first load.
   before it is shown.
 - **Quests** arrive in week 3. At most three knights can be out at once, so there is always a choice of riders. The
   Crier has a button to the ending when somebody comes home, or to a letter that wants an answer.
-- **Not here yet:** hiring and gear. Those have rules, but no screen in this game.
+- **Hiring opens in week 3,** from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
+- **Not here yet:** gear. It has rules, but no screen in this game.
 
 ## The rules this step added
 

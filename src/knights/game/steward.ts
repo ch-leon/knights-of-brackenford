@@ -21,6 +21,7 @@ export const LINES = {
   odd: 'No horses, no lances, and somehow we still need the bandages.',
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',
+  hiring: 'Five strangers at the gate, all free to start today. Ask yourself why.',
   poor: 'Steady. Knights get funny when the purse is empty.',
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',

@@ -7,6 +7,7 @@ export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUES
 export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
 export { atGate, findHome, livingHere, placesFor, sendOn, takeIn, turnUp, type LodgersState } from './lodgers';
+export { afterHiring, HIRING_FROM, takeOn, type AfterHiring, type HiringState } from './hiring';
 export type { Circuit, RaceRow } from '../tourney';
 export { talkBefore } from './rivals';
 export { strangerCase, suspectFigure } from './stranger';
