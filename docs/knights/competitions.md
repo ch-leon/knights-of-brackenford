@@ -149,8 +149,9 @@ matter (the cut-over plan's A4).
 - **The screens (A6)** use `seasonCalendar()`, `refusal()` for why a knight can't enter, `outlook()` for
   honest odds before you do, then the same four for every sport: `skipToMine()`, `currentBout()`, `playCall()`
   and `isOver()`. `currentBout().sport` says which view to show, and `sportOf()` lists the calls.
-  `nextJoust()` names the next bout of two and is null in a `contest`. `makeCall()` and `makeMove()` are
-  `playCall()` for a joust and an odd contest, with their own types.
+  `nextJoust()` names the next bout of two and is null in a `contest`. `makeCall()`, `makeMove()` and `makeShot()`
+  are `playCall()` for a joust, an odd contest and the Popinjay, with their own types. The Popinjay's view is
+  [`openPopinjay()`](popinjay-screen.md).
 
 ## Open, for Leon
 

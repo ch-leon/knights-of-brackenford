@@ -5,6 +5,7 @@
 // What is being played is up to the sport (sports.ts), so nothing here knows how to joust or eat a pie.
 import type { HouseId } from '../../art/knights/palette';
 import type { Call, JoustMatch } from '../../match/joust';
+import type { Popinjay, Stand } from '../archery';
 import { CONTEST_IDS, type Contest, type Move } from '../contest';
 import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, type RivalHouse } from './field';
@@ -83,6 +84,11 @@ export function currentContest(c: Competition): Contest | null {
   const id = sportIn(c);
   return (CONTEST_IDS as readonly string[]).includes(id) ? (currentBout(c)!.match as Contest) : null;
 }
+/** The Popinjay as it stands, and which archer is yours. Null if this isn't one. */
+export function currentPopinjay(c: Competition): { me: string; game: Popinjay } | null {
+  const bout = sportIn(c) === 'popinjay' ? currentBout(c) : null;
+  return bout?.sport === 'popinjay' ? bout.match : null;
+}
 
 export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) === null : sportOf(rowOf(c)).result(replay(c, null)) !== null);
 
@@ -112,6 +118,12 @@ export function makeCall(c: Competition, call: Call): { competition: Competition
 export function makeMove(c: Competition, move: Move): { competition: Competition; contest: Contest } {
   const { competition, bout } = playCall(c, move);
   return { competition, contest: bout.match as Contest };
+}
+/** `playCall` for the Popinjay. Save what comes back before showing `game`. */
+export function makeShot(c: Competition, stand: Stand): { competition: Competition; game: Popinjay } {
+  const { competition, bout } = playCall(c, stand);
+  if (bout.sport !== 'popinjay') throw new Error('This is not a Popinjay');
+  return { competition, game: bout.match.game };
 }
 
 function playOn(c: Competition, p: Pairing | null): Competition {
