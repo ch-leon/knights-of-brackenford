@@ -129,6 +129,44 @@ who start at that quality.
 
 Rerun it with `RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts`.
 
+## The race to the Grand Tourney
+
+Rules in `src/knights/tourney/circuit.ts`, tests in `circuit.test.ts` and `gameCircuit.test.ts`. The numbers are drafts.
+
+Every competition gives points, to rivals as well as to your knights. The first seven in the table at the end
+of week 11 have a place in the Grand Tourney. The eighth place is always kept for a local hero.
+
+| Jousts won in one competition | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| Points for each star | 0 | 2 | 5 | 9 | 12 | 15 | 18 |
+
+- **A point for turning up,** once a competition, on top of those.
+- **Stars** are how hard it is: one for the Pig Fair, two from level 45, three from level 55 and for the Quarter-Day.
+- **Odd contests** go by place: 9, 5 and 2 for each star.
+- **What you skip is ridden without you.** Nobody is in two places in one week, and the eight best rivals left over
+  ride a knockout in the next county, worth two stars. Without it the best riders hardly score, because most of
+  what comes to you is too easy for them, and the Grand Tourney's field came out 10 rating points weaker.
+- **The Masked Stranger** never scores, because the table would say who they are. Your knight does.
+- **A tie goes to your knight.** The clerk drinks at your tavern.
+- **The local hero** is one of yours, whoever you choose, if none of your knights with a place is free to ride.
+  Otherwise it is somebody passing through. So missing out never ends a season early.
+- **If somebody with a place stays away,** it goes to the next in the table. Three of yours can ride at most.
+
+Four knights of the same quality took turns over 150 seasons of jousts, riding without calls:
+
+| Quality | Earned a place, entering all they can | Earned a place, entering one a week | Best knight finished | Wins the Grand Tourney |
+|---|---|---|---|---|
+| 30 | 9% | 1% | 12th | 0% |
+| 40 | 26% | 7% | 9th | 1% |
+| 50 | 61% | 29% | 7th | 4% |
+| 60 | 91% | 64% | 5th | 12% |
+| 70 | 100% | 83% | 3rd | 35% |
+
+The last two columns are for entering all they can. It takes about 56 points to come seventh.
+
+A new house that sends its best to everything, without calls, earned a place in 20 of 24 first seasons.
+Rerun the table with `RACE_SURVEY=150 npx vite-node tests/knights/circuitBots.ts`.
+
 ## Getting hurt
 
 A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
@@ -178,6 +216,10 @@ matter (the cut-over plan's A4).
 - **In the house game** the ledger is the `rivals` section (`src/knights/game/rivals.ts`). `finish()` notes each
   competition, puts the news in the week's diary and pays for a settled feud. Screens ask `talkBefore()` for
   the words before a joust.
+- **The race** is the `circuit` section of the house game (`src/knights/game/circuit.ts`). It moves on as each week
+  ends, and puts news in the diary when a knight gains or loses a place. Screens draw `raceIn(game)` for the table,
+  `pointsShort()` for "3 points short", and `starsOf()` for what a competition is worth. `whyNot()` and
+  `whyNotEnter()` already refuse a knight with no place.
 - **The save (A3)** stores the competition as it is. Save after `makeCall()` and before showing the
   pass: a reload replays the same pass. Every sport works this way: `calls` is all that is kept of an
   unfinished bout.
@@ -192,4 +234,5 @@ matter (the cut-over plan's A4).
 - Are these the right four odd ones, and which come next?
 - Should each odd one get its own scene, with the knights at a table or on a dragon? The lab only has faces and words.
 - Is two or three things a week the right amount?
+- Is seven places and a local hero the right split, and should the hero be your choice or the best of yours?
 - Should beating a rival in a big final settle a feud too, or only A Matter of Honour?

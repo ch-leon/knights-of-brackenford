@@ -12,6 +12,8 @@ export interface Rival extends Recruit {
   house: HouseId;
   /** They are the one you have a Matter of Honour with. See `callOut` in src/knights/rivals. */
   grudge?: boolean;
+  /** They have a place in this season's Grand Tourney. See `invite` in circuit.ts. */
+  invited?: boolean;
 }
 export interface RivalHouse { house: HouseId; riders: readonly Rival[] }
 /** One of the named rivals, and not your knight or somebody passing through. */
@@ -63,13 +65,15 @@ export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: nu
   // A grudge is personal: whoever it is with turns up, however good they are.
   const caller = offer.competition === 'grudge' && rivals.flatMap((h) => h.riders).find((r) => r.grudge && !barred(numbers, r));
   if (caller) return [entrant(caller)].slice(0, places);
+  // The Grand Tourney goes by the season's table once there is one, and leaves the last place for a local hero.
+  const invited = offer.competition === 'grand' ? rivals.flatMap((h) => h.riders).filter((r) => r.invited).map(entrant) : [];
   if (shape === 'house') {
     const strength = (h: RivalHouse): number => h.riders.reduce((n, r) => n + suitability(numbers, r), 0) / h.riders.length;
     const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
     return near.riders.slice(0, places).map(entrant);
   }
   const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(suitability(numbers, r) - level) + rng.next() * T.field.wander }));
-  const field = queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
+  const field = invited.length ? invited.slice(0, places) : queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
   while (field.length < places) field.push(wanderer(offer, field.length, yours));
   return field;
 }
