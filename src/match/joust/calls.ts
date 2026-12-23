@@ -31,12 +31,9 @@ export function callEdge(mine: Call, theirs: Call): 1 | 0 | -1 {
 export function leanings(m: JoustMatch, side: Side): Record<Call, number> {
   const h = T.habit, s = m.riders[side].stats, worn = m.condition[side], lead = m.score[side] - m.score[other(side)];
   const late = m.passes.length >= T.passes - 1, last = m.passes[m.passes.length - 1];
-  const w: Record<Call, number> = {
-    high: 1 + (s.melee - 50) * h.high,
-    brace: 1 + (s.defense - 50) * h.brace,
-    spur: 1 + ((s.strength + s.speed) / 2 - 50) * h.spur,
-  };
-  for (const c of CALLS) w[c] = Math.max(h.floor, w[c]);
+  // They lean on what they are best at, measured against themselves: a great knight has habits too.
+  const w: Record<Call, number> = { high: s.melee, brace: s.defense, spur: (s.strength + s.speed) / 2 }, usual = (w.high + w.brace + w.spur) / 3;
+  for (const c of CALLS) w[c] = Math.max(h.floor, 1 + (w[c] - usual) * h[c]);
   w.spur *= h.tired ** worn.spurs;
   w.brace *= h.cracked ** worn.cracks;
   if (late && lead < 0) w.high *= h.chasing;

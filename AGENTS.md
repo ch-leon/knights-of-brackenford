@@ -25,7 +25,8 @@ NRL Sim's own issues, sites and releases are not part of this project.
 3. **Check.** Always a different tool from the one that built it. The checker
    reviews against the issue's "done when" line and the diff, and lists problems
    rather than rewriting.
-4. **Prove.** CI must be green: the `check` and `webkit` results on the PR. Nothing is
+4. **Prove.** CI must be green: the `check` and `webkit` results on the PR (Knights-only PRs
+   get a shorter run, see **Checks**). Nothing is
    done on an agent's say-so. The browser checks play the rugby game until plan step B1, so
    for Knights work also open the lab or screen at phone size (844×390) and say in the PR
    what you tried and what you didn't. Screenshots go in the PR or the CI artifact, never
@@ -58,7 +59,9 @@ npx vitest run                           # every unit test, rugby included
 npm run build                            # checks the game and tests before bundling
 ```
 
-`.github/workflows/ci.yml` says what runs on a pull request.
+A PR that only changes Knights code skips the rugby unit tests and WebKit. It runs the build and
+`npx vitest run $(node scripts/ci-scope.mjs --tests)`. The rule is in `scripts/ci-scope.mjs`. Anything
+else gets the full checks: rugby or shared code, `src/main.ts`, or Knights code the rugby game loads.
 
 ## Cursor Cloud specific instructions
 

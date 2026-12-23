@@ -38,21 +38,24 @@ Nothing in a lab is saved, and labs never open in a release build.
 | [`/#joustlab`](http://localhost:5173/#joustlab) | Ride a joust, one call at a time (`?left=torra&right=bram&seed=12`) |
 | [`/#questlab`](http://localhost:5173/#questlab) | A quest board, a house of eight and a Next week button (`?seed=12`) |
 | [`/#recruitlab`](http://localhost:5173/#recruitlab) | Knights for hire (`?view=gallery` for a crowd) |
+| [`/#contestlab`](http://localhost:5173/#contestlab) | The odd contests: pies, dragons, poetry and hats |
 
 The same seed always gives the same result, so an address is enough to show someone what
 you saw. `src/labs/knights/route.ts` has the full list.
 
 ## Balance
 
-Bots play thousands of competitions and quests to check that each is worth doing:
+Bots play thousands of competitions, contests, quests and seasons to check that each is worth doing:
 
 ```bash
 TOURNEY_SURVEY=80 npx vite-node tests/knights/tourneyBots.ts
 QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts
+CONTEST_SURVEY=2000 npx vite-node tests/knights/contestBots.ts
+HOUSE_SURVEY=200 npx vite-node tests/knights/houseBots.ts
 ```
 
-The results are in [competitions.md](docs/knights/competitions.md) and
-[quests.md](docs/knights/quests.md).
+The results are in [competitions.md](docs/knights/competitions.md),
+[quests.md](docs/knights/quests.md) and [house.md](docs/knights/house.md).
 
 ## The rugby game
 

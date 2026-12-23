@@ -22,13 +22,13 @@ export interface IsoHorse {
 }
 
 /** Where the rider's hips go, and the viewer's-side leg, for this frame. */
-export function isoSeat(heading: Heading, state: State, frame: number): { hip: Vec; thigh: Vec; knee: Vec; foot: Vec; lean: number } {
-  const s = stanceAt(state, frame), on = (f: number, n: number, y: number): Vec => { const [a, b] = turn([f, y], s.pitch, s.y); return project(heading, a, n, -b); };
+export function isoSeat(heading: Heading, state: State, frame: number, pawing = false): { hip: Vec; thigh: Vec; knee: Vec; foot: Vec; lean: number } {
+  const s = stanceAt(state, frame, pawing), on = (f: number, n: number, y: number): Vec => { const [a, b] = turn([f, y], s.pitch, s.y); return project(heading, a, n, -b); };
   return { hip: on(SADDLE[0], 0, SADDLE[1]), thigh: on(-1, 5, -36), knee: on(7, 11, -28), foot: on(4, 12, -17), lean: s.pitch * 0.35 };
 }
 
-export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, frame: number, barding?: Barding): IsoHorse {
-  const s = stanceAt(state, frame), { hide, mane, sock } = COATS[coat], back = dim(hide), toward = heading === 'toward', w = s.sway;
+export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, frame: number, barding?: Barding, pawing = false): IsoHorse {
+  const s = stanceAt(state, frame, pawing), { hide, mane, sock } = COATS[coat], back = dim(hide), toward = heading === 'toward', w = s.sway;
   const cloth = barding?.colours.cloth, trim = barding?.colours.trim;
   /** A point on the body, pitched with it. */
   const on = (f: number, n: number, y: number): Vec => { const [a, c] = turn([f, y], s.pitch, s.y); return project(heading, a, n, -c); };

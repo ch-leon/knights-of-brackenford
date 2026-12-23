@@ -78,7 +78,9 @@ npx vitest run                           # every unit test, rugby included: slow
 npm run build                            # check the game and tests, then bundle
 ```
 
-`.github/workflows/ci.yml` says what runs on a pull request.
+A PR that only changes Knights code skips the rugby unit tests and WebKit. It runs the build and
+`npx vitest run $(node scripts/ci-scope.mjs --tests)`. The rule is in `scripts/ci-scope.mjs`. Anything
+else gets the full checks: rugby or shared code, `src/main.ts`, or Knights code the rugby game loads.
 
 A few tests read every file in `src/`, Knights included. `tests/moneyGuard.test.ts`,
 `tests/ordinalGuard.test.ts`, `tests/brandGuard.test.ts` and `tests/layoutPrefGuard.test.ts`
@@ -95,8 +97,8 @@ hand-rolled view preferences.
   result. Another dice roll can reshuffle every seed, so give a new decision its own dice
   (as `src/knights/quests/dice.ts` does) and compare averages over many seeds.
 - Save keys for Knights start with `brackenford-`. Never read or write a rugby save.
-- Measure balance with the bots in `tests/knights/` (`tourneyBots.ts`, `questBots.ts`),
-  not a throwaway script. When a number changes, update the table in its `docs/knights/` page.
+- Measure balance with the bots in `tests/knights/` (`tourneyBots.ts`, `questBots.ts`,
+  `contestBots.ts`, `houseBots.ts`), not a throwaway script. When a number changes, update the table in its `docs/knights/` page.
 - Labs never open in a release build.
 
 Game text is cheeky, in a medieval village with light fantasy (bible section 10). The limits in
