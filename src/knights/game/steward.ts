@@ -18,12 +18,14 @@ export const LINES = {
   calendar: 'Two things on, four knights. You do the sums.',
   knockout: "Win and you go again. That's the catch.",
   knights: 'They get better if you leave them at home. So would I.',
+  odd: 'No horses, no lances, and somehow we still need the bandages.',
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',
   poor: 'Steady. Knights get funny when the purse is empty.',
   host: 'Strangers. On the lawn. Paying, you say? Which way should they park?',
   hostDay: "Our own do. If one of ours wins, look surprised.",
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
+  rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

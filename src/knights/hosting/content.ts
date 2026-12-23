@@ -1,6 +1,7 @@
 // src/knights/hosting/content.ts — every word about a tourney of your own. What each choice does is in tuning.ts.
 // `{house}` is the name of your house.
 import type { CompetitionId } from '../tourney/content';
+import type { TwistId } from '../tourney/twists';
 
 export interface EventText { label: string; title: string; pitch: string }
 
@@ -51,6 +52,11 @@ export const EXTRA_TEXT = {
   dragon: { label: 'A real dragon', pitch: 'The man says it is real. The man would like paying first.', well: 'It was a real dragon! It slept throughout, but you could hear it.', badly: 'It was a goat in a curtain. Half of them wanted their money back.' },
 } as const satisfies Record<string, ExtraText>;
 export type ExtraId = keyof typeof EXTRA_TEXT;
+
+/** Twists a host could be behind, for jousts. What each does is in src/knights/tourney/twists.ts. Nobody can order fog. */
+export const ARRANGED = ['bunting', 'paint', 'breakfast', 'bog', 'hay', 'nephew', 'bishop'] as const satisfies readonly TwistId[];
+export type TwistChoice = 'none' | (typeof ARRANGED)[number];
+export const NO_TWIST: ChoiceText = { label: 'All above board', pitch: 'A fair field, for once. The herald has asked to see it in writing.' };
 
 /** What people make of your tourney, by its name, from nothing upwards. One more than there are stars. */
 export const FAME = [

@@ -66,6 +66,7 @@ export const GAME_CSS = `
 .kh .kh-prizes { margin-top: 8px; display: grid; gap: 4px; } .kh .kh-prizes li { display: flex; justify-content: space-between; gap: 10px; }
 .kh .kh-pay { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; }
 .kh .kh-notice { display: grid; gap: 6px; } .kh .kh-total { align-self: center; }
+.kh .kh-twist { display: grid; gap: 2px; padding: 6px 0; border-block: 1px dashed var(--kn-edge); }
 .kh .kh-who { display: flex; align-items: center; gap: 12px; min-width: 0; } .kh .kh-who > div { min-width: 0; display: grid; gap: 3px; }
 .kh .kh-knight { display: grid; gap: 10px; } .kh .kh-knight > .kh-row:last-child .kn-careful { margin-left: auto; }
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
@@ -87,8 +88,8 @@ export const GAME_CSS = `
 
 /* The paper */
 .kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads) { grid-column: 1 / -1; }
-.kh :is(.kh-lead, .kh-story) { display: flex; gap: 12px; } .kh .kh-lead h2 { font-size: var(--kn-text-title); } .kh .kh-ads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--kn-line); font-size: var(--kn-text-small); }
-.kh .kh-names:empty { display: none; } .kh :is(.kh-names, .kh-books) { margin-top: 12px; } .kh .kh-books ul { margin-top: 8px; display: grid; gap: 6px; } .kh .kh-books li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; } .kh .kh-books .kh-learnt { justify-content: flex-start; }
+.kh :is(.kh-lead, .kh-story, .kh-supper) { display: flex; gap: 12px; } .kh .kh-supper { align-items: center; } .kh .kh-lead h2 { font-size: var(--kn-text-title); } .kh .kh-ads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--kn-line); font-size: var(--kn-text-small); }
+.kh .kh-names:empty { display: none; } .kh :is(.kh-supper, .kh-names, .kh-books) { margin-top: 12px; } .kh .kh-books ul { margin-top: 8px; display: grid; gap: 6px; } .kh .kh-books li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; } .kh .kh-books .kh-learnt { justify-content: flex-start; }
 .kh .kh-year { margin-bottom: 12px; } .kh .kh-year dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; } .kh .kh-year dt { font-size: var(--kn-text-small); color: var(--kn-soft); } .kh .kh-year dd { font: 400 var(--kn-text-title)/1 var(--kn-pixel); }
 @media ${CALM_QUERY} { .kh :is(.kh-say, .kh-steward) { transition: none; } }
 `;

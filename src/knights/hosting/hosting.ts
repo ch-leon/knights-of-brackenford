@@ -3,12 +3,12 @@
 // Pure. src/knights/game/hosting.ts joins it to the house.
 import type { Figure, HouseId } from '../../art/knights';
 import { branch, chance } from '../people/roll';
-import { COMPETITION_NUMBERS, TOURNEY_TUNING, type Offer, type Prize } from '../tourney';
-import { EVENTS, EXTRA_TEXT, FAME, GATE_TEXT, PURSE_TEXT, type EventId, type ExtraId, type GateId, type PurseId } from './content';
+import { COMPETITION_NUMBERS, sportOf, SPORTS, TOURNEY_TUNING, type Offer, type Prize } from '../tourney';
+import { EVENTS, EXTRA_TEXT, FAME, GATE_TEXT, PURSE_TEXT, type EventId, type ExtraId, type GateId, type PurseId, type TwistChoice } from './content';
 import { EXTRAS, GATES, HOSTING as H, PURSES } from './tuning';
 
-/** The four things you choose. */
-export interface Plan { event: EventId; purse: PurseId; gate: GateId; extra: ExtraId }
+/** What you choose. */
+export interface Plan { event: EventId; /** Only a joust can have one. */ twist?: TwistChoice; purse: PurseId; gate: GateId; extra: ExtraId }
 /** One you have paid for and are waiting to hold. */
 export interface Booked extends Plan { offerId: string; season: number; week: number }
 
@@ -67,6 +67,9 @@ export function forecast(plan: Plan, renown: number, fame: number): Forecast {
   };
 }
 
+/** Whether a twist would do anything. They only bend jousts. */
+export const canTwist = (event: EventId): boolean => sportOf(COMPETITION_NUMBERS[event]) === SPORTS.joust;
+
 /** What each place pays, in the words of the competition it borrows. */
 export function prizesFor(event: EventId, purse: PurseId): Prize[] {
   const { shape, prizes } = COMPETITION_NUMBERS[event], { crowns, renown } = PURSES[purse], shares = H.shares[shape === 'knockout' || shape === 'bridge' ? shape : 'other'];
@@ -75,9 +78,9 @@ export function prizesFor(event: EventId, purse: PurseId): Prize[] {
 
 /** The competition to put on the calendar. */
 export function offerFor(plan: Plan, house: { seed: number; name: string; season: number }, week: number): Offer {
-  const { title, pitch } = EVENTS[plan.event], id = `s${house.season}-w${week}-hosted-${plan.event}`;
+  const { title, pitch } = EVENTS[plan.event], { twist = 'none' } = plan, id = `s${house.season}-w${week}-hosted-${plan.event}`;
   return {
-    id, competition: plan.event, season: house.season, week, seed: branch(house.seed, id).int(0, 0x7fffffff),
+    id, competition: plan.event, season: house.season, week, seed: branch(house.seed, id).int(0, 0x7fffffff), ...(twist !== 'none' && canTwist(plan.event) ? { twist } : {}),
     hosted: { title: title.replace('{house}', house.name), pitch, level: PURSES[plan.purse].level, prizes: prizesFor(plan.event, plan.purse) },
   };
 }

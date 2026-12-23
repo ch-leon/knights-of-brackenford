@@ -7,6 +7,9 @@ export type QuestKind = (typeof QUEST_KINDS)[number];
 /** Who is asking. */
 export type QuestSource = 'liege' | 'villager' | 'event';
 
+/** The two ways a quest can end. */
+export type Ending = 'success' | 'failure';
+
 /** All the rules need to know about a knight. The house's own list is passed in, never kept here. */
 export interface QuestKnight { id: string; name: string; stats: Readonly<Record<StatId, number>> }
 
@@ -42,6 +45,14 @@ export interface Expedition {
 /** Everything the quests have brought in so far. The main game will pay these into its own books. */
 export interface Purse { coins: number; renown: number; land: number; gear: readonly GearFind[]; patrons: readonly string[]; knights: number }
 
+/** How a story stands. Kept under its first part. */
+export interface StoryMemory {
+  /** Times it has been played to an end. */
+  told: number;
+  /** The last part finished. Null once the story is over, until it starts again. */
+  last: { questId: QuestId; ending: Ending; week: number; names: readonly string[] } | null;
+}
+
 export type News =
   | { kind: 'arrived' | 'lapsed'; questId: QuestId }
   | {
@@ -50,6 +61,8 @@ export type News =
     reward: readonly RewardItem[];
     /** Weeks in the infirmary, 0 after a success. */
     hurtWeeks: number;
+    /** The story isn't over: another part will turn up. */
+    more?: boolean;
   }
   | { kind: 'tourney'; week: number; rode: readonly string[]; missed: readonly string[]; coins: number; renown: number };
 
@@ -62,6 +75,8 @@ export interface QuestState {
   hurt: Readonly<Record<string, number>>;
   /** Quests seen lately, and the first week each may turn up again. */
   resting: Readonly<Partial<Record<QuestId, number>>>;
+  /** Stories that have been started, by their first part. */
+  stories: Readonly<Partial<Record<QuestId, StoryMemory>>>;
   purse: Purse;
   /** What happened as this week began. Replaced every week. */
   news: readonly News[];

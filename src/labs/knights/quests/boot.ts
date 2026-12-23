@@ -1,16 +1,17 @@
 // src/labs/knights/quests/boot.ts — `/#questlab`: a quest board, a house of eight, and a Next week button.
 //
 // Saves nothing. The address carries the seed, so a good run can be sent to someone: #questlab?seed=12
+// To see how a story goes on, name a quest and its ending: #questlab?seed=12&after=siege-failure
 import { GEAR_ICONS, KNIGHTS, PORTRAITS, type KnightId } from '../../../art/knights';
 import {
-  atHome, costOfAbsence, endWeek, fitOf, isTourneyWeek, KIND_NAMES, nameList, nextTourney, previewQuest, questDef, reasonFor, rewardFor, sendQuest, SOURCE_NAMES, startQuests, whereabouts,
+  atHome, costOfAbsence, endWeek, fitOf, isTourneyWeek, KIND_NAMES, nameList, nextTourney, partNumber, pitchFor, previewQuest, questDef, reasonFor, recallFor, rewardFor, sendQuest, SOURCE_NAMES, whereabouts,
   type Expedition, type News, type Offer, type QuestState,
 } from '../../../knights/quests';
 import { button, h, labLink, picture, reloadOnHop } from '../controls';
 import { KNIGHTS_LAB_HASH, QUEST_LAB_HASH } from '../route';
 import { KNIGHTS_LAB_CSS } from '../style';
 import { bootPostcards, postcardPicture, postcardsRequested, POSTCARDS_HASH } from './postcards';
-import { hashFor, HOUSE, nextSeed, seedFromHash, togglePick } from './state';
+import { hashFor, HOUSE, nextSeed, openingFrom, seedFromHash, togglePick } from './state';
 import { QUEST_LAB_CSS } from './style';
 import { boardNews, FIT_NAMES, partyText, rewardText, weeks, whereText } from './words';
 
@@ -25,7 +26,7 @@ const portrait = (id: string, alt = ''): HTMLImageElement => picture(PORTRAITS[i
 export function bootQuestLab(): QuestLab {
   if (postcardsRequested(location.hash)) return bootPostcards();
   document.title = 'Quest lab · Knights of Brackenford';
-  let state = startQuests(seedFromHash(location.hash, nextSeed(Date.now() % 99_991)));
+  let state = openingFrom(location.hash, seedFromHash(location.hash, nextSeed(Date.now() % 99_991)));
   let tab: Tab = 'board', chosen: string | null = null, picked: string[] = [], lastTapped: string | null = null, tales: Tale[] = [], told = 0;
   /** The last thing that happened, said under the knights until one of them is tapped. */
   let note = '';
@@ -60,10 +61,10 @@ export function bootQuestLab(): QuestLab {
   // ── What the buttons do ──────────────────────────────────────────────────
   const offerNow = (): Offer | undefined => (tab === 'board' ? state.offers.find((o) => o.id === chosen) : undefined);
   const tripNow = (): Expedition | undefined => (tab === 'away' ? state.out.find((e) => e.offer.id === chosen) : undefined);
-  function begin(seed: number): void {
-    state = startQuests(seed); tab = 'board'; chosen = null; tales = []; told = 0;
+  function begin(seed: number, hash = hashFor(seed)): void {
+    state = openingFrom(hash, seed); tab = 'board'; chosen = null; tales = []; told = 0;
     note = FIRST;
-    history.replaceState(null, '', location.pathname + location.search + hashFor(seed));
+    history.replaceState(null, '', location.pathname + location.search + hash);
     settle();
   }
   /** Land on something worth reading whenever the choice has gone. */
@@ -112,7 +113,7 @@ export function bootQuestLab(): QuestLab {
     tabs.forEach((b, i) => b.setAttribute('aria-pressed', String((i === 0) === (tab === 'board'))));
     list.setAttribute('aria-label', tab === 'board' ? 'Quests on the board' : 'Quests under way');
     const cards = tab === 'board'
-      ? state.offers.map((o) => { const left = o.lastWeek - state.week; return card(o.id, o.questId, `${KIND_NAMES[questDef(o.questId).kind]} · ${left === 0 ? 'last week to answer' : `${weeks(left + 1)} to answer`}`, left === 0); })
+      ? state.offers.map((o) => { const left = o.lastWeek - state.week; return card(o.id, o.questId, `${KIND_NAMES[questDef(o.questId).kind]}${partNumber(o.questId) > 1 ? ` · Part ${partNumber(o.questId)}` : ''} · ${left === 0 ? 'last week to answer' : `${weeks(left + 1)} to answer`}`, left === 0); })
       : state.out.map((e) => card(e.offer.id, e.offer.questId, `Back in ${weeks(e.backWeek - state.week)} · ${nameList(e.party.map((k) => k.name))}`, false));
     list.replaceChildren(...(cards.length ? cards : [h('p', { class: 'ql-empty', text: tab === 'board' ? 'The board is bare. Turn the week and see who needs something.' : 'Everybody\'s home. Enjoy the quiet, or pick a quest.' })]));
     if (key) (cards.find((c) => c.getAttribute('data-key') === key) ?? tabs[tab === 'board' ? 0 : 1]!).focus({ preventScroll: true });
@@ -120,12 +121,13 @@ export function bootQuestLab(): QuestLab {
   function showQuest(): void {
     const offer = offerNow(), trip = tripNow(), questId = offer?.questId ?? trip?.offer.questId;
     if (!questId) { quest.replaceChildren(h('p', { class: 'ql-pitch', text: tab === 'board' ? 'Nothing waiting for an answer.' : 'Nobody is out on a quest.' })); return; }
-    const def = questDef(questId), fact = (name: string, text: string): HTMLElement[] => [h('dt', { text: name }), h('dd', { text })];
+    const def = questDef(questId), part = partNumber(questId), recall = recallFor(state, questId), fact = (name: string, text: string): HTMLElement[] => [h('dt', { text: name }), h('dd', { text })];
     quest.replaceChildren(
       ...(trip ? [h('div', { class: 'ql-card-away' }, postcardPicture(questId, 'away', trip.party.map((k) => k.id)))] : []),
-      h('div', { class: 'ql-head', attrs: { 'data-kind': def.kind } }, h('span', { class: 'ql-tag', text: KIND_NAMES[def.kind] }), h('h2', { text: def.title }), h('span', { class: 'ql-from', text: SOURCE_NAMES[def.source] })),
+      h('div', { class: 'ql-head', attrs: { 'data-kind': def.kind } }, h('span', { class: 'ql-tag', text: KIND_NAMES[def.kind] }), ...(part > 1 ? [h('span', { class: 'ql-tag is-part', text: `Part ${part}` })] : []), h('h2', { text: def.title }), h('span', { class: 'ql-from', text: SOURCE_NAMES[def.source] })),
       // The picture says the rest once they have gone.
-      ...(trip ? [] : [h('p', { class: 'ql-pitch', text: def.pitch })]),
+      ...(trip ? [] : [h('p', { class: 'ql-pitch', text: pitchFor(state, questId) })]),
+      ...(recall ? [h('p', { class: 'ql-recall' }, h('b', { text: 'Last time: ' }), h('span', { text: recall }))] : []),
       h('dl', { class: 'ql-facts' },
         ...(trip ? fact('Gone', `${nameList(trip.party.map((k) => k.name))}. Back in week ${trip.backWeek}.`) : fact('Takes', `${partyText(def.party)}, away for ${weeks(def.weeks)}`)),
         ...fact('Pays', rewardFor(questId).map(rewardText).join(', ')), ...fact('Or else', `Home hurt for ${weeks(def.hurt)}, with nothing`)));
@@ -175,7 +177,8 @@ export function bootQuestLab(): QuestLab {
     const def = questDef(tale.questId), names = nameList(tale.party.map((k) => k.name)), title = tale.success ? `${names} did it` : `${names} came home hurt`;
     const spoils = tale.success ? tale.reward.map((r) => h('li', {}, ...(r.kind === 'gear' ? [picture(GEAR_ICONS[r.gear.like])] : []), h('span', { text: rewardText(r) }))) : [h('li', { class: 'is-hurt', text: `Hurt for ${weeks(tale.hurtWeeks)}` }), h('li', { text: 'Nothing to show for it' })];
     veil.replaceChildren(box({ 'data-won': String(tale.success), 'data-kind': def.kind }, title, h('div', { class: 'ql-postcard' }, postcardPicture(tale.questId, tale.success ? 'won' : 'lost', tale.party.map((k) => k.id))), h('header', {}, h('div', { class: 'ql-faces' }, ...tale.party.map((k) => portrait(k.id, k.name))), h('div', {}, h('h2', { text: title }), h('p', { text: `${def.title} · ${Math.round(tale.chance * 100)}% chance` }))),
-      h('p', { text: tale.story }), h('ul', { class: 'ql-spoils', attrs: { 'aria-label': tale.success ? 'Rewards' : 'The damage' } }, ...spoils)));
+      h('p', { text: tale.story }), h('ul', { class: 'ql-spoils', attrs: { 'aria-label': tale.success ? 'Rewards' : 'The damage' } }, ...spoils),
+      ...(tale.more ? [h('p', { class: 'ql-more', text: 'You haven\'t heard the last of this.' })] : [])));
   }
   function sync(): void {
     const { coins, renown, land, gear, patrons, knights } = state.purse, due = nextTourney(state.week) - state.week;
@@ -186,6 +189,7 @@ export function bootQuestLab(): QuestLab {
   }
 
   const unhop = reloadOnHop(QUEST_LAB_HASH);
-  begin(state.seed);
+  // Keep an `after` in the address, so a reload opens the same story.
+  begin(state.seed, /[?&]after=/.test(location.hash) && seedFromHash(location.hash, -1) === state.seed ? location.hash : undefined);
   return { root, state: () => state, stop: () => { unhop(); root.remove(); style.remove(); } };
 }

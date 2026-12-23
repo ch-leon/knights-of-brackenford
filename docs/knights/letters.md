@@ -1,7 +1,7 @@
 # Letters from the neighbours
 
-**Draft.** A lord or lady for each of the seven rival houses, who write to you. Built to be played in a lab
-first; nothing here is in the main game yet.
+**Draft.** A lord or lady for each of the seven rival houses, who write to you. Played in a lab,
+and joined to the house game with a screen of its own.
 
 - Rules: `src/knights/neighbours/`. Every number is in `tuning.ts`, every word in `content.ts`.
 - Lab: `src/labs/knights/letters/`, opened at `#letterlab` (`#letterlab?seed=12` replays one game).
@@ -55,11 +55,11 @@ If a letter is ever to mention a rider's feud, it should be handed in as plain d
 
 Rerun it with `LETTER_SURVEY=1 npx vitest run tests/knights/neighbours.test.ts`.
 
-## For the main game
+## In the house game
 
-- Keep a `neighbours` field beside `house`, made by `startNeighbours(house)`.
-- Call `hearResult()` with each finished competition, before the week ends.
-- Hand `neighboursStep()` to `endWeek()`, and call `answerLetter()` from the screen.
+`src/knights/game/neighbours.ts` joins it to the [list of systems](house-game.md): the week's competitions are heard as the
+week ends, and letters come in time for the next. The screen is `src/knights/ui/letters.ts`. Its button appears in
+week 2, because week 1 has enough going on. A house saved before there were letters gets its neighbours when it loads.
 
 ## Open, for Leon
 

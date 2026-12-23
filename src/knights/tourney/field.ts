@@ -46,7 +46,7 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats }: Entrant): Entrant => ({ id, name, house, order, stats });
+const entrant = ({ id, name, house, order, stats, traits }: Entrant): Entrant => ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}) });
 
 /** Someone passing through, good enough for this company and allowed to ride. */
 function wanderer(offer: Offer, n: number, yours: HouseId): Entrant {

@@ -1,12 +1,11 @@
 // The house game with no screens: starting, entering, the week turning, and a save that comes back the same.
 import { describe, expect, it } from 'vitest';
 import {
-  canEnter, chances, CHECKS, checkCompetitions, checkHouse, enterCompetition, finish, finishedIn, gameFrom, hear, isOver, latest, leaveThemToIt, LINES, newGame, nextJoust, nextWeek,
-  onThisWeek, playable, rideCall, riderIn, saveOf, SCREENS, SYSTEMS, toMine, whyNot, whyNotEnter, type Game,
+  callIn, canEnter, chances, CHECKS, checkCompetitions, checkHouse, enterCompetition, finish, finishedIn, gameFrom, hear, isOver, latest, leaveThemToIt, LINES, newGame, nextWeek,
+  onThisWeek, playable, rideCall, riderIn, saveOf, sportFor, SCREENS, SYSTEMS, toMine, whyNot, whyNotEnter, type Game,
 } from '../../src/knights/game';
 import { SEASON, turnOf, whereabouts } from '../../src/knights/house';
-import { COMPETITION_NUMBERS, seasonCalendar } from '../../src/knights/tourney';
-import { CALLS } from '../../src/match/joust';
+import { COMPETITION_NUMBERS, seasonCalendar, SPORTS } from '../../src/knights/tourney';
 
 const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
 /** Out to text and back, as a save does it, through every check. */
@@ -27,8 +26,8 @@ function playWeek(game: Game, each: (g: Game) => Game = (g) => g): Game {
     g = must(enterCompetition(g, offer.id, free));
     for (let i = 0; !isOver(g.competitions.running!); i++) {
       g = toMine(g);
-      if (!nextJoust(g.competitions.running!)) break;
-      g = each(rideCall(g, CALLS[i % 3]!).game);
+      if (isOver(g.competitions.running!)) break;
+      g = each(callIn(g, SPORTS[sportFor(offer.competition)].calls[i % 3]!).game);
     }
     g = finish(g).game;
     expect(finishedIn(g, offer.id)).toBeDefined();

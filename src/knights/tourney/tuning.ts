@@ -73,6 +73,8 @@ export const TOURNEY_TUNING = {
   offers: { ordinary: 2, beside: 1, grandWeek: 1 },
   /** The same one doesn't come round again within this many weeks. */
   rest: 3,
+  /** The share of a season's jousts with a twist of the day, and the first weeks of season 1, which have none while you learn. */
+  twists: { share: 1 / 3, quiet: 2 },
   field: {
     /** How far, in rating points, a rider's place in the queue can wander. Higher mixes the fields up more. */
     wander: 7,
@@ -115,4 +117,14 @@ export const TOURNEY_TUNING = {
   contestXp: { round: 5, won: 10 },
   /** The chance that a fall leaves a knight hurt, and for how many weeks. */
   hurt: { chance: 0.3, weeks: [1, 2] as const },
+} as const;
+
+/** The tent between rounds (tent.ts). A mend and a rest put right all the wear of their kind. */
+export const TENT_TUNING = {
+  /** For a calmed knight: how many times in the next joust, and the share of being out-called that still counts then. */
+  calm: { uses: 1, lost: 0.4 },
+  /** For a rested horse: how many times in the next joust a scrape on a spur breaks the lance. */
+  rest: { uses: 1 },
+  /** For a rival Pip has watched: how often their tell is true in the first pass. */
+  spy: { honest: 1 },
 } as const;

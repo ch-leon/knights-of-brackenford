@@ -31,6 +31,8 @@ A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)
 - **`place: 'home'`** gives it a button in the village's bottom left corner. There is room for about five at 844 wide.
   Use `when` to keep it away until it is needed.
 - **`at: 'keep'`** gives it a button when that building is tapped, which takes no room in the corner.
+- **`post`** gives an `inside` screen a row in the post bag, for somebody writing to you. The Post button is the letters
+  screen's, and one button serves everybody who writes.
 - **Build it from `screen()`, `button()` and `picker()`** in `src/knights/ui/`. One gold button at most, in the bottom right.
 - **The desk** is everything round it. `desk.set(game)` saves by itself. Call `desk.saveNow()` before showing the outcome of
   a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
@@ -44,16 +46,23 @@ it is in the football game's first load.
 - **The first day unfolds:** Build comes first, on a sparring ring already in its best place. The notice and Next week
   come after it, or after 20 seconds. Knights, Calendar and Crier arrive in week 2.
 - **A minute in the village at 1× is one week.** At the end of it everyone waits for you to press Next week.
-- **Closing the game anywhere is safe,** a joust included: each call is saved before its pass is shown.
-- **Not here yet:** hiring, quests, gear and the odd contests. Those have rules, but no screen in this game.
+- **Closing the game anywhere is safe,** in the middle of a joust or any other contest included: each call is saved
+  before it is shown.
+- **Quests** arrive in week 3. At most three knights can be out at once, so there is always a choice of riders. The
+  Crier has a button to the ending when somebody comes home.
+- **Not here yet:** hiring and gear. Those have rules, but no screen in this game.
 
 ## The rules this step added
 
 - **Season 1 opens the same way for everybody:** Trial by Joust in week 1, the Pig Fair Tilt in week 2
   ([first ten minutes](first-ten-minutes.md)).
-- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides.
+- **A competition with no screen is never on the calendar.** `playable()` in `competitions.ts` decides. To add one that
+  isn't a joust, put its sport in `ON_SCREEN` there and an opener in `OPENERS` in `src/knights/ui/screens/contest.ts`.
 - **One competition at a time.** Finish one before you enter the next that week.
+- **Between two jousts comes [the tent](competitions.md#the-tent-between-rounds),** with time for one job.
 - **Walk out halfway and your knights finish without you** when the week ends.
+- **The twist of the day** is named on the calendar from the season's first day, and explained on this week's cards and
+  the entry page. The chances shown there already count it ([competitions](competitions.md)).
 - **The Grand Tourney is by invitation.** The first seven in the season's race ride, and a local hero
   ([competitions](competitions.md#the-race-to-the-grand-tourney)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.
