@@ -1,10 +1,10 @@
-// src/labs/knights/joust/script.ts — one pass as a film: where everything is at any moment.
+// src/knights/joust/script.ts — one pass as a film: where everything is at any moment.
 //
 // The sim has already decided the pass. This turns its result into positions, frames and a camera,
 // all as plain functions of time, so a replay is the same film run again. World units are art
 // pixels: x runs right with 0 at the middle of the tilt, and height is up from the lane.
-import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type State } from '../../../art/knights';
-import { OUTCOMES, other, type Call, type JoustMatch, type Outcome, type PassResult, type Side } from '../../../match/joust';
+import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type State } from '../../art/knights';
+import { OUTCOMES, other, type Call, type JoustMatch, type Outcome, type PassResult, type Side } from '../../match/joust';
 
 /** Where each rider waits, either side of the middle. */
 export const START = 320;

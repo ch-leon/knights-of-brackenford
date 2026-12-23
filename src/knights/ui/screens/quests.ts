@@ -2,12 +2,13 @@
 // and who should go, and who is still out there. One list on the left, the chosen one on the right.
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
-import { portraitOf } from '../../../labs/knights/folk';
 import { el } from '../../../ui/dom';
 import { candidates, homeThisWeek, mostFor, outing, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Desk, type Game, type Homecoming, type OpenScreen } from '../../game';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { KIND_NAMES, nameList, partNumber, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem } from '../../quests';
-import { button, ensureHouseStyles, mark, screen, toned } from '..';
+import { crowns, face } from '../faces';
+import { button, screen, toned } from '../parts';
+import { plural } from '../words';
 
 export const QUESTS_CSS = `
 .kn .qs { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 14px; height: 100%; }
@@ -21,9 +22,9 @@ export const QUESTS_CSS = `
 .kn .qs-recall { color: var(--kn-soft); } .kn .qs-recall b, .kn .qs-more { color: var(--kn-gold); font-weight: 600; }
 .kn .qs-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; } .kn .qs-facts dt { color: var(--kn-soft); }
 .kn .qs-party { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--kn-size-gap); }
-.kn .qs-party .kn-btn { padding: 5px 4px; justify-content: flex-start; } .kn .qs-party img { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; }
+.kn .qs-party .kn-btn { padding: 5px 4px; justify-content: flex-start; }
 .kn .qs-party b { font: 400 var(--kn-text-name)/1 var(--kn-pixel); } .kn .qs-party .kn-btn[aria-pressed="true"] small { color: inherit; }
-.kn .qs-party .kn-btn[aria-disabled="true"] img { filter: grayscale(1) brightness(.6); }
+.kn .qs-party .kn-btn[aria-disabled="true"] .kh-face { filter: grayscale(1) brightness(.6); }
 .kn .qs-odds { display: flex; align-items: center; gap: 14px; min-height: 60px; } .kn .qs-odds > div { display: grid; gap: 2px; }
 .kn .qs-card canvas { display: block; width: min(100%, 384px); aspect-ratio: 256 / 160; image-rendering: pixelated; border: 4px solid #f4ead2; border-radius: 3px; }
 .kn .qs-tale { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 14px; align-items: start; } .kn .qs-tale > div { display: grid; gap: 8px; }
@@ -33,7 +34,7 @@ export const QUESTS_CSS = `
 const STYLE_ID = 'kn-quest-styles';
 
 const FITS: Readonly<Record<Fit, string>> = { ideal: 'Ideal', good: 'Good', fair: 'Fair', poor: 'Poor' };
-export const weeks = (n: number): string => (n === 1 ? '1 week' : `${n} weeks`);
+const weeks = (n: number): string => plural(n, 'week');
 export function rewardWords(r: RewardItem): string {
   switch (r.kind) {
     case 'coins': return `${r.amount} crowns`;
@@ -56,7 +57,6 @@ export const questList = (game: Game): Pick[] => [
 ];
 
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
-  ensureHouseStyles();
   if (!document.getElementById(STYLE_ID)) document.head.append(el('style', { text: QUESTS_CSS, attrs: { id: STYLE_ID } }));
   const node = el('div', { attrs: { style: 'display:contents' } }), painted = new Map<string, HTMLCanvasElement>();
   let chosen = about ?? null, party: string[] = [], lastTapped: string | null = null;
@@ -117,7 +117,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const def = questDef(offer.questId), { pitch, recall } = questWords(game, offer), all = candidates(game, offer), seen = outing(game, offer.id, party), about = all.find((c) => c.knight.id === lastTapped);
     const tiles = all.map(({ knight: k, busy, fit }) => {
       const b = el('button', { class: 'kn-btn', attrs: { type: 'button', 'data-knight': k.id, 'aria-pressed': String(party.includes(k.id)), 'aria-label': `${k.name}. ${busy ?? `${FITS[fit]} for this quest`}`, ...(busy ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!busy) tap(offer, k.id); else desk.say(`${k.name}: ${busy.toLowerCase()} to go.`); } });
-      b.append(portraitOf(k, game.house.colours), el('b', { text: k.name }), el('small', {}, busy ?? toned(fit === 'poor' ? 'bad' : fit === 'fair' ? 'mixed' : 'good', FITS[fit])));
+      b.append(face(k, game.house.colours, 48), el('b', { text: k.name }), el('small', {}, busy ?? toned(fit === 'poor' ? 'bad' : fit === 'fair' ? 'mixed' : 'good', FITS[fit])));
       return b;
     });
     return [
@@ -156,7 +156,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       const go = button(party.length > 1 ? `Send ${party.length}` : 'Send', () => send(now.offer), { kind: 'main' });
       go.block(whyNotSend(game, now.offer.id, party)); right.push(go.node);
     }
-    node.replaceChildren(screen({ title: 'Quests', back, status: [el('span', {}, mark('chosen'), ` ${game.house.crowns} crowns`)], body: [el('div', { class: 'qs' }, list(game, all), one)], right }));
+    node.replaceChildren(screen({ title: 'Quests', back, status: [crowns(game.house.crowns)], body: [el('div', { class: 'qs' }, list(game, all), one)], right }));
     ['.qs-list', '.qs-one'].forEach((s, i) => { const box = node.querySelector(s); if (box) box.scrollTop = scroll[i]!; });
     if (focus) node.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }

@@ -48,8 +48,8 @@ export function choice<T extends string | number>(
   return { node, show: (value) => { for (const [item, b] of buttons) b.setAttribute('aria-pressed', String(item === value)); } };
 }
 
-export const knightPicker = (onPick: (id: KnightId) => void): Choice<KnightId> => choice('Knight', KNIGHT_IDS,
-  (id) => ({ face: picture(PORTRAITS[id]), label: `${KNIGHTS[id].name}, ${KNIGHTS[id].order}`, class: 'kl-face' }), onPick, 'kl-grid kl-four');
+export const knightPicker = (onPick: (id: KnightId) => void): Choice<string> => choice<KnightId>('Knight', KNIGHT_IDS,
+  (id) => ({ face: picture(PORTRAITS[id]), label: `${KNIGHTS[id].name}, ${KNIGHTS[id].order}`, class: 'kl-face' }), onPick, 'kl-grid kl-four') as Choice<string>;
 
 const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 export const housePicker = (onPick: (id: HouseId) => void): Choice<HouseId> => choice('House colours', HOUSE_IDS,

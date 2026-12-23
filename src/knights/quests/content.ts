@@ -21,6 +21,8 @@ export interface QuestText {
   gear?: GearFind;
   /** Who is grateful, on quests that pay a patron. */
   patron?: string;
+  /** Who turns up, on quests that pay a knight: how they are styled, and their one line on the past. */
+  joins?: { titles: readonly ('Sir' | 'Dame')[]; background: string };
 }
 
 export const KIND_NAMES: Readonly<Record<QuestKind, string>> = { search: 'Search', war: 'War', court: 'Court', monster: 'Monster' };
@@ -144,6 +146,7 @@ const quests = {
     why: { piety: 'It takes a kind ear and a straight face.', speed: 'There are nine villages to ask.' },
     success: 'In the ninth village {party} found a pond-keeper with exactly the same list. There was a long silence, then a lot of talk about newts. The wandering knight is yours. So are some frogs.',
     failure: '{party} asked around nine villages and got slapped in eight. In the ninth it was a whole family. The wandering knight has decided to focus on the frogs.',
+    joins: { titles: ['Sir', 'Dame'], background: 'Wandered for years with a list. Has stopped wandering, and brought the frogs.' },
   },
   dragonWedding: {
     kind: 'court', source: 'event', title: 'The dragon is getting married',
@@ -159,6 +162,7 @@ const quests = {
     why: { speed: 'There is dancing. There is so much dancing.', piety: 'The manners are judged by four bishops.' },
     success: '{lead} won the dancing, the manners and the napkin folding, wished the niece all the best, and left. The niece caught up at the second milestone with a sword and a packed lunch, asking about beds.',
     failure: '{lead} got through the manners and most of the napkins. Then came the dancing. Two bishops and a candlestick came down on the same toes, and they were {lead}\'s. The niece is still looking for a way out.',
+    joins: { titles: ['Dame'], background: 'The Duchess of Marl\'s niece. Left home with a sword, a packed lunch and no plans to marry.' },
   },
   ghost: {
     kind: 'court', source: 'villager', title: 'Two hundred years late',

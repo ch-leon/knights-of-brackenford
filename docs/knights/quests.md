@@ -1,7 +1,7 @@
 # Quests
 
 **Draft.** The rules built for `#questlab`, for Leon to play and change. What Leon has already
-decided is in the [bible](bible.md), sections 7, 8 and 10. Nothing here is in the main game yet.
+decided is in the [bible](bible.md), sections 7, 8 and 10. The house game has its own quest board ([how](house-game.md)).
 
 - Rules: `src/knights/quests/`. Every number is in `tuning.ts`, every word in `content.ts`,
   except the later parts of stories, which are in `stories.ts`.
@@ -93,12 +93,12 @@ Rerun it with `QUEST_SURVEY=300 npx vite-node tests/knights/questBots.ts`.
 
 ## Open, for Leon
 
-- The [cut-over plan](cutover-plan.md) suggests about three knights out on quests at a time. The lab has
-  no limit, so you can feel the difference. Do you want one? A war can take four.
+- The house game lets three knights out on quests at a time, as the [cut-over plan](cutover-plan.md) suggests. The lab has
+  no limit, so you can feel the difference. Is three right? A war can take four.
 - Should turning down your liege cost you something? Now, every quest can be ignored for free.
 - When several knights fail together, should all of them come home hurt? Now they do.
 - Should a knight get better, or gain a trait, from a quest?
 - Should ignoring a story ever end it, or change it? Now it waits for you for ever.
 - Can you call a knight home early? Now you can't.
-- What are land, patrons and renown worth in the main game? They only add up here.
-- A new knight is only counted. The recruit work should decide who turns up.
+- What are land, patrons and gear worth? They only add up in the lab. The [house](house.md#what-quests-bring-home) has a first
+  answer for each, and decides who a new knight is.
