@@ -6,7 +6,7 @@
 - **Draft:** Claude's proposal. Read it, then keep it, change it or cut it.
 - **Open:** a question that needs Leon's answer.
 
-Last updated 23 December 2026.
+Last updated 24 December 2026.
 
 ---
 
@@ -118,8 +118,14 @@ not NRL Sim's 30, so each one matters.
 - A knight's card shows **all six stats**.
 - A knight **can change class**, for money or with a special item.
 - **Horses have stats.**
-- **Nobody dies.** A knight can be hurt, in a tourney or on a quest, and heals in the infirmary.
 - Money is called **crowns** for now.
+
+**Decided** (24 December 2026, in place of "nobody dies"): a knight **can die, rarely**, and only in a war, a plot or a
+dungeon. Never from sport or bad luck, and always after a warning the player could have read. Everywhere else a knight is
+only hurt, and heals in the infirmary. None of those three is built, so today nobody dies.
+
+**Draft:** knights have loyalty, contracts and ages, and rival houses trade them:
+[Release 1 specs](release-1/README.md).
 
 **Open.** To write together:
 
@@ -240,3 +246,5 @@ and monsters are fair game for a joke, and the limits in NRL Sim's
 | 2026-12-23 | Nobody dies; knights are only hurt | Leon |
 | 2026-12-23 | A lot of different types of tourneys and competitions to enter | Leon |
 | 2026-12-23 | Odd competitions too, not just fighting | Leon |
+| 2026-12-24 | Knights can die, rarely: only in wars, plots and dungeons, never from sport or bad luck, always after a warning. Replaces "Nobody dies" | Leon |
+| 2026-12-24 | The first deep systems to spec are your knights and the seven rival houses | Leon |
