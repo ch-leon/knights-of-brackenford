@@ -3,7 +3,7 @@
 export const LETTERS_CSS = `
 .kn-body:has(> .kn-lt) { overflow: hidden; padding-block: 0; }
 .kn-lt { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(210px, 30%) minmax(0, 1fr); gap: 12px; }
-.kn-lt-list, .kn-lt-page { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-block: 10px; display: grid; align-content: start; grid-auto-rows: max-content; gap: var(--kn-size-gap); scrollbar-width: thin; scrollbar-color: var(--kn-line) transparent; }
+.kn-lt-list, .kn-lt-page { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding-block: 10px calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; align-content: start; grid-auto-rows: max-content; gap: var(--kn-size-gap); scrollbar-width: thin; scrollbar-color: var(--kn-line) transparent; }
 .kn-lt-page:focus { outline: none; }
 .kn .kn-lt-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 0 10px; justify-items: start; align-items: center; padding: 5px 10px; text-align: left; }
 .kn .kn-lt-other { grid-template-columns: minmax(0, 1fr); border-style: double; border-width: 3px; }
