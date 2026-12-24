@@ -14,6 +14,7 @@ import {
 } from '../tourney';
 import { asSeen, settleHats } from './hats';
 import { rivalsOf } from './houses';
+import { rememberResult } from './memory';
 import { isOpen } from './opening';
 import { remember } from './rivals';
 import { afterStranger, strangerFigure } from './stranger';
@@ -171,7 +172,7 @@ export function finish(game: Game): { game: Game; result: CompetitionResult; new
   const { house, stranger, news } = afterStranger(paid.house, game, c);
   const rivalWays = { ...game.competitions.rivalWays };
   for (const [who, ways] of Object.entries(result.ways)) if (!c.mine.includes(who)) rivalWays[who] = addWays(rivalWays[who] ?? {}, ways);
-  return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  return { result, news: [...paid.news, ...news], game: with_({ ...rememberResult(game, c.offer, result), rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };

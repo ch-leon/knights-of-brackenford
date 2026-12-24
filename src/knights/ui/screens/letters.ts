@@ -2,10 +2,10 @@
 // letter with its answers beside them. Anyone else who writes has a row above them that opens their own page. `about` is a rival house's id, to open on that neighbour.
 import { HOUSES, isHouseId, type HouseId } from '../../../art/knights/palette';
 import { el, hintScroll } from '../../../ui/dom';
-import { postRows, type Desk, type Game, type OpenScreen, type PostRow } from '../../game';
+import { answerPost, postRows, type Desk, type Game, type OpenScreen, type PostRow } from '../../game';
 import { turnOf } from '../../house';
 import {
-  answerLetter, cantAnswer, crownsFor, FEELING_NAMES, feelingOf, fill, letterOf, LETTERS_TUNING, neighbourAt, NEIGHBOURS,
+  cantAnswer, crownsFor, FEELING_NAMES, feelingOf, fill, letterOf, LETTERS_TUNING, neighbourAt, NEIGHBOURS,
   type Answer, type Feeling, type Neighbour, type Post,
 } from '../../neighbours';
 import { LETTERS_CSS } from '../lettersStyle';
@@ -38,7 +38,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
 
   function choose(house: HouseId): void { chosen = house; draw(); list.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus({ preventScroll: true }); }
   function answer(post: Post, choice: number): void {
-    const got = answerLetter(desk.game(), post.letter, choice);
+    const got = answerPost(desk.game(), post.letter, choice);
     if (!got.ok) { desk.say(got.message); return; }
     replies[post.house] = { said: fill(letterOf(post.letter).answers[choice]!.say, post.details), then: got.then, was: got.was, now: got.now, turn: turnOf(got.game.house) };
     desk.set(got.game);
