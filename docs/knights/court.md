@@ -15,7 +15,7 @@ the numbers are first guesses in `src/knights/court/tuning.ts`.
 
 It opens in week 8, and the keep's rooms wait until week 15 to make space for it.
 
-1. **Anything that ends that week.** Nothing does yet: contracts and bids will.
+1. **Anything that ends that week.** So far that is a knight who has just said this season is their last. Contracts and bids will come here too.
 2. **Up to two knights with something on their mind,** the strongest first. How strong is mostly read from the [long memory](memory.md).
 3. **One small matter from the village,** if there is room.
 
@@ -23,8 +23,8 @@ It opens in week 8, and the keep's rooms wait until week 15 to make space for it
 - The same person stays away for three weeks, and nobody else brings the same matter up for a while either.
 - In weeks 4 and 12 only something that ends gets in.
 
-Over 100 bot houses of each kind and four seasons, a sensible house has nobody at court in 35% of weeks, one person in 31%, two in 25% and three in 9%.
-Houses that raise beginners, buy stars or never hire are between 35% and 40% empty. The spec asks for 25% to 40%.
+Over 100 bot houses of each kind and four seasons, a sensible house has nobody at court in 37% of weeks, one person in 32%, two in 23% and three in 7%.
+Houses that raise beginners, buy stars or never hire are between 37% and 39% empty. The spec asks for 25% to 40%.
 
 ## Answers
 
@@ -41,6 +41,7 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 
 | Matter | Why they come |
 |---|---|
+| `lastSeason` | They have said this is their [last season](house.md#getting-older). They come on its first morning if they are at home, and go when it ends whatever you say |
 | `leftAtHome` | You left them out of a main event |
 | `backPay` | A week of wages went unpaid. One knight speaks for everybody |
 | `quarrel` | Two knights are Not Speaking, and each wants you to say they are right |

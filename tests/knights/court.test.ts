@@ -42,13 +42,13 @@ describe('who comes', () => {
     const empty = mean(court.map((n) => Number(n === 0)));
     expect(empty).toBeGreaterThan(0.25); expect(empty).toBeLessThan(0.4);
   }, 60_000);
-  it('is never the same person twice within three weeks, or twice in a morning, even if nobody is ever answered', () => {
+  it('is never the same person twice in a morning, or twice within three weeks unless it can’t wait, even if nobody is ever answered', () => {
     for (let seed = 1; seed <= 10; seed++) {
       const last = new Map<string, number>();
       for (let g = start(seed), i = 0; i < 40; i++, g = nextWeek(g)) {
         const turn = turnOf(g.house), all = waitingAtCourt(g), fresh = all.filter((v) => v.since === turn);
         expect(all.length).toBeLessThanOrEqual(COURT.most); expect(new Set(all.map((v) => v.who)).size).toBe(all.length);
-        for (const v of fresh) { expect(turn - (last.get(v.who) ?? -99), v.who).toBeGreaterThanOrEqual(COURT.away); last.set(v.who, turn); }
+        for (const v of fresh) { if (v.matter !== 'lastSeason') expect(turn - (last.get(v.who) ?? -99), v.who).toBeGreaterThanOrEqual(COURT.away); last.set(v.who, turn); }
       }
     }
   });
@@ -66,9 +66,30 @@ describe('who comes', () => {
   });
 });
 
+describe('somebody in their last season', () => {
+  const end = weeksOn(start(), 11), told: Game = nextWeek({ ...end, ageing: { notices: {}, best: {} } });
+  const says = (g: Game, id: string): Game => ({ ...g, ageing: { ...g.ageing, notices: { [id]: turnOf(g.house) - 1 + 12 } } });
+  const m = MATTERS.find((o) => o.id === 'lastSeason')!;
+  it('comes the morning after they said so, and nobody loses anything by not answering', () => {
+    const g = says(told, 'cael'), [c] = m.callers(g);
+    expect(c).toMatchObject({ who: 'cael', ends: true });
+    expect(m.callers(nextWeek(g))).toEqual([]);
+    const { game, visit } = visited('lastSeason', 'cael', [...c!.about!], g);
+    expect(kinds(nextWeek({ ...game, court: { ...game.court, waiting: [{ ...visit, until: visit.since }] } }), 'cael').filter((k) => k === 'unanswered')).toEqual([]);
+  });
+  it('is never asked to teach somebody who is past learning', () => {
+    const old: Game = { ...told, house: { ...told.house, knights: told.house.knights.map((k) => ({ ...k, age: 30 })) } };
+    expect(m.callers(says(old, 'cael'))[0]!.about).toEqual([]);
+    for (const id of ['lastSeason', 'thanks', 'leftAtHome'] as const) {
+      const { game, visit } = visited(id, 'cael', [], old), { answers } = sceneAt(game, visit);
+      expect(answers.length, id).toBeGreaterThanOrEqual(2); expect(answers.some((a) => a.more?.includes('earns a lot')), id).toBe(false);
+    }
+  });
+});
+
 describe('every matter', () => {
   const about: Partial<Record<MatterId, [string, string[]]>> = {
-    leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
+    leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], lastSeason: ['cael', ['pip']], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
     portrait: ['quill', ['cael', 'torra']], wedding: ['joan', ['pip']], gooseBed: ['cael', ['torra']],
   };
   it('has a name for "why?", and no two things share one id', () => {
