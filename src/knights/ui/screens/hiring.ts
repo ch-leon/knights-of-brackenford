@@ -3,10 +3,10 @@ import { STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import { afterHiring, asksFor, hasSaid, hireSworn, isOpen, refusesOath, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
 import { hire, HOUSE, overallOf, type HouseState } from '../../house';
-import { keyStats, OATHS, type Candidate, type Recruit } from '../../people';
+import { keyStats, learns, OATHS, type Candidate, type Recruit } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
-import { oathWords, statList, traitList } from '../people';
+import { oathWords, statList, traitList, yearsText } from '../people';
 import { list, plural } from '../words';
 
 /** Where they would come among your own. */
@@ -51,7 +51,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!c) { card.replaceChildren(el('p', { text: 'The gate is quiet. Somebody new turns up every week.' })); return; }
     const r = c.recruit, oath = asksFor(desk.game(), r), may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
     card.replaceChildren(
-      el('div', { class: 'kh-who' }, face(r, r.house, 84), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}, aged ${r.age}` }), el('p', { text: `Rated ${r.overall}, could reach ${r.potential}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} ${r.mount.name ? `Rides ${r.mount.name}` : 'Rides a horse with no name'}, a ${r.mount.coat}.` }))),
+      el('div', { class: 'kh-who' }, face(r, r.house, 84), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}` }), el('p', { text: yearsText(r.age) }), el('p', { text: `Rated ${r.overall}${learns(r.age) ? `, could reach ${r.potential}` : ''}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} ${r.mount.name ? `Rides ${r.mount.name}` : 'Rides a horse with no name'}, a ${r.mount.coat}.` }))),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wages go from ', crowns(bill.from), ' to ', crowns(bill.to), ' a week'),
         ...(can ? [weeks < 2 ? toned('bad', weeks ? 'That leaves only 1 week of wages in the purse' : 'That leaves less than a week of wages in the purse') : el('span', { text: `That leaves ${weeks} weeks of wages in the purse` })] : []), el('span', { class: 'kn-soft', text: `${staying(c)}.` })),
       ...(can && squeezed && free <= house.waiting.length ? [toned('bad', `${squeezed.name} was promised a bed, and this could be it.`)] : []),

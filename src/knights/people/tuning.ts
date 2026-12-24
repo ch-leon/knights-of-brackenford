@@ -93,6 +93,27 @@ export const BOARD = {
   opening: [1, 4] as Range,
 } as const;
 
+/** What the years do (ageing.ts), yours and the rivals' alike. A season is a year. */
+export const AGEING = {
+  /** From this birthday nothing teaches them anything more: not the yards, a win or a book. */
+  holds: 28,
+  /** From this one they lose a little every season. */
+  fades: 35,
+  /** Points off each of these, every season from that age. Piety never fades, so an old Cleric stays a good one. */
+  fade: [
+    { from: 35, stats: ['speed', 'strength'], points: [1, 3] },
+    { from: 40, stats: ['melee', 'defense', 'archery'], points: [1, 2] },
+  ] as readonly { from: number; stats: readonly StatId[]; points: Range }[],
+  retires: {
+    /** From this birthday they may say that the season ahead is their last, with these odds each year. The last one goes on for ever. */
+    from: 46, odds: [0.25, 0.35, 0.5, 0.7, 1] as readonly number[],
+    /** This far below the best they were ever rated, they say so at any age. */
+    fallen: 15,
+  },
+  /** For a knight from an old save whose age nobody wrote down. */
+  unknown: 30,
+} as const;
+
 /** From these ages: grey hair is likely, and a face is lined. Below `beard` nobody can grow one. */
 export const LOOK_AGES = { grey: 44, lined: 45, beard: 20 } as const;
 export const LOOK_ODDS = { grey: 0.75, mark: 0.35, horseNamed: 0.75 } as const;

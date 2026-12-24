@@ -18,7 +18,7 @@ const SITES = [{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, 
 const start = (over: Partial<HouseState> = {}, seed = 7): HasTown => {
   const fresh = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
   // Without their traits, so these are the rules for anybody. What traits change is in habits.test.ts.
-  const house = { ...fresh, knights: fresh.knights.map((k) => ({ ...k, traits: [] })), ...over };
+  const house = { ...fresh, knights: fresh.knights.map((k) => ({ ...k, traits: [], age: Math.min(27, k.age!) })), ...over };
   return deepFreeze({ house, village: openTown(house, { land: LAND, buildings: SITES }) });
 };
 const week = (g: HasTown): HasTown => deepFreeze(endWeek(g, [villageStep<HasTown>()]));

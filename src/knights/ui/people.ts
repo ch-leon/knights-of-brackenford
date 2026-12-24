@@ -3,15 +3,25 @@
 import { TELLTALES, telltaleArt, telltalesOf, STAT_IDS, STAT_NAMES, type Telltale } from '../../art/knights';
 import { el } from '../../ui/dom';
 import { toCanvas } from '../joust/canvas';
-import { OATH_TEXT, TRAITS, type OathId, type Stats } from '../people';
+import { AGEING, learns, OATH_TEXT, reachOf, TRAITS, yearsOf, type OathId, type Stats } from '../people';
 import { statIcon } from './faces';
 import { toned } from './parts';
 
-export function statList(who: { stats: Stats; ceilings: Stats }): HTMLElement {
+/** What the years are doing to somebody, and whether this is their last. */
+export function yearsText(age: number | undefined, last = false): string {
+  const at = `Aged ${age ?? 'nobody knows what'}`, years = yearsOf(age);
+  if (last) return `${at}. This is their last season, and then they retire.`;
+  if (years === 'learning') return `${at}, and still learning.`;
+  if (years === 'holding') return `${at}, and as good as training will make them.`;
+  return `${at}, and losing a little every season${age! >= AGEING.retires.from ? '. Could retire any year now, with a season’s notice' : ''}.`;
+}
+
+export function statList(who: { stats: Stats; ceilings: Stats; age?: number }): HTMLElement {
+  const reach = reachOf(who);
   return el('ul', { class: 'kh-stats' }, ...STAT_IDS.map((s) => {
     const fill = el('i'), bar = el('i', { class: 'kh-bar' }, fill);
-    fill.style.width = `${who.stats[s]}%`; bar.style.setProperty('--room', `${who.ceilings[s]}%`);
-    return el('li', {}, statIcon(s), el('span', { text: STAT_NAMES[s] }), el('b', { text: String(who.stats[s]) }), bar, el('small', { text: `can reach ${who.ceilings[s]}` }));
+    fill.style.width = `${who.stats[s]}%`; bar.style.setProperty('--room', `${reach[s]}%`);
+    return el('li', {}, statIcon(s), el('span', { text: STAT_NAMES[s] }), el('b', { text: String(who.stats[s]) }), bar, ...(learns(who.age) ? [el('small', { text: `can reach ${reach[s]}` })] : []));
   }));
 }
 

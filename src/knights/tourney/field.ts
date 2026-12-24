@@ -1,7 +1,8 @@
 // src/knights/tourney/field.ts — who else turns up: the seven rival houses, who they send, and the draw.
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
-import { confusable, makeRecruit, makeUnlike, moveEarned, ORDERS, overallAs, SIGNATURE_MOVES, type Order, type Recruit, type Stats, type Ways } from '../people';
+import { birthday, confusable, learns, makeRecruit, makeUnlike, moveEarned, ORDERS, overallAs, SIGNATURE_MOVES, type Order, type Recruit, type Stats, type Ways } from '../people';
+import type { Rng } from '../../utils/rng';
 import { branch } from '../people/roll';
 import { COMPETITIONS } from './content';
 import { onTheirLegs, type Legs } from './legs';
@@ -28,9 +29,9 @@ export interface Rival extends Recruit {
 export interface RivalHouse { house: HouseId; /** How everybody in it rides. */ style: StyleId; riders: readonly Rival[] }
 
 /** A rider some seasons on: a little better at everything, up to their ceilings. */
-export function grown(r: Rival, seasons: number): Rival {
+export function grown(r: Rival, seasons: number, points: number = T.rivals.growth): Rival {
   if (seasons <= 0) return r;
-  const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(r.ceilings[s], r.stats[s] + T.rivals.growth * seasons)])) as unknown as Stats;
+  const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.max(r.stats[s], Math.min(r.ceilings[s], r.stats[s] + points * seasons))])) as unknown as Stats;
   return { ...r, stats, overall: overallAs(stats, r.order) };
 }
 
@@ -53,6 +54,26 @@ export function rivalHouses(seed: number, season: number, yours: HouseId): Rival
     });
     return { house, style, riders };
   });
+}
+
+/** A birthday for a rival, by the same rules as your own knights: better while they are learning, and worse once they fade. */
+export function yearOlder(r: Rival, dice: Rng): Rival {
+  const { who, lost } = birthday(r, dice);
+  if (learns(who.age)) return grown(who, 1, T.rivals.learns);
+  return Object.keys(lost).length ? { ...who, overall: overallAs(who.stats, who.order) } : who;
+}
+
+/**
+ * Somebody young to take a retired rider's place, as good for their years as the one who went was. `n` tells apart those who come in
+ * the same season, and nobody shares a name with `known`. A star has a signature move already, one that nobody else has if there is one left.
+ */
+export function newcomer(seed: number, season: number, n: number, gone: Rival, riders: readonly Rival[], known: readonly string[]): Rival {
+  const id = `rival-s${season}-${n}`, rng = branch(seed, `newcomer ${id}`), { house, style, tier } = gone, others = riders.filter((r) => r !== gone);
+  const tooOld = (r: Recruit): boolean => r.age > T.rivals.youngest[tier] || known.includes(r.name);
+  let made = makeUnlike(rng, others, confusable, { tier });
+  while (tooOld(made)) made = makeUnlike(rng, others, confusable, { tier });
+  const moves = SIGNATURE_MOVES.map((m) => m.id), spare = moves.filter((m) => !others.some((r) => r.move === m)), move = rng.pick(spare.length ? spare : moves);
+  return { ...made, id, house, style, ...(tier === 'star' ? { move } : {}) };
 }
 
 /** The rivals with the moves their wins have earned. `ways` is by rider: every `CompetitionResult.ways` so far, added up. One who already has a move keeps it. */

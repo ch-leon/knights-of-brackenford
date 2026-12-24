@@ -11,6 +11,7 @@ import {
   advance, DAY, headTo, move, newVillage, place, planOf, refundFor, refusalWords, remove, TRADES, VILLAGE,
   type Check, type Land, type Resident, type Stats, type Village, type VillageEvent,
 } from '../village';
+import { reachOf } from '../people';
 import { trainingRate } from './habits';
 import { atHome, change, giveStat, knightIn, spend } from './house';
 import { TRAINING } from './tuning';
@@ -43,7 +44,7 @@ export function villageOf({ house, village }: HasTown): Village {
       const at: Lodger = here ? { ...here, doing: here.doing.kind === 'walk' ? { ...here.doing, route: [...here.doing.route] } : { ...here.doing } }
         : { id: k.id, x: gate?.x ?? 0, y: gate?.y ?? 0, energy: VILLAGE.homeEnergy, doing: { kind: 'idle', left: 1 + i * VILLAGE.ticksPerSecond }, last: null };
       return {
-        ...at, stats: { ...k.stats }, ceilings: k.ceilings, practice: { ...practice[k.id] }, lessons: (house.taught?.[k.id] ?? 0) / LESSON_XP,
+        ...at, stats: { ...k.stats }, ceilings: reachOf(k), practice: { ...practice[k.id] }, lessons: (house.taught?.[k.id] ?? 0) / LESSON_XP,
         // Nobody trains while they are owed wages, or in a week they slept through. They will still work, which helps pay them.
         pace: house.owed > 0 ? 0 : trainingRate(house, k.id),
       };

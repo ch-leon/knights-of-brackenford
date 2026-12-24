@@ -68,7 +68,9 @@ describe('coaching', () => {
   it('is for a beginner who is free, one coach each', () => {
     const g = inBed(inBed(start(), 'torra', 3), 'cael', 2);
     expect(infirmary(g.house, g.duties).map((p) => [p.knight.id, p.weeks, p.pupils.map((k) => k.id)])).toEqual([['torra', 2, ['pip']], ['cael', 2, ['pip']]]);
-    expect(refused(g, 'torra', { job: 'coach', pupil: 'aldous' })).toContain('too good');
+    expect(refused(g, 'torra', { job: 'coach', pupil: 'aldous' })).toContain('learnt all');
+    const elder = { ...g, house: { ...g.house, knights: g.house.knights.map((k) => (k.id === 'aldous' ? { ...k, age: 20 } : k)) } };
+    expect(refused(elder, 'torra', { job: 'coach', pupil: 'aldous' })).toContain('too good');
     expect(refused(g, 'torra', { job: 'coach', pupil: 'cael' })).toContain('free');
     expect(refused(g, 'torra', { job: 'coach', pupil: 'torra' })).toContain('free');
     const taught = ask(g, 'torra', coachPip);
@@ -124,7 +126,7 @@ describe('the infirmary screen', () => {
     const why = (g: Game): string | null => noPupils(g, infirmary(g.house, g.duties).find((p) => p.knight.id === 'torra')!), g = inBed(start(), 'torra');
     expect(why(g)).toBeNull();
     expect(why({ ...g, house: { ...g.house, owed: 10 } })).toContain('wages');
-    expect(why(inBed(g, 'pip', 1))).toBe('Nobody free rates 10 lower');
+    expect(why(inBed(g, 'pip', 1))).toBe('No beginner free to coach');
   });
 
   it('keeps the phone comfort rules', () => expect(comfortProblems(INFIRMARY_CSS)).toEqual([]));

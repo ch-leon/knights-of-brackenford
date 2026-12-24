@@ -72,6 +72,37 @@ The same 128 houses of each kind, with [tired legs](competitions.md#tired-legs) 
   the sensible one, by more than before. The bots don't rest anybody for the Grand, and quests tire knights too, which may be why.
 - **The bots only look at today.** They send whoever is best on the legs they have, and never save anybody for next week. A player who does should do better.
 
+## After ageing
+
+The same 128 houses of each kind, with [birthdays](house.md#getting-older) (piece 7): nobody learns from 28, stats fade from 35, and
+people retire. "Before" is the table above.
+
+| Figure | Before | After | Target |
+|---|---|---|---|
+| First places in season ten, playing sensibly | 51% | 50% | 35% to 45% |
+| Grand Tourneys won in a career, ignoring everything / sensibly | 3.5 / 2.2 | 3.0 / 2.0 | At most half as many |
+| Weeks of wages saved, never hiring / sensibly | 11 / 6 | 12 / 6 | No more than a sensible house |
+| Three ways to run a house: first places, whole career | 21% apart | Raise 41%, stars 36%, veterans 31%: 24% apart | Within 20% of each other |
+| The same three: Grand Tourneys won in a career | 50% apart | Raise 1.3, stars 0.9, veterans 0.4: 66% apart | Within 20% of each other |
+
+| A house that | Overall, season 10 | First places, season 10 / career | Won the Grand, times in a career | Weeks saved | Sent away / retired | Rides, busiest / average |
+|---|---|---|---|---|---|---|
+| plays sensibly | 69 | 50% / 44% | 2.0 | 6 | 6.4 / 0.4 | 6.9 / 3.3 |
+| ignores everything it can | 64 | 51% / 47% | 3.0 | 7 | 3.9 / 3.0 | 7.2 / 3.5 |
+| never hires | 60 | 32% / 31% | 0.4 | 12 | 0 / 1.1 | 6.7 / 4.5 |
+| raises its own | 68 | 50% / 41% | 1.3 | 5 | 0 / 1.0 | 6.5 / 3.0 |
+| buys stars | 66 | 41% / 36% | 0.9 | 7 | 1.5 / 1.0 | 7.2 / 4.7 |
+| keeps six veterans | 59 | 31% / 31% | 0.4 | 13 | 2.6 / 1.0 | 6.5 / 4.2 |
+
+- **A house that never hires now stands still.** In season six, over 100 houses, it came first in 31% of what it entered against 44% for a
+  sensible one, and won 1 Grand Tourney between them against 28. It never gets better after that. Only new people can change that, and for a
+  house that won't hire those are pages ([#148](https://github.com/ch-leon/knights-of-brackenford/issues/148)).
+- **Six veterans fell further behind.** They learn nothing after they are hired, and then fade. Letting everybody from 28 to 34 learn at half
+  speed (32 houses) lifted all three ways and left veterans 23% behind, so the ages stay as the spec has them. Something only veterans have would help, such as the coach.
+- **Winning still gets easier over a career.** The best six rivals now stay at about 70 overall, where they used to climb to 75, because the old ones go.
+  The seven houses' own week ([#145](https://github.com/ch-leon/knights-of-brackenford/issues/145)) is where they start to keep up.
+- **The sensible bot looks at age when it hires** and `plain` doesn't. A knight who retires counts as neither lost nor sent away.
+
 ## After loyalty
 
 The same again, with [loyalty and ambition](loyalty.md) (piece 6). All the bots but `plain` now rest anybody Spent, from quests as well as
@@ -102,7 +133,7 @@ is worth most to them, and `plain` never answers anybody. This was before loyalt
 
 ## Where it stands
 
-The middle house of each 32, with tired legs. "Weeks" is weeks of wages put by.
+The middle house of each 32, with tired legs but before ageing. "Weeks" is weeks of wages put by.
 
 | A house that | Weeks, after 1 / 3 / 5 / 10 seasons | Weeks in debt | First places, season 1 / 10 | Won the Grand in season 10 |
 |---|---|---|---|---|

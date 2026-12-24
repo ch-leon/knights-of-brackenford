@@ -3,7 +3,7 @@ import { KNIGHTS, STAT_IDS, type KnightId, type StatId } from '../../art/knights
 import { newLoyalty } from '../loyalty';
 import type { Rng } from '../../utils/rng';
 import { overallAs, weeklyWage, type Order, type Recruit, type Stats } from '../people';
-import { CLASSES, STAT_LIMITS } from '../people/tuning';
+import { AGEING, CLASSES, STAT_LIMITS } from '../people/tuning';
 import { NAMED_AGE, NAMED_ROOM, NAMED_TRAITS, TRAINING } from './tuning';
 import type { HouseKnight } from './types';
 
@@ -24,6 +24,10 @@ export function hiredKnight(r: Recruit, joined: number): HouseKnight {
   const { id, name, title, order, look, mount, stats, ceilings, traits, wage, age, byname, background } = r;
   return { id, name, title, order, look, mount, stats, ceilings, traits, wage, ...fresh, joined, age, byname, background, loyalty: newLoyalty(r, 'hired', r.seed, joined) };
 }
+
+/** Everybody with an age. The first saves only had one for some of them. */
+export const aged = <H extends { knights: readonly HouseKnight[] }>(h: H): H => (h.knights.every((k) => k.age !== undefined) ? h
+  : { ...h, knights: h.knights.map((k) => ({ ...k, age: k.age ?? NAMED_AGE[k.id as KnightId] ?? AGEING.unknown })) });
 
 export const overallOf = (k: Pick<HouseKnight, 'stats' | 'order'>): number => overallAs(k.stats, k.order);
 /** What they would ask for if they were hired today. */

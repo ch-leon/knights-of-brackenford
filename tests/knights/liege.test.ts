@@ -18,7 +18,7 @@ function deepFreeze<T>(x: T): T {
 /** A new house under one decree, already answered. He never visits unless a test says so. */
 function under(id: DecreeId, answer: Answer | null = 'obey', visitChance = 0, seed = 7): HasLiege {
   // Without their traits, which change what training teaches (habits.test.ts).
-  const fresh = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), house = { ...fresh, knights: fresh.knights.map((k) => ({ ...k, traits: [] })) }, liege = startLiege(house, 1);
+  const fresh = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), house = { ...fresh, knights: fresh.knights.map((k) => ({ ...k, traits: [], age: Math.min(27, k.age!) })) }, liege = startLiege(house, 1);
   const game = deepFreeze({ house, liege: { ...liege, decree: { ...liege.decree, id, visitChance } } });
   if (!answer) return game;
   const said = answerDecree(game, answer);

@@ -5,6 +5,7 @@ import { building } from '../../art/knights/village/catalogue';
 import type { Rng } from '../../utils/rng';
 import { atHome, change, giveXp, note, TRAINING, turnOf, type HouseState } from '../house';
 import { ADVICE, DRAGON, FINDS, GRIFFIN, isLodgerId, KEY, LODGER_IDS, LODGER_TEXT, LODGER_WORDS, LODGERS, QUIRKS, type LodgerId } from '../lodgers';
+import { learns } from '../people';
 import type { QuestId } from '../quests';
 import { TRADES } from '../village';
 import { firstProblem, isRecord, type System } from './system';
@@ -77,7 +78,8 @@ function busyWeek(game: Game, dice: Rng): Game {
 function opinions(house: HouseState, dice: Rng): HouseState {
   const home = atHome(house);
   if (!home.length) return house;
-  const pupil = dice.pick(home), others = home.filter((k) => k !== pupil), told = giveXp(note(house, { what: 'news', knightId: pupil.id, text: LODGER_WORDS.advice(pupil.name, dice.pick(ADVICE)) }), pupil.id, KEY.advice, LODGER_TEXT.key.short, 'key');
+  // It would sooner tell somebody who can still learn, and settles for anybody else.
+  const keen = home.filter((k) => learns(k.age)), pupil = dice.pick(keen.length ? keen : home), others = home.filter((k) => k !== pupil), told = giveXp(note(house, { what: 'news', knightId: pupil.id, text: LODGER_WORDS.advice(pupil.name, dice.pick(ADVICE)) }), pupil.id, KEY.advice, LODGER_TEXT.key.short, 'key');
   if (!others.length || dice.next() >= KEY.locks) return told;
   const { id, name } = dice.pick(others);
   // What they learnt in the yards before the door shut, they keep.

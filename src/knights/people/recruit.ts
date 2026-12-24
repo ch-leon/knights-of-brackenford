@@ -8,6 +8,7 @@ import type { Look } from '../../art/knights/roster';
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import type { Rng } from '../../utils/rng';
 import { BACKGROUNDS } from './backgrounds';
+import { learns } from './ageing';
 import { dress, saddle, silhouette } from './looks';
 import { BYNAMES, GIVEN, PLACES, SURNAMES } from './names';
 import { between, branch, chance, weighted } from './roll';
@@ -111,7 +112,7 @@ export function weeklyWage(overall: number, traits: readonly string[] = []): num
 
 export function hiringFee(r: Pick<Recruit, 'overall' | 'potential' | 'age' | 'traits'>): number {
   // On their worth, not on what they ask: somebody who works for pie is a bargain, not a cheap knight.
-  const worth = weeklyWage(r.overall) * PAY.feeWeeks + (r.potential - r.overall) * PAY.perPotentialPoint;
+  const worth = weeklyWage(r.overall) * PAY.feeWeeks + (learns(r.age) ? r.potential - r.overall : 0) * PAY.perPotentialPoint;
   const liked = 1 + r.traits.reduce((n, id) => n + PAY.traitFee[trait(id).kind], 0);
   const years = Math.max(PAY.fadeFloor, 1 - Math.max(0, r.age - PAY.fadeFrom + 1) * PAY.fadePerYear);
   return Math.max(PAY.feeStep, Math.round((worth * liked * years) / PAY.feeStep) * PAY.feeStep);
