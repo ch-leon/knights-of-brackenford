@@ -1,6 +1,6 @@
 // Coming home: who gets a parade, who walks, how long it lasts, and the prizes that stay.
 import { describe, expect, it } from 'vitest';
-import { groundAt, keepsakeArt, muddied, prizeCartArt, type KeepsakePose } from '../../src/art/knights';
+import { BADGES, dressed, FLAG_FRAMES, groundAt, keepsakeArt, muddied, paradeBannerArt, PATTERNS, prizeCartArt, type KeepsakePose } from '../../src/art/knights';
 import { CHEESE_BITES, cheeseBites, comingHome, enterCompetition, finish, gameFrom, isOver, keepsakesIn, leaveThemToIt, newGame, nextWeek, onThisWeek, saveOf, SYSTEMS, type Game } from '../../src/knights/game';
 import { homecomingOf, KEEPSAKES, LOSSES, MARCH, PRIZE_OF, processionAt, WINS, type Homecoming } from '../../src/knights/homecoming';
 import { SEASON, turnOf } from '../../src/knights/house';
@@ -76,6 +76,20 @@ describe('the procession', () => {
       expect(processionAt(h, 2000, true).marchers).toEqual(first.marchers);
       expect(lengthOf(h, true)).toBeLessThan(5000);
     }
+  });
+});
+
+describe('the banner at the head of the parade', () => {
+  it('shows every pattern and every badge, and never runs off its picture', () => {
+    const paint = (pattern: (typeof PATTERNS)[number], badge: (typeof BADGES)[number], f = 0): string => {
+      const { buf } = paradeBannerArt(dressed('lastlight-teal', pattern), badge, f);
+      for (let y = 0; y < buf.h; y++) for (const x of [0, buf.w - 1]) expect(buf.get(x, y).alpha, `${pattern} ${badge}`).toBe(0);
+      for (let x = 0; x < buf.w; x++) for (const y of [0, buf.h - 1]) expect(buf.get(x, y).alpha, `${pattern} ${badge}`).toBe(0);
+      return buf.data.join();
+    };
+    expect(new Set(PATTERNS.map((p) => paint(p, 'snail'))).size).toBe(PATTERNS.length);
+    expect(new Set(BADGES.map((b) => paint('halves', b))).size).toBe(BADGES.length);
+    for (let f = 0; f < FLAG_FRAMES; f++) paint('checks', 'goose', f);
   });
 });
 
