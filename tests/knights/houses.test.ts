@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   asSeen, CHECKS, enterCompetition, finish, gameFrom, hatTalk, houseOfRider, isOver, leaveThemToIt, newGame, nextWeek, raceIn, ridersNow, riderIn, rivalBook, rivalsOf, saveOf, talkBefore, type Game,
 } from '../../src/knights/game';
-import { checkHouses, foundHouses, inSeason, type HousesState } from '../../src/knights/houses';
+import { checkHouses, type HousesState } from '../../src/knights/houses';
 import { recordOf, RIVALS_TUNING, type RivalRecord } from '../../src/knights/rivals';
 import { rivalHouses, type Offer, type Rival } from '../../src/knights/tourney';
 
@@ -64,14 +64,12 @@ describe('the houses in the save', () => {
     expect(asSeen(old, old.house.knights.find((k) => k.id === 'torra')!).look.face?.headgear).toBe('pot');
   });
 
-  it('get as much better each season as they always have, and come back the same from a save', () => {
+  it('come back the same from a save, seasons later', () => {
     let g = start();
     for (let season = 2; season <= 3; season++) {
       for (let week = 1; week <= 12; week++) g = nextWeek(g);
-      expect(g.houses.season).toBe(season); expect(rivalsOf(g)).toEqual(rivalHouses(SEED, season, COLOURS)); expect(reopened(g)).toEqual(g);
+      expect(g.houses.season).toBe(season); expect(reopened(g)).toEqual(g);
     }
-    const s = foundHouses(SEED, 1, COLOURS);
-    expect(inSeason(s, 9)).toEqual(foundHouses(SEED, 9, COLOURS)); expect(inSeason(s, 1)).toBe(s);
   });
 
   it('are kept, not worked out again: whoever is in the save is who turns up', () => {

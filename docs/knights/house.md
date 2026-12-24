@@ -12,7 +12,7 @@ of the [cut-over plan](cutover-plan.md). The numbers are drafts. There is no scr
 bit over. The most it can hold is 12 knights.
 
 **A knight does one thing a week:** ride, go on a quest, mend, or train. Training is what happens when they
-have nothing else on. It gives two points a week, or up to three in a town with good yards. Riding teaches about as much, but only if you win: one
+have nothing else on. Up to the age of 27 it gives two points a week, or up to three in a town with good yards. Riding teaches about as much, but only if you win: one
 point for each joust ridden, one more for winning it, and half a point for putting the other rider on the ground.
 The stats a class needs come up most, and nothing goes past the knight's ceiling.
 
@@ -75,6 +75,33 @@ of it, and a point earned in the pell yard is on the knight who rides. One villa
 
 **A season** is 12 weeks. A competition's result can be paid in any week, as many as you like, and each one only once.
 
+## Getting older
+
+**A season is a year,** for your knights and the rivals alike. The rules are in `src/knights/people/ageing.ts`, the numbers are
+`AGEING` in `tuning.ts` beside it, and the house game runs them from `src/knights/game/ageing.ts`. All of it is a draft.
+
+| Age | What happens |
+|---|---|
+| Up to 27 | They learn, from training, yards, lessons, wins and books |
+| 28 to 34 | They hold. Nothing teaches them any more, but gear from a quest still counts |
+| From 35 | Speed and Strength lose 1 to 3 points each, every season. From 40, Defense, Melee and Archery lose 1 or 2 as well. Piety never fades |
+| From 46 | Each season they may say that the next is their last. The odds are 25%, 35%, 50%, 70%, and then certain |
+
+- **They say so a whole season ahead,** in the paper as a season ends. Their page says it is their last. Somebody 15 below the best
+  they were ever rated gives notice at any age.
+- **They go as that season's last week ends.** Anybody on a quest or in the infirmary finishes that first, and your very last knight
+  stays until there is somebody else.
+- **Hair goes grey at 44,** three times in four, and faces are lined from 45.
+- **Rivals keep the same rules.** One who is learning gains 4 in each stat a season, up to their ceiling. When one retires, somebody
+  young takes their place, as good a sort as they were (`newcomer()`), so no house is ever short. Your feud with them is over, they send home
+  any hat of yours, and you keep any of theirs. What you learnt of how their house rides stays learnt.
+- **A rival under the Masked Stranger's mask** can't retire until you have had it off them.
+- **An older save** starts with nobody going, so everyone in it has at least a season left. Ages count from the day it is opened.
+- **Other systems** ask `retiring(game, id)`, and `saidSo(game)` for who gave notice as the last week ended.
+
+A retired knight just goes home for now. Keeping one as a coach is a later piece
+([#148](https://github.com/ch-leon/knights-of-brackenford/issues/148)).
+
 ## What quests bring home
 
 Crowns and renown go straight in. Everything else does something from the moment it arrives, so a quest never
@@ -114,7 +141,7 @@ its first season and 10 in its sixth, by when it has more knights. Every name ca
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
 | `quests` | Knights come home, paid or hurt (`questsStep()`) |
-| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: quarrels wear off, somebody may take a pie ([bonds.md](bonds.md)), and anyone waiting for a bed moves in if there is one |
+| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: quarrels wear off, somebody may take a pie ([bonds.md](bonds.md)), and anyone waiting for a bed moves in if there is one. In week 12 everybody is [a year older](#getting-older) |
 
 Then the week is summed up, with a reason for every crown and every point of renown, and the next one begins.
 A system joins in by handing `endWeek()` a step with one of those names. The house never needs to know about it.
@@ -159,7 +186,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   knight needs a `joins` in `content.ts`, saying who turns up.
 - **Names:** the New names screen asks. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
-- **Training from anywhere else:** multiply it by `trainingRate()`, so that traits count there too.
+- **Training from anywhere else:** multiply it by `trainingRate()`, so that traits and [loyalty](loyalty.md) count there too.
 
 ## Open, for Leon
 

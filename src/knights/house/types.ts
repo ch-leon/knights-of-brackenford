@@ -5,6 +5,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
+import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
@@ -40,6 +41,8 @@ export interface HouseKnight extends Figure {
   namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
+  /** How loyal they are to you, and what they want most. Only facts in the long memory move it (game/memory.ts). */
+  loyalty: Loyalty;
   /** The one other knight they feel strongly about, if there is one. */
   bond?: Bond;
   /** The one condition they joined on, if you agreed to it. */
@@ -53,12 +56,12 @@ export interface HouseKnight extends Figure {
   background?: string;
 }
 
-/** What a knight is doing with their week. One thing only. A `duty` is something the liege wants done. */
-export interface Errand { kind: 'competition' | 'quest' | 'duty'; id: string; title: string }
+/** What a knight is doing with their week. One thing only. A `duty` is something the liege wants done, and `court` is something you settled at the morning court. */
+export interface Errand { kind: 'competition' | 'quest' | 'duty' | 'court'; id: string; title: string }
 
 /** One thing that happened this week, and why. Lines that move crowns or renown say by how much, and add up to the change. */
 export interface Line {
-  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'raise' | 'result' | 'news' | 'name' | 'feast';
+  what: 'crowns' | 'renown' | 'wages' | 'stat' | 'hurt' | 'fit' | 'joined' | 'left' | 'retiring' | 'retired' | 'raise' | 'result' | 'news' | 'name' | 'feast';
   text: string;
   crowns?: number;
   renown?: number;

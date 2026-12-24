@@ -32,11 +32,13 @@ export const LINES = {
   hostDay: "Our own do. If one of ours wins, look surprised.",
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   post: 'Letters. The neighbours have learnt our address. I blame the goose.',
+  court: 'There are people to see you. I have told them to form a queue. The goose is first.',
   liege: 'His lordship has had an idea. Sit down before you read it.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
   banner: "Paint's cheap. It's the laughing you pay for.",
   lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
   feast: 'Eight chairs. Sit the wrong two together and I\u2019ll need the big mop.',
+  retiring: 'They all go home in the end. Some of them even take their boots.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

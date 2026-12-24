@@ -14,7 +14,7 @@ export function legsText(names: readonly string[], legs: Legs): string {
   const who = `${list(names)} ${names.length === 1 ? 'is' : 'are'}`;
   if (legs === 'fresh') return `${who} well rested.`;
   if (legs === 'fine') return `${who} good to ride. Riding every week would soon tire them.`;
-  return `${who} ${legs}: ${legsCost(legs)} off every stat in competitions${legs === 'spent' ? ', and twice as likely to be hurt' : ''}.`;
+  return `${who} ${legs}: ${legsCost(legs)} off every stat in competitions${legs === 'spent' ? ', and twice as likely to be hurt' : ''}.${legs === 'spent' ? ' Being sent out like this costs loyalty.' : ''}`;
 }
 
 /** "Knockout, 4 riders". Nobody rides anything in an odd contest. */

@@ -99,7 +99,11 @@ export const TOURNEY_TUNING = {
       ['prospect', 'solid', 'solid'], ['prospect', 'solid', 'solid'],
       ['solid', 'solid', 'star'], ['solid', 'solid', 'star'], ['solid', 'star', 'star'],
     ] as readonly (readonly Tier[])[],
-    /** Points a rival gains in each stat every season, up to their own ceiling. */
+    /** Points a rival who is still learning (AGEING in src/knights/people/tuning.ts) gains in each stat every season, up to their own ceiling. A knight of yours at home learns about four. */
+    learns: 4,
+    /** The oldest somebody new can be, when they take a retired rider's place. */
+    youngest: { prospect: 22, solid: 26, star: 27 } as Readonly<Record<Tier, number>>,
+    /** What everybody gained each season before rivals had birthdays. Only for finding the rivals of a save from then. */
     growth: 2,
   },
   /** The race to the Grand Tourney (circuit.ts). */

@@ -4,7 +4,8 @@
 // A rider's id is theirs for life and says nothing about their house: look that up with `houseOf`.
 import { isHouseId, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
-import { grown, isPassing, rivalHouses, type RivalHouse } from '../tourney/field';
+import type { Rng } from '../../utils/rng';
+import { isPassing, newcomer, rivalHouses, yearOlder, type Rival, type RivalHouse } from '../tourney/field';
 import { STYLE_IDS } from '../rivals/styles';
 
 /** Save it with the house. Always the same seven, in the same order. */
@@ -17,10 +18,16 @@ export interface HousesState {
 /** The seven houses as the seed deals them. A game saved before they were kept gets the very people it already knew. */
 export const foundHouses = (seed: number, season: number, yours: HouseId): HousesState => ({ season, houses: rivalHouses(seed, season, yours) });
 
-/** The houses as they stand in a season: every rider a little better for each one that has passed. */
-export function inSeason(s: HousesState, season: number): HousesState {
-  const turned = season - s.season;
-  return turned <= 0 ? s : { season, houses: s.houses.map((h) => ({ ...h, riders: h.riders.map((r) => grown(r, turned)) })) };
+/** Everybody a year on, as a season ends, and somebody new in the place of each rider in `going`. `dice` are a rider's own, this season, and `known` is names nobody new may have. */
+export function newSeason({ season, houses }: HousesState, seed: number, going: readonly string[], known: readonly string[], dice: (riderId: string) => Rng): { state: HousesState; swaps: { gone: Rival; came: Rival }[] } {
+  const swaps: { gone: Rival; came: Rival }[] = [];
+  let all = houses.flatMap((h) => h.riders.map((r) => (going.includes(r.id) ? r : yearOlder(r, dice(r.id)))));
+  for (const gone of all.filter((r) => going.includes(r.id))) {
+    const came = newcomer(seed, season + 1, swaps.length, gone, all, known);
+    swaps.push({ gone, came }); all = all.map((r) => (r === gone ? came : r));
+  }
+  let at = 0;
+  return { swaps, state: { season: season + 1, houses: houses.map((h) => ({ ...h, riders: h.riders.map(() => all[at++]!) })) } };
 }
 
 /** Which house a rider rides for today, or null if it is none of the seven: one of yours, or somebody passing through. */

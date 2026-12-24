@@ -3,7 +3,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
 import { afterCompetition, forget, type Changed } from '../bonds';
-import { addWays, knownAs, moveEarned, moveOf, type Deed, type EarnedNameId, type Recruit, type Ways } from '../people';
+import { addWays, knownAs, learns, moveEarned, moveOf, type Deed, type EarnedNameId, type Recruit, type Ways } from '../people';
 import { hurtWeeksFor, renownHabit, sulkingHabit } from '../people/habits';
 import { diceFor } from '../quests/dice';
 import { hiredKnight, learn, namedKnight, raiseStat } from './knight';
@@ -111,7 +111,8 @@ const statLine = (k: HouseKnight, stat: StatId, points: number, why: string): Li
 /** Experience from anywhere. `source` keeps its dice apart from everything else's that week. */
 export function giveXp(h: HouseState, id: string, xp: number, why: string, source: string): HouseState {
   const k = knightIn(h, id);
-  if (!k || xp <= 0) return h;
+  // Past a certain age there is nothing left to teach them.
+  if (!k || xp <= 0 || !learns(k.age)) return h;
   const { knight, gained } = learn(k, xp, diceFor(h.seed, turnOf(h), `xp:${source}:${id}`));
   return note(swap(h, knight), ...(Object.entries(gained) as [StatId, number][]).map(([s, n]) => statLine(k, s, n, why)));
 }
@@ -119,7 +120,7 @@ export function giveXp(h: HouseState, id: string, xp: number, why: string, sourc
 /** Points in one stat, up to the knight's ceiling. For a building that trains that stat. */
 export function giveStat(h: HouseState, id: string, stat: StatId, points: number, why: string): HouseState {
   const k = knightIn(h, id);
-  if (!k) return h;
+  if (!k || !learns(k.age)) return h;
   const got = raiseStat(k, stat, points);
   return got.points ? note(swap(h, got.knight), statLine(k, stat, got.points, why)) : h;
 }
@@ -171,6 +172,16 @@ export function letGo(h: HouseState, id: string): Outcome {
   if (why || !k) return no(why ?? WORDS.no.stranger);
   if (h.knights.length <= HOUSE.fewest) return no(WORDS.no.last);
   return { ok: true, house: note({ ...h, knights: forget(h.knights.filter((o) => o !== k), id) }, { what: 'left', knightId: id, text: WORDS.left(k.title) }) };
+}
+
+/**
+ * Somebody whose last season is over goes home for good, as the week ends. They finish what they are doing first, and mend, and
+ * the last one in the house stays on until there is somebody else to answer the door. The house comes back as it was if they do.
+ */
+export function retire(h: HouseState, id: string): HouseState {
+  const k = knightIn(h, id), next = turnOf(h) + 1;
+  if (!k || (h.busy[id]?.freeFrom ?? 0) > next || (h.hurt[id] ?? 0) > next || h.knights.length <= HOUSE.fewest) return h;
+  return note({ ...h, knights: forget(h.knights.filter((o) => o !== k), id) }, { what: 'retired', knightId: id, text: WORDS.retired(k.title) });
 }
 
 // ── Competitions ───────────────────────────────────────────────────────────

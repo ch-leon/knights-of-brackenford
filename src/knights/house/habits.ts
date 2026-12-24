@@ -1,4 +1,5 @@
 // src/knights/house/habits.ts — traits that need the whole house to work out: who is taught, and who is still in bed.
+import { loyaltyTraining } from '../loyalty';
 import { FUSSED_OVER, mendsOthers, missesChance, teachingHabit, trainingHabit } from '../people/habits';
 import { sulking } from '../people/oaths';
 import { diceFor } from '../quests/dice';
@@ -16,12 +17,12 @@ export function overslept(h: HouseState, id: string): boolean {
   return chance > 0 && diceFor(h.seed, turnOf(h), `lie-in:${id}`).next() < chance;
 }
 
-/** What to multiply this knight's training by this week: 1 for most, more for a quick learner, 0 for one still in bed, or sulking over a broken oath. */
+/** What to multiply this knight's training by this week: 1 for most, more for a quick learner, less for somebody restless, 0 for one still in bed, or sulking over a broken oath. */
 export function trainingRate(h: HouseState, id: string): number {
   const k = knightIn(h, id);
   if (!k || overslept(h, id) || sulking(k, turnOf(h))) return 0;
   const taught = fussedOver(h).includes(k) ? Math.max(1, ...atHome(h).map((o) => teachingHabit(o.traits))) : 1;
-  return trainingHabit(k.traits) * taught;
+  return trainingHabit(k.traits) * taught * loyaltyTraining(k.loyalty);
 }
 
 /** Whoever is fit, at home and has Healing Hands. Two of them are no quicker than one. */

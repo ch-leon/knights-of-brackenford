@@ -79,8 +79,8 @@ function subjects(h: HouseState, lines: readonly Line[], table: readonly HouseKn
     } else if (l.what === 'joined') {
       const who = h.knights.find((o) => WORDS.joined(o.title) === l.text);
       if (who && table.includes(who)) out.push(about('joined', who));
-    } else if (l.what === 'left') {
-      const name = l.text.replace(WORDS.left(''), '');
+    } else if (l.what === 'left' || l.what === 'retired') {
+      const name = l.text.replace(WORDS[l.what](''), '');
       out.push({ topic: 'left', name, on: [], words: {}, there: [name] });
     } else if ((l.what === 'raise' || l.what === 'fit') && k && table.includes(k)) out.push(about(l.what, k));
     else if (l.what === 'stat' && k && l.stat) small.push(about('stat', k, { on: [l.stat] }));

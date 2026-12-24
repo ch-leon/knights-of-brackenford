@@ -1,7 +1,8 @@
-// The quest page as it is drawn: the weeks it says a party is hurt for are the weeks they are really away.
+// The quest page as it is drawn: the weeks it says a party is hurt for are the weeks they are really away, and nobody Spent goes without a warning.
 import { beforeEach, expect, it, vi } from 'vitest';
 import { homeThisWeek, newGame, nextWeek, sendParty, type Desk, type Game } from '../../src/knights/game';
 import { whereabouts } from '../../src/knights/house';
+import { TOURNEY_TUNING } from '../../src/knights/tourney';
 import { open } from '../../src/knights/ui/screens/quests';
 import { StubNode, stubDocument } from '../ui/stubDom';
 
@@ -33,4 +34,11 @@ it.each([['nobody special', {}, false], ['Glass Jaws', GLASS, false], ['one of e
   const g = lost(traits, baths), [torra, aldous] = [away(g, 'torra'), away(g, 'aldous')], words = (n: number): string => `${n} week${n === 1 ? '' : 's'}`;
   expect(torra).toBeGreaterThan(0);
   expect(page(g)).toContain(torra === aldous ? `Hurt for ${words(torra)}` : `Hurt: Torra for ${words(torra)}, Aldous for ${words(aldous)}`);
+});
+
+it('says that sending a Spent knight costs loyalty, and says nothing about anybody else', () => {
+  const g = { ...siege(1, {}, false), legs: { tiredness: { torra: TOURNEY_TUNING.legs.from.spent } } }, node = open({ game: () => g, say: () => {} } as unknown as Desk<Game>).node as unknown as StubNode;
+  const pick = (name: string): void => node.all().find((n) => n.tagName.toLowerCase() === 'button' && n.textContent.startsWith(name))!.click();
+  pick('Cael'); expect(node.textContent).not.toContain('costs loyalty');
+  pick('Torra'); expect(node.textContent).toContain('Torra is spent. Being sent out like this costs loyalty.');
 });

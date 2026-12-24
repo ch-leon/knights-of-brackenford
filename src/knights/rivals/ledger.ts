@@ -3,6 +3,7 @@
 // Every step takes a ledger and returns a new one. After a competition, call `noteCompetition` beside
 // `settle` and save both together. Before entering one, pass the rival houses through `callOut`, so that
 // A Matter of Honour is with somebody who has beaten you.
+import type { HouseId } from '../../art/knights/palette';
 import { branch } from '../people/roll';
 import { isOver, type Bout, type Competition, type RivalHouse } from '../tourney';
 import type { HouseOf } from '../houses';
@@ -31,7 +32,18 @@ export const feudOf = (ledger: RivalLedger, rivalId: string): FeudLevel => level
 /** Jousts against every rider of this rival's house, all career. A house shares its riding style, so this is what teaches it. */
 export function metHouse(ledger: RivalLedger, rivalId: string, houseOf: HouseOf): number {
   const house = houseOf(rivalId);
-  return house === null ? 0 : Object.entries(ledger.rivals).reduce((n, [id, r]) => (houseOf(id) === house ? n + r.met : n), 0);
+  return house === null ? 0 : againstHouse(ledger, house, houseOf).met;
+}
+/** Jousts against a house, and how many of them your knights won. Riders who have retired from it still count. */
+export function againstHouse(ledger: RivalLedger, house: HouseId, houseOf: HouseOf): Pick<RivalRecord, 'met' | 'won'> {
+  const all = Object.entries(ledger.rivals).filter(([id, r]) => (houseOf(id) ?? r.retired) === house);
+  return { met: all.reduce((n, [, r]) => n + r.met, 0), won: all.reduce((n, [, r]) => n + r.won, 0) };
+}
+
+/** They have ridden their last. Nobody feuds with somebody's grandmother, but what you learnt of their house you keep. */
+export function retireRival(ledger: RivalLedger, id: string, from: HouseId): RivalLedger {
+  const r = ledger.rivals[id];
+  return r ? { ...ledger, rivals: { ...ledger.rivals, [id]: { ...r, heat: 0, owed: false, retired: from } } } : ledger;
 }
 
 /** What beating them in A Matter of Honour would pay in extra renown. 0 if they owe you nothing. */

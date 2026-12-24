@@ -93,6 +93,10 @@ export function hatsAfter(rack: HatRack, offer: Offer, joust: number, mine: HatO
   return news.length || dared ? { rack: { taken, dared: dared ? null : rack.dared }, news } : { rack, news };
 }
 
+/** A rival who has ridden their last sends home any hat of yours they won, and lets whoever has theirs keep it for good. */
+export const sentHome = (rack: HatRack, rival: string): { rack: HatRack; home: TakenHat[] } =>
+  ({ rack: { ...rack, taken: rack.taken.filter((t) => t.by !== rival) }, home: rack.taken.filter((t) => t.by === rival) });
+
 /** Forget the hats of knights who have left. Anything they had won goes back where it came from. */
 export function onlyFor(rack: HatRack, knights: readonly string[]): HatRack {
   const taken = rack.taken.filter((t) => knights.includes(t.owner) || knights.includes(t.by));

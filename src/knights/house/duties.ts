@@ -1,6 +1,7 @@
 // src/knights/house/duties.ts — light duties: one gentle job a week for a knight in the infirmary. Each is worth
 // less than the week they would have had on their feet, so nobody is ever glad to be hurt.
 import type { Rng } from '../../utils/rng';
+import { learns } from '../people';
 import { change, giveXp, knightIn, note, turnOf, whereabouts } from './house';
 import { overallOf } from './knight';
 import { DUTIES } from './tuning';
@@ -28,6 +29,7 @@ function noLesson(h: HouseState, { jobs }: DutiesState, coach: HouseKnight, pupi
   if (h.owed > 0) return say.owing;
   if (!pupil) return WORDS.no.stranger;
   if (whereabouts(h, pupilId).at !== 'home') return say.pupilOut(pupil.name);
+  if (!learns(pupil.age)) return say.tooOld(pupil.name);
   if (overallOf(coach) - overallOf(pupil) < DUTIES.coach.better) return say.tooGood(pupil.name, coach.name);
   if (Object.entries(jobs).some(([id, d]) => id !== coach.id && d.job === 'coach' && d.pupil === pupilId)) return say.taken(pupil.name);
   return null;

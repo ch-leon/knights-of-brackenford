@@ -23,6 +23,7 @@ A game is one plain object: the house, plus one field for each system that has j
 Everything but a screen is pure: take a game, give back a new one. Add new fields so that an older save can miss
 them, or raise `SAVE_VERSION` ([save.md](save.md)).
 
+Anybody with something to ask the player comes to the [morning court](court.md), and needs no screen.
 Anything a knight or a house should still hold against you next season goes in the [long memory](memory.md).
 
 ## Adding a screen
@@ -100,13 +101,14 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 5 | Quests |
 | 6 | Hiring |
 | 7 | The Post |
-| 8 | Rooms in the keep |
+| 8 | The [morning court](court.md) |
 | 9 | The liege's first decree |
 | 10 | Lodgers, unless a quest brings one home sooner |
 | 11 | [Feasts](feast.md) |
 | 12 | The Grand Tourney |
 | 13 | A tourney of your own: the first week of the second season |
 | 14 | Strangers who want an oath ([small print](recruits.md#oaths-with-small-print)) |
+| 15 | Rooms in the keep |
 
 - **A new button has a dot until it is first opened.** Give a screen `hello: 'line'`, one of the steward's in `steward.ts`: he
   says it as the screen first opens, and the dot goes. Something new inside a building has a row on the village's notice instead.

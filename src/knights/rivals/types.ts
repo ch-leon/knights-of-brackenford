@@ -1,4 +1,5 @@
 // src/knights/rivals/types.ts — what is remembered about each rival. Plain data only, so a save can hold it.
+import type { HouseId } from '../../art/knights/palette';
 
 /** 0 is strangers, and 3 is the sort of thing people write songs about. */
 export type FeudLevel = 0 | 1 | 2 | 3;
@@ -17,6 +18,8 @@ export interface RivalRecord {
   owed: boolean;
   /** Feuds you have settled with them. */
   settled: number;
+  /** They have hung up their lance, and this is the house they did it in. */
+  retired?: HouseId;
   /** When you last met, whether your knight won it, and whether the rival ended it in the mud. */
   last: { season: number; week: number; won?: boolean; fell?: boolean };
 }

@@ -2,7 +2,8 @@
 export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
 export * from './competitions';
 export { latest, type CrierState } from './crier';
-export { answerPost, sendAway } from './memory';
+export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';
+export { retiring, saidSo } from './ageing';
 export { askDuty } from './duties';
 export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
 export * from './game';
@@ -27,3 +28,5 @@ export type { Desk, OpenScreen, ScreenDef, System } from './system';
 export { postRows, postWaiting, type PostRow } from './post';
 export { openAt, rivalBook, type HousePage, type RiderPage } from './rivalBook';
 export { SCREENS, SYSTEMS, type Game } from './systems';
+export { answerAtCourt, atCourt, cantSay, personAt, priceOf, rememberedBy, sceneAt, waitingAtCourt, type CourtState, type Person, type Visit } from './court';
+export { MATTERS, type Answer, type Matter } from './matters';
