@@ -2,7 +2,7 @@
 export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
 export * from './competitions';
 export { latest, type CrierState } from './crier';
-export { answerPost, sendAway } from './memory';
+export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';
 export { askDuty } from './duties';
 export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
 export * from './game';

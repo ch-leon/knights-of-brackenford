@@ -2,7 +2,7 @@
 import type { HouseId } from '../../art/knights/palette';
 
 /** What happened. Each has one row in tuning.ts, one line in words.ts, and one place in the game that writes it. */
-export const FACT_KINDS = ['won', 'lost', 'leftOut', 'unpaid', 'letGo', 'sold', 'granted', 'refused', 'unanswered'] as const;
+export const FACT_KINDS = ['won', 'lost', 'leftOut', 'unpaid', 'letGo', 'sold', 'served', 'spent', 'wish', 'kept', 'broke', 'granted', 'refused', 'unanswered'] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 
 /**
@@ -21,7 +21,7 @@ export interface Fact {
   to: Party;
   /** Anybody else in it: who went instead, or who did the buying. */
   other?: Party;
-  /** The id of whatever it was about, such as a competition. */
+  /** The id of whatever it was about: a competition, or what they wished for. */
   about?: string;
   /** How much it mattered on the day, from -3 to 3 and never 0. */
   weight: number;

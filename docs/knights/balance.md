@@ -72,11 +72,33 @@ The same 128 houses of each kind, with [tired legs](competitions.md#tired-legs) 
   the sensible one, by more than before. The bots don't rest anybody for the Grand, and quests tire knights too, which may be why.
 - **The bots only look at today.** They send whoever is best on the legs they have, and never save anybody for next week. A player who does should do better.
 
+## After loyalty
+
+The same again, with [loyalty and ambition](loyalty.md) (piece 6). All the bots but `plain` now rest anybody Spent, from quests as well as
+competitions, and let a name stick when it is what a knight wants most.
+
+| A house that | Loyalty, average | Restless or worse | Wishes granted in a career | Won the Grand, times in a career | Rides, busiest / average |
+|---|---|---|---|---|---|
+| plays sensibly | 74 | 2% | 7.4 | 2.7 | 6.6 / 3.4 |
+| ignores everything it can | 70 | 5% | 1.7 | 3.4 | 7.4 / 3.5 |
+| never hires | 85 | 0% | 3.4 | 2.2 | 6.7 / 5.0 |
+| raises its own | 71 | 5% | 7.2 | 2.8 | 6.3 / 3.1 |
+| buys stars | 81 | 0% | 5.1 | 2.8 | 6.6 / 4.7 |
+| keeps six veterans | 81 | 1% | 3.6 | 2.0 | 6.4 / 4.4 |
+
+- **Resting Spent knights before the Grand helps win it:** the sensible house went from 2.2 in a career to 2.7, and six veterans from 1.1 to 2.0.
+- **At first the house that ignores everything had the most loyal knights,** 70 against 62 for the sensible one. Nearly all of it was quests. The
+  bots sent Spent knights on them, which cost about 3 points a knight each season, and a house that never quests never pays that. The
+  quest board didn't warn a player about it either. It does now, and the bots heed it.
+- **What is left is that loyalty is too easy.** Four points for every season served is most of what moves anybody, and it comes to those who wait. A
+  house that only rests its tired knights has almost nobody Restless. Asking for wages, broken promises and bids turned down are meant to
+  push the other way. If contracts (#44) and promises (#144) don't bring some Restless knights back, look at `served` first.
+
 ## After the morning court
 
 The same 128 houses of each kind, with the [morning court](court.md) (piece 5) and the keep's rooms moved from week 8 to week 15. Nothing in the
 release table moved by more than two points, or by more than 0.2 of a Grand Tourney in a career: a sensible house still wins 51% in season ten and keeps six weeks of wages. The bots give whichever answer
-is worth most to them, and `plain` never answers anybody. Remembering costs nothing until loyalty reads the facts.
+is worth most to them, and `plain` never answers anybody. This was before loyalty was joined to it.
 
 ## Where it stands
 

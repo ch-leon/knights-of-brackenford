@@ -1,26 +1,57 @@
-// src/knights/game/memory.ts — what the house game writes in the long memory, and the only place it does: main events,
-// wages, and knights who go. The record itself, and how to ask it things, is src/knights/memory/.
+// src/knights/game/memory.ts — what the house game writes in the long memory: main events, wages, exhaustion, promises, wishes
+// granted, and knights who go. Writing a fact is also the only thing that moves a knight's loyalty, so every change has a reason.
+// The record itself, and how to ask it things, is src/knights/memory/. What each fact does to loyalty is src/knights/loyalty/.
 import { isHouseId } from '../../art/knights';
-import { atHome, knightIn, letGo, turnOf, type WeekStep } from '../house';
-import { MAIN_EVENTS, newMemory, record, WEIGHTS, type Fact, type Party } from '../memory';
+import { feelingBetween } from '../bonds';
+import { atHome, knightIn, letGo, note, SEASON, turnOf, type HouseKnight, type Line, type WeekStep } from '../house';
+import { afterFacts, AMBITIONS, because, granted, LOYALTY, loyaltyWord, NEXT, TURNED, type AmbitionId } from '../loyalty';
+import { MAIN_EVENTS, newMemory, record, tell, WEIGHTS, type Fact, type Party } from '../memory';
 import { answerLetter, type Answered, type LetterId } from '../neighbours';
-import type { CompetitionResult, Offer } from '../tourney';
-import { canEnter, finishedIn, onThisWeek, whyNot } from './competitions';
+import { EARNED_NAMES } from '../people';
+import type { Competition, CompetitionResult, Offer } from '../tourney';
+import { canEnter, finishedIn, onThisWeek, ratedFor, whyNot } from './competitions';
 import { heavy } from './legs';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
 /** Your house, or these people in it. */
 export const ours = ({ house }: Game, ...people: string[]): Party => ({ house: house.colours, people });
-/** Write these down. `were` is the game with everybody still in it, for when one of them has just gone. */
-export const putOnRecord = (game: Game, facts: readonly Omit<Fact, 'turn'>[], were: Game = game): Game => ({ ...game, memory: record(game.memory, turnOf(game.house), facts, were.house.knights) });
+const say = (text: string, k: Pick<HouseKnight, 'name'>): string => text.split('{name}').join(k.name);
+
+/**
+ * Write these down, and let everybody they happened to feel it. Anything that ought to move a knight's loyalty goes through here:
+ * give the fact a row in src/knights/loyalty/tuning.ts. `were` is the game with everybody still in it, for when one has just gone.
+ */
+export function putOnRecord(game: Game, facts: readonly Omit<Fact, 'turn'>[], were: Game = game): Game {
+  if (!facts.length) return game;
+  const { house } = game, turn = turnOf(house), dated = facts.map((f) => ({ turn, ...f })), lines: Line[] = [];
+  const knights = house.knights.map((k) => {
+    const loyalty = afterFacts(k.loyalty, k.id, dated, house.colours), word = loyaltyWord(loyalty.now), text = TURNED[word];
+    if (loyalty === k.loyalty) return k;
+    if (text && loyalty.now < k.loyalty.now && word !== loyaltyWord(k.loyalty.now)) lines.push({ what: 'news', knightId: k.id, text: say(text, k) });
+    return { ...k, loyalty };
+  });
+  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, facts, were.house.knights) };
+}
+
+export interface Reason { text: string; points: number; /** It was about what they wanted most, so it counted twice. */ double: boolean }
+/** Why this knight is as loyal as they are, whatever moved it most first. */
+export const whyLoyal = (game: Game, k: HouseKnight): Reason[] => because(game.memory, k.id, k.loyalty, game.house.colours)
+  .map(({ fact, points, double }) => ({ text: tell(game.memory, fact, game.house.colours, k.id), points, double }));
 
 /** What this matters as a main event, or undefined if it isn't one. One held at your own place never is. */
 const mainEvent = (o: Offer): (typeof MAIN_EVENTS)[Offer['competition']] => (o.hosted ? undefined : MAIN_EVENTS[o.competition]);
 
-/** How your knights did at a main event, one fact each. `finish` calls this as it pays them. */
-export function rememberResult(game: Game, offer: Offer, { finishes }: Pick<CompetitionResult, 'finishes'>): Game {
-  const main = mainEvent(offer);
+/** These knights were sent out Spent, whatever it was to. */
+export const sentSpent = (game: Game, ids: readonly string[], about: string): Game =>
+  (ids.length ? putOnRecord(game, [{ what: 'spent', by: ours(game), to: ours(game, ...ids), about, weight: WEIGHTS.spent }]) : game);
+
+/** You gave this knight your word, and kept it or broke it. */
+export const gaveWord = (game: Game, id: string, what: 'kept' | 'broke'): Game => putOnRecord(game, [{ what, by: ours(game), to: ours(game, id), weight: WEIGHTS[what] }]);
+
+/** How your knights did at a main event, one fact each, and who was too tired to be at any. `finish` calls this once it has paid them. */
+export function rememberResult(before: Game, { offer, entrants, mine }: Pick<Competition, 'offer' | 'entrants' | 'mine'>, { finishes }: Pick<CompetitionResult, 'finishes'>): Game {
+  const main = mainEvent(offer), game = sentSpent(before, entrants.filter((e) => e.legs === 'spent' && mine.includes(e.id)).map((e) => e.id), offer.competition);
   return main ? putOnRecord(game, finishes.map(({ knightId, place }) => {
     const what = place === 1 ? 'won' : 'lost';
     return { what, by: ours(game, knightId), to: ours(game), about: offer.competition, weight: main[what] };
@@ -35,7 +66,8 @@ function beforeThey(went: readonly string[], game: Game): Game {
 
 /**
  * Whoever could have ridden in the main event and sat at home with nothing on. It counts when nobody was sent too, unless the house
- * couldn't have entered. Knights who were hurt, away, tired, uninvited or riding in something else weren't left out.
+ * couldn't have entered. Knights who were hurt, away, tired, uninvited or riding in something else weren't left out, and nor was
+ * anybody who isn't among the few best for it.
  */
 const leftOut: WeekStep<Game> = {
   // The memory is first in SYSTEMS, so this comes before the village's takings or anybody coming home can change who could have gone.
@@ -45,7 +77,10 @@ const leftOut: WeekStep<Game> = {
     const went = running?.offer.id === offer.id ? running.mine : finishedIn(g, offer.id)?.finishes.map((f) => f.knightId);
     if (!went && !canEnter({ ...g, competitions: { ...g.competitions, running: null } }, offer)) return g;
     const then = beforeThey(went ?? [], g), rode = new Set([...g.competitions.ridden, ...(running ? [running] : [])].flatMap((c) => c.mine));
-    const sat = atHome(g.house).map((k) => k.id).filter((id) => !rode.has(id) && !heavy(g.legs, id).legs && whyNot(then, offer, id) === null);
+    const could = atHome(then.house).filter(({ id }) => (went?.includes(id) || (!rode.has(id) && !heavy(g.legs, id).legs)) && whyNot(then, offer, id) === null);
+    // On rested legs, or whoever has just ridden would look worse for it.
+    const rested = { ...then, legs: { tiredness: {} } }, best = could.sort((a, b) => ratedFor(rested, offer, b) - ratedFor(rested, offer, a)).slice(0, LOYALTY.goodEnough).map((k) => k.id);
+    const sat = best.filter((id) => !went?.includes(id) && atHome(g.house).some((k) => k.id === id));
     return sat.length ? putOnRecord(g, [{ what: 'leftOut', by: ours(g), to: ours(g, ...sat), ...(went ? { other: ours(g, ...went) } : {}), about: offer.competition, weight: main.leftOut }]) : g;
   }, game),
 };
@@ -54,6 +89,42 @@ const leftOut: WeekStep<Game> = {
 const unpaid: WeekStep<Game> = {
   id: 'memory-unpaid', when: 'wages', run: (game) => (game.house.owed ? putOnRecord(game, [{ what: 'unpaid', by: ours(game), to: ours(game, ...game.house.knights.map((k) => k.id)), weight: WEIGHTS.unpaid }]) : game),
 };
+
+/** Everybody who has been here for all of a season, as it ends. */
+const served: WeekStep<Game> = {
+  id: 'memory-served', when: 'season', run: (game, { turn, lastOfSeason }) => {
+    const stayed = lastOfSeason ? game.house.knights.filter((k) => k.joined <= turn - SEASON.weeks + 1).map((k) => k.id) : [];
+    return stayed.length ? putOnRecord(game, [{ what: 'served', by: ours(game, ...stayed), to: ours(game), weight: WEIGHTS.served }]) : game;
+  },
+};
+
+// ── What they want most ────────────────────────────────────────────────────
+
+/** Things that are so or not so, whenever you look. Nobody can start to want one that is so already. */
+const STANDING: Readonly<Partial<Record<AmbitionId, (game: Game, k: HouseKnight) => boolean>>> = {
+  money: ({ house }, k) => house.knights.length > 1 && house.knights.every((o) => o === k || o.wage < k.wage),
+  name: (_, k) => EARNED_NAMES.some((n) => n.name === k.byname && k.namesAnswered?.includes(n.id)),
+};
+/** Things that happen, looked for as the week they happened in ends. */
+const HAPPENS: Readonly<Partial<Record<AmbitionId, (game: Game, k: HouseKnight) => boolean>>> = {
+  glory: ({ memory: m, house }, k) => m.facts.some((f) => f.turn === turnOf(house) && f.what === 'won' && f.about === 'grand' && f.by.people.includes(k.id)),
+  company: ({ competitions: c, quests: q, house }, k) => [...c.ridden.map((r) => r.mine), ...q.out.map((e) => e.party.map((p) => p.id)), ...q.news.flatMap((n) => (n.kind === 'returned' ? [n.party.map((p) => p.id)] : []))]
+    .some((went) => went.includes(k.id) && went.some((id) => { const o = knightIn(house, id); return o !== undefined && feelingBetween(k, o) === 'friends'; })),
+};
+
+/** Anybody who has got what they wanted says so, is yours a good deal more for it, and wants something else. */
+const wishes: WeekStep<Game> = {
+  id: 'memory-wishes', when: 'season', run: (start, { turn }) => start.house.knights.reduce((game, { id }) => {
+    const k = knightIn(game.house, id)!, { wants } = k.loyalty;
+    if (!(STANDING[wants] ?? HAPPENS[wants])?.(game, k)) return game;
+    const told = putOnRecord(game, [{ what: 'wish', by: ours(game, id), to: ours(game), about: wants, weight: WEIGHTS.wish }]), now = knightIn(told.house, id)!;
+    const loyalty = granted(now, told.house.seed, turn, (Object.keys(STANDING) as AmbitionId[]).filter((a) => STANDING[a]!(told, now)));
+    const house = { ...told.house, knights: told.house.knights.map((o) => (o === now ? { ...now, loyalty } : o)) };
+    return { ...told, house: note(house, { what: 'news', knightId: id, text: `${say(AMBITIONS[wants].got, k)} ${NEXT(AMBITIONS[loyalty.wants].short)}` }) };
+  }, start),
+};
+
+// ── Knights who go ─────────────────────────────────────────────────────────
 
 /** Send a knight on their way, and remember that you did. Screens use this, never `letGo`. */
 export function sendAway(game: Game, id: string): { ok: true; game: Game } | { ok: false; message: string } {
@@ -78,5 +149,5 @@ export const memory: System<Game, 'memory'> = {
   id: 'memory',
   fresh: newMemory,
   check: (v) => (isRecord(v) ? firstProblem([Array.isArray(v.facts) && v.facts.every(isFact), 'something remembered makes no sense'], [isRecord(v.names) && Object.values(v.names).every((n) => typeof n === 'string'), 'names have been forgotten']) : 'not an object'),
-  steps: [leftOut, unpaid],
+  steps: [leftOut, unpaid, served, wishes],
 };

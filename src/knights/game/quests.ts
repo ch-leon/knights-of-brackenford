@@ -5,7 +5,9 @@ import { callOffQuest, questsStep, SEASON, sendOnQuest, whereabouts, type HouseK
 import {
   answerLetter, chanceAfter, fitOf, isQuest, letterFrom, payFor, pitchFor, previewQuest, questDef, reasonFor, recallFor, startQuests, type Expedition, type Fit, type Letter, type News, type Offer as QuestOffer, type QuestPreview, type QuestState, type RewardItem, type RoadAnswer,
 } from '../quests';
+import { legsIn } from './legs';
 import { turnUp } from './lodgers';
+import { sentSpent } from './memory';
 import { isOpen } from './opening';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -58,7 +60,9 @@ export function outing(game: Game, offerId: string, ids: readonly string[]): Out
 
 export function sendParty(game: Game, offerId: string, ids: readonly string[]): { ok: true; game: Game } | { ok: false; message: string } {
   const message = whyNotSend(game, offerId, ids);
-  return message ? { ok: false, message } : sendOnQuest(game, offerId, ids);
+  if (message) return { ok: false, message };
+  const offer = questOffer(game, offerId)!, sent = sendOnQuest(game, offerId, ids);
+  return sent.ok ? { ok: true, game: sentSpent(sent.game, ids.filter((id) => legsIn(game, id) === 'spent'), `quest:${offer.questId}`) } : sent;
 }
 
 // ── Letters from the road ──────────────────────────────────────────────────

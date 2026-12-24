@@ -3,7 +3,7 @@
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el, hintScroll } from '../../../ui/dom';
-import { asSeen, candidates, homeThisWeek, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
+import { asSeen, candidates, homeThisWeek, legsIn, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
 import { bondReasons, bondText } from '../../bonds';
 import { knightIn, whereabouts, type HouseKnight } from '../../house';
 import { afterBaths, type Keep } from '../../keep';
@@ -169,11 +169,18 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return text ? [el('small', { text })] : [];
   }
 
+  /** Whoever in the party is Spent, who will hold it against you. Tiredness does nothing to a quest's chances, so nothing else here would say. */
+  function weary(game: Game): HTMLElement[] {
+    const who = party.filter((id) => legsIn(game, id) === 'spent').map((id) => knightIn(game.house, id)!.name);
+    return who.length ? [toned('bad', `${nameList(who)} ${who.length === 1 ? 'is' : 'are'} spent. Being sent out like this costs loyalty.`)] : [];
+  }
+
   /** Beside Send, where it is always in sight: the chance, and why the last knight you tapped suits it or doesn't. */
   function odds(game: Game, offer: Offer): HTMLElement {
     const seen = outing(game, offer.id, party), about = candidates(game, offer).find((c) => c.knight.id === lastTapped);
     return el('div', { class: 'qs-odds', attrs: { 'aria-live': 'polite' } }, el('span', { class: 'kn-big', text: seen ? percent(seen.chance) : '–' }),
       el('div', {}, el('span', { text: about ? `${about.knight.name}: ${about.reason}` : 'Pick who goes to see their chances.' }),
+        ...weary(game),
         ...company(game, offer, about?.knight),
         ...party.flatMap((id) => { const rule = wouldBreak(game, id, { quest: offer.questId, weeks: seen?.weeksAway.length ?? questDef(offer.questId).weeks }); return rule ? [toned('bad', `Breaks your word to ${knightIn(game.house, id)!.name}: ${rule}`)] : []; }),
         ...(seen?.missesGrand ? [toned('bad', 'They would miss the Grand Tourney.')] : about ? [] : [el('small', { text: `No more than ${QUESTING.mostAway} can be away on quests at once.` })])));

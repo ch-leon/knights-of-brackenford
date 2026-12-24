@@ -1,5 +1,6 @@
 // src/knights/house/knight.ts — turning somebody into a member of the house, and how they get better.
 import { KNIGHTS, STAT_IDS, type KnightId, type StatId } from '../../art/knights/roster';
+import { newLoyalty } from '../loyalty';
 import type { Rng } from '../../utils/rng';
 import { overallAs, weeklyWage, type Order, type Recruit, type Stats } from '../people';
 import { CLASSES, STAT_LIMITS } from '../people/tuning';
@@ -15,12 +16,13 @@ export function namedKnight(id: KnightId, joined: number): HouseKnight {
     id, name: k.name, title: k.title, order, look: k.look, mount: k.mount, stats: k.stats,
     ceilings: perStat((s) => Math.min(STAT_LIMITS[1], k.stats[s] + room)),
     traits, wage: weeklyWage(overallAs(k.stats, order), traits), ...fresh, joined, age: NAMED_AGE[id],
+    loyalty: newLoyalty({ id, order, traits, age: NAMED_AGE[id] }, 'named', 0, joined),
   };
 }
 
 export function hiredKnight(r: Recruit, joined: number): HouseKnight {
   const { id, name, title, order, look, mount, stats, ceilings, traits, wage, age, byname, background } = r;
-  return { id, name, title, order, look, mount, stats, ceilings, traits, wage, ...fresh, joined, age, byname, background };
+  return { id, name, title, order, look, mount, stats, ceilings, traits, wage, ...fresh, joined, age, byname, background, loyalty: newLoyalty(r, 'hired', r.seed, joined) };
 }
 
 export const overallOf = (k: Pick<HouseKnight, 'stats' | 'order'>): number => overallAs(k.stats, k.order);

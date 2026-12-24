@@ -5,6 +5,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
+import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
@@ -40,6 +41,8 @@ export interface HouseKnight extends Figure {
   namesAnswered?: readonly EarnedNameId[];
   /** The turn they joined. */
   joined: number;
+  /** How loyal they are to you, and what they want most. Only facts in the long memory move it (game/memory.ts). */
+  loyalty: Loyalty;
   /** The one other knight they feel strongly about, if there is one. */
   bond?: Bond;
   /** The one condition they joined on, if you agreed to it. */

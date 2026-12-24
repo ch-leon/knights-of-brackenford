@@ -34,7 +34,8 @@ Houses that raise beginners, buy stars or never hire are between 35% and 40% emp
 - **You can put anybody off.** Knights wait until the end of next week and the village until the end of this one. The village's notice says who is waiting,
   and the page says what never answering does.
 
-Three kinds of fact go in the long memory, and only the court writes them: `granted` (+1), `refused` (−1) and `unanswered` (−1).
+Three kinds of fact go in the long memory, and only the court writes them: `granted` (+1), `refused` (−1) and `unanswered` (−1). They count for twice as
+much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a yes, 3 for a no or no answer.
 
 ## What people come about today
 

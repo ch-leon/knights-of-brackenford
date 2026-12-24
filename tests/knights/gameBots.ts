@@ -8,7 +8,8 @@ import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
 import { takeOn } from '../../src/knights/game/hiring';
 import type { Game } from '../../src/knights/game';
-import { atHome, buildAt, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
+import { isRestless } from '../../src/knights/loyalty';
+import { answerName, atHome, buildAt, knightIn, nameOffers, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { bestFirst, chanceFor, questDef } from '../../src/knights/quests';
 import { currentJoust, numbersOf, rating, suitability, type Competition, type Legs, type Offer } from '../../src/knights/tourney';
 import { counterTo, tellOf, type Call } from '../../src/match/joust';
@@ -61,8 +62,10 @@ export interface Plan {
   court: 'answers' | 'ignores';
   /** Make the calls by answering the rival's tell. Otherwise the knights ride for themselves. */
   calls: boolean;
+  /** Look after their knights: rest anybody Spent, from quests too, and let a name stick when it is what somebody wants most. */
+  kind: boolean;
 }
-const SENSIBLE: Plan = { keep: 4, most: 12, hires: 'anyone', dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, court: 'answers', calls: true };
+const SENSIBLE: Plan = { keep: 4, most: 12, hires: 'anyone', dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, court: 'answers', calls: true, kind: true };
 export const PLANS = {
   sensible: SENSIBLE,
   /** The same, but the knights choose their own calls. */
@@ -88,7 +91,7 @@ export const PLANS = {
   /** Keeps six veterans. */
   veterans: { ...SENSIBLE, most: 6, hires: 'veterans' },
   /** Plays the first screens and never opens the others. */
-  plain: { ...SENSIBLE, quests: false, rooms: [], lodgers: 'none', liege: 'ignore', hosts: 'never', feasts: false, court: 'ignores' },
+  plain: { ...SENSIBLE, quests: false, rooms: [], lodgers: 'none', liege: 'ignore', hosts: 'never', feasts: false, court: 'ignores', kind: false },
 } as const satisfies Readonly<Record<string, Plan>>;
 
 type Done = { ok: true; game: Game } | { ok: false };
@@ -114,7 +117,7 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
   for (const offer of [...G.onThisWeek(game)].sort((a, b) => top(b) - top(a))) {
     if (!G.canEnter(game, offer)) continue;
     const n = numbersOf(offer), [fewest, most] = G.seatsFor(game, offer);
-    const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && G.ratedFor(game, offer, k) >= n.level - plan.dare)
+    const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && G.ratedFor(game, offer, k) >= n.level - plan.dare && !(plan.kind && G.legsIn(game, k.id) === 'spent'))
       .sort((a, b) => G.ratedFor(game, offer, b) - G.ratedFor(game, offer, a)).slice(0, most);
     let ids = able.map((k) => k.id);
     while (ids.length > fewest && G.whyNotEnter(game, offer, ids)) ids = ids.slice(0, -1);
@@ -143,10 +146,10 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
   return game;
 }
 
-function quest(game: Game): Game {
+function quest(game: Game, plan: Plan): Game {
   if (!G.boardIsUp(game)) return game;
   for (const { id, questId } of game.quests.offers) {
-    const [fewest] = questDef(questId).party, free = bestFirst(questId, atHome(game.house)), party = free.slice(0, fewest);
+    const [fewest] = questDef(questId).party, free = bestFirst(questId, atHome(game.house).filter((k) => !plan.kind || G.legsIn(game, k.id) !== 'spent')), party = free.slice(0, fewest);
     if (free.length < fewest + 1 || chanceFor(questId, party) < 0.6) continue;
     game = did(game, G.sendParty(game, id, party.map((k) => k.id)));
   }
@@ -217,10 +220,11 @@ function chores(game: Game, plan: Plan): Game {
   }
   game = holdCourt(game, plan);
   for (const k of game.house.knights) if (whereabouts(game.house, k.id).at === 'hurt') game = did(game, G.askDuty(game, k.id, { job: 'tavern' }));
+  if (plan.kind) for (const n of nameOffers(game.house)) if (knightIn(game.house, n.knightId)!.loyalty.wants === 'name') { const done = answerName(game.house, n.knightId, n.id, true); if (done.ok) game = { ...game, house: done.house }; }
   return game;
 }
 
-export interface Season { knights: number; bill: number; crowns: number; overall: number; best: number; renown: number; rooms: number; buildings: number; earned: number; ledger: Record<string, number> }
+export interface Season { /** Loyalty, on average. */ loyalty: number; /** The share of the house that is Restless or worse, out of 1. */ restless: number; /** Knights who have ever got what they wanted, each time counted. */ wishes: number; knights: number; bill: number; crowns: number; overall: number; best: number; renown: number; rooms: number; buildings: number; earned: number; ledger: Record<string, number> }
 export interface Career { game: Game; /** How many came to court each week, from the first week anybody can. */ court: number[]; seasons: Season[]; owing: number; rode: Rode[]; gone: Gone[]; met: Met[] }
 
 /** Where a crown came from or went, from the line in the diary. */
@@ -239,7 +243,7 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     const monday = game;
     game = chores({ ...game, house: each(game.house) }, plan);
     game = ride(game, plan, out.rode, out.gone, out.met);
-    if (plan.quests) game = quest(game);
+    if (plan.quests) game = quest(game, plan);
     leaving(monday, game, true);
     // Only here does a house send anybody away itself. Whoever goes in the rest of the week is lost.
     const grown = grow(game, plan);
@@ -252,7 +256,7 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     out.owing += house.owed ? 1 : 0;
     if (house.week !== 1) continue;
     const all = house.knights.map(overallOf);
-    out.seasons.push({ knights: all.length, bill: wageBill(house), crowns: house.crowns, renown: house.renown, overall: all.reduce((a, b) => a + b, 0) / all.length, best: Math.max(...house.knights.map(rating)), rooms: game.keep.rooms.length, buildings: game.village.buildings.length, earned: house.seasons[house.seasons.length - 1]!.earned, ledger });
+    out.seasons.push({ loyalty: mean(house.knights.map((k) => k.loyalty.now)), restless: mean(house.knights.map((k) => Number(isRestless(k.loyalty)))), wishes: game.memory.facts.filter((f) => f.what === 'wish').length, knights: all.length, bill: wageBill(house), crowns: house.crowns, renown: house.renown, overall: all.reduce((a, b) => a + b, 0) / all.length, best: Math.max(...house.knights.map(rating)), rooms: game.keep.rooms.length, buildings: game.village.buildings.length, earned: house.seasons[house.seasons.length - 1]!.earned, ledger });
     ledger = {};
   }
   return { ...out, game };

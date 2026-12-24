@@ -1,11 +1,13 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, isOpen, legsIn, makeUp, oathOn, sendAway, type Desk, type Game, type OpenScreen } from '../../game';
+import { asSeen, isOpen, legsIn, makeUp, oathOn, sendAway, whyLoyal, type Desk, type Game, type OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
+import { AMBITIONS, isRestless, LOYALTY, LOYALTY_NAMES, loyaltyWord, MEANS } from '../../loyalty';
 import { weeksUntil } from '../../tourney';
 import { argument, knownAs, OATHS, sulking } from '../../people';
 import { crowns, face } from '../faces';
+import { signed } from '../marks';
 import { button, screen, toned } from '../parts';
 import { oathWords, statList, traitList } from '../people';
 import { legsText, LEGS_WORDS, list, plural } from '../words';
@@ -35,6 +37,31 @@ function legsOf(game: Game, k: HouseKnight): HTMLElement {
   return el('p', {}, toned('bad', legsText([k.name], legs)), ` ${plural(weeks, 'week')} at home would put that right.`);
 }
 
+/** How much of the answer to "why?" is showing. */
+type Asked = 'nothing' | 'most' | 'all';
+/** How loyal they are, what that means, and why once you ask. The word itself is the button. */
+function loyaltyOf(game: Game, k: HouseKnight, asked: Asked, ask: (next: Asked) => void): HTMLElement {
+  const word = loyaltyWord(k.loyalty.now), low = isRestless(k.loyalty), means = MEANS[word].split('{name}').join(k.name), open = asked !== 'nothing';
+  const why = button(LOYALTY_NAMES[word], () => ask(open ? 'nothing' : 'most'), { note: open ? 'Hide why' : 'Why?' });
+  why.node.setAttribute('aria-expanded', String(open));
+  return el('div', { class: 'kh-loyal' }, el('div', { class: 'kh-row' }, why.node, low ? toned('bad', means) : el('p', { text: means })), ...(open ? [reasonsFor(game, k, asked, ask)] : []));
+}
+
+/** What has moved it, whatever moved it most first. Three to begin with, and every last one if you ask again. */
+function reasonsFor(game: Game, k: HouseKnight, asked: Asked, ask: (next: Asked) => void): HTMLElement {
+  const all = whyLoyal(game, k), shown = asked === 'all' ? all : all.slice(0, LOYALTY.reasons), more = all.length - shown.length, { now, from } = k.loyalty;
+  return el('div', { class: 'kh-why' },
+    el('p', { text: `Loyalty ${now} out of 100. It started at ${from}.${all.length ? '' : ' Nothing has happened to change it yet.'}` }),
+    ...(all.length ? [el('ul', {}, ...shown.map((r) => el('li', {}, toned(r.points > 0 ? 'good' : 'bad', signed(r.points)), el('span', { text: `${r.text}${r.double ? ' Counts double, because of what they want most.' : ''}` }))))] : []),
+    ...(more ? [button(`Show ${more} more`, () => ask('all')).node] : []));
+}
+
+/** The one thing they want, how to give it to them, and what it makes them touchy about. */
+function wantOf({ loyalty: { wants } }: HouseKnight): HTMLElement {
+  const { short, how, double } = AMBITIONS[wants];
+  return el('div', { class: 'kh-want' }, el('p', {}, 'Wants most: ', el('b', { text: short })), el('p', { class: 'kn-soft', text: `${how} ${double}` }));
+}
+
 /** What you swore to them, how it is going, and the way out of it. */
 function promise(desk: Desk<Game>, k: HouseKnight, draw: () => void): HTMLElement[] {
   const game = desk.game(), o = oathOn(game, k);
@@ -50,14 +77,15 @@ function promise(desk: Desk<Game>, k: HouseKnight, draw: () => void): HTMLElemen
 }
 
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
-  let shown = about && knightIn(desk.game().house, about) ? about : upset(desk.game()).id, sure = false;
+  let shown = about && knightIn(desk.game().house, about) ? about : upset(desk.game()).id, sure = false, asked: Asked = 'nothing';
   const rows = el('div', { class: 'kh-roster', attrs: { role: 'group', 'aria-label': 'Your knights' } }), card = el('section', { class: 'kn-card kh-knight' }), purse = el('span');
 
   function draw(): void {
     const game = desk.game(), { house } = game, k = knightIn(house, shown) ?? house.knights[0]!;
     purse.replaceChildren(`${house.knights.length} knights, `, crowns(wageBill(house)), ' a week');
-    rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; draw(); } },
-      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${LEGS_WORDS[legsIn(game, o.id)].toLowerCase()}` })))));
+    rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; asked = 'nothing'; draw(); } },
+      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${LEGS_WORDS[legsIn(game, o.id)].toLowerCase()}` }),
+        isRestless(o.loyalty) ? toned('bad', LOYALTY_NAMES[loyaltyWord(o.loyalty.now)]) : el('small', { text: LOYALTY_NAMES[loyaltyWord(o.loyalty.now)] })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
       if (!sure) { sure = true; draw(); return; }
       const done = sendAway(desk.game(), k.id), next = house.waiting[0]; sure = false;
@@ -72,6 +100,8 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const { record: r } = k;
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
+      loyaltyOf(game, k, asked, (next) => { asked = next; draw(); card.querySelector<HTMLElement>('.kh-loyal .kn-btn')?.focus({ preventScroll: true }); card.querySelector('.kh-why')?.scrollIntoView({ block: 'nearest' }); }),
+      wantOf(k),
       legsOf(game, k),
       ...promise(desk, k, draw),
       statList(k),
