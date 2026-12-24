@@ -19,7 +19,7 @@ export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hirin
 export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathStanding, type Plan } from './oaths';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
-export { houseOfRider, rivalsOf } from './houses';
+export { houseOfRider, joinRivals, rivalsOf } from './houses';
 export { talkBefore, metAnybody } from './rivals';
 export { strangerCase, strangerFigure, suspectFigure } from './stranger';
 export { isOpen, OPENS, type Opening } from './opening';

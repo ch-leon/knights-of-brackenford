@@ -1,7 +1,7 @@
 // src/knights/tourney/field.ts — who else turns up: the seven rival houses, who they send, and the draw.
 import { HOUSE_IDS, type HouseId } from '../../art/knights/palette';
 import { STAT_IDS } from '../../art/knights/roster';
-import { birthday, confusable, learns, makeRecruit, makeUnlike, moveEarned, ORDERS, overallAs, SIGNATURE_MOVES, type Order, type Recruit, type Stats, type Ways } from '../people';
+import { birthday, confusable, learns, makeRecruit, makeUnlike, moveEarned, ORDERS, overallAs, SIGNATURE_MOVES, type Order, type Recruit, type Stats, type Tier, type Ways } from '../people';
 import type { Rng } from '../../utils/rng';
 import { branch } from '../people/roll';
 import { COMPETITIONS } from './content';
@@ -11,9 +11,17 @@ import { dealStyles, type StyleId } from '../rivals/styles';
 import { suitability } from './sports';
 import { TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
+import type { HouseKnight } from '../house/types';
+import type { Look } from '../../art/knights/roster';
 
-/** A rival rider: everything a hired knight has, so they can be drawn and have a story. */
-export interface Rival extends Recruit {
+/** What somebody who used to ride for you did while they were yours, for whoever wants to remember it. */
+export interface WasYours extends Pick<HouseKnight, 'record' | 'joined' | 'ways' | 'deeds' | 'finds' | 'namesAnswered'> { /** The turn they came to a rival house. */ since: number }
+
+/** A rival rider: everything a hired knight has, so they can be drawn and have a story. Only one of your first four has no face of their own. */
+export interface Rival extends Omit<Recruit, 'look'> {
+  look: Look;
+  /** They used to be yours. */
+  yours?: WasYours;
   house: HouseId;
   /** The id of their signature move, if they have one. */
   move?: string;
@@ -63,18 +71,34 @@ export function yearOlder(r: Rival, dice: Rng): Rival {
   return Object.keys(lost).length ? { ...who, overall: overallAs(who.stats, who.order) } : who;
 }
 
+/** Where a stranger is going, and what sort of stranger. `lean` is 1 to bring the better of several, -1 for the worse, and 0 for whoever comes first. */
+export interface Wanted { house: HouseId; style: StyleId; tier: Tier; lean?: number; /** Nobody past learning. */ young?: boolean }
+/** How many turn up to choose from, when it matters who does. */
+const TRIES = 4;
+
 /**
- * Somebody young to take a retired rider's place, as good for their years as the one who went was. `n` tells apart those who come in
- * the same season, and nobody shares a name with `known`. A star has a signature move already, one that nobody else has if there is one left.
+ * Somebody nobody here has met, for a rival house. `riders` is everybody they must not be mixed up with, and `known` is names they can't
+ * have. A star has a signature move already, one that nobody else has if there is one left.
  */
-export function newcomer(seed: number, season: number, n: number, gone: Rival, riders: readonly Rival[], known: readonly string[]): Rival {
-  const id = `rival-s${season}-${n}`, rng = branch(seed, `newcomer ${id}`), { house, style, tier } = gone, others = riders.filter((r) => r !== gone);
-  const tooOld = (r: Recruit): boolean => r.age > T.rivals.youngest[tier] || known.includes(r.name);
-  let made = makeUnlike(rng, others, confusable, { tier });
-  while (tooOld(made)) made = makeUnlike(rng, others, confusable, { tier });
-  const moves = SIGNATURE_MOVES.map((m) => m.id), spare = moves.filter((m) => !others.some((r) => r.move === m)), move = rng.pick(spare.length ? spare : moves);
-  return { ...made, id, house, style, ...(tier === 'star' ? { move } : {}) };
+export function stranger(seed: number, id: string, { house, style, tier, lean = 0, young = false }: Wanted, riders: readonly Rival[], known: readonly string[]): Rival {
+  const rng = branch(seed, `newcomer ${id}`);
+  const one = (): Recruit => { for (;;) { const r = makeUnlike(rng, riders, confusable, { tier }); if (!known.includes(r.name) && !(young && r.age > T.rivals.youngest[tier])) return r; } };
+  const made = lean ? Array.from({ length: TRIES }, one).reduce((a, b) => ((b.overall - a.overall) * lean > 0 ? b : a)) : one();
+  return joins(made, id, house, style, tier === 'star' ? famousMove(rng, riders) : undefined);
 }
+function famousMove(rng: Rng, riders: readonly Rival[]): string {
+  const moves = SIGNATURE_MOVES.map((m) => m.id), spare = moves.filter((m) => !riders.some((r) => r.move === m));
+  return rng.pick(spare.length ? spare : moves);
+}
+/** Somebody for hire in a rival house's colours. */
+export const joins = (r: Recruit, id: string, house: HouseId, style: StyleId, move?: string): Rival => ({ ...r, id, house, style, ...(move ? { move } : {}) });
+
+/** The `n`th of those who come as a season begins, to take a retired rider's place. */
+export const newcomer = (seed: number, season: number, n: number, wanted: Wanted, riders: readonly Rival[], known: readonly string[]): Rival =>
+  stranger(seed, `rival-s${season}-${n}`, { ...wanted, young: true }, riders, known);
+/** Somebody a rival house sends for in the middle of a season. Only one comes to a house in a week. */
+export const sentFor = (seed: number, turn: number, wanted: Wanted, riders: readonly Rival[], known: readonly string[]): Rival =>
+  stranger(seed, `rival-t${turn}-${wanted.house}`, wanted, riders, known);
 
 /** The rivals with the moves their wins have earned. `ways` is by rider: every `CompetitionResult.ways` so far, added up. One who already has a move keeps it. */
 export function withMoves(houses: readonly RivalHouse[], ways: Readonly<Record<string, Ways>>): RivalHouse[] {

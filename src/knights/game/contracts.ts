@@ -95,7 +95,7 @@ function goes(game: Game, k: HouseKnight, turn: number): Game {
   let next: Game = { ...game, house: walkOut(game.house, k.id, text) };
   if (to && release) next = { ...next, house: change(next.house, { crowns: release }, `${HOUSES[to].name} paid for ${k.name}`) };
   next = putOnRecord(next, [{ what: 'ranOut', by: ours(game), to: ours(game, k.id), ...(to ? { other: { house: to, people: [] } } : {}), weight: WEIGHTS.ranOut }], game);
-  const there = to ? joinRivals(next, k, to) : null;
+  const there = to ? joinRivals(next, k, to, release) : null;
   return there ? there.game : { ...next, contracts: { free: [...next.contracts.free, { knight: k, since: turn }] } };
 }
 

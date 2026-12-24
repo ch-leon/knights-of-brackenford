@@ -113,7 +113,7 @@ function writeUp(l: Lead, used: readonly string[], dice: Rng): Story {
 
 /** Print the week just gone, or null if there hasn't been one yet. */
 export function printCrier(week: CrierWeek): Edition | null {
-  const { house, back = [] } = week, gone = house.lastWeek;
+  const { house, back = [], elsewhere = [] } = week, gone = house.lastWeek;
   if (!gone) return null;
   const { season, week: n, crowns, renown } = gone, recent = back.slice(-CRIER.memory), id = `s${season}-w${n}`;
   const used = recent.flatMap((e) => [e.lead, ...e.others].map((s) => s.line)), seen = new Set(recent.flatMap((e) => e.ads.map((a) => a.id)));
@@ -124,5 +124,5 @@ export function printCrier(week: CrierWeek): Edition | null {
   });
   const shelf = diceFor(house.seed, n, `ads ${id}`).shuffle(Object.keys(ADS));
   const ads = [...shelf.filter((a) => !seen.has(a)), ...shelf.filter((a) => seen.has(a))].slice(0, CRIER.ads).map((a) => ({ id: a, text: ADS[a]! }));
-  return { id, season, week: n, lead: stories[0]!, others: stories.slice(1), crowns: { ...crowns }, renown: { ...renown }, ads };
+  return { id, season, week: n, lead: stories[0]!, others: stories.slice(1), ...(elsewhere.length ? { elsewhere: [...elsewhere] } : {}), crowns: { ...crowns }, renown: { ...renown }, ads };
 }

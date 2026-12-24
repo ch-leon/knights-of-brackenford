@@ -1,7 +1,7 @@
 // Contracts: how long one lasts, what they ask and why, signing again, and what happens when nobody does.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  answerAtCourt, CHECKS, contractsEnding, gameFrom, goingAnyway, inTalks, newGame, nextWeek, sceneAt, saveOf, signAgain, termsFor, waitingAtCourt, whyLoyal, whyNoTalk, type Desk, type Game,
+  answerAtCourt, CHECKS, contractsEnding, gameFrom, goingAnyway, houseOfRider, inTalks, newGame, nextWeek, rivalsOf, sceneAt, saveOf, signAgain, termsFor, waitingAtCourt, whyLoyal, whyNoTalk, type Desk, type Game,
 } from '../../src/knights/game';
 import { askFor, CONTRACTS, feeFor, lastsUntil, lengthsFor, seasonOf, type Contract } from '../../src/knights/contracts';
 import { askingWage, knightIn, SEASON, send, turnOf, type HouseKnight } from '../../src/knights/house';
@@ -109,7 +109,8 @@ describe('when it runs out', () => {
     expect(knightIn(after.house, 'cael')).toBeUndefined(); expect(news(after)).toContain('ran out');
     expect(involving(after.memory, { person: 'cael' }).some((f) => f.what === 'ranOut')).toBe(true);
     expect(after.contracts.free.map((f) => f.knight.id)).toEqual(['cael']);
-    expect(skipTo(after, 16).contracts.free).toEqual([]);
+    const later = saved(skipTo(after, 16)), house = houseOfRider(later, 'cael');
+    expect(later.contracts.free).toEqual([]); expect(house).not.toBeNull(); expect(rivalsOf(later).find((h) => h.house === house)!.riders.some((r) => r.name === 'Cael')).toBe(true);
   });
   it('never takes more than two in a season: the least loyal go, and the rest stay a season for what they asked, and mind', () => {
     const g = [['torra', 30], ['pip', 45], ['cael', 90], ['aldous', 90]].reduce((o, [id, now]) => loyal(o, id as string, now as number), until(skipTo(start(), 12), 12)), after = nextWeek(g);
@@ -144,7 +145,7 @@ describe('a release price', () => {
   });
   it('is paid on the day they go', () => {
     const g = met(), k = g.house.knights.find((o) => o.contract.met)!, after = nextWeek(skipTo(g, 12));
-    expect(knightIn(after.house, k.id)).toBeUndefined(); expect(after.house.lastWeek!.lines.some((l) => l.crowns === 300)).toBe(true);
+    expect(knightIn(after.house, k.id)).toBeUndefined(); expect(after.house.lastWeek!.lines.some((l) => l.crowns === 300)).toBe(true); expect(houseOfRider(after, k.id)).toBe(k.contract.met);
   });
   it('is never met for somebody Devoted, or somebody without one', () => {
     for (let seed = 1; seed <= 30; seed++) {

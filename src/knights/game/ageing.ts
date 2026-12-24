@@ -5,8 +5,9 @@ import { knightIn, note, overallOf, retire, SEASON, turnOf, type HouseKnight, ty
 import { newSeason } from '../houses';
 import { AGEING, birthday, hasHadEnough, yearsOf } from '../people';
 import { diceFor } from '../quests/dice';
-import { HAT_NAMES, recordOf, retireRival, sentHome } from '../rivals';
+import { HAT_NAMES, recordOf } from '../rivals';
 import type { Rival } from '../tourney';
+import { farewell } from './houses';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -29,6 +30,7 @@ const SAY = {
   faded: (name: string, age: number, lost: string): string => `${name} is ${age}, and feels it: ${lost}.`,
   rivalNotice: (title: string, house: string): string => `${title} of ${house} has one more season in the saddle, and has told everybody.`,
   swapped: (title: string, house: string, name: string, age: number): string => `${title} of ${house} has retired. ${name}, who is ${age}, has the horse now.`,
+  retired: (title: string, house: string): string => `${title} of ${house} has retired. Nobody has the horse yet.`,
   hatHome: (hat: string, name: string, rival: string): string => `${rival} has retired, and sent back ${hat} won from ${name}.`,
 };
 
@@ -61,20 +63,20 @@ function newYear(game: Game, { turn }: Moment): Game {
   // Whoever is under the Masked Stranger's mask can't retire until somebody has had it off them.
   const before = game.houses.houses.flatMap((h) => h.riders), going = before.filter((r) => (notices[r.id] ?? Infinity) <= turn && r.id !== game.stranger.who).map((r) => r.id);
   const { state: houses, swaps } = newSeason(game.houses, seed, going, [...knights, ...game.house.waiting].map((k) => k.name), birthdays), met = (r: Rival): boolean => recordOf(game.rivals, r.id).met > 0;
-  let { rivals, hats } = game;
-  const rivalWays = { ...game.competitions.rivalWays };
+  let left = game;
   for (const { gone, came } of swaps) {
-    if (met(gone)) lines.push({ what: 'news', text: SAY.swapped(gone.title, HOUSES[gone.house].name, came.title, came.age) });
-    const back = sentHome(hats, gone.id);
-    for (const { hat, owner } of back.home) { const k = knightIn(game.house, owner); if (k) lines.push({ what: 'news', knightId: owner, text: SAY.hatHome(HAT_NAMES[hat.headgear], k.name, gone.name) }); }
-    hats = back.rack; rivals = retireRival(rivals, gone.id, gone.house); delete rivalWays[gone.id];
+    const { name } = HOUSES[gone.house];
+    if (met(gone)) lines.push({ what: 'news', text: came ? SAY.swapped(gone.title, name, came.title, came.age) : SAY.retired(gone.title, name) });
+    const done = farewell(left, [gone]);
+    for (const { hat, owner } of done.back) { const k = knightIn(game.house, owner); if (k) lines.push({ what: 'news', knightId: owner, text: SAY.hatHome(HAT_NAMES[hat.headgear], k.name, gone.name) }); }
+    left = done.game;
   }
   const was = new Map(before.map((r) => [r.id, r.overall]));
   for (const r of houses.houses.flatMap((h) => h.riders)) {
     // Somebody who has only just come has had no birthday here.
     if (was.has(r.id) && asks(r.id, r.age, was.get(r.id)!, r.overall) && met(r)) lines.push({ what: 'news', text: SAY.rivalNotice(r.title, HOUSES[r.house].name) });
   }
-  return { ...game, house: note({ ...game.house, knights }, ...lines), houses, rivals, hats, competitions: { ...game.competitions, rivalWays }, ageing: { notices, best } };
+  return { ...left, house: note({ ...game.house, knights }, ...lines), houses, ageing: { notices, best } };
 }
 
 /** Forget everybody who is no longer about. */
