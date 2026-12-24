@@ -12,10 +12,10 @@ import {
   type QuestId, type QuestKnight, type QuestState,
 } from '../../src/knights/quests';
 
-/** The usual four, with only the traits given here. */
+/** The usual four, all young enough to learn, with only the traits given here. */
 function house(traits: Record<string, readonly string[]> = {}, seed = 7): HouseState {
   const h = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
-  return { ...h, knights: h.knights.map((k) => ({ ...k, traits: traits[k.id] ?? [] })) };
+  return { ...h, knights: h.knights.map((k) => ({ ...k, traits: traits[k.id] ?? [], age: Math.min(27, k.age!) })) };
 }
 const week = (h: HouseState): HouseState => endWeek({ house: h }).house;
 /** Everything learned so far, in experience. */

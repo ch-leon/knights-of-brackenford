@@ -1,18 +1,18 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, isOpen, legsIn, makeUp, oathOn, sendAway, type Desk, type Game, type OpenScreen } from '../../game';
+import { asSeen, isOpen, legsIn, makeUp, oathOn, retiring, sendAway, type Desk, type Game, type OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { weeksUntil } from '../../tourney';
-import { argument, knownAs, OATHS, sulking } from '../../people';
+import { argument, knownAs, learns, OATHS, sulking } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
-import { oathWords, statList, traitList } from '../people';
+import { oathWords, statList, traitList, yearsText } from '../people';
 import { legsText, LEGS_WORDS, list, plural } from '../words';
 
 const where = (game: Game, k: HouseKnight): HTMLElement => {
   const at = whereabouts(game.house, k.id);
-  return at.at === 'hurt' ? toned('bad', `In the infirmary, ${plural(at.weeks, 'week')} left`) : el('span', { text: at.at === 'busy' ? `Busy: ${at.errand.title}` : sulking(k, turnOf(game.house)) ? 'At home, and sulking' : 'At home, and training' });
+  return at.at === 'hurt' ? toned('bad', `In the infirmary, ${plural(at.weeks, 'week')} left`) : el('span', { text: at.at === 'busy' ? `Busy: ${at.errand.title}` : sulking(k, turnOf(game.house)) ? 'At home, and sulking' : learns(k.age) ? 'At home, and training' : 'At home, keeping a hand in' });
 };
 
 /** Whom they feel strongly about, and what that does to a quest. Nothing at all for most of a new house. */
@@ -26,6 +26,18 @@ function tie(k: HouseKnight, all: readonly HouseKnight[]): HTMLElement[] {
 function upset(game: Game): HouseKnight {
   const { knights } = game.house, at = (now: string): HouseKnight | undefined => knights.find((k) => oathOn(game, k)?.now === now);
   return at('sulking') ?? at('atRisk') ?? knights[0]!;
+}
+
+/** How old they are, and what that means. */
+function yearsOfTheirs(game: Game, k: HouseKnight): HTMLElement {
+  const last = retiring(game, k.id), text = yearsText(k.age, last);
+  return el('p', {}, last ? toned('mixed', text) : text);
+}
+
+/** For the list: whether they are tired or, if not, whether this is their last season. */
+function inShort(game: Game, id: string): string {
+  const legs = legsIn(game, id);
+  return retiring(game, id) && (legs === 'fresh' || legs === 'fine') ? 'last season' : LEGS_WORDS[legs].toLowerCase();
 }
 
 /** How tired they are, what it costs them, and how long at home would put it right. */
@@ -57,7 +69,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const game = desk.game(), { house } = game, k = knightIn(house, shown) ?? house.knights[0]!;
     purse.replaceChildren(`${house.knights.length} knights, `, crowns(wageBill(house)), ' a week');
     rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; draw(); } },
-      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${LEGS_WORDS[legsIn(game, o.id)].toLowerCase()}` })))));
+      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${inShort(game, o.id)}` })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
       if (!sure) { sure = true; draw(); return; }
       const done = sendAway(desk.game(), k.id), next = house.waiting[0]; sure = false;
@@ -72,6 +84,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const { record: r } = k;
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
+      yearsOfTheirs(game, k),
       legsOf(game, k),
       ...promise(desk, k, draw),
       statList(k),
@@ -79,11 +92,12 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       ...traitList(k.traits),
       ...tie(k, house.knights),
       el('p', { text: r.ridden ? `Won ${r.won} of ${plural(r.ridden, 'joust')} and put ${r.unhorsings} on the ground.` : 'Has not ridden for you yet.' }),
-      el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` }), go.node),
+      el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
     );
   }
   draw();
   const node = screen({ title: 'Your knights', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse], body: [el('div', { class: 'kh-split is-list' }, rows, card)],
     right: isOpen(desk.game(), 'hiring') ? [button('Hire a knight', () => desk.go('hiring')).node] : [] });
+  if (desk.game().house.knights.some((k) => retiring(desk.game(), k.id))) desk.tell('retiring');
   return { node, changed: draw };
 }

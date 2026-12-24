@@ -91,8 +91,8 @@ Behind the words is a number: a joust or melee costs 30, an odd contest 10, a qu
 ## Age, coaches and pages
 
 - **Everyone is a year older each season,** rivals too.
-- **Under 28** they learn as now. **From 28 to 34** they hold. **From 35** they lose 1 to 3 points a season, Speed and Strength first. Piety never fades, so old Clerics stay good.
-- **Retiring** comes from 46, or once they are 15 below their best. They tell you a season ahead, at court, so the last year means something.
+- **Under 28** they learn as now. **From 28 to 34** they hold. **From 35** they lose 1 to 3 points a season in Speed and Strength, and from 40 1 or 2 in the rest. Piety never fades, so old Clerics stay good.
+- **Retiring** comes from 46, a likelier thing each year, or once they are 15 below their best. They tell you a season ahead, at court, so the last year means something.
 - **A retired knight** goes home with a feast, or stays as your coach. You can have one coach, on half pay, who needs no bed and gives extra lessons in their best stat.
 - **Pages:** one or two village children, 14 to 16, ask to join each season. You have beds for two. They can't ride until they are 16.
 - **A page learns from one knight.** They train faster, look up to that knight, and have a 40% chance of picking up one of their traits, good or bad.

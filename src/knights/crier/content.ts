@@ -19,7 +19,7 @@ const RIDER = ['name', 'event', 'house'], RIDERS = [...RIDER, 'rival'], QUEST = 
 export const TOKENS: Readonly<Record<StoryKind, readonly string[]>> = {
   win: RIDER, runnerUp: RIDER, loss: RIDER, held: [...RIDER, 'count'], fall: RIDERS, unhorsing: RIDERS, ownSide: RIDERS,
   houseWin: ['event', 'house'], houseLoss: ['event', 'house'], questWon: QUEST, questLost: QUEST,
-  unpaid: ['house', 'owed'], feast: NOTE, joined: NOTE, left: NOTE, raise: ['name', 'house', 'note'], fit: ['name', 'house'], quiet: ['house'],
+  unpaid: ['house', 'owed'], feast: NOTE, joined: NOTE, left: NOTE, retired: NOTE, retiring: ['name', 'house', 'note'], raise: ['name', 'house', 'note'], fit: ['name', 'house'], quiet: ['house'],
 };
 
 export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, CrierLine>>>> = {
@@ -130,6 +130,15 @@ export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, Crier
   left: {
     bag: { head: '{house} one knight lighter', under: '{note}. The spoons are being counted.' },
     chair: { head: 'Good chair now free', under: '{note}. A queue has formed.' },
+  },
+  retired: {
+    lance: { head: 'Lance hung up at {house}', under: '{note}. There was a supper, and a speech, and more speech.' },
+    knees: { head: 'Two knees celebrate', under: '{note}. The knees have asked for years.' },
+    horse: { head: 'Horse to live by the sea', under: '{note}. The horse chose the house.' },
+  },
+  retiring: {
+    last: { head: '{name}: one more year', under: '{note}. The stairs were mentioned.' },
+    goat: { head: '{name} names the day', under: '{note}. There is talk of a goat, and a chair facing it.' },
   },
   raise: {
     plain: { head: '{name} wants more money', under: '{note}. The steward has gone very quiet.' },

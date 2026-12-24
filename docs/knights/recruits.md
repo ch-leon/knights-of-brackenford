@@ -85,7 +85,7 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
   lab colours those red.
 - **A knight can change class, at a price:** either crowns, or a special item you buy. Which of the
   two is still open, and it is not built. `overallAs(stats, order)` already rates anyone in any class,
-  and room to grow is kept per stat.
+  and room to grow is kept per stat. Nobody of 28 or more [learns any more](house.md#getting-older), so theirs is never used or paid for.
 - **Horses have stats.** Not built: a horse is still only a coat and sometimes a name. Which stats,
   and what they do, is still open.
 - **"Crowns" stays for now** as the stand-in name for money.

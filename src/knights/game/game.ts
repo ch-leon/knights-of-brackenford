@@ -1,7 +1,7 @@
 // src/knights/game/game.ts — a whole game from its systems: starting one, turning its week, and in and out of a save.
 import { isHouseId, STAT_IDS } from '../../art/knights';
 import { FEELINGS } from '../bonds';
-import { endWeek, newHouse, NO_SPOILS, SEASON, type HouseState, type NewHouse } from '../house';
+import { aged, endWeek, newHouse, NO_SPOILS, SEASON, type HouseState, type NewHouse } from '../house';
 import { isOathId } from '../people';
 import type { HouseChange, SectionChecks } from '../save';
 import { armsText, type Banner } from './banner';
@@ -52,5 +52,5 @@ export const CHECKS: SectionChecks = { house: checkHouse, ...Object.fromEntries(
 
 /** The game a save holds, or null if it has no house in it. */
 export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | null {
-  return sections.house === undefined ? null : furnish({ ...NO_SPOILS, ...(sections.house as HouseState) }, sections);
+  return sections.house === undefined ? null : furnish(aged({ ...NO_SPOILS, ...(sections.house as HouseState) }), sections);
 }

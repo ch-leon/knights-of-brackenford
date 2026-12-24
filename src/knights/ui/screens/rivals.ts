@@ -2,7 +2,7 @@
 // whatever other systems add (rivalParts.ts). `about` is a house's id, a rider's id, or a part's page.
 import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { openAt, rivalBook, type Desk, type Game, type HousePage, type OpenScreen, type RiderPage } from '../../game';
+import { openAt, retiring, rivalBook, type Desk, type Game, type HousePage, type OpenScreen, type RiderPage } from '../../game';
 import { FEUD_NAMES, type RivalRecord } from '../../rivals';
 import { dressed, face } from '../faces';
 import { picker, screen, toned } from '../parts';
@@ -34,7 +34,7 @@ export function openWith(parts: readonly RivalPart[], desk: Desk<Game>, about?: 
 
   function rider(game: Game, { rider: r, record, feud, honour }: RiderPage): HTMLElement {
     return el('li', { class: 'kn-card' }, face(seenAs(parts, game, r), r.house, 64), el('div', {},
-      el('h3', { text: r.title }), el('p', { class: 'kn-soft', text: `${r.order}, rated ${r.overall}` }), el('p', { text: recordText(record) }),
+      el('h3', { text: r.title }), el('p', { class: 'kn-soft', text: `${r.order}, rated ${r.overall}, aged ${r.age}` }), ...(retiring(game, r.id) ? [el('p', {}, toned('mixed', 'Riding their last season'))] : []), el('p', { text: recordText(record) }),
       ...(feud ? [el('p', {}, toned('mixed', honour ? `${FEUD_NAMES[feud]}. A Matter of Honour would be with them.` : FEUD_NAMES[feud]))] : record.settled ? [el('p', {}, toned('good', 'Settled, and no hard feelings'))] : []),
       ...said(parts, (p) => p.rider?.(game, r))));
   }

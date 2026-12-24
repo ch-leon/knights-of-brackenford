@@ -12,7 +12,7 @@ describe('three ways to run a house', () => {
 
   it('raises its own: takes on beginners, and never sends anybody away', () => {
     for (const c of all.raise) {
-      expect(c.gone).toEqual([]);
+      expect(c.gone.filter((g) => !g.retired)).toEqual([]);
       expect(c.game.house.knights.length).toBeGreaterThan(6);
     }
   });

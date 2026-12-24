@@ -20,7 +20,7 @@ export const INFIRMARY_CSS = `
 export function noPupils(game: Game, { pupils }: Patient): string | null {
   if (pupils.length) return null;
   if (game.house.owed > 0) return 'No lessons until wages are paid';
-  return `Nobody free rates ${DUTIES.coach.better} lower`;
+  return 'No beginner free to coach';
 }
 
 /** A button that can be the chosen one: gold, with a dot. */
