@@ -124,6 +124,7 @@ export const GAME_CSS = `
 .kh .kh-race { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; } .kh .kh-race > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 8px 12px 8px 20px; border: 1px solid var(--kn-line); border-radius: 8px; background-color: var(--kn-panel); }
 .kh .kh-race > .is-mine { background-color: var(--kn-raised); border-color: var(--kn-gold); } .kh .kh-race .is-mine strong { color: var(--kn-gold); } .kh .kh-race > .kh-line { display: block; padding: 6px 12px; border-style: dashed; background: none; }
 .kh .kh-foes { display: grid; gap: 10px; } .kh .kh-foes > li { display: flex; gap: 12px; } .kh .kh-foes > li > div { flex: 1; min-width: 0; display: grid; gap: 3px; align-content: start; }
+.kh .kh-fortunes { display: grid; gap: 4px; margin-top: 6px; } .kh .kh-fortunes ul { display: grid; gap: 4px; padding-left: 1.1em; list-style: disc; }
 
 /* The calendar */
 .kh .kh-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; } .kh .kh-offer { display: grid; gap: 6px; align-content: start; } .kh .kh-offer .kn-btn { margin-left: auto; }
@@ -147,7 +148,7 @@ export const GAME_CSS = `
 .kh .kh-village:has(> .kh-homecoming.is-off:not([hidden])) :is(.kh-board-notice, .kn-thumbs) { display: none; }
 
 /* The paper */
-.kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads) { grid-column: 1 / -1; }
+.kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads, .kh-elsewhere) { grid-column: 1 / -1; } .kh .kh-elsewhere { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--kn-line); }
 .kh :is(.kh-lead, .kh-story, .kh-supper) { display: flex; gap: 12px; } .kh .kh-supper { align-items: center; } .kh .kh-lead h2 { font-size: var(--kn-text-title); } .kh .kh-ads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--kn-line); font-size: var(--kn-text-small); }
 .kh .kh-names:empty { display: none; } .kh :is(.kh-supper, .kh-names, .kh-books) { margin-top: 12px; } .kh .kh-books ul { margin-top: 8px; display: grid; gap: 6px; } .kh .kh-books li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; } .kh .kh-books .kh-learnt { justify-content: flex-start; }
 .kh .kh-year { margin-bottom: 12px; } .kh .kh-year dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; } .kh .kh-year dt { font-size: var(--kn-text-small); color: var(--kn-soft); } .kh .kh-year dd { font: 400 var(--kn-text-title)/1 var(--kn-pixel); }

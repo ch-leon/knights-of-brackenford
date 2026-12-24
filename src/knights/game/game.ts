@@ -3,6 +3,7 @@ import { isHouseId, STAT_IDS } from '../../art/knights';
 import { FEELINGS } from '../bonds';
 import { aged, endWeek, newHouse, NO_SPOILS, SEASON, turnOf, type HouseState, type NewHouse } from '../house';
 import { isLoyalty, newLoyalty } from '../loyalty';
+import { withBooks } from '../houses';
 import { isOathId } from '../people';
 import type { HouseChange, SectionChecks } from '../save';
 import { armsText, type Banner } from './banner';
@@ -57,5 +58,8 @@ const settled = (h: HouseState): HouseState => ({ ...h, knights: h.knights.map((
 
 /** The game a save holds, or null if it has no house in it. */
 export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | null {
-  return sections.house === undefined ? null : furnish(settled(aged({ ...NO_SPOILS, ...(sections.house as HouseState) })), sections);
+  if (sections.house === undefined) return null;
+  const game = furnish(settled(aged({ ...NO_SPOILS, ...(sections.house as HouseState) })), sections);
+  // The first saves with rival houses in them had no books for them.
+  return { ...game, houses: withBooks(game.houses, game.house.seed) };
 }

@@ -77,10 +77,10 @@ describe('retiring', () => {
         const before = lastWeek(g), was = [...before.house.knights, ...riders(before)];
         g = nextWeek(before);
         const now = new Set([...g.house.knights, ...riders(g)].map((k) => k.id));
-        for (const { id } of was) if (!now.has(id)) expect(told.get(id), id).toBe(season - 1);
-        for (const h of rivalsOf(g)) expect(h.riders).toHaveLength(3);
+        for (const { id } of was) if (!now.has(id) && !g.houses.moves.some((m) => m.what === 'left' && m.who!.id === id)) expect(told.get(id), id).toBe(season - 1);
+        for (const h of rivalsOf(g)) { expect(h.riders.length).toBeGreaterThanOrEqual(2); expect(h.riders.length).toBeLessThanOrEqual(5); }
         for (const id of now) if (retiring(g, id) && !told.has(id)) told.set(id, season);
-        expect(new Set(riders(g).map((r) => r.id)).size).toBe(21);
+        expect(new Set(riders(g).map((r) => r.id)).size).toBe(riders(g).length);
       }
       expect(told.size).toBeGreaterThan(0);
       expect(CHECKS['houses']!(json(g.houses))).toBeNull(); expect(CHECKS['ageing']!(json(g.ageing))).toBeNull();
@@ -134,8 +134,8 @@ describe('a rival who retires', () => {
   const g = start(), them = riders(g)[0]!, hat = { headgear: 'pot' as const, house: them.house, metal: 'steel' as const };
 
   it('is replaced by somebody young, in the same house, whom nobody could mix up with yours', () => {
-    const after = nextWeek(going(g, them.id)), came = rivalsOf(after)[0]!.riders[0]!;
-    expect(came.id).not.toBe(them.id); expect(came).toMatchObject({ house: them.house, style: them.style, tier: them.tier }); expect(learns(came.age)).toBe(true);
+    const after = nextWeek(going(g, them.id)), came = rivalsOf(after)[0]!.riders.find((r) => !riders(g).some((o) => o.id === r.id))!;
+    expect(riders(after).some((r) => r.id === them.id)).toBe(false); expect(came).toMatchObject({ house: them.house, style: them.style }); expect(learns(came.age)).toBe(true);
     expect(after.house.knights.map((k) => k.name)).not.toContain(came.name);
     expect(said(after).some((t) => t.includes(them.title) && t.includes('has retired'))).toBe(true);
   });

@@ -58,6 +58,7 @@ export function open(desk: Desk<Game>): OpenScreen {
   const node = screen({
     title: 'The Brackenford Crier', status: [el('span', { text: `Season ${paper.season}, week ${paper.week}` })],
     body: [...(summary ? [summary] : []), el('div', { class: 'kn-card kn-paper kh-paper' }, story(paper.lead, true), ...paper.others.map((s) => story(s)),
+      ...(paper.elsewhere ? [el('section', { class: 'kh-elsewhere' }, el('h3', { text: 'Comings and goings' }), ...paper.elsewhere.map((text) => el('p', { text })))] : []),
       el('div', { class: 'kh-ads' }, ...paper.ads.map((a) => el('p', { text: a.text })))), ...(supper ? [supper] : []), names,
     el('section', { class: 'kn-card kh-books' }, el('h2', { text: 'The books' }), el('p', { class: 'kh-row' }, el('span', {}, 'Purse ', crowns(c.to)), change(c.to - c.from, 'crowns'), change(r.to - r.from, 'renown')), el('ul', {}, ...books(start)))],
     left: homeThisWeek(start).length ? [button('Home from a quest', () => desk.go('quests')).node] : mail(start).length ? [button('A letter from the road', () => desk.go('quests', `out-${mail(start)[0]!.trip.offer.id}`)).node] : [],
