@@ -93,7 +93,7 @@ of it, and a point earned in the pell yard is on the knight who rides. One villa
   stays until there is somebody else.
 - **Hair goes grey at 44,** three times in four, and faces are lined from 45.
 - **Rivals keep the same rules.** One who is learning gains 4 in each stat a season, up to their ceiling. When one retires, somebody
-  young takes their place, as good a sort as they were (`newcomer()`), so no house is ever short. Your feud with them is over, they send home
+  young takes their place if [the house](houses.md) needs them (`newcomer()`), as good as it can pay for. Your feud with them is over, they send home
   any hat of yours, and you keep any of theirs. What you learnt of how their house rides stays learnt.
 - **A rival under the Masked Stranger's mask** can't retire until you have had it off them.
 - **An older save** starts with nobody going, so everyone in it has at least a season left. Ages count from the day it is opened.

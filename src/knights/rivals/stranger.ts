@@ -48,7 +48,8 @@ const isEarly = (name: string): boolean => name[0]!.toUpperCase() <= 'M';
 export function suspects(s: StrangerState, { rivals }: Scene): Suspect[] {
   return [
     ...rivals.flatMap((h) => h.riders).map((r): Suspect => ({ id: r.id, kind: 'rival', title: r.title, early: isEarly(r.name), build: r.look.build, order: r.order, house: r.house })),
-    ...s.old.map((k): Suspect => ({ id: k.id, kind: 'old', title: k.title, early: isEarly(k.name), build: k.build, order: k.order, house: null })),
+    // Somebody who used to be yours and rides for a rival now is one person, not two.
+    ...s.old.filter((k) => !rivals.some((h) => h.riders.some((r) => r.id === k.id))).map((k): Suspect => ({ id: k.id, kind: 'old', title: k.title, early: isEarly(k.name), build: k.build, order: k.order, house: null })),
     THE_BAKER,
   ];
 }

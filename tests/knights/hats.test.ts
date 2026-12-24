@@ -89,7 +89,7 @@ describe('drawing it', () => {
     }
   });
   it('looks on its owner just as it did before', () => {
-    const r = rivalHouses(4, 1, 'emerald').flatMap((h) => h.riders).find((x) => x.look.face.headgear !== 'none')!;
+    const found = rivalHouses(4, 1, 'emerald').flatMap((h) => h.riders).find((x) => x.look.face?.headgear !== 'none')!, r = { ...found, look: { ...found.look, face: found.look.face! } };
     expect(portraitArt(wearing(r, hatOf(r.look, r.house)).look, r.house).data.join()).toBe(portraitArt(r.look, r.house).data.join());
   });
 });
@@ -102,7 +102,7 @@ const saved = (game: Game): Game => {
 /** Torra about to ride a sworn enemy who has a hat and has dared them. */
 function dared(from: number): Game {
   for (let seed = from; seed < from + 200; seed++) {
-    const game = newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), them = rivalsOf(game).flatMap((h) => h.riders).find((r) => r.look.face.headgear !== 'none')!;
+    const game = newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), them = rivalsOf(game).flatMap((h) => h.riders).find((r) => r.look.face?.headgear !== 'none')!;
     const o: Offer = { id: 's1-w1-grudge', competition: 'grudge', season: 1, week: 1, seed: seed * 97 };
     const entry = enterCompetition({ ...game, competitions: { ...game.competitions, calendar: [o] }, rivals: sore(3, them.id) }, o.id, ['torra']);
     if (entry.ok && hatTalk(entry.game)) return entry.game;

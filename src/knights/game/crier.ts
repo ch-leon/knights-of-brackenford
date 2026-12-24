@@ -1,5 +1,6 @@
 // src/knights/game/crier.ts — the week's paper, printed each new week and kept until the next few push it out.
 import { CRIER, printCrier, type Edition } from '../crier';
+import { elsewhere } from './houses';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -10,7 +11,7 @@ export const latest = (game: Game): Edition | null => game.crier.back[game.crier
 
 /** Hand it the week's competitions before they are cleared away. */
 export function printed(game: Game): Game {
-  const { back } = game.crier, edition = printCrier({ house: game.house, competitions: game.competitions.ridden, back });
+  const { back } = game.crier, edition = printCrier({ house: game.house, competitions: game.competitions.ridden, back, elsewhere: elsewhere(game) });
   return edition ? { ...game, crier: { back: [...back, edition].slice(-CRIER.memory) } } : game;
 }
 

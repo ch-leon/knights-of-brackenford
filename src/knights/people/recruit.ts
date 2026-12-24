@@ -147,12 +147,14 @@ export function makeRecruit(seed: number, opts: RecruitOptions = {}): Recruit {
   };
 }
 
+/** Somebody to tell apart from others. The eight named knights have no face of their own. */
+export type Someone = Pick<Recruit, 'name' | 'surname' | 'byname' | 'mount'> & { look: Look };
 /** Would you mix these two up in a list, or across a yard? For people in the same house. */
-export function confusable(a: Recruit, b: Recruit): boolean {
+export function confusable(a: Someone, b: Someone): boolean {
   const f = a.look.face, g = b.look.face;
-  return a.name === b.name || a.surname === b.surname || a.byname === b.byname
+  return a.name === b.name || a.surname === b.surname || (a.byname !== '' && a.byname === b.byname)
     || (a.mount.name !== undefined && a.mount.name === b.mount.name)
-    || (silhouette(f) === silhouette(g) && (f.hairColour === g.hairColour || f.skin === g.skin));
+    || (!!f && !!g && silhouette(f) === silhouette(g) && (f.hairColour === g.hairColour || f.skin === g.skin));
 }
 
 /** The stricter test for a hiring board, where five people are read side by side. */
@@ -162,7 +164,7 @@ export function alike(a: Recruit, b: Recruit): boolean {
 }
 
 /** Draw seeds until somebody turns up who isn't a double of anyone in `others`. `back` counts from the latest arrival, 1. */
-export function makeUnlike(rng: Rng, others: readonly Recruit[], double: (a: Recruit, b: Recruit, back: number) => boolean, opts: RecruitOptions = {}): Recruit {
+export function makeUnlike<S>(rng: Rng, others: readonly S[], double: (a: S, b: Recruit, back: number) => boolean, opts: RecruitOptions = {}): Recruit {
   for (let i = 0; i < 4000; i++) {
     const r = makeRecruit(Math.floor(rng.next() * 4294967296), opts);
     if (!others.some((o, at) => double(o, r, others.length - at))) return r;

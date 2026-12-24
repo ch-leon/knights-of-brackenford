@@ -191,6 +191,22 @@ promises anything, and `liar` is the same house but promises whatever it is aske
 
 - **The two together change neither finding.** Breaking your word costs about 20 points of loyalty, and still costs no wins.
 
+## After the seven houses
+
+48 houses of each kind, before and after [the rival houses began to live their own week](houses.md) (piece 10). For your house, nothing
+that matters moved by more than luck does: 48 houses are too few to tell 2.3 Grand Tourneys from 2.4.
+
+| Figure | Before | After | Target |
+|---|---|---|---|
+| First places in season ten, playing sensibly | 50% | 52% | 35% to 45% |
+| Grand Tourneys won in a career, ignoring everything / sensibly | 2.8 / 2.3 | 3.3 / 2.4 | At most half as many |
+| Weeks of wages saved, never hiring / sensibly | 14 / 5 | 15 / 5 | No more than a sensible house |
+| Three ways to run a house: first places, whole career | Raise 43%, stars 37%, veterans 33% | Raise 43%, stars 37%, veterans 31% | Within 20% of each other |
+
+- **Winning is no harder.** The rivals are about as good as they were (57 on average in season ten, and it was 59), and the best squad is
+  a little weaker (65, and it was 68), because it no longer belongs to one house for ever.
+- **What changed is who they are.** Before, 1.8 of the seven houses had the best squad at some point in ten seasons. Now 6.1 do.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs but before ageing. "Weeks" is weeks of wages put by.

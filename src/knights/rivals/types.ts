@@ -20,6 +20,8 @@ export interface RivalRecord {
   settled: number;
   /** They have hung up their lance, and this is the house they did it in. */
   retired?: HouseId;
+  /** Jousts against them while they rode for somebody else, by house. They are part of `met` and `won`. */
+  before?: Readonly<Partial<Record<HouseId, { met: number; won: number }>>>;
   /** When you last met, whether your knight won it, and whether the rival ended it in the mud. */
   last: { season: number; week: number; won?: boolean; fell?: boolean };
 }

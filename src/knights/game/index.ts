@@ -20,7 +20,7 @@ export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathS
 export { aboutToBreak, brokenBySale, doubts, givePromise, giveRaise, keepWord, leavesOut, promisesFor, promiseTerms, promiseWorth, refusesPromise, takesPlaceOf, wordOn, type WordStanding } from './promises';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
-export { houseOfRider, rivalsOf } from './houses';
+export { houseOfRider, joinRivals, rivalsOf } from './houses';
 export { talkBefore, metAnybody } from './rivals';
 export { strangerCase, strangerFigure, suspectFigure } from './stranger';
 export { isOpen, OPENS, type Opening } from './opening';

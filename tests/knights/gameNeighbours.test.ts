@@ -1,6 +1,6 @@
 // The neighbours' letters in the house game: hearing the week's jousts, being saved, and the letters screen's words.
 import { describe, expect, it } from 'vitest';
-import { canEnter, CHECKS, enterCompetition, finish, gameFrom, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, OPENS, postRows, postWaiting, saveOf, SCREENS, whyNot, type Game } from '../../src/knights/game';
+import { canEnter, CHECKS, enterCompetition, finish, gameFrom, houseOfRider, leaveThemToIt, isOver, newGame, nextWeek, onThisWeek, OPENS, postRows, postWaiting, saveOf, SCREENS, whyNot, type Game } from '../../src/knights/game';
 import { turnOf } from '../../src/knights/house';
 import { answerLetter, letterOf } from '../../src/knights/neighbours';
 import { COMPETITION_NUMBERS } from '../../src/knights/tourney';
@@ -32,7 +32,7 @@ describe('letters in the house game', () => {
         g = nextWeek(ridden);
         for (const p of g.neighbours.post.filter((x) => !had.has(x.letter) && ['gloat', 'sulk'].includes(letterOf(x.letter).on))) {
           came++;
-          const riders = ridden.competitions.ridden.flatMap((c) => c.entrants.filter((e) => e.house === p.house && e.id.startsWith('rival-')).map((e) => e.name));
+          const riders = ridden.competitions.ridden.flatMap((c) => c.entrants.filter((e) => houseOfRider(ridden, e.id) === p.house).map((e) => e.name));
           expect(riders).toContain(p.details.rider);
         }
         expect(g.neighbours.met).toEqual([]);
