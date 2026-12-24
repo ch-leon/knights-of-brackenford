@@ -6,14 +6,13 @@ import { hatOf, wearing as inHat } from '../../art/knights/people/trophy';
 import { knightIn, note } from '../house';
 import { hatsAfter, hatsBefore, joustKey, newRack, onHead, onlyFor, type HatOwner, type HatRack, type HatTalk } from '../rivals';
 import { nextJoust } from '../tourney';
-import { isRival } from '../tourney/field';
 import { wearing } from './banner';
-import { rivalsOf } from './competitions';
+import { lookUp, rivalsOf } from './houses';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
-function ownerIn({ house }: Game, id: string): HatOwner | null {
-  const mine = knightIn(house, id), who = mine ?? (isRival({ id }) ? rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id) : undefined);
+function ownerIn(game: Game, id: string): HatOwner | null {
+  const { house } = game, mine = knightIn(house, id), who = mine ?? rivalsOf(game).flatMap((h) => h.riders).find((r) => r.id === id);
   return who ? { id, name: who.name, hat: hatOf(who.look, mine ? house.colours : (who as { house: typeof house.colours }).house) } : null;
 }
 
@@ -31,7 +30,7 @@ function facing(game: Game): { joust: number; mine: HatOwner; them: HatOwner } |
  */
 export function hatTalk(game: Game): (HatTalk & { accepted: boolean }) | null {
   const at = facing(game), c = game.competitions.running;
-  const talk = at && hatsBefore(game.hats, game.rivals, c!.offer, at.joust, at.mine, at.them);
+  const talk = at && hatsBefore(game.hats, game.rivals, c!.offer, at.joust, at.mine, at.them, lookUp(game));
   if (!talk) return null;
   const accepted = talk.kind !== 'dare' || game.hats.dared === joustKey(c!.offer, at!.joust);
   return accepted || !c!.calls.length ? { ...talk, accepted } : null;
@@ -51,7 +50,7 @@ export function settleHats(game: Game, from: number): Game {
     if (left === mine.includes(b.right)) return g;
     const [me, them] = [ownerIn(g, left ? b.left : b.right), ownerIn(g, left ? b.right : b.left)];
     if (!me || !them) return g;
-    const { rack, news } = hatsAfter(g.hats, offer, from + i, me, them, b.winner === me.id);
+    const { rack, news } = hatsAfter(g.hats, offer, from + i, me, them, b.winner === me.id, lookUp(g));
     return rack === g.hats ? g : { ...g, hats: rack, house: note(g.house, ...news.map((n) => ({ what: 'news' as const, text: n.line, knightId: me.id }))) };
   }, game);
 }
@@ -72,7 +71,7 @@ function inHatNow<F extends Figure & { id: string }>(game: Game, who: F): F {
 }
 
 const isHat = (v: unknown): boolean => isRecord(v) && v.headgear !== 'none' && (HEADGEAR as readonly unknown[]).includes(v.headgear) && typeof v.metal === 'string' && v.metal in METAL_TONES && typeof v.house === 'string' && isHouseId(v.house);
-const isTaken = (t: unknown): boolean => isRecord(t) && typeof t.owner === 'string' && typeof t.by === 'string' && isRival({ id: t.owner }) !== isRival({ id: t.by }) && isHat(t.hat);
+const isTaken = (t: unknown): boolean => isRecord(t) && typeof t.owner === 'string' && typeof t.by === 'string' && t.owner !== t.by && isHat(t.hat);
 
 export const hats: System<Game, 'hats'> = {
   id: 'hats',

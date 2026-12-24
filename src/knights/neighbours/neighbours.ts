@@ -6,7 +6,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import { change, knightIn, letGo, note, overallOf, turnOf, whereabouts, type HouseState, type WeekStep } from '../house';
 import { branch, chance } from '../people/roll';
-import { rivalHouses, textOf, type Competition } from '../tourney';
+import { isPassing, rivalHouses, textOf, type Competition } from '../tourney';
 import type { Rng } from '../../utils/rng';
 import { LETTER_IDS, LETTERS, NEIGHBOUR_IDS, NEIGHBOURS, type LetterId, type NeighbourId } from './content';
 import { FEELING_LIMITS, FEELINGS, LETTERS_TUNING as T } from './tuning';
@@ -84,7 +84,7 @@ export function hearResult(s: NeighboursState, c: Competition): NeighboursState 
     const faced = c.bouts.flatMap((b) => {
       const mine = c.mine.find((id) => id === b.left || id === b.right), other = c.entrants.find((e) => e.id === (mine === b.left ? b.right : b.left));
       const me = c.entrants.find((e) => e.id === mine);
-      return me && other && other.house === house && other.id.startsWith('rival-') ? [{ house, youWon: b.winner === me.id, knight: me.name, rider: other.name, title }] : [];
+      return me && other && other.house === house && !isPassing(other) ? [{ house, youWon: b.winner === me.id, knight: me.name, rider: other.name, title }] : [];
     });
     if (!faced.length) continue;
     const won = faced.filter((f) => f.youWon).length * 2, last = faced[faced.length - 1]!;

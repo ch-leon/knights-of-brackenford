@@ -4,7 +4,8 @@
 import { change, note, spend } from '../house';
 import { checkHosting, costOf, countUp, EVENT_IDS, HOSTING, newHosting, nextDay, offerFor, PURSES, WORDS, type Champion, type EventId, type Held, type Hosting, type Plan } from '../hosting';
 import { placings, rideWithout, textOf, type Competition } from '../tourney';
-import { finishedIn, offerIn, playable, riderIn, rivalsOf } from './competitions';
+import { finishedIn, offerIn, playable, riderIn } from './competitions';
+import { rivalsOf } from './houses';
 import { isOpen } from './opening';
 import { hasSaid } from './steward';
 import type { System } from './system';
@@ -53,7 +54,7 @@ function championOf(game: Game, c: Competition): Champion {
 export function holdTourney(game: Game): { game: Game; held: Held } | null {
   const { hosting, house, competitions } = game, { booked } = hosting, offer = booked && offerIn(game, booked.offerId);
   if (!booked || !offer || booked.week !== house.week || booked.season !== house.season || competitions.running?.offer.id === offer.id) return null;
-  const mine = competitions.ridden.find((c) => c.offer.id === offer.id), c = mine ?? rideWithout(offer, rivalsOf(house), house.colours);
+  const mine = competitions.ridden.find((c) => c.offer.id === offer.id), c = mine ?? rideWithout(offer, rivalsOf(game), house.colours);
   if (!c) return null;
   const { title } = textOf(offer), held = countUp(booked, offer, house.renown, hosting.fame, championOf(game, c), finishedIn(game, offer.id)?.crowns ?? 0), { champion, crowd, gateMoney, stall, damage, renown } = held;
   let h = note(house, { what: 'news', text: fill(champion.mine ? WORDS.mine : WORDS.theirs, { name: champion.name }) });

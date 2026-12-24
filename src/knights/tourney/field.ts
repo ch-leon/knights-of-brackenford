@@ -22,12 +22,18 @@ export interface Rival extends Recruit {
   /** They have a place in this season's Grand Tourney. See `invite` in circuit.ts. */
   invited?: boolean;
 }
-export interface RivalHouse { house: HouseId; riders: readonly Rival[] }
-/** One of the named rivals, and not your knight or somebody passing through. */
-export const isRival = ({ id }: Pick<Entrant, 'id'>): boolean => id.startsWith('rival-');
+export interface RivalHouse { house: HouseId; /** How everybody in it rides. */ style: StyleId; riders: readonly Rival[] }
+
+/** A rider some seasons on: a little better at everything, up to their ceilings. */
+export function grown(r: Rival, seasons: number): Rival {
+  if (seasons <= 0) return r;
+  const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(r.ceilings[s], r.stats[s] + T.rivals.growth * seasons)])) as unknown as Stats;
+  return { ...r, stats, overall: overallAs(stats, r.order) };
+}
 
 /**
- * The seven houses you meet all career. The same seed always gives the same people, a little better every
+ * Deals the seven houses you meet all career. In the house game this happens once, and then they live in the
+ * save (src/knights/houses/), so ask `rivalsOf(game)` there. The same seed always gives the same people, a little better every
  * season. None of them wears your colours, and each house has a riding style of its own. The best riders
  * already have a signature move, each a different one; `withMoves` adds the ones the others earn.
  */
@@ -39,10 +45,10 @@ export function rivalHouses(seed: number, season: number, yours: HouseId): Rival
     const riders = tiers.map((tier, n): Rival => {
       const made = makeUnlike(rng, all, confusable, { tier });
       all.push(made);
-      const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(made.ceilings[s], made.stats[s] + T.rivals.growth * (season - 1))])) as unknown as Stats;
-      return { ...made, id: `rival-${i}-${n}`, house, style, stats, overall: overallAs(stats, made.order), ...(tier === 'star' ? { move: famous.pop()! } : {}) };
+      // Only a name to tell them apart by. It is theirs for life, whichever house they end up in.
+      return grown({ ...made, id: `rival-${i}-${n}`, house, style, ...(tier === 'star' ? { move: famous.pop()! } : {}) }, season - 1);
     });
-    return { house, riders };
+    return { house, style, riders };
   });
 }
 
@@ -63,6 +69,8 @@ const entrant = ({ id, name, house, order, stats, traits, move, style }: Entrant
 
 /** Whoever is under the mask. See src/knights/rivals/stranger.ts. */
 export const isStranger = ({ id }: Pick<Entrant, 'id'>): boolean => id === 'stranger';
+/** Somebody passing through: a hired stranger, or whoever is under the mask. Their id is only good for this one competition, so nobody can remember them by it. */
+export const isPassing = ({ id }: Pick<Entrant, 'id'>): boolean => id === 'stranger' || id.startsWith('wanderer-');
 /** They ride as well as whoever the field would have sent, in borrowed black. Don't show their `order`: it is part of the disguise. */
 const masked = (e: Entrant, yours: HouseId): Entrant => ({ ...e, id: 'stranger', name: COMPETITIONS.stranger.title, house: yours === 'dragon' ? 'shadow' : 'dragon' });
 

@@ -160,6 +160,19 @@ seasons in 100, and a season has about 16 jousts where it had 17.
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
+They live in the save, in the `houses` section (`src/knights/houses/`). The seed deals them once, as a house is
+founded, and a house saved before this gets the same people it already knew the first time it is opened.
+
+- **Ask the game who they are:** `rivalsOf(game)` for all seven houses, `ridersNow(game)` with the moves they have
+  earned, and `houseOfRider(game, id)` for where one of them rides today. `rivalHouses()` only deals them, for a new
+  house, the labs and the bots.
+- **An id is for life and says nothing about a house.** Feuds, hats and race points are kept by rider id, so they stay with
+  a rider who moves. Never read a house out of an id: a test looks for that.
+- **What you know of a house's riding** counts your jousts with whoever is in it today. When riders start to move, decide
+  whether that should stay with the house instead.
+- **`isPassing()`** is somebody hired for the day, or the Masked Stranger. Their ids are used again for other people, so
+  nothing may be remembered by them.
+
 ## Every house rides its own way
 
 Each rival house has one riding habit, shared by its three riders and kept all career. It changes which

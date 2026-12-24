@@ -6,12 +6,13 @@ import {
   type FeudLevel, type RivalLedger, type RivalRecord,
 } from '../../src/knights/rivals';
 import { grewLines, SETTLED, settledLines, STRANGERS, TAUNTS } from '../../src/knights/rivals/content';
+import { houseOf } from '../../src/knights/houses';
 import { COMPETITION_NUMBERS, enter, fieldFor, rideOut, rivalHouses, type Bout, type Competition, type CompetitionId, type Entrant, type Offer } from '../../src/knights/tourney';
 import { career } from './rivalBots';
 import { flat, RICH } from './tourneyBots';
 
 const offerOf = (competition: CompetitionId, week = 1, season = 1, seed = week): Offer => ({ id: `s${season}-w${week}-${competition}`, competition, season, week, seed });
-const HOUSES = rivalHouses(1, 1, RICH.house), RIDERS = HOUSES.flatMap((h) => h.riders);
+const HOUSES = rivalHouses(1, 1, RICH.house), RIDERS = HOUSES.flatMap((h) => h.riders), AT = houseOf(HOUSES);
 const [ANN, BEN] = [RIDERS[0]!, RIDERS[20]!];
 const ME = flat('k0', 45);
 
@@ -56,7 +57,7 @@ describe('the ledger', () => {
   it('will not write down a competition that is still going, or give away the Masked Stranger', () => {
     expect(() => noteCompetition(newLedger(), { ...duel(ANN, true, offerOf('goose')), bouts: [] })).toThrow();
     expect(noteCompetition(newLedger(), duel(ANN, false, offerOf('stranger'))).ledger.rivals).toEqual({});
-    expect(fightingTalk(after(ANN, 'LLL'), offerOf('stranger'), ANN)).toBeNull();
+    expect(fightingTalk(after(ANN, 'LLL'), offerOf('stranger'), ANN, AT)).toBeNull();
   });
 });
 
@@ -106,7 +107,7 @@ describe('a Matter of Honour', () => {
   it('settles the feud and pays extra if you win, once', () => {
     for (const level of [1, 2, 3] as const) {
       const l = holding(ANN.id, { heat: T.levels[level] }), promised = settlingPays(l, ANN.id), offer = offerOf('grudge', 9);
-      expect(fightingTalk(l, offer, ANN)!.renown).toBe(promised);
+      expect(fightingTalk(l, offer, ANN, AT)!.renown).toBe(promised);
       const won = noteCompetition(l, duel(ANN, true, offer));
       expect(promised).toBe(T.settling[level]); expect(won.renown).toBe(promised); expect(won.news).toMatchObject([{ kind: 'settled', feud: level }]);
       expect(recordOf(won.ledger, ANN.id)).toMatchObject({ heat: 0, owed: false, settled: 1, met: 2, won: 1 });
@@ -122,12 +123,12 @@ describe('a Matter of Honour', () => {
 
   it('is the only place a feud is settled', () => {
     const r = noteCompetition(after(ANN, 'LL'), duel(ANN, true, offerOf('goose', 9)));
-    expect(r.renown).toBe(0); expect(grudgeWith(r.ledger)).toBe(ANN.id); expect(fightingTalk(after(ANN, 'LL'), offerOf('goose', 9), ANN)!.renown).toBe(0);
+    expect(r.renown).toBe(0); expect(grudgeWith(r.ledger)).toBe(ANN.id); expect(fightingTalk(after(ANN, 'LL'), offerOf('goose', 9), ANN, AT)!.renown).toBe(0);
   });
 });
 
 describe('the words before a joust', () => {
-  const says = (l: RivalLedger, season = 1): string => fightingTalk(l, offerOf('goose', 11, season), ANN)!.record;
+  const says = (l: RivalLedger, season = 1): string => fightingTalk(l, offerOf('goose', 11, season), ANN, AT)!.record;
   it('gets the record right', () => {
     expect(says(newLedger())).toBe('You have never met.');
     expect(says(after(ANN, 'L'))).toBe('Second time this season. You lost the last one.');
@@ -142,12 +143,12 @@ describe('the words before a joust', () => {
 
   it('matches the taunt to the feud and to who is ahead, and says the same thing every time', () => {
     const from = (lines: readonly string[]): string[] => lines.map((l) => l.replace('{rival}', ANN.name));
-    const taunt = (l: RivalLedger): string => fightingTalk(l, offerOf('goose', 11), ANN)!.taunt;
+    const taunt = (l: RivalLedger): string => fightingTalk(l, offerOf('goose', 11), ANN, AT)!.taunt;
     expect(from(STRANGERS)).toContain(taunt(newLedger())); expect(from(TAUNTS[1].ahead)).toContain(taunt(after(ANN, 'LL')));
     expect(from(TAUNTS[1].behind)).toContain(taunt(after(ANN, 'WWWWW'))); expect(from(TAUNTS[1].level)).toContain(taunt(after(ANN, 'LWLW')));
     expect(from(TAUNTS[3].ahead)).toContain(taunt(after(ANN, 'FFFFF'))); expect(from(SETTLED)).toContain(taunt(holding(ANN.id, { settled: 1, owed: false })));
     expect(taunt(after(ANN, 'LL'))).toBe(taunt(after(ANN, 'LL')));
-    expect(fightingTalk(newLedger(), offerOf('goose'), { id: 'wanderer-0', name: 'Nobody' })).toBeNull();
+    expect(fightingTalk(newLedger(), offerOf('goose'), { id: 'wanderer-0', name: 'Nobody' }, AT)).toBeNull();
   });
 
   it('has no line twice, none too long for a phone, and always says who', () => {

@@ -11,7 +11,7 @@ import type { Muster } from '../melee';
 import { addWays, type Ways } from '../people/moves';
 import type { Storm } from '../siege';
 import { branch, chance } from '../people/roll';
-import { barred, drawFor, fieldFor, isRival, type RivalHouse } from './field';
+import { barred, drawFor, fieldFor, isPassing, type RivalHouse } from './field';
 import { numbersOf } from './offer';
 import { RUNNING, type Pairing } from './shapes';
 import { sportOf, type FieldResult, type PairSport, type SportId, type SPORTS } from './sports';
@@ -248,7 +248,7 @@ function pairTally(c: Competition): Tally {
 /** How everybody won their jousts. Somebody passing through is somebody else next time, so only people you will meet again are in here. */
 function waysIn(c: Competition): Record<string, Ways> {
   const ways: Record<string, Ways> = {};
-  for (const { winner, way } of c.bouts) if (way && (c.mine.includes(winner) || isRival({ id: winner }))) ways[winner] = addWays(ways[winner] ?? {}, { [way]: 1 });
+  for (const { winner, way } of c.bouts) if (way && !isPassing({ id: winner })) ways[winner] = addWays(ways[winner] ?? {}, { [way]: 1 });
   return ways;
 }
 

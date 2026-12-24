@@ -5,7 +5,8 @@
 // A Matter of Honour is with somebody who has beaten you.
 import { branch } from '../people/roll';
 import { isOver, type Bout, type Competition, type RivalHouse } from '../tourney';
-import { isRival } from '../tourney/field';
+import type { HouseOf } from '../houses';
+import { isPassing } from '../tourney/field';
 import { grewLines, settledLines } from './content';
 import { RIVALS_TUNING as T } from './tuning';
 import type { FeudLevel, RivalLedger, RivalNews, RivalRecord } from './types';
@@ -28,9 +29,9 @@ export const recordOf = (ledger: RivalLedger, rivalId: string): RivalRecord => l
 export const feudOf = (ledger: RivalLedger, rivalId: string): FeudLevel => levelAt(recordOf(ledger, rivalId).heat);
 
 /** Jousts against every rider of this rival's house, all career. A house shares its riding style, so this is what teaches it. */
-export function metHouse(ledger: RivalLedger, rivalId: string): number {
-  const house = rivalId.slice(0, rivalId.lastIndexOf('-') + 1);
-  return Object.entries(ledger.rivals).reduce((n, [id, r]) => (id.startsWith(house) ? n + r.met : n), 0);
+export function metHouse(ledger: RivalLedger, rivalId: string, houseOf: HouseOf): number {
+  const house = houseOf(rivalId);
+  return house === null ? 0 : Object.entries(ledger.rivals).reduce((n, [id, r]) => (houseOf(id) === house ? n + r.met : n), 0);
 }
 
 /** What beating them in A Matter of Honour would pay in extra renown. 0 if they owe you nothing. */
@@ -72,7 +73,7 @@ export function noteCompetition(ledger: RivalLedger, c: Competition): Noted {
   const { offer } = c, now = asOf(ledger, offer.season);
   if (offer.season < now.season || now.noted.includes(offer.id)) return { ledger, news: [], renown: 0 };
   const rivals = { ...now.rivals }, news: RivalNews[] = [];
-  const met = offer.competition === 'stranger' ? [] : c.entrants.filter(isRival);
+  const met = offer.competition === 'stranger' ? [] : c.entrants.filter((e) => !c.mine.includes(e.id) && !isPassing(e));
   for (const { id, name } of met) {
     const jousts = c.bouts.filter((b: Bout) => (b.left === id && c.mine.includes(b.right)) || (b.right === id && c.mine.includes(b.left)));
     if (!jousts.length) continue;
