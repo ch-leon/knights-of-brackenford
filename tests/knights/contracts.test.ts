@@ -1,7 +1,7 @@
 // Contracts: how long one lasts, what they ask and why, signing again, and what happens when nobody does.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  answerAtCourt, CHECKS, contractsEnding, gameFrom, goingAnyway, houseOfRider, inTalks, newGame, nextWeek, rivalsOf, sceneAt, saveOf, signAgain, termsFor, waitingAtCourt, whyLoyal, whyNoTalk, type Desk, type Game,
+  answerAtCourt, CHECKS, contractsEnding, gameFrom, givePromise, goingAnyway, houseOfRider, inTalks, newGame, nextWeek, promiseWorth, rivalsOf, sceneAt, saveOf, signAgain, termsFor, waitingAtCourt, whyLoyal, whyNoTalk, type Desk, type Game,
 } from '../../src/knights/game';
 import { askFor, CONTRACTS, feeFor, lastsUntil, lengthsFor, seasonOf, type Contract } from '../../src/knights/contracts';
 import { askingWage, knightIn, SEASON, send, turnOf, type HouseKnight } from '../../src/knights/house';
@@ -83,6 +83,19 @@ describe('signing again', () => {
     expect(after.house.crowns).toBe(g.house.crowns - t.fee); expect(k.wage).toBe(t.wage); expect(k.contract).toEqual(t.contract);
     expect(seasonOf(k.contract.until)).toBe(4); expect(contractsEnding(after)).toEqual([]);
     expect(get(skipTo(after, 13), 'cael')).toBeDefined();
+  });
+});
+
+describe('your word for part of the wage', () => {
+  it('takes some off, and is given as they sign, for as long as the new contract if it is about staying', () => {
+    const g = skipTo(start(), 8), k = get(g, 'cael'), plain = termsFor(g, k, 2, true)!, terms = termsFor(g, k, 2, true, 'stay')!;
+    expect(plain.word).toBe(0); expect(terms.word).toBe(promiseWorth(g, 'cael', 'stay')); expect(terms.wage).toBeLessThan(plain.wage);
+    const after = get(saved(must(signAgain(g, 'cael', 2, true, 'stay'))), 'cael');
+    expect(after.wage).toBe(terms.wage); expect(after.promise).toMatchObject({ id: 'stay', until: after.contract.until });
+  });
+  it('can only be given once', () => {
+    const g = must(givePromise(skipTo(start(), 8), 'cael', 'raise'));
+    expect(refused(signAgain(g, 'cael', 2, true, 'stay'))).toContain('already given'); expect(get(must(signAgain(g, 'cael', 2, true)), 'cael').promise!.id).toBe('raise');
   });
 });
 

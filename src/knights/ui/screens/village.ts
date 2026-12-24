@@ -2,7 +2,7 @@
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } from '../../../art/knights';
 import { el, hintScroll } from '../../../ui/dom';
-import { asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
+import { aboutToBreak, asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { textOf } from '../../tourney';
 import {
@@ -13,6 +13,7 @@ import { crowns, face, statIcon } from '../faces';
 import { homecomings } from '../homecoming';
 import { button, iconButton, picker, thumbs, toned } from '../parts';
 import { lodgersAbout } from '../haunts';
+import { list } from '../words';
 import { townPicture } from '../town';
 import { isCalm } from '../motion';
 
@@ -35,14 +36,19 @@ type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'kni
 
 export function openVillage(desk: Desk<Game>): VillageScreen {
   const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building or a knight.'), { stage } = town;
-  let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
+  let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, warned = '', panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
 
   // ── The corners ──────────────────────────────────────────────────────────
   const purse = el('span'), week = el('span'), sun = el('i'), speeds = picker('Speed', PACES, (p) => { pace = Number(p); speeds.show(p); });
   speeds.show(String(pace) as '0' | '1');
   const homes = SCREENS.filter((s) => s.place === 'home').map((def) => ({ def, node: button(def.label, () => desk.go(def.id)).node }));
   const build = button('Build', () => (firstBuild() ? begin('sparringRing', suggestSpot(villageOf(desk.game()), 'sparringRing', RING, openSpots(villageOf(desk.game()), 'sparringRing')) ?? RING) : show(panel?.kind === 'build' ? null : { kind: 'build' })));
-  const next = button('Next week', () => desk.nextWeek(), { kind: 'main' });
+  const next = button('Next week', () => {
+    // Nobody breaks a promise without being told first, and then it is up to them.
+    const due = aboutToBreak(desk.game()).map((k) => k.name), key = `${turnOf(desk.game().house)}/${due.join()}`;
+    if (due.length && warned !== key) { warned = key; desk.say(`That breaks your word to ${list(due)}. Tap again if you mean it.`); return; }
+    desk.nextWeek();
+  }, { kind: 'main' });
   const notice = el('aside', { class: 'kn-card kn-paper kh-board-notice', attrs: { 'aria-label': 'On this week' } });
   hintScroll(notice);
   const corners = [

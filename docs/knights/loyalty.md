@@ -40,8 +40,11 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 | A week of unpaid wages | −5 | Money |
 | Sent out Spent, to a competition or on a quest | −5 | |
 | A whole season served | +4 | Good company |
-| You kept an oath to them all season | +12 | |
-| You broke it | −20 | |
+| You promised them something | +4 | Whatever it was about |
+| You kept a [promise](promises.md), or an oath all season | +12 | Whatever the promise was about |
+| You broke it | −20 | Whatever the promise was about |
+| They were hurt, so you couldn't keep it | −5 | Whatever the promise was about |
+| They saw you break one to somebody else | −3 | |
 | Got what they wanted most | +15 | |
 | Worth 1.4 times what you pay them, as a season ends | −5 | Money |
 | You let their contract run out, and they had to stay a season more | −6 | |
@@ -53,7 +56,7 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 - **Oaths count as promises,** as the spec has them. A knight whose oath is broken still sulks for three weeks as well: sulking
   stops their training altogether, and being Restless slows it for as long as it lasts.
 - **Friends and rivals** move nobody's loyalty by themselves. A friend matters to a knight who wants good company.
-- **Not here yet:** bids turned down (#147), promises you offer (#144), and feeling for the captain or a hero (#146).
+- **Not here yet:** bids turned down (#147), and feeling for the captain or a hero (#146).
 
 ## What they want most
 
@@ -77,7 +80,7 @@ When they get it, the news says so, and they want something else. They want some
 ## Still too easy to keep
 
 Loyalty climbs by itself: a season served is most of what moves anybody. [Contracts](contracts.md) push back in the first five seasons, but a
-careful house is above 80 again by season ten ([figures](balance.md#after-contracts)). Promises (#144) are the next push.
+careful house is still nearly all Loyal or better by season ten ([figures](balance.md#after-contracts)). [Promises](promises.md) push the other way only on a house that breaks them ([figures](balance.md#after-promises)).
 
 ## Open, for Leon
 

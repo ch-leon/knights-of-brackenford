@@ -9,10 +9,12 @@ import { askingWage, change, freeNext, hiredKnight, knightIn, note, overallOf, r
 import { loyaltyWord } from '../loyalty';
 import { WEIGHTS } from '../memory';
 import { makeRecruit } from '../people';
+import type { PromiseId } from '../promises';
 import { diceFor } from '../quests/dice';
 import { retiring } from './ageing';
 import { joinRivals, rivalsOf } from './houses';
 import { ours, putOnRecord } from './memory';
+import { givePromise, promiseWorth, refusesPromise } from './promises';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -49,27 +51,31 @@ export function whyNoTalk(game: Game, k: HouseKnight): string | null {
   return game.house.owed > 0 ? no.owing : null;
 }
 
-export interface Terms { seasons: Length; wage: number; /** Crowns, once, to sign. */ fee: number; contract: Contract }
+export interface Terms { seasons: Length; wage: number; /** Crowns, once, to sign. */ fee: number; contract: Contract; /** The share of the wage your word stands in for, or 0. */ word: number }
 export const lengthsOf = (k: Pick<HouseKnight, 'age'>): readonly Length[] => lengthsFor(k.age);
-/** What this contract would come to, or null for somebody who won't sign one. */
-export function termsFor(game: Game, k: HouseKnight, seasons: Length, withRelease: boolean): Terms | null {
+/** What this contract would come to, or null for somebody who won't sign one. A promise given with it takes the place of some of the wage. */
+export function termsFor(game: Game, k: HouseKnight, seasons: Length, withRelease: boolean, promise?: PromiseId): Terms | null {
   const ask = askOf(game, k);
   if (!ask) return null;
-  const wage = withRelease ? ask.wage : ask.tied;
-  return { seasons, wage, fee: signingFee(wage, seasons), contract: newContract(turnOf(game.house), seasons, withRelease ? releaseFor(wage) : undefined) };
+  const word = promise ? promiseWorth(game, k.id, promise) : 0, wage = Math.max(1, Math.round((withRelease ? ask.wage : ask.tied) * (1 - word)));
+  return { seasons, wage, word, fee: signingFee(wage, seasons), contract: newContract(turnOf(game.house), seasons, withRelease ? releaseFor(wage) : undefined) };
 }
 
 type Done = { ok: true; game: Game } | { ok: false; message: string };
 /** Put it on them, once the fee is paid. The court takes the fee itself. */
 export const signed = (game: Game, k: HouseKnight, { seasons, wage, contract }: Terms): Game => ({ ...game, house: resign(game.house, k.id, contract, wage, CONTRACT_WORDS.signed(k.name, seasons, wage)) });
-/** Sign them again. A promise that takes the place of some of the wage (#144) goes in here, between the terms and the signing. */
-export function signAgain(game: Game, id: string, seasons: Length, withRelease: boolean): Done {
+/** Sign them again, with a promise if you give one. */
+export function signAgain(game: Game, id: string, seasons: Length, withRelease: boolean, promise?: PromiseId): Done {
   const k = knightIn(game.house, id), message = k ? whyNoTalk(game, k) : 'They have gone.';
   if (!k || message) return { ok: false, message: message! };
   if (!lengthsOf(k).includes(seasons)) return { ok: false, message: CONTRACT_WORDS.no.length(k.name) };
-  const terms = termsFor(game, k, seasons, withRelease)!, { fee } = terms;
+  const refused = promise ? refusesPromise(game, id, promise) : null;
+  if (refused) return { ok: false, message: refused };
+  const terms = termsFor(game, k, seasons, withRelease, promise)!, { fee } = terms;
   if (fee > game.house.crowns) return { ok: false, message: `That costs ${fee} crowns and you have ${game.house.crowns}.` };
-  return { ok: true, game: signed({ ...game, house: change(game.house, { crowns: -fee }, `${k.name} signed again`) }, k, terms) };
+  const next = signed({ ...game, house: change(game.house, { crowns: -fee }, `${k.name} signed again`) }, k, terms);
+  // Your word comes after the contract, so that one about staying lasts as long as the new one does.
+  return promise ? givePromise(next, id, promise) : { ok: true, game: next };
 }
 
 // ── The week ───────────────────────────────────────────────────────────────

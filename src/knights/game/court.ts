@@ -7,6 +7,7 @@ import { diceFor } from '../quests/dice';
 import { MATTERS, type Answer, type Mark, type Matter, type Scene, type Upshot } from './matters';
 import { ours, putOnRecord } from './memory';
 import { isOpen } from './opening';
+import { givePromise, refusesPromise } from './promises';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -77,11 +78,12 @@ export const rememberedBy = (game: Game, marks: readonly Mark[] = []): string =>
 export function priceOf(game: Game, a: Answer): { does: readonly string[]; remembers: string | null } {
   const by = (n: number | undefined, what: string): string[] => (n ? [`${n > 0 ? '+' : '\u2212'}${Math.abs(n)} ${what}`] : []);
   const away = a.away?.who.map((id) => knightIn(game.house, id)?.name ?? '').join(' and '), who = rememberedBy(game, a.marks);
-  return { does: [...by(a.crowns, 'crowns'), ...by(a.renown, 'renown'), ...(away ? [COURT_WORDS.away(away)] : []), ...(a.more ? [a.more] : [])], remembers: who ? COURT_WORDS.remembers(who) : null };
+  return { does: [...by(a.crowns, 'crowns'), ...by(a.renown, 'renown'), ...(away ? [COURT_WORDS.away(away)] : []), ...(a.promise ? [COURT_WORDS.word] : []), ...(a.more ? [a.more] : [])], remembers: who ? COURT_WORDS.remembers(who) : null };
 }
 
 /** Why this answer can't be given, or null. */
-export function cantSay(game: Game, a: Answer): string | null {
+export function cantSay(game: Game, a: Answer, who: string): string | null {
+  if (a.promise) { const why = refusesPromise(game, who, a.promise); if (why) return why; }
   const { house } = game, sent = a.away && send(house, a.away.who, { kind: 'court', id: 'court', title: a.away.title });
   if (-(a.crowns ?? 0) > house.crowns) return COURT_WORDS.costs(-a.crowns!, house.crowns);
   if (-(a.renown ?? 0) > house.renown) return COURT_WORDS.dull(-a.renown!);
@@ -90,9 +92,11 @@ export function cantSay(game: Game, a: Answer): string | null {
 
 /** Do it: the payment, the week away, the memories, and anything else. */
 function cameOf(game: Game, v: Visit, u: Upshot): Game {
-  const { crowns, renown, away, marks = [] } = u, sent = away && send(game.house, away.who, { kind: 'court', id: `court-${v.matter}`, title: away.title });
+  const { crowns, renown, away, marks = [], promise } = u, sent = away && send(game.house, away.who, { kind: 'court', id: `court-${v.matter}`, title: away.title });
   let next: Game = { ...game, house: sent?.ok ? sent.house : game.house };
   if (crowns || renown) next = { ...next, house: change(next.house, { ...(crowns ? { crowns } : {}), ...(renown ? { renown } : {}) }, `At court: ${MATTER_NAMES[v.matter]}`) };
+  const given = promise && givePromise(next, v.who, promise);
+  if (given?.ok) next = given.game;
   next = u.also?.(next) ?? next;
   return putOnRecord(next, marks.filter((m) => m.who.length).map((m) => ({ what: m.did, by: ours(next), to: ours(next, ...m.who), ...(m.instead ? { other: ours(next, ...m.instead) } : {}), about: v.matter, weight: m.weight ?? WEIGHTS[m.did] })));
 }
@@ -103,7 +107,7 @@ const goes = (game: Game, v: Visit): Game => ({ ...game, court: { ...game.court,
 export function answerAtCourt(game: Game, v: Visit, choice: number): { ok: true; game: Game; then: string } | { ok: false; message: string } {
   const here = waitingAtCourt(game).find((o) => same(o, v)), a = here && sceneAt(game, here).answers[choice];
   if (!here || !a) return { ok: false, message: COURT_WORDS.gone };
-  const message = cantSay(game, a);
+  const message = cantSay(game, a, v.who);
   return message ? { ok: false, message } : { ok: true, game: goes(cameOf(game, here, a), here), then: a.then };
 }
 

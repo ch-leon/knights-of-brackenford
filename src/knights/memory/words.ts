@@ -3,6 +3,8 @@ import type { FactKind } from './types';
 
 export interface Told { by: string; to: string; other: string | null; about: string }
 
+/** An oath doesn't say what it was about. */
+const on = (about: string): string => (about ? ` about ${about}` : '');
 export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   won: ({ by, about }) => `${by} won ${about}.`,
   lost: ({ by, about }) => `${by} rode in ${about} and lost.`,
@@ -19,8 +21,11 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   ranOut: ({ by, to, other }) => `${by} let the contract with ${to} run out${other ? `, and ${other} paid to have them` : ', and they left'}.`,
   noContract: ({ by, to }) => `${by} let the contract with ${to} run out, and kept them on without a word.`,
   underpaid: ({ by, to }) => `${by} paid ${to} much less than they are worth now, all season.`,
-  kept: ({ by, to }) => `${by} kept your word to ${to}.`,
-  broke: ({ by, to }) => `${by} broke your word to ${to}.`,
+  promised: ({ by, to, about }) => `${by} gave ${to} your word${on(about)}.`,
+  kept: ({ by, to, about }) => `${by} kept your word to ${to}${on(about)}.`,
+  broke: ({ by, to, about }) => `${by} broke your word to ${to}${on(about)}.`,
+  couldnt: ({ to, about }) => `${to} was hurt, so you couldn't keep your word${on(about)}.`,
+  saw: ({ to, other, about }) => `${to} saw you break your word to ${other ?? 'somebody'}${on(about)}.`,
 };
 export const WHEN = (season: number, week: number): string => `Season ${season}, week ${week}.`;
 /** For an id that isn't in the names, which would be a mistake somewhere. */

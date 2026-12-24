@@ -11,6 +11,7 @@ import type { CompetitionId } from '../tourney';
 import { decreeNow } from './liege';
 import { gaveWord } from './memory';
 import { isOpen } from './opening';
+import { aboutToBreak, planBreaks, tookPlace } from './promises';
 import type { Game } from './systems';
 
 type Done = { ok: true; game: Game } | { ok: false; message: string };
@@ -60,8 +61,9 @@ export function hireSworn(game: Game, recruitId: string, seasons: Length = CONTR
   if (message) return { ok: false, message };
   const done = hire(game.house, { ...recruit, fee: feeFor(offer.fee, seasons) }, seasons);
   if (!done.ok) return done;
+  // A longer contract costs more, with an oath or without, so what the oath saved grows with it.
   const oath: Sworn = { id: offer.id, since: turnOf(game.house), saved: feeFor(recruit.fee, seasons) - feeFor(offer.fee, seasons) };
-  return { ok: true, game: { ...game, house: swear(done.house, recruitId, oath), hiring: { ...game.hiring, candidates: game.hiring.candidates.filter((c) => c.recruit !== recruit) } } };
+  return { ok: true, game: tookPlace(game, { ...game, house: swear(done.house, recruitId, oath), hiring: { ...game.hiring, candidates: game.hiring.candidates.filter((c) => c.recruit !== recruit) } }, recruit) };
 }
 
 const swear = (h: HouseState, id: string, oath: Sworn | null): HouseState => ({ ...h, knights: h.knights.map((k) => {
@@ -80,10 +82,10 @@ export function oathOn(game: Game, k: HouseKnight): OathStanding | null {
   return { says, rule, now: sulks ? 'sulking' : breach(game, k) ? 'atRisk' : 'kept', weeks: sulks ? k.oath.sulk! - turn : 0, owes: k.oath.saved };
 }
 
-/** Whether doing this would break their oath: the small print, for a warning, or null. An oath about how the house is has nothing to do with it. */
+/** Whether doing this would break their oath or your promise: what it says, for a warning, or null. An oath about how the house is has nothing to do with it. */
 export function wouldBreak(game: Game, id: string, plan: Plan): string | null {
   const k = knightIn(game.house, id);
-  return k?.oath && !OATH_TEXT[k.oath.id].standing && breach(game, k, plan) ? OATH_TEXT[k.oath.id].rule : null;
+  return k?.oath && !OATH_TEXT[k.oath.id].standing && breach(game, k, plan) ? OATH_TEXT[k.oath.id].rule : planBreaks(game, id, plan);
 }
 
 /** Pay what the oath saved you. That ends the sulk, and the oath with it. */
@@ -96,9 +98,13 @@ export function makeUp(game: Game, id: string): Done {
 
 /** Whoever fell out with you as last week ended. */
 const wronged = ({ house }: Game): HouseKnight | undefined => house.knights.find((k) => k.oath?.broke === turnOf(house) - 1 && sulking(k, turnOf(house)));
-export const oathNotice = (game: Game): string | null => { const k = wronged(game); return k ? `${k.name} wants a word` : null; };
+export function oathNotice(game: Game): string | null {
+  const [first, ...more] = aboutToBreak(game), k = wronged(game);
+  if (first) return `Last week to keep your word to ${first.name}${more.length ? ` and ${more.length} more` : ''}`;
+  return k ? `${k.name} wants a word` : null;
+}
 /** Somebody has just fallen out with you, or is about to. */
-export const oathWaiting = (game: Game): boolean => wronged(game) !== undefined || game.house.knights.some((k) => breach(game, k) !== null);
+export const oathWaiting = (game: Game): boolean => wronged(game) !== undefined || aboutToBreak(game).length > 0 || game.house.knights.some((k) => breach(game, k) !== null);
 
 // ── The week ───────────────────────────────────────────────────────────────
 

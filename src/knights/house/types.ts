@@ -8,6 +8,7 @@ import type { Bond } from '../bonds';
 import type { Contract } from '../contracts/contracts';
 import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
+import type { GivenWord } from '../promises/types';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
 
@@ -50,6 +51,8 @@ export interface HouseKnight extends Figure {
   bond?: Bond;
   /** The one condition they joined on, if you agreed to it. */
   oath?: Sworn;
+  /** What you have promised them, until you keep it or break it (game/promises.ts). */
+  promise?: GivenWord;
   /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
   finds?: readonly GearFind[];
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */

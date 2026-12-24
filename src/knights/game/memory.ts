@@ -12,6 +12,7 @@ import type { Competition, CompetitionResult, Offer } from '../tourney';
 import { canEnter, finishedIn, onThisWeek, ratedFor, whyNot } from './competitions';
 import { joinRivals } from './houses';
 import { heavy } from './legs';
+import { brokenNews, brokenWord } from './promises';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -127,10 +128,16 @@ const wishes: WeekStep<Game> = {
 
 // ── Knights who go ─────────────────────────────────────────────────────────
 
+/** Write down that a knight has gone, and that you had said they could stay, if you had. `were` is the game with them still in it. */
+function wentAway(gone: Game, were: Game, id: string, fact: Omit<Fact, 'turn'>): Game {
+  const k = knightIn(were.house, id), promised = k?.promise?.id === 'stay' ? k : null, next = putOnRecord(gone, [fact, ...(promised ? brokenWord(were, promised) : [])], were);
+  return promised ? { ...next, house: note(next.house, { what: 'news', knightId: id, text: brokenNews(promised) }) } : next;
+}
+
 /** Send a knight on their way, and remember that you did. Screens use this, never `letGo`. */
 export function sendAway(game: Game, id: string): { ok: true; game: Game } | { ok: false; message: string } {
   const gone = letGo(game.house, id);
-  return gone.ok ? { ok: true, game: putOnRecord({ ...game, house: gone.house }, [{ what: 'letGo', by: ours(game), to: ours(game, id), weight: WEIGHTS.letGo }], game) } : gone;
+  return gone.ok ? { ok: true, game: wentAway({ ...game, house: gone.house }, game, id, { what: 'letGo', by: ours(game), to: ours(game, id), weight: WEIGHTS.letGo }) } : gone;
 }
 
 /** Answer a neighbour's letter, and remember it if that sold them a knight. Screens use this, never `answerLetter`. */
@@ -138,7 +145,7 @@ export function answerPost(game: Game, letter: LetterId, choice: number): Answer
   const post = game.neighbours.post.find((p) => p.letter === letter), done = answerLetter(game, letter, choice), id = post?.offer?.knightId, sold = id ? knightIn(game.house, id) : undefined;
   if (!done.ok || !post || !id || !sold || knightIn(done.game.house, id)) return done;
   // They really go there, and you will meet them again.
-  return { ...done, game: putOnRecord(joinRivals(done.game, sold, post.house, post.offer!.crowns)?.game ?? done.game, [{ what: 'sold', by: ours(game), to: ours(game, id), other: { house: post.house, people: [] }, weight: WEIGHTS.sold }], game) };
+  return { ...done, game: wentAway(joinRivals(done.game, sold, post.house, post.offer!.crowns)?.game ?? done.game, game, id, { what: 'sold', by: ours(game), to: ours(game, id), other: { house: post.house, people: [] }, weight: WEIGHTS.sold }) };
 }
 
 const isParty = (p: unknown): boolean => isRecord(p) && isHouseId(p.house) && Array.isArray(p.people) && p.people.every((id) => typeof id === 'string');

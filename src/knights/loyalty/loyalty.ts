@@ -52,8 +52,8 @@ export interface Moved { points: number; /** It was about what they wanted most.
 export function movedBy(f: Fact, id: string, l: Loyalty, yours: HouseId): Moved | null {
   const row = MOVES[f.what], side = (p: Party): boolean => p.house === yours && p.people.includes(id);
   if (!row || f.turn < l.since || !side(f[row.who]) || (row.about !== undefined && row.about !== f.about) || !knownTo(f, { person: id })) return null;
-  // Getting what they wanted is worth the same whatever it was.
-  const double = f.what !== 'wish' && LEANINGS[wantedOn(l, f.turn)].cares(f);
+  // Getting what they wanted is worth the same whatever it was, and somebody else's broken promise isn't about them.
+  const double = f.what !== 'wish' && f.what !== 'saw' && LEANINGS[wantedOn(l, f.turn)].cares(f);
   return { points: row.points * (row.each ? Math.abs(f.weight) : 1) * (double ? LOYALTY.ambition : 1), double };
 }
 

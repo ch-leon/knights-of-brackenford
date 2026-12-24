@@ -6,6 +6,7 @@ import { aged, contracted, endWeek, newHouse, NO_SPOILS, SEASON, turnOf, type Ho
 import { isLoyalty, newLoyalty } from '../loyalty';
 import { withBooks } from '../houses';
 import { isOathId } from '../people';
+import { isGivenWord } from '../promises';
 import type { HouseChange, SectionChecks } from '../save';
 import { armsText, type Banner } from './banner';
 import { firstProblem, isRecord } from './system';
@@ -38,7 +39,8 @@ export function checkHouse(v: unknown): string | null {
   const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record) && (k.namesAnswered === undefined || Array.isArray(k.namesAnswered))
     && (k.bond === undefined || (isRecord(k.bond) && typeof k.bond.with === 'string' && FEELINGS.some((f) => f === (k.bond as Record<string, unknown>).feeling)))
     && (k.oath === undefined || (isRecord(k.oath) && isOathId(k.oath.id) && Number.isInteger(k.oath.since) && isCount(k.oath.saved)))
-    && (k.loyalty === undefined || isLoyalty(k.loyalty)) && (k.contract === undefined || isContract(k.contract))
+    && (k.promise === undefined || isGivenWord(k.promise)) && (k.contract === undefined || isContract(k.contract))
+    && (k.loyalty === undefined || isLoyalty(k.loyalty))
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],

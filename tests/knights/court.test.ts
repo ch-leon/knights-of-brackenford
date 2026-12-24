@@ -103,7 +103,7 @@ describe('every matter', () => {
       const { game, visit } = visited(m.id, who, others), s = sceneAt(game, visit);
       expect(s.answers.length).toBeGreaterThanOrEqual(2); expect(s.answers.length).toBeLessThanOrEqual(3);
       expect(s.never.warning).toMatch(/\.$/);
-      for (const a of s.answers) { const { does, remembers } = priceOf(game, a); expect(does.length > 0 || remembers !== null, a.say).toBe(true); expect(cantSay(game, a), a.say).toBeNull(); }
+      for (const a of s.answers) { const { does, remembers } = priceOf(game, a); expect(does.length > 0 || remembers !== null, a.say).toBe(true); expect(cantSay(game, a, who), a.say).toBeNull(); }
       expect(s.answers.some((a) => (a.crowns ?? 0) >= 0)).toBe(true);
       // Short enough for a phone on its side.
       expect(s.says.length, s.says).toBeLessThanOrEqual(190);
@@ -136,7 +136,7 @@ describe('an answer', () => {
   });
   it('is refused, with the reason, when you can\'t pay or the knight is out', () => {
     const { game, visit } = visited('turnip', 'hobb', ['pip']), broke = { ...game, house: { ...game.house, crowns: 3, renown: 0, hurt: { pip: turnOf(game.house) + 2 } } };
-    expect(sceneAt(broke, visit).answers.map((a) => cantSay(broke, a))).toEqual(['Costs 10 crowns and you have 3', expect.stringContaining('infirmary'), expect.stringContaining('2 renown')]);
+    expect(sceneAt(broke, visit).answers.map((a) => cantSay(broke, a, visit.who))).toEqual(['Costs 10 crowns and you have 3', expect.stringContaining('infirmary'), expect.stringContaining('2 renown')]);
     expect(answerAtCourt(broke, visit, 0)).toMatchObject({ ok: false });
   });
   it('comes back to you: two noes bring a knight with a list, and two yeses bring one who wants to help', () => {

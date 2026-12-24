@@ -4,6 +4,7 @@ import type { MatterId } from '../../court';
 import { PRICES, TEMPER } from '../../court/tuning';
 import { atHome, knightIn, turnOf, type HouseKnight } from '../../house';
 import { involving, type Fact, type FactKind } from '../../memory';
+import type { PromiseId } from '../../promises';
 import type { Game } from '../systems';
 
 /** Somebody who could come this morning. */
@@ -38,6 +39,8 @@ export interface Upshot {
   /** Knights who spend this week on it, so they can't ride or train. */
   away?: { who: readonly string[]; title: string };
   marks?: readonly Mark[];
+  /** You give whoever came your word on this. */
+  promise?: PromiseId;
   /** Anything else it does. Say what in `more`. */
   also?(game: Game): Game;
 }
@@ -54,7 +57,7 @@ export interface Scene {
   /** Two or three. Keep one that costs no crowns, so an empty purse still has a choice. */
   answers: readonly Answer[];
   /** What happens if you never answer. `warning` is shown before you put them off, `then` goes in the week's books. */
-  never: Omit<Upshot, 'away'> & { warning: string };
+  never: Omit<Upshot, 'away' | 'promise'> & { warning: string };
 }
 
 export interface Matter {
