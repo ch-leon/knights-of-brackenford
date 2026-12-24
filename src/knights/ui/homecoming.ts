@@ -1,7 +1,7 @@
 // src/knights/ui/homecoming.ts — knights coming home through the village, and the prizes that stay. A win is a ride
 // up the south road with the prize on a cart; a beating is a muddy walk with the horse in tow. It looks for new
 // results itself each time the village comes back into view, so every kind of competition gets one.
-import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, prizeCartArt, SIZES, type KeepsakePose } from '../../art/knights';
+import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, SIZES, type KeepsakePose } from '../../art/knights';
 import { noise2, PixelBuffer } from '../../art/pixel';
 import { el } from '../../ui/dom';
 import { gridToScreen } from '../../world/iso';
@@ -135,14 +135,16 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
     return { actors, critters, away: new Set(p.party.knights), ...(p.party.mood === 'won' ? { over: (ctx, corner) => festive(ctx, corner, p) } : {}) };
   }
 
-  /** The house's flag over whoever leads, and confetti once they are all in. */
+  /** The house's banner over whoever leads, and confetti once they are all in. */
   function festive(ctx: CanvasRenderingContext2D, corner: { x: number; y: number }, p: Playing): void {
     const { house: { colours }, banner: { raised } } = desk.game(), c = dressed(colours, raised?.pattern), lead = p.now.marchers.find((m) => m.kind === 'rider' && m.n === 0);
     if (lead) {
       const g = gridToScreen(lead.gx, lead.gy), x = Math.round(g.x) - corner.x - (lead.right ? 12 : -12), y = Math.round(g.y) - corner.y;
-      const f = p.still ? 0 : Math.floor(p.ms / 130) % FLAG_FRAMES, flag = picture(`flag/${colours}/${raised?.pattern ?? ''}/${f}`, () => flagArt(c, f).buf);
+      const f = p.still ? 0 : Math.floor(p.ms / 130) % FLAG_FRAMES;
       ctx.fillStyle = '#3a2219'; ctx.fillRect(x - 1, y - 68, 3, 46); ctx.fillStyle = '#bb8850'; ctx.fillRect(x, y - 67, 1, 44);
-      ctx.save(); ctx.translate(x, y - 66); if (!lead.right) ctx.scale(-1, 1); ctx.drawImage(flag, -23, -4); ctx.restore();
+      // A house from before there were banners still has its plain flag.
+      if (raised) ctx.drawImage(picture(`banner/${colours}/${raised.pattern}/${raised.badge}/${f}`, () => paradeBannerArt(c, raised.badge, f).buf), x - 13, y - 71);
+      else { ctx.save(); ctx.translate(x, y - 66); if (!lead.right) ctx.scale(-1, 1); ctx.drawImage(picture(`flag/${colours}/${f}`, () => flagArt(c, f).buf), -23, -4); ctx.restore(); }
     }
     if (!p.now.gathered) return;
     const mid = gridToScreen(8.9, 5.1), since = Math.max(...p.now.marchers.map((m) => m.cheering ?? 0)), paint = [c.cloth[3], c.trim[3], 0xfff6c8, c.cloth[4]].map((n) => `#${n.toString(16).padStart(6, '0')}`);
