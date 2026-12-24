@@ -42,6 +42,7 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 | Matter | Why they come |
 |---|---|
 | `lastSeason` | They have said this is their [last season](house.md#getting-older). They come on its first morning if they are at home, and go when it ends whatever you say |
+| `contract` | Their [contract](contracts.md) ends this season. Each comes once while the talks are open. Sign them there for one season or two, or see their page for the rest |
 | `leftAtHome` | You left them out of a main event |
 | `backPay` | A week of wages went unpaid. One knight speaks for everybody |
 | `quarrel` | Two knights are Not Speaking, and each wants you to say they are right |

@@ -14,7 +14,7 @@ export const CONTRACTS = {
   /** What a wage is worth to them is multiplied by this, by how loyal they are. Somebody Leaving won't sign at all. */
   loyalty: { devoted: 0.9, loyal: 1, content: 1, restless: 1.25 } satisfies Readonly<Record<Exclude<LoyaltyWord, 'leaving'>, number>>,
   /** The share added when every one of the seven rival houses would have them. Fewer houses, less. Only somebody Content or worse brings it up. */
-  wanted: 0.15,
+  wanted: 0.3,
   /** The share added for leaving the release price out. */
   noRelease: 0.1,
   /** Signing again costs this many weeks of the new wage, by seasons. */

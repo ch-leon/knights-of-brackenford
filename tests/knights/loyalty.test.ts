@@ -90,8 +90,8 @@ describe('what moves it', () => {
     const before = Object.fromEntries(g.house.knights.map((k) => [k.id, k.loyalty.now])), rode = ride(g, 'grand', ['torra']);
     expect(get(rode, 'torra').loyalty.now).toBe(before.torra! + 5);
     const over = nextWeek(rode), cael = get(over, 'cael');
-    // Twice six for the thing he wants most, and then four for the season.
-    expect(cael.loyalty.now).toBe(before.cael! - 12 + 4);
+    // Twice six for the thing he wants most, and then two for the season.
+    expect(cael.loyalty.now).toBe(before.cael! - 12 + 2);
     expect(whyLoyal(over, cael)[0]).toMatchObject({ points: -12, double: true, text: 'You left Cael out of the Grand Tourney and sent Torra. Season 1, week 12.' });
   });
   it('minds being sent out Spent, to a competition or on a quest', () => {
@@ -138,8 +138,8 @@ describe('getting what they want', () => {
   it('happens to whoever wins the Grand Tourney', () => {
     const g = loyal(skipTo(start(), 12), 'cael', { now: 50 }), won = week(putOnRecord(g, [{ what: 'won', by: us('cael'), to: us(), about: 'grand', weight: 3 }])), cael = get(won, 'cael');
     expect(got(won, 'cael')).toEqual(['glory']); expect(cael.loyalty.wants).not.toBe('glory');
-    // Fifteen for getting it, ten for riding in it, and only four for the season, though he may want something else now.
-    expect(whyLoyal(won, cael).filter((r) => r.points > 0).map((r) => r.points)).toEqual([15, 10, 4]);
+    // Fifteen for getting it, ten for riding in it, and only two for the season, though he may want something else now.
+    expect(whyLoyal(won, cael).filter((r) => r.points > 0).map((r) => r.points)).toEqual([15, 10, 2]);
     expect(won.house.lastWeek!.lines.some((l) => l.knightId === 'cael' && l.text.includes('won the Grand Tourney') && l.text.includes(AMBITIONS[cael.loyalty.wants].short))).toBe(true);
   });
   it('happens to whoever becomes the best paid, and not to one of two level', () => {

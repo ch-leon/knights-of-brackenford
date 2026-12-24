@@ -15,7 +15,7 @@ Every knight is yours for one to three seasons. Then they sign again, or they wa
 | Somebody joins | You choose one, two or three seasons. One takes 15% off the fee and three adds 20%. This season counts as the first, unless it is week 7 or later |
 | Week 8 of the last season | Talks open. The village's notice, their page and the [morning court](court.md) all say so |
 | Week 12 ends | Anybody with nothing signed walks out, for nothing |
-| The three weeks after | They find a rival house |
+| The three weeks after | They find a rival house, and ride for it from then on |
 
 - **Your first four:** Cael one season, Torra and Aldous two, Pip three.
 - **At most two walk out in one season,** the least loyal first. The rest stay one more at what they were asking, and hold it against you (−6).
@@ -32,10 +32,11 @@ What anybody as good would ask a stranger, and then:
 |---|---|
 | Devoted | −10%, and never brings up other houses |
 | Loyal | Nothing: a fair wage |
-| Content | Up to +15%, by how many of the seven houses would have them |
-| Restless | +25%, and up to +15% the same way |
+| Content | Up to +30%, by how many of the seven houses would have them |
+| Restless | +25%, and up to +30% the same way |
 | Leaving | They won't sign. Win back some loyalty before the season ends |
 | No release price | +10% |
+| [Your word](promises.md) on something | −10%, or −15% when it is about what they want most. Half that from somebody who has seen you break one |
 
 Signing costs 1, 2.5 or 4 weeks of the new wage, for one, two or three seasons. From 45 they sign for one season at a time. Nobody signs with a house that owes wages.
 
@@ -54,8 +55,8 @@ with a new one. If you don't, that house pays and has them.
 | Call | What it gives |
 |---|---|
 | `contractsEnding(game)` | Everybody who will talk now, best first |
-| `askOf(game, k)`, `termsFor(game, k, seasons, withRelease)` | What they want, and what it comes to |
-| `signAgain(game, id, seasons, withRelease)` | Signs them |
+| `askOf(game, k)`, `termsFor(game, k, seasons, withRelease, promise?)` | What they want, and what it comes to |
+| `signAgain(game, id, seasons, withRelease, promise?)` | Signs them, and gives your word if you add a promise |
 | `goingAnyway(game)` | Everybody no neighbour should bid for: retiring, packed, or already paid for |
 | `freeKnights(game)` | Whoever has walked out and has no house yet |
 
@@ -63,4 +64,6 @@ with a new one. If you don't, that house pays and has them.
 
 - Is losing about three knights in ten seasons, against your will, the right amount?
 - Should a knight on too little mind it, or is a cheap long contract your reward for planning?
+- A promise made in week 8 can be over by week 12, but the smaller wage lasts as long as the contract. Is that too good a deal?
+- A house that meets a release price it can't quite afford pays all it has, and you still get the full price. Should it have to have the money?
 - Should you be able to haggle? Now it is their price, a shorter contract, or nothing.

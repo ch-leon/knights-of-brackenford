@@ -30,7 +30,7 @@ export const MOVES: Readonly<Partial<Record<FactKind, { points: number; who: 'by
   leftOut: { points: -6, who: 'to' },
   unpaid: { points: -5, who: 'to' },
   spent: { points: -5, who: 'to' },
-  served: { points: 4, who: 'by' },
+  served: { points: 2, who: 'by' },
   wish: { points: 15, who: 'by' },
   promised: { points: 4, who: 'to' },
   kept: { points: 12, who: 'to' },

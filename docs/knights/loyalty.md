@@ -39,7 +39,7 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 | Left out of a Quarter-Day | −6 | A name |
 | A week of unpaid wages | −5 | Money |
 | Sent out Spent, to a competition or on a quest | −5 | |
-| A whole season served | +4 | Good company |
+| A whole season served | +2 | Good company |
 | You promised them something | +4 | Whatever it was about |
 | You kept a [promise](promises.md), or an oath all season | +12 | Whatever the promise was about |
 | You broke it | −20 | Whatever the promise was about |

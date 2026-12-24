@@ -15,13 +15,13 @@ Something you say now and pay for later. Every number is a first guess.
 | "You'll ride in the Grand" | They ride in it this season | Glory |
 | "There's a raise coming" | You give it, on Your knights, in the season's last 4 weeks. A tenth more, for good | Money |
 | "Nobody will take your place" | You hire nobody better of their class before the season ends | |
-| "I won't sell you" | You don't sell them or send them away before their contract ends, or the end of next season if they have none | |
+| "I won't sell you" | You don't sell them or send them away before their contract ends | |
 | "You'll be captain" | They are, by the end of next season. **Off until there is a captain (#146)** | The captaincy |
 | "I'll find you a pupil" | They teach a page by the end of next season. **Off until there are pages (#148)** | A pupil |
 
 - **One to each knight, four in the house.** An oath counts as that knight's one, but not towards the four.
 - **With fewer than 4 weeks left,** a promise about the season is about the next one.
-- **You can make one** when a knight asks for it at the [morning court](court.md), on the day somebody joins you, or in a contract talk (#44).
+- **You can make one** when a knight asks for it at the [morning court](court.md), on the day somebody joins you, or in a [contract talk](contracts.md).
 - **Quests that bring somebody home** don't break "Nobody will take your place". Only hiring does.
 
 ## What it does to loyalty

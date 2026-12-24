@@ -63,7 +63,7 @@ describe('what they ask', () => {
   });
   it('is more when other houses would have them, and when the release price is left out', () => {
     const none = askFor(40, 'content', 0)!, all = askFor(40, 'content', 7)!;
-    expect(all.wage).toBe(46); expect(none.tied).toBe(44); expect(all.tied).toBeGreaterThan(all.wage);
+    expect(all.wage).toBe(52); expect(none.tied).toBe(44); expect(all.tied).toBeGreaterThan(all.wage);
   });
   it('is one season at a time from somebody old', () => { expect(lengthsFor(CONTRACTS.oneAtATime)).toEqual([1]); expect(lengthsFor(30)).toEqual([1, 2, 3]); });
 });
