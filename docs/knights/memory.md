@@ -2,7 +2,7 @@
 
 One record of who did what to whom, which every system can read. It is piece 2 of Release 1
 ([#138](https://github.com/ch-leon/knights-of-brackenford/issues/138)). Rules: `src/knights/memory/`. What the house game
-writes: `src/knights/game/memory.ts`. Nothing shows it on a screen yet: the court (#141) and "Why?" (#142) will.
+writes: `src/knights/game/memory.ts`. The answer to "Why?" on Your knights comes from it ([loyalty](loyalty.md)), and the court (#141) will use it too.
 
 ## What one fact holds
 
@@ -36,8 +36,13 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 |---|---|---:|
 | `won` | One of yours wins a Quarter-Day / the Grand Tourney | 2 / 3 |
 | `lost` | They rode in it and didn't win | −1 |
-| `leftOut` | They could have ridden in it and sat at home with nothing on | −1 / −2 |
+| `leftOut` | They are among your best three for it, could have ridden, and sat at home with nothing on | −1 / −2 |
 | `unpaid` | A week ended with wages owing | −2 |
+| `spent` | You sent them to a competition or on a quest while Spent | −2 |
+| `served` | They were here for all of a season | 1 |
+| `kept` | You kept your word to them. Only [oaths](recruits.md#oaths-with-small-print) write it so far | 2 |
+| `broke` (scar) | You broke it | −3 |
+| `wish` (scar) | They got what they wanted most | 3 |
 | `letGo` | You sent them away | −2 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
@@ -60,7 +65,8 @@ and `strength()`.
 ## Adding a kind of fact
 
 1. Its name in `types.ts`, whether it is a scar and its weight in `tuning.ts`, and its line in `words.ts`.
-2. One place that writes it, with `record()`. Nobody else writes that kind.
+2. One place that writes it, with `putOnRecord(game, facts)`. Nobody else writes that kind.
+3. If it should please or hurt a knight, a row in `src/knights/loyalty/tuning.ts`. Nothing else moves [loyalty](loyalty.md).
 
 A kind this version has never heard of is kept in the save and not shown. Screens send knights away with `sendAway()` and answer
 letters with `answerPost()`, so that both are remembered.

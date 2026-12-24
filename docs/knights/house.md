@@ -159,7 +159,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   knight needs a `joins` in `content.ts`, saying who turns up.
 - **Names:** the New names screen asks. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
-- **Training from anywhere else:** multiply it by `trainingRate()`, so that traits count there too.
+- **Training from anywhere else:** multiply it by `trainingRate()`, so that traits and [loyalty](loyalty.md) count there too.
 
 ## Open, for Leon
 

@@ -12,7 +12,7 @@ export const MEMORY = {
 } as const;
 
 /** Scars never fade and are never dropped, so keep them to things that happen a few times in a career. */
-export const SCARS: Readonly<Record<FactKind, boolean>> = { won: false, lost: false, leftOut: false, unpaid: false, letGo: false, sold: true };
+export const SCARS: Readonly<Record<FactKind, boolean>> = { won: false, lost: false, leftOut: false, unpaid: false, letGo: false, sold: true, served: false, spent: false, wish: true, kept: false, broke: true };
 
 /** How much the main events matter to whoever won, lost or was left out. Nothing else on the calendar is remembered here. */
 export const MAIN_EVENTS: Readonly<Partial<Record<CompetitionId, Readonly<Record<'won' | 'lost' | 'leftOut', number>>>>> = {
@@ -20,4 +20,4 @@ export const MAIN_EVENTS: Readonly<Partial<Record<CompetitionId, Readonly<Record
   grand: { won: 3, lost: -1, leftOut: -2 },
 };
 /** The rest always matter the same. */
-export const WEIGHTS = { unpaid: -2, letGo: -2, sold: -3 } as const;
+export const WEIGHTS = { unpaid: -2, letGo: -2, sold: -3, served: 1, spent: -2, wish: 3, kept: 2, broke: -3 } as const;

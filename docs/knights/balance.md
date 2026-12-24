@@ -72,6 +72,23 @@ The same 128 houses of each kind, with [tired legs](competitions.md#tired-legs) 
   the sensible one, by more than before. The bots don't rest anybody for the Grand, and quests tire knights too, which may be why.
 - **The bots only look at today.** They send whoever is best on the legs they have, and never save anybody for next week. A player who does should do better.
 
+## After loyalty
+
+The same again, with [loyalty and ambition](loyalty.md) (piece 6). All the bots but `plain` now rest anybody Spent, and let a name stick when it
+is what a knight wants most. The other targets moved by a point or two, or not at all.
+
+| A house that | Loyalty, average | Restless or worse | Wishes granted in a career | Won the Grand, times in a career | Rides, busiest / average |
+|---|---|---|---|---|---|
+| plays sensibly | 62 | 9% | 7.7 | 2.1 | 6.4 / 3.4 |
+| ignores everything it can | 70 | 5% | 1.7 | 3.4 | 7.4 / 3.5 |
+| never hires | 58 | 14% | 3.9 | 1.2 | 6.1 / 3.7 |
+| raises its own | 58 | 16% | 6.8 | 1.8 | 6.1 / 3.0 |
+| buys stars | 59 | 15% | 4.9 | 1.6 | 6.2 / 3.8 |
+| keeps six veterans | 55 | 20% | 3.7 | 1.0 | 6.0 / 3.6 |
+
+- **Most knights are content or loyal, and every kind of house has somebody to worry about.** That is what contracts need to start from.
+- **The house that ignores everything has the most loyal knights.** That is the wrong way round, and why hasn't been looked into. Look again once promises and contracts are in.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs. "Weeks" is weeks of wages put by.

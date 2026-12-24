@@ -8,6 +8,7 @@ import { diceFor } from '../quests/dice';
 import { questDef, type QuestId } from '../quests';
 import type { CompetitionId } from '../tourney';
 import { decreeNow } from './liege';
+import { gaveWord } from './memory';
 import { isOpen } from './opening';
 import type { Game } from './systems';
 
@@ -109,7 +110,7 @@ function breaks(game: Game, k: HouseKnight, oath: Sworn, { who, quest }: Breach)
   if (next.renown > 0) next = change(next, { renown: -OATHS.shame }, `People heard about ${k.name}\u2019s oath`);
   next = remember(next, k.id, ['oath-broken']);
   if (other) next = bonded(next, overAnOath(next.knights, k.id, other.id, turn, diceFor(house.seed, turn, `oath:${k.id}`)));
-  return { ...game, house: next };
+  return gaveWord({ ...game, house: next }, k.id, 'broke');
 }
 
 /** After the week's competitions and wages, and before anybody comes home from a quest and says they were never away. */
@@ -120,6 +121,6 @@ export const oathsStep: WeekStep<Game> = {
     if (how) return breaks(game, k, now, how);
     const house = now === oath ? game.house : swear(game.house, id, now);
     const kept = lastOfSeason && turn - Math.max(oath.since, oath.broke ?? 0) >= OATHS.season;
-    return { ...game, house: kept ? remember(change(house, { renown: OATHS.honour }, `You kept your word to ${k.name} all season`), id, ['oath-kept']) : house };
+    return kept ? gaveWord({ ...game, house: remember(change(house, { renown: OATHS.honour }, `You kept your word to ${k.name} all season`), id, ['oath-kept']) }, id, 'kept') : { ...game, house };
   }, start),
 };

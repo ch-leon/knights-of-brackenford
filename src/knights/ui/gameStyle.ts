@@ -103,6 +103,9 @@ export const GAME_CSS = `
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
 .kh .kh-quirks { display: grid; gap: 8px; } .kh .kh-quirks li { display: flex; gap: 10px; align-items: center; } .kh .kh-quirks canvas { flex: none; width: 40px; height: 40px; image-rendering: pixelated; }
+.kh .kh-loyal { display: grid; gap: 8px; } .kh .kh-loyal > .kh-row { flex-wrap: nowrap; } .kh .kh-loyal > .kh-row > .kn-btn { flex: none; min-width: 112px; } .kh .kh-loyal > .kh-row > :last-child { flex: 1; min-width: 0; }
+.kh .kh-why { display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border: 1px solid var(--kn-line); border-radius: 8px; background: var(--kn-raised); }
+.kh .kh-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; } .kh .kh-why li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 8px; align-items: baseline; } .kh .kh-want { display: grid; gap: 2px; }
 .kh .kh-oath { display: grid; gap: 3px; } .kh .kh-oath q { font-style: italic; } .kh .kh-warned:not(:empty) { display: grid; gap: 4px; margin-bottom: 10px; }
 
 /* Strange lodgers */

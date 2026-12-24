@@ -1,7 +1,8 @@
 // src/knights/game/game.ts — a whole game from its systems: starting one, turning its week, and in and out of a save.
 import { isHouseId, STAT_IDS } from '../../art/knights';
 import { FEELINGS } from '../bonds';
-import { endWeek, newHouse, NO_SPOILS, SEASON, type HouseState, type NewHouse } from '../house';
+import { endWeek, newHouse, NO_SPOILS, SEASON, turnOf, type HouseState, type NewHouse } from '../house';
+import { isLoyalty, newLoyalty } from '../loyalty';
 import { isOathId } from '../people';
 import type { HouseChange, SectionChecks } from '../save';
 import { armsText, type Banner } from './banner';
@@ -35,6 +36,7 @@ export function checkHouse(v: unknown): string | null {
   const knight = (k: unknown): boolean => isRecord(k) && typeof k.id === 'string' && typeof k.name === 'string' && isRecord(k.look) && isRecord(k.mount) && isRecord(k.record) && (k.namesAnswered === undefined || Array.isArray(k.namesAnswered))
     && (k.bond === undefined || (isRecord(k.bond) && typeof k.bond.with === 'string' && FEELINGS.some((f) => f === (k.bond as Record<string, unknown>).feeling)))
     && (k.oath === undefined || (isRecord(k.oath) && isOathId(k.oath.id) && Number.isInteger(k.oath.since) && isCount(k.oath.saved)))
+    && (k.loyalty === undefined || isLoyalty(k.loyalty))
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],
@@ -50,7 +52,10 @@ export function checkHouse(v: unknown): string | null {
 /** For `new HouseSaves({ checks: CHECKS })`. */
 export const CHECKS: SectionChecks = { house: checkHouse, ...Object.fromEntries(SYSTEMS.map((s) => [s.id, s.check])) };
 
+/** Everybody in a house saved before there was any loyalty is a little fond of you, and wants something. */
+const settled = (h: HouseState): HouseState => ({ ...h, knights: h.knights.map((k) => (k.loyalty as unknown ? k : { ...k, loyalty: newLoyalty(k, 'olderSave', h.seed, turnOf(h)) })) });
+
 /** The game a save holds, or null if it has no house in it. */
 export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | null {
-  return sections.house === undefined ? null : furnish({ ...NO_SPOILS, ...(sections.house as HouseState) }, sections);
+  return sections.house === undefined ? null : furnish(settled({ ...NO_SPOILS, ...(sections.house as HouseState) }), sections);
 }

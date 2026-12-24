@@ -2,6 +2,9 @@
 // every function takes the memory and gives back a new one, or an answer.
 import { HOUSES, type HouseId } from '../../art/knights/palette';
 import { SEASON } from '../house/tuning';
+import type { AmbitionId } from '../loyalty/types';
+import { AMBITIONS } from '../loyalty/words';
+import { QUESTS, type QuestId } from '../quests/content';
 import { COMPETITIONS, type CompetitionId } from '../tourney/content';
 import { MEMORY, SCARS } from './tuning';
 import { FACT_KINDS, type Fact, type Memory, type Party, type Who } from './types';
@@ -48,6 +51,11 @@ export const involving = (m: Memory, ...all: readonly Who[]): Fact[] =>
 export const reasons = (m: Memory, who: Who, them: Who, turn: number): Fact[] => involving(m, who, them).filter((f) => knownTo(f, who))
   .sort((a, b) => strength(b, turn) - strength(a, turn) || b.turn - a.turn).slice(0, MEMORY.reasons);
 
+/** What it was about, in words. A quest and a competition can share an id, so quests are kept as "quest:geese". */
+function titleOf({ what, about = '' }: Fact): string {
+  if (what === 'wish') return AMBITIONS[about as AmbitionId]?.told ?? 'got what they wanted';
+  return about.startsWith('quest:') ? QUESTS[about.slice(6) as QuestId]?.title ?? '' : COMPETITIONS[about as CompetitionId]?.title ?? '';
+}
 /**
  * One fact in plain words, as told to the player: "You left Cael out of the Grand Tourney and sent Bram. Season 1, week 12."
  * `about` is whoever the talk is of, so that a week which hit the whole house is told as theirs.
@@ -58,7 +66,7 @@ export function tell(m: Memory, f: Fact, yours: HouseId, about?: string): string
     const [last, ...rest] = (about !== undefined && people.includes(about) ? [about] : [...people]).map((id) => m.names[id] ?? SOMEBODY).reverse();
     return rest.length ? `${rest.reverse().join(', ')} and ${last}` : last!;
   };
-  const title = COMPETITIONS[f.about as CompetitionId]?.title ?? '', by = names(f.by), to = names(f.to), other = f.other ? names(f.other) : null;
+  const title = titleOf(f), by = names(f.by), to = names(f.to), other = f.other ? names(f.other) : null;
   const inside = (name: string): string => name.replace(/^(You$|The )/, (start) => start.toLowerCase());
   const said = TELL[f.what]({ by, to: inside(to), other: other && inside(other), about: inside(title) });
   return `${said[0]!.toUpperCase()}${said.slice(1)} ${WHEN(Math.ceil(f.turn / SEASON.weeks), ((f.turn - 1) % SEASON.weeks) + 1)}`;

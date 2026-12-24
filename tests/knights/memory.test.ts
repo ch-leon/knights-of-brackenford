@@ -97,7 +97,7 @@ describe('the house game', () => {
     expect(new Set(Object.keys(MAIN_EVENTS))).toEqual(new Set(Object.values(TOURNEY_TUNING.season.backbone)));
   });
 
-  it('remembers a main event for whoever rode and whoever could have, and no other event', () => {
+  it('remembers a main event for whoever rode and the best of whoever could have, and no other event', () => {
     const early = ride(start(), 'goose', ['torra']);
     expect(early.memory).toEqual(newMemory());
     let g = ride(skipTo(start(), 4), 'quarterday', ['torra']);
@@ -106,7 +106,8 @@ describe('the house game', () => {
     g = nextWeek(g);
     const [left] = g.memory.facts.filter((f) => f.what === 'leftOut');
     expect(left).toMatchObject({ turn: 4, by: us(), other: us('torra') });
-    expect([...left!.to.people].sort()).toEqual(['aldous', 'cael', 'pip']);
+    // Pip is a beginner, and not among the three best for it.
+    expect([...left!.to.people].sort()).toEqual(['aldous', 'cael']);
   });
 
   it('remembers it when you walk out halfway and they finish without you', () => {
@@ -117,7 +118,7 @@ describe('the house game', () => {
     expect(next.memory.facts.find((f) => f.what === 'leftOut')!.to.people).not.toContain('pip');
   });
 
-  it('counts nobody sent as everybody left out, but not in a house too poor to go or a knight who was hurt', () => {
+  it('counts nobody sent as the best three left out, but not in a house too poor to go or a knight who was hurt', () => {
     const g = skipTo(start(), 4), hurt = { ...g, house: { ...g.house, hurt: { cael: turnOf(g.house) + 3 } } };
     const [left] = nextWeek(hurt).memory.facts;
     expect([...left!.to.people].sort()).toEqual(['aldous', 'pip', 'torra']); expect(left!.other).toBeUndefined();

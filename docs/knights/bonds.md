@@ -35,6 +35,7 @@ and more than half of those ties are rivalries. Quests add more friends and quar
   line in the week's diary.
 - **The knights' page** shows a knight's tie and what it does to a quest. The books under the Crier say when one starts or ends.
 - **The quest board** says beside the chance what each pair in the party does to it, from the same `bondReasons()` the odds use.
+- **[Loyalty](loyalty.md):** a knight who wants good company gets their wish by riding or questing beside a friend. A tie moves nobody's loyalty by itself.
 - **The village, not built:** two who are Not Speaking should use a building only at opposite ends. `feelingBetween()` says who they are.
 
 ## Open, for Leon
