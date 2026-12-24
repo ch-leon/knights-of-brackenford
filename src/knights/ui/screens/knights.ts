@@ -116,7 +116,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: `${o.captain ? 'Captain' : o.order}, ${whereabouts(house, o.id).at === 'hurt' ? 'hurt' : sulking(o, turnOf(house)) ? 'sulking' : inShort(game, o.id)}` }),
         isRestless(o.loyalty) ? toned('bad', LOYALTY_NAMES[loyaltyWord(o.loyalty.now)]) : el('small', { text: LOYALTY_NAMES[loyaltyWord(o.loyalty.now)] })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
-      if (!sure) { sure = true; leading = false; draw(); card.querySelector('.kh-felt')?.scrollIntoView({ block: 'nearest' }); return; }
+      if (!sure) { sure = true; leading = false; draw(); card.querySelector('.kh-go')?.scrollIntoView({ block: 'end' }); return; }
       const done = sendAway(desk.game(), k.id), next = house.waiting[0]; sure = false;
       if (done.ok) {
         desk.set(done.game);
@@ -141,7 +141,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       ...tie(k, house.knights),
       el('p', { text: r.ridden ? `Won ${r.won} of ${plural(r.ridden, 'joust')} and put ${r.unhorsings} on the ground.` : 'Has not ridden for you yet.' }),
       ...(felt ? [el('p', { class: 'kh-felt' }, toned('bad', felt))] : []),
-      el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
+      el('div', { class: 'kh-row kh-go' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
     );
   }
   draw();
