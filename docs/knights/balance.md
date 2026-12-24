@@ -160,7 +160,7 @@ promises anything, and `liar` is the same house but promises whatever it is aske
 - **Loyalty is still too easy for a careful house.** Keeping promises makes it 3 points more loyal, not less, and 1% of it is Restless.
 - **None of it costs a win yet.** The liar wins as often as anybody, because a Restless knight only trains slower. That has to come from contracts (#44).
 - **A season served, at +2 instead of +4,** was tried on 16 houses of each kind: the sensible house came to 73 with 4% Restless, the liar to 50 with 26%, and
-  `plain` to 49 with 22%. It is still +4. Look at it again once contracts are in, because they change what the number does.
+  `plain` to 49 with 22%. It became +2 [with contracts](#after-contracts).
 - **No promise broke without a warning** in any of the 512 careers.
 
 ## After the captain
@@ -206,6 +206,31 @@ that matters moved by more than luck does: 48 houses are too few to tell 2.3 Gra
 - **Winning is no harder.** The rivals are about as good as they were (57 on average in season ten, and it was 59), and the best squad is
   a little weaker (65, and it was 68), because it no longer belongs to one house for ever.
 - **What changed is who they are.** Before, 1.8 of the seven houses had the best squad at some point in ten seasons. Now 6.1 do.
+
+## After contracts
+
+48 houses of each kind, with [contracts](contracts.md) (piece 9), the seven houses, promises and the captain all joined. `plain` never signs
+anybody again. The rest sign whoever is worth it, and keep three weeks of wages back before they do.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Weeks saved | Lost against its will | Loyalty, average | Restless or worse |
+|---|---|---|---|---|---|---|
+| plays sensibly | 49% / 44% | 2.0 | 5 | 2.5 | 76 | 3% |
+| ignores everything it can | 39% / 40% | 1.6 | 7 | 18.5 | 37 | 46% |
+| never hires | 32% / 32% | 1.1 | 14 | 0.2 | 85 | 3% |
+| raises its own | 51% / 41% | 1.8 | 5 | 2.9 | 77 | 3% |
+| buys stars | 39% / 36% | 1.7 | 7 | 0.8 | 82 | 4% |
+| keeps six veterans | 31% / 31% | 1.2 | 17 | 0.3 | 85 | 3% |
+
+- **Ignoring everything costs wins at last.** That house won more Grand Tourneys than the sensible one (2.9 against 2.0 after the captain). Now it wins
+  fewer, 1.6 against 2.0. The target is at most half as many, so it is still too good.
+- **A sensible house loses 2.5 knights against its will,** inside the target of 2 to 5, but only just. It depends on how much money the bot keeps back: with two
+  weeks of wages, not three, it lost 1.9.
+- **Never hiring still saves the most:** 14 weeks of wages against 5. A small house has few contracts to sign, and its knights are Loyal, so they ask a fair wage. Contracts don't fix this.
+- **A season served is now worth 2 loyalty, not 4,** because once promises were in, a sensible house lost only 1.8. Being wanted by the other houses adds up to 30% to a wage, not 15%, for the same reason.
+- **Loyalty is still high** in every house that tries.
+- **Dearer signing fees** (1.5, 3.5 and 5 weeks) were tried and not kept. They lost a sensible house 3.0 knights, but left too little for the keep's rooms.
+- **Nobody left without at least five weeks of warning,** in 100 houses over eight seasons.
+- **Few houses meet a former knight by the end of season three:** 2% of the sensible ones, where the target is 60%. That is for piece 15 (#150).
 
 ## Where it stands
 

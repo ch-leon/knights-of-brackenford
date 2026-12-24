@@ -62,7 +62,7 @@ with a new one. If you don't, that house pays and has them.
 
 ## Open, for Leon
 
-- Is losing about three knights in ten seasons, against your will, the right amount?
+- Is losing two or three knights in ten seasons, against your will, the right amount?
 - Should a knight on too little mind it, or is a cheap long contract your reward for planning?
 - A promise made in week 8 can be over by week 12, but the smaller wage lasts as long as the contract. Is that too good a deal?
 - A house that meets a release price it can't quite afford pays all it has, and you still get the full price. Should it have to have the money?

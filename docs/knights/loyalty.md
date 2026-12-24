@@ -84,8 +84,8 @@ When they get it, the news says so, and they want something else. They want some
 
 ## Still too easy to keep
 
-Loyalty climbs by itself: a season served is most of what moves anybody. [Contracts](contracts.md) push back in the first five seasons, but a
-careful house is still nearly all Loyal or better by season ten ([figures](balance.md#after-contracts)). [Promises](promises.md) push the other way only on a house that breaks them ([figures](balance.md#after-promises)).
+A season served used to be worth 4, and is worth 2 since [contracts](contracts.md). A house that ignores its knights is now half Restless, but a
+careful one is still nearly all Loyal ([figures](balance.md#after-contracts)). [Promises](promises.md) push the other way only on a house that breaks them ([figures](balance.md#after-promises)).
 
 ## Open, for Leon
 
