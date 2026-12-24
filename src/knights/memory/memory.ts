@@ -54,7 +54,9 @@ export const reasons = (m: Memory, who: Who, them: Who, turn: number): Fact[] =>
 /** What it was about, in words. A quest and a competition can share an id, so quests are kept as "quest:geese". */
 function titleOf({ what, about = '' }: Fact): string {
   if (what === 'wish') return AMBITIONS[about as AmbitionId]?.told ?? 'got what they wanted';
-  return about.startsWith('quest:') ? QUESTS[about.slice(6) as QuestId]?.title ?? '' : COMPETITIONS[about as CompetitionId]?.title ?? '';
+  // A quest's title can be a whole sentence, so it goes in quotes.
+  const quest = about.startsWith('quest:') ? QUESTS[about.slice(6) as QuestId] : undefined;
+  return quest ? `\u201c${quest.title}\u201d` : COMPETITIONS[about as CompetitionId]?.title ?? '';
 }
 /**
  * One fact in plain words, as told to the player: "You left Cael out of the Grand Tourney and sent Bram. Season 1, week 12."

@@ -99,7 +99,7 @@ describe('what moves it', () => {
     const sent = sendParty({ ...worn, quests: { ...worn.quests, offers: [{ id: 'q0', questId: 'siege', since: 1, lastWeek: 9 }] } }, 'q0', ['torra', 'cael']);
     if (!sent.ok) throw new Error(sent.message);
     expect(get(sent.game, 'torra').loyalty.now).toBe(55); expect(get(sent.game, 'cael').loyalty.now).toBe(60);
-    expect(whyLoyal(sent.game, get(sent.game, 'torra'))[0]!.text).toMatch(/^You sent Torra out exhausted, to .+\./);
+    expect(whyLoyal(sent.game, get(sent.game, 'torra'))[0]!.text).toMatch(/^You sent Torra out exhausted, to “.+”\. Season/);
   });
   it('thanks whoever stayed all season, and not somebody who has just come', () => {
     let g = skipTo(start(), 12);
