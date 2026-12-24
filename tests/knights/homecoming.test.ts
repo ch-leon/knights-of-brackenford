@@ -1,8 +1,8 @@
 // Coming home: who gets a parade, who walks, how long it lasts, and the prizes that stay.
 import { describe, expect, it } from 'vitest';
 import { BADGES, dressed, FLAG_FRAMES, groundAt, keepsakeArt, muddied, paradeBannerArt, PATTERNS, prizeCartArt, type KeepsakePose } from '../../src/art/knights';
-import { CHEESE_BITES, cheeseBites, comingHome, enterCompetition, finish, gameFrom, isOver, keepsakesIn, leaveThemToIt, newGame, nextWeek, onThisWeek, saveOf, SYSTEMS, type Game } from '../../src/knights/game';
-import { homecomingOf, KEEPSAKES, LOSSES, MARCH, PRIZE_OF, processionAt, WINS, type Homecoming } from '../../src/knights/homecoming';
+import { CHEESE_BITES, cheeseBites, comingHome, enterCompetition, finish, gameFrom, isOver, keepsakesIn, leaveThemToIt, newGame, nextWeek, onThisWeek, ridesIn, saveOf, sendParty, whyNotSend, SYSTEMS, type Game } from '../../src/knights/game';
+import { homecomingOf, KEEPSAKES, LOSSES, MARCH, offQuesting, offTo, PRIZE_OF, processionAt, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, questHomecoming, WINS, type Homecoming } from '../../src/knights/homecoming';
 import { SEASON, turnOf } from '../../src/knights/house';
 import { COMPETITION_IDS, type CompetitionId } from '../../src/knights/tourney';
 import { HOMES } from '../../src/knights/ui/homecoming';
@@ -28,8 +28,8 @@ function goose(won: boolean): Game {
 describe('who comes home how', () => {
   it('gives winners a parade, with the prize that goes with it', () => {
     expect(party('cheese', [1, 3])).toMatchObject({ mood: 'won', knights: ['k0'], cargo: 'cheese' });
-    expect(party('banners', [1, 1, 1])).toMatchObject({ mood: 'won', knights: ['k0', 'k1', 'k2'], cargo: 'chest' });
-    expect(party('grudge', [1], 0, 14)).toMatchObject({ mood: 'won', cargo: null });
+    expect(party('banners', [1, 1, 1])).toMatchObject({ mood: 'won', knights: ['k0', 'k1', 'k2'], cargo: 'colours' });
+    expect(party('grudge', [1], 0, 14)).toMatchObject({ mood: 'won', cargo: 'plaque' });
   });
   it('walks the beaten home, and lets the middling slip in', () => {
     expect(party('goose', [2], 15, 0)).toMatchObject({ mood: 'lost', cargo: null });
@@ -40,7 +40,7 @@ describe('who comes home how', () => {
   });
   it('has short words for every competition, that suit one knight or three', () => {
     for (const id of COMPETITION_IDS) expect(WINS[id], id).toBeTruthy();
-    for (const line of [...Object.values(WINS), ...LOSSES]) { expect(line.length, line).toBeLessThanOrEqual(70); expect(line, line).not.toMatch(/^(is|was|has) /); }
+    for (const line of [...Object.values(WINS), ...LOSSES, ...Object.values(QUEST_WINS), ...QUEST_LOSSES]) { expect(line.length, line).toBeLessThanOrEqual(70); expect(line, line).not.toMatch(/^(is|was|has) /); }
   });
 });
 
@@ -76,6 +76,58 @@ describe('the procession', () => {
       expect(processionAt(h, 2000, true).marchers).toEqual(first.marchers);
       expect(lengthOf(h, true)).toBeLessThan(5000);
     }
+  });
+});
+
+describe('riding out', () => {
+  const four = offTo('The Cheese Round', ['a', 'b', 'c', 'd']);
+  it('says where to, and when they will be back', () => {
+    expect(four.words).toBe('rode out for the Cheese Round.');
+    for (let leftWeek = 1; leftWeek < 5; leftWeek++) {
+      expect(offQuesting({ party: [{ id: 'a', name: 'A' }], leftWeek, backWeek: leftWeek + 1 }).words).toMatch(/1 week\b/);
+      expect(offQuesting({ party: [{ id: 'a', name: 'A' }], leftWeek, backWeek: leftWeek + 3 }).words).toMatch(/3 weeks/);
+    }
+  });
+  it('leaves by the gate and is soon out of sight', () => {
+    expect(processionAt(four, -300).marchers).toEqual([]);
+    const first = processionAt(four, 20).marchers;
+    expect(first).toHaveLength(1); expect(first[0]!.gy).toBeLessThan(4.3);
+    const away = (n: number): number => { let ms = 0; while (!processionAt({ ...four, knights: four.knights.slice(0, n) }, ms).done && ms < 60_000) ms += 50; return ms; };
+    expect(away(1)).toBeLessThan(3600); expect(away(4)).toBeLessThan(5000);
+    expect(processionAt(four, 0, true).done).toBe(true);
+  });
+  it('shows a competition once it is entered, and then the way home instead', () => {
+    let g = newGame({ seed: 3, name: 'House Test', colours: 'lastlight-teal' });
+    expect(ridesIn(g)).toEqual([]);
+    const into = enterCompetition(g, onThisWeek(g)[0]!.id, ['torra']);
+    if (!into.ok) throw new Error(into.message);
+    expect(ridesIn(into.game)).toMatchObject([{ next: 'contest', party: { mood: 'out', knights: ['torra'] } }]);
+    g = into.game;
+    while (!isOver(g.competitions.running!)) g = leaveThemToIt(g);
+    expect(ridesIn(finish(g).game).filter((r) => r.next)).toEqual([]);
+  });
+});
+
+describe('quests', () => {
+  it('puts the best of what they won on the cart', () => {
+    const back = (reward: Parameters<typeof questHomecoming>[0]['reward'], success = true) => questHomecoming({ party: [{ id: 'a', name: 'A' }], success, reward }, 4);
+    expect(back([{ kind: 'coins', amount: 50 }, { kind: 'renown', amount: 2 }])).toMatchObject({ mood: 'won', cargo: 'chest' });
+    expect(back([{ kind: 'coins', amount: 50 }, { kind: 'land', amount: 1 }])).toMatchObject({ cargo: 'turf' });
+    expect(back([{ kind: 'renown', amount: 2 }])).toMatchObject({ mood: 'won', cargo: null, words: QUEST_WINS.nothing });
+    expect(back([], false)).toMatchObject({ mood: 'lost', cargo: null });
+  });
+  it('shows a party leaving and coming home, once each', () => {
+    let g = newGame({ seed: 5, name: 'House Test', colours: 'lastlight-teal' }), sent = '';
+    const keys: string[] = [];
+    for (let w = 0; w < 30 && !keys.some((k) => k.startsWith('quest/')); w++) {
+      if (!sent) for (const o of g.quests.offers) {
+        const ids = g.house.knights.map((k) => k.id).find((id) => !whyNotSend(g, o.id, [id])), gone = ids ? sendParty(g, o.id, [ids]) : null;
+        if (gone?.ok) { g = gone.game; sent = o.id; break; }
+      }
+      keys.push(...ridesIn(g).map((r) => r.key)); g = nextWeek(g);
+    }
+    expect(sent).not.toBe(''); expect(keys).toContain(`out/${sent}`);
+    expect(keys.filter((k) => k.startsWith('quest/'))).toHaveLength(1);
   });
 });
 
@@ -120,8 +172,11 @@ describe('the prizes that stay', () => {
     expect(new Set(Object.values(PRIZE_OF))).toEqual(new Set(KEEPSAKES));
     for (const k of KEEPSAKES) { const { gx, gy, roams = 0 } = HOMES[k]; for (const dx of [-roams, roams]) for (const dy of [-roams, roams]) expect(groundAt(Math.floor(gx + dx), Math.floor(gy + dy)), k).not.toBe('grass'); }
   });
+  it('gives every competition its own', () => expect(Object.keys(PRIZE_OF).sort()).toEqual([...COMPETITION_IDS].sort()));
   it('draws them all small, whole and on the ground', () => {
-    const poses: KeepsakePose[] = [{ id: 'goose', honk: true }, { id: 'pig', step: 1 }, { id: 'goat', chew: true }, { id: 'mask' }, { id: 'cup' }, { id: 'chest' }, ...[0, 1, 2, 3].map((bites) => ({ id: 'cheese' as const, bites }))];
+    const poses: KeepsakePose[] = [{ id: 'goose', honk: true }, { id: 'pig', step: 1 }, { id: 'goat', chew: true }, { id: 'mask' }, { id: 'cup' }, { id: 'egg', rock: 1 },
+      ...(['chest', 'boots', 'bigcup', 'plaque', 'hedge', 'colours', 'roses', 'plank', 'chair', 'pie', 'bust', 'scarecrow', 'mudflag', 'fort', 'parrot', 'luggage', 'turf', 'scroll', 'gear'] as const).map((id) => ({ id })), ...[0, 1, 2, 3].map((bites) => ({ id: 'cheese' as const, bites }))];
+    expect(new Set(poses.map((p) => p.id))).toEqual(new Set([...KEEPSAKES, ...QUEST_CARGO]));
     const widths = poses.map((p) => {
       const a = keepsakeArt(p); expect(a.w).toBeLessThan(40); expect(a.h).toBeLessThan(40);
       expect(Array.from({ length: a.w }, (_, x) => a.get(x, a.h - 1).alpha).some((v) => v > 0)).toBe(true);

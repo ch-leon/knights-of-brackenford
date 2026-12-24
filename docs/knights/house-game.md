@@ -41,7 +41,7 @@ A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)
 - **Build it from `screen()`, `button()` and `picker()`** in `src/knights/ui/`. One gold button at most, in the bottom right.
 - **The desk** is everything round it. `desk.set(game)` saves by itself. Call `desk.saveNow()` before showing the outcome of
   a choice, and take the choice back if it says no. `desk.tell('line')` is the steward, once per house.
-- **After a competition, just go `home()`.** The village sees the new result and plays the ride home ([homecoming.md](homecoming.md)).
+- **After sending knights off, or after a competition, just go `home()`.** The village sees it and plays the ride out or home ([homecoming.md](homecoming.md)).
 - **The village is always underneath,** and stops while another screen is up.
 
 ## The Rivals page

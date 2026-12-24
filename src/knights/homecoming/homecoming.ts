@@ -1,14 +1,15 @@
-// src/knights/homecoming/homecoming.ts — who comes home from a finished competition, in what mood and with what,
-// and the order they do it in. Pure: the drawing is in src/knights/ui/homecoming.ts.
+// src/knights/homecoming/homecoming.ts — who rides out, who comes home from a competition or a quest, in what mood
+// and with what, and the order they do it in. Pure: the drawing is in src/knights/ui/homecoming.ts.
 import { COMPETITION_NUMBERS, type CompetitionId, type CompetitionResult } from '../tourney';
-import { ANY_WIN, LOSSES, PRIZE_OF, WINS, type KeepsakeId } from './content';
+import type { Expedition, News, RewardItem } from '../quests';
+import { ANY_WIN, LOSSES, OFF_QUESTING, OFF_TO, PRIZE_OF, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, WINS, type Cargo } from './content';
 
 export interface Homecoming {
-  mood: 'won' | 'lost';
+  mood: 'won' | 'lost' | 'out';
   /** Your knights, best first. */
   knights: readonly string[];
   /** What is on the cart, if there is a cart. */
-  cargo: KeepsakeId | 'chest' | null;
+  cargo: Cargo | null;
   /** Goes after their names. */
   words: string;
 }
@@ -23,6 +24,24 @@ export function homecomingOf(id: CompetitionId, r: Pick<CompetitionResult, 'week
   }
   const beaten = shape === 'duel' || shape === 'house' || asHouse === true || (r.crowns === 0 && r.renown === 0);
   return beaten ? { mood: 'lost', knights: r.finishes.map((f) => f.knightId), cargo: null, words: LOSSES[r.week % LOSSES.length]! } : null;
+}
+
+const CARGO_FOR: Partial<Readonly<Record<RewardItem['kind'], (typeof QUEST_CARGO)[number]>>> = { knight: 'luggage', land: 'turf', patron: 'scroll', gear: 'gear', coins: 'chest' };
+
+/** Coming home from a quest. The cart carries the best of what it paid. */
+export function questHomecoming(n: Pick<Extract<News, { kind: 'returned' }>, 'party' | 'success' | 'reward'>, week: number): Homecoming {
+  const knights = n.party.map((k) => k.id);
+  if (!n.success) return { mood: 'lost', knights, cargo: null, words: QUEST_LOSSES[week % QUEST_LOSSES.length]! };
+  const got = n.reward.map((r) => CARGO_FOR[r.kind]), cargo = QUEST_CARGO.find((c) => got.includes(c)) ?? null;
+  return { mood: 'won', knights, cargo, words: QUEST_WINS[cargo ?? 'nothing'] };
+}
+
+/** Riding out for a competition by this name. */
+export const offTo = (title: string, knights: readonly string[]): Homecoming => ({ mood: 'out', knights, cargo: null, words: OFF_TO.replace('{title}', title.replace(/^The /, 'the ')) });
+/** Riding out on a quest. */
+export function offQuesting({ party, leftWeek, backWeek }: Pick<Expedition, 'party' | 'leftWeek' | 'backWeek'>): Homecoming {
+  const n = backWeek - leftWeek;
+  return { mood: 'out', knights: party.map((k) => k.id), cargo: null, words: OFF_QUESTING[leftWeek % OFF_QUESTING.length]!.replace('{weeks}', n === 1 ? '1 week' : `${n} weeks`) };
 }
 
 // ── The procession ─────────────────────────────────────────────────────────
@@ -47,9 +66,12 @@ export const CART_STOP: Point = [8.6, 6.3];
 /** The keep's door. */
 export const GATE: Point = [9, 4.1];
 
+/** From the keep's door, across the square and away down the south road. */
+export const ROAD_OUT: readonly Point[] = [GATE, [8.9, 5.1], [8.5, 6.4], [8.5, 16.8]];
+
 export const MARCH = {
   /** Tiles a second. */
-  won: 3, lost: 2.1,
+  won: 3, lost: 2.1, out: 4,
   /** Tiles between one and the next. */
   gap: 1.5,
   /** The most who are shown walking home. Four with four horses would take all evening. */
@@ -76,6 +98,16 @@ function along(route: readonly Point[], tiles: number): { gx: number; gy: number
 /** Everyone in the procession `ms` after it set off. `still` skips the marching and has them stand in the square. */
 export function processionAt(h: Pick<Homecoming, 'mood' | 'cargo'> & { knights: { length: number } }, ms: number, still = false): Procession {
   const n = Math.min(h.knights.length, h.mood === 'lost' ? MARCH.walkers : SQUARE.length), marchers: Marcher[] = [];
+  if (h.mood === 'out') {
+    if (still) return { marchers, gathered: false, done: true };
+    const end = long(ROAD_OUT);
+    let done = true;
+    for (let i = 0; i < n; i++) {
+      const at = (ms / 1000) * MARCH.out - i * MARCH.gap;
+      if (at < end) { done = false; if (at > 0) marchers.push({ kind: 'rider', n: i, ...along(ROAD_OUT, at), moving: true, cheering: null }); }
+    }
+    return { marchers, gathered: false, done };
+  }
   if (h.mood === 'lost') {
     const order = [...Array.from({ length: n }, (_, i) => [['walker', i], ['horse', i]] as const).flat(), ['hen', 0] as const];
     if (still) return { marchers: order.map(([kind, i], k) => ({ kind, n: i, gx: 9.9 - k * 0.8, gy: 5.1, right: true, moving: false, cheering: null })), gathered: true, done: ms >= MARCH.stillMs };

@@ -7,6 +7,7 @@ import { DECREES } from '../../liege';
 import { isStranger, numbersOf, textOf, type Offer } from '../../tourney';
 import { crowns, face } from '../faces';
 import { mark } from '../marks';
+import { isCalm } from '../motion';
 import { button, screen, toned } from '../parts';
 import { MOOD_WORDS } from '../rivalMoods';
 import { twistNote } from '../twist';
@@ -41,8 +42,10 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     const done = enterCompetition(desk.game(), offer.id, picked);
     if (!done.ok) { desk.say(done.message); return; }
     desk.set(toMine(done.game));
+    const saved = desk.saveNow();
+    // The village shows them riding out, then opens it. Not to a tourney in your own yard, or for anyone who asked for less motion.
+    if (saved && (offer.hosted || isCalm())) desk.go('contest'); else if (saved) desk.home();
     if (picked.includes('pip')) desk.tell('pip');
-    if (desk.saveNow()) desk.go('contest');
   };
   const ride = button(onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), weary = el('div', { class: 'kh-weary', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
 
