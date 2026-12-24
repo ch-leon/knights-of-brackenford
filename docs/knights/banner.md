@@ -6,7 +6,8 @@ A house has colours, a pattern, a badge and a motto. Leon has not reviewed the p
 - **Colours can't change later.** The rival houses are dealt from the colours you left over, once, and saved.
 - **Who wears it:** every knight of the house, on shield, surcoat and horse. They keep their own shield shape, hat
   and horse. Rival houses' riders still wear a badge each.
-- **Where else it hangs:** quest postcards, the keep, the Banner building, the joust's scoreboard and flags, and the title page.
+- **Where else it hangs:** quest postcards, the keep, the Banner building, the joust's scoreboard and flags,
+  the head of the parade when a winner rides home, and the title page.
 - **Houses saved before this** have no banner (`game.banner.raised` is `null`). They look as they did until one is raised.
 
 ## Using it in a screen

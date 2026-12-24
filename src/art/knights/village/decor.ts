@@ -2,8 +2,9 @@
 import { fromGrid, noise2, PixelBuffer } from '../../pixel';
 import { OUTLINE } from '../../grounds/palette';
 import { Brush } from '../brush';
-import { drawPennon } from '../gear';
+import { drawBanner, drawPennon } from '../gear';
 import { CREAM, GOLD, LEATHER, WOOD, type Livery, type Ramp } from '../palette';
+import type { Emblem } from '../roster';
 import { frost, type Season } from './seasons';
 
 /** A picture and the pixel in it that stands on the ground (or hangs from its anchor). */
@@ -95,6 +96,12 @@ export function flagArt(c: Livery, frame: number): Decal {
   const b = new Brush(26, 20, 23, 4);
   drawPennon(b, c, 0, 0, [0, 0.8, 0, -0.8][frame % FLAG_FRAMES]);
   return { buf: b.out, x: 23, y: 4 };
+}
+/** The house's own banner, hung from the top of a pole for a parade: its pattern and its badge. */
+export function paradeBannerArt(c: Livery, emblem: Emblem, frame: number): Decal {
+  const b = new Brush(26, 28, 13, 4);
+  drawBanner(b, c, emblem, 0, 0, [0, 0.8, 0, -0.8][frame % FLAG_FRAMES]);
+  return { buf: b.out, x: 13, y: 4 };
 }
 
 export const SMOKE_FRAMES = 8;
