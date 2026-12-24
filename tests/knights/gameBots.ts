@@ -81,8 +81,8 @@ function ride(game: Game, plan: Plan, rode: Rode[]): Game {
   for (const offer of [...G.onThisWeek(game)].sort((a, b) => top(b) - top(a))) {
     if (!G.canEnter(game, offer)) continue;
     const n = numbersOf(offer), [fewest, most] = G.seatsFor(game, offer);
-    const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && suitability(n, k) >= n.level - plan.dare)
-      .sort((a, b) => suitability(n, b) - suitability(n, a)).slice(0, most);
+    const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && G.ratedFor(game, offer, k) >= n.level - plan.dare)
+      .sort((a, b) => G.ratedFor(game, offer, b) - G.ratedFor(game, offer, a)).slice(0, most);
     let ids = able.map((k) => k.id);
     while (ids.length > fewest && G.whyNotEnter(game, offer, ids)) ids = ids.slice(0, -1);
     if (ids.length < fewest) continue;

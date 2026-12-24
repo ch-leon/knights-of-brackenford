@@ -1,5 +1,5 @@
 // src/knights/ui/words.ts — how the screens put things. Everything a competition says about itself, in plain words.
-import { COMPETITION_NUMBERS, SHAPE_NAMES, type CompetitionId, type Offer } from '../tourney';
+import { COMPETITION_NUMBERS, legsCost, SHAPE_NAMES, type CompetitionId, type Legs, type Offer } from '../tourney';
 import type { Finished, Game } from '../game';
 import { knightIn } from '../house';
 
@@ -7,6 +7,14 @@ export const list = (words: readonly string[]): string => (words.length < 2 ? wo
 export const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
 export const percent = (part: number): string => `${Math.round(part * 100)}%`;
 export const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'] as const;
+
+export const LEGS_WORDS: Readonly<Record<Legs, string>> = { fresh: 'Fresh', fine: 'Fine', tired: 'Tired', spent: 'Spent' };
+/** What a knight's legs are doing to them, in one line. */
+export function legsText(name: string, legs: Legs): string {
+  if (legs === 'fresh') return `${name} is well rested.`;
+  if (legs === 'fine') return `${name} is good to ride. Two weeks running would tire them.`;
+  return `${name} is ${legs}: ${legsCost(legs)} off every stat in competitions${legs === 'spent' ? ', and twice as likely to be hurt' : ''}.`;
+}
 
 /** "Knockout, 4 riders". Nobody rides anything in an odd contest. */
 export function shapeOf(id: CompetitionId): string {

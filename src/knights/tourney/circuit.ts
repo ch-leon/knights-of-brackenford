@@ -9,6 +9,7 @@ import { branch } from '../people/roll';
 import { isOver, placings, rideOut } from './competition';
 import type { CompetitionId } from './content';
 import { drawFor, fieldFor, isRival, type RivalHouse } from './field';
+import { legsCost } from './legs';
 import { rating } from './sports';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T } from './tuning';
 import type { Competition, Entrant, Offer } from './types';
@@ -70,9 +71,9 @@ export function rideWithout(offer: Offer, rivals: readonly RivalHouse[], yours: 
 
 /**
  * The rest of a week, once your own competitions are in: what you skipped is ridden without you, and the
- * best of whoever is left over rides in the next county. The same week always goes the same way.
+ * best of whoever is left over rides in the next county, and `elsewhere` is that. Only the rested go. The same week always goes the same way.
  */
-export function finishWeek(circuit: Circuit, week: WeekOut): { circuit: Circuit; missed: Competition[] } {
+export function finishWeek(circuit: Circuit, week: WeekOut): { circuit: Circuit; missed: Competition[]; elsewhere: Competition | null } {
   const { seed, number, offers, ridden, rivals, yours } = week, away = new Set<string>(), missed: Competition[] = [];
   let at = circuit;
   const seen = (c: Competition): void => { for (const e of c.entrants) away.add(e.id); at = score(at, c); };
@@ -81,14 +82,18 @@ export function finishWeek(circuit: Circuit, week: WeekOut): { circuit: Circuit;
     const c = ridden.some((r) => r.offer.id === offer.id) ? null : rideWithout(offer, rivals, yours, away);
     if (c) { missed.push(c); seen(c); }
   }
-  const { riders, stars } = T.circuit.elsewhere, id = `s${circuit.season}-w${number}-elsewhere`;
-  const idle = rivals.flatMap((h) => h.riders).filter((r) => !away.has(r.id)).sort((a, b) => rating(b) - rating(a)).slice(0, riders);
-  if (number < T.season.weeks && idle.length === riders) {
-    // Run like a Quarter-Day, but nobody is paid and nobody sees it.
-    const offer: Offer = { id, competition: 'quarterday', season: circuit.season, week: number, seed: branch(seed, id).int(0, 0x7fffffff) };
-    at = add(at, id, pointsFrom(rideOut({ offer, entrants: drawFor(offer, [], idle), mine: [], bouts: [], calls: [] }), stars));
+  const { sizes, stars } = T.circuit.elsewhere, id = `s${circuit.season}-w${number}-elsewhere`;
+  // Nobody makes a tired rider go all that way, so in a hard month it is a smaller day out, or there isn't one.
+  const idle = rivals.flatMap((h) => h.riders).filter((r) => !away.has(r.id) && !legsCost(r.legs)).sort((a, b) => rating(b) - rating(a));
+  const competition = sizes.find((size) => COMPETITION_NUMBERS[size].riders <= idle.length);
+  let elsewhere: Competition | null = null;
+  if (number < T.season.weeks && competition) {
+    // Nobody is paid and nobody here sees it.
+    const offer: Offer = { id, competition, season: circuit.season, week: number, seed: branch(seed, id).int(0, 0x7fffffff) };
+    elsewhere = rideOut({ offer, entrants: drawFor(offer, [], idle.slice(0, COMPETITION_NUMBERS[competition].riders)), mine: [], bouts: [], calls: [] });
+    at = add(at, id, pointsFrom(elsewhere, stars));
   }
-  return { circuit: at, missed };
+  return { circuit: at, missed, elsewhere };
 }
 export interface WeekOut {
   /** The house's seed, for the dice in the next county. */

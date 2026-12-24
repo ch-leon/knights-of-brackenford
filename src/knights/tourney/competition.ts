@@ -12,6 +12,7 @@ import { addWays, type Ways } from '../people/moves';
 import type { Storm } from '../siege';
 import { branch, chance } from '../people/roll';
 import { barred, drawFor, fieldFor, isRival, type RivalHouse } from './field';
+import { legsHurt, onTheirLegs } from './legs';
 import { numbersOf } from './offer';
 import { RUNNING, type Pairing } from './shapes';
 import { sportOf, type FieldResult, type PairSport, type SportId, type SPORTS } from './sports';
@@ -38,7 +39,7 @@ export function enter(offer: Offer, who: Applicant, knights: readonly Entrant[],
   const message = refusal(offer, who, knights);
   if (message) return { ok: false, message };
   const { riders, fee } = numbersOf(offer);
-  const yours = knights.map((k) => ({ ...k, house: who.house })), others = fieldFor(offer, rivals, riders - yours.length, who.house);
+  const yours = knights.map((k) => onTheirLegs({ ...k, house: who.house })), others = fieldFor(offer, rivals, riders - yours.length, who.house);
   return { ok: true, fee: fee * yours.length, competition: { offer, entrants: drawFor(offer, yours, others), mine: yours.map((k) => k.id), bouts: [], calls: [] } };
 }
 
@@ -222,7 +223,7 @@ function fieldTally(c: Competition, { places, did, hurt }: FieldResult): Tally {
     const { turns, mishaps } = did[id]!, won = places.some((p) => p.id === id && p.place === 1);
     record[id] = { ridden: 0, won: 0, unhorsings: 0 };
     xp[id] = turns * T.contestXp.round + (won ? T.contestXp.won : 0);
-    if (Array.from({ length: mishaps }, () => chance(branch(c.offer.seed, `mishap ${mishap++}`), hurt)).some(Boolean)) hurts.push({ knightId: id, weeks: 1 });
+    if (Array.from({ length: mishaps }, () => chance(branch(c.offer.seed, `mishap ${mishap++}`), hurt * legsHurt(find(c, id).legs))).some(Boolean)) hurts.push({ knightId: id, weeks: 1 });
   }
   return { places, record, xp, hurts };
 }
@@ -238,7 +239,7 @@ function pairTally(c: Competition): Tally {
     c.bouts.forEach((b, i) => {
       if (b.fallen !== id) return;
       const dice = branch(c.offer.seed, `fall ${i}`);
-      if (chance(dice, T.hurt.chance)) weeks = Math.max(weeks, dice.int(...T.hurt.weeks));
+      if (chance(dice, T.hurt.chance * legsHurt(find(c, id).legs))) weeks = Math.max(weeks, dice.int(...T.hurt.weeks));
     });
     if (weeks) hurts.push({ knightId: id, weeks });
   }

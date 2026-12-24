@@ -20,6 +20,7 @@ export const LINES = {
   melee: 'Everybody in, on foot. Guard the flag, mind your toes.',
   castle: 'It took a month to build. Try to leave some of it.',
   knights: 'They get better if you leave them at home. So would I.',
+  tired: 'Riding every week wears them to a nub. There are others, you know.',
   odd: 'No horses, no lances, and somehow we still need the bandages.',
   bigDay: 'Eight riders, one cup. Wear something clean.',
   hurt: 'Bed rest. Try not to look jealous.',

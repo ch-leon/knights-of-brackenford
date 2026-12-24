@@ -4,6 +4,7 @@ import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { Order, Way, Ways } from '../people';
 import type { CompetitionId } from './content';
+import type { Legs } from './legs';
 import type { TwistId } from './twists';
 
 /** How a competition is run: who meets whom. All but `contest` are bouts of two, a few lines each in shapes.ts. A `contest` is one bout with everybody in it. */
@@ -24,6 +25,8 @@ export interface Entrant {
   move?: string;
   /** How they lean when they choose their own calls. Only the riders of the seven rival houses have one. */
   style?: StyleId;
+  /** How tired they turned up, if they were tired enough to matter. It is already off their stats: see legs.ts. */
+  legs?: Legs;
 }
 
 export interface Prize {

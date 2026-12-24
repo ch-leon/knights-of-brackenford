@@ -5,6 +5,7 @@ export * from './circuit';
 export * from './competition';
 export { COMPETITION_IDS, COMPETITIONS, SHAPE_NAMES, type CompetitionId, type CompetitionText } from './content';
 export { barred, fieldFor, isStranger, rivalHouses, withMoves, type Rival, type RivalHouse } from './field';
+export * from './legs';
 export { numbersOf, textOf } from './offer';
 export type { Pairing } from './shapes';
 export { rating, SPORT_IDS, sportOf, SPORTS, suitability, type FieldResult, type FieldSport, type PairResult, type PairSport, type Sport, type SportId } from './sports';

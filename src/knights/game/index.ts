@@ -7,6 +7,7 @@ export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, se
 export * from './game';
 export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing, mail, reply, type Mail } from './quests';
+export { legsAfter, legsIn } from './legs';
 export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
 export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type KeepsakesState } from './keepsakes';
