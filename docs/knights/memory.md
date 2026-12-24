@@ -41,8 +41,8 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `letGo` | You sent them away | −2 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
-- **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, riding
-  in something else or without a place in the Grand Tourney wasn't left out.
+- **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,
+  Spent, riding in something else or without a place in the Grand Tourney wasn't left out.
 - **A tourney held at your own place** is never a main event.
 - **Not here yet:** "a final won together", the spec's other scar. Every main event is won by one rider, so there is none to remember.
 

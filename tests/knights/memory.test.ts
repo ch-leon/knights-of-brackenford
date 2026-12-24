@@ -125,6 +125,11 @@ describe('the house game', () => {
     expect(nextWeek({ ...g, house: { ...g.house, crowns: 0 } }).memory.facts.some((f) => f.what === 'leftOut')).toBe(false);
   });
 
+  it("doesn't call a rest being left out", () => {
+    const g = skipTo(start(), 4), [left] = nextWeek({ ...g, legs: { tiredness: { cael: TOURNEY_TUNING.legs.from.tired, pip: TOURNEY_TUNING.legs.from.spent } } }).memory.facts;
+    expect([...left!.to.people].sort()).toEqual(['aldous', 'torra']);
+  });
+
   it("doesn't call a knight left out of a Grand Tourney they had no place in", () => {
     let g = skipTo(start(), 12);
     // Torra has earned a place and takes it, so there is none for a local hero.
