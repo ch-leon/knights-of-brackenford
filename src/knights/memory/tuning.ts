@@ -1,0 +1,23 @@
+// src/knights/memory/tuning.ts — every number about what is remembered, and for how long. First guesses.
+import type { CompetitionId } from '../tourney/content';
+import type { FactKind } from './types';
+
+export const MEMORY = {
+  /** Ordinary memories kept at once. The faintest go first. */
+  most: 400,
+  /** What is left of an ordinary memory after each season. */
+  fade: 0.5,
+  /** How many are given as the answer to "why?". */
+  reasons: 3,
+} as const;
+
+/** Scars never fade and are never dropped, so keep them to things that happen a few times in a career. */
+export const SCARS: Readonly<Record<FactKind, boolean>> = { won: false, lost: false, leftOut: false, unpaid: false, letGo: false, sold: true };
+
+/** How much the main events matter to whoever won, lost or was left out. Nothing else on the calendar is remembered here. */
+export const MAIN_EVENTS: Readonly<Partial<Record<CompetitionId, Readonly<Record<'won' | 'lost' | 'leftOut', number>>>>> = {
+  quarterday: { won: 2, lost: -1, leftOut: -1 },
+  grand: { won: 3, lost: -1, leftOut: -2 },
+};
+/** The rest always matter the same. */
+export const WEIGHTS = { unpaid: -2, letGo: -2, sold: -3 } as const;
