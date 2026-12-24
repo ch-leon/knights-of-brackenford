@@ -45,30 +45,57 @@ How they are counted:
 - **Rides** are competitions entered, contests included. The average counts everybody in the house, even those who never rode.
 - **Ignoring everything** is `plain`, which skips quests, rooms, lodgers, the liege, feasts and hosting. Leave each Release 1 system out of it too.
 
+## After tired legs
+
+The same 128 houses of each kind, with [tired legs](competitions.md#tired-legs) (piece 4) and the rivals in the save (piece 3). Only the lines that moved:
+
+| Figure | Before | After | Target |
+|---|---|---|---|
+| Competitions a season, busiest knight / average knight, sensibly | 11.3 / 3.7 | 7.2 / 3.5 | Busiest 8 or fewer |
+| First places in season ten, playing sensibly | 58% | 51% | 35% to 45% |
+| Grand Tourneys won in a career, ignoring everything / sensibly | 3.1 / 2.5 | 3.5 / 2.2 | At most half as many |
+| Weeks of wages saved, never hiring / sensibly | 14 / 5 | 11 / 6 | No more than a sensible house |
+| Three ways to run a house: first places, whole career | 12% apart | Raise 45%, stars 41%, veterans 36%: 21% apart | Within 20% of each other |
+| The same three: Grand Tourneys won in a career | 30% apart | Raise 2.1, stars 1.9, veterans 1.1: 50% apart | Within 20% of each other |
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Weeks saved | Rides, busiest / average | Rides on Tired or Spent legs |
+|---|---|---|---|---|---|
+| plays sensibly | 51% / 46% | 2.2 | 6 | 7.2 / 3.5 | 46% |
+| ignores everything it can | 53% / 50% | 3.5 | 7 | 7.3 / 3.5 | 37% |
+| never hires | 40% / 36% | 1.2 | 11 | 8.0 / 5.0 | 70% |
+| raises its own | 58% / 45% | 2.1 | 2 | 7.9 / 3.2 | 47% |
+| buys stars | 47% / 41% | 1.9 | 8 | 8.2 / 5.0 | 69% |
+| keeps six veterans | 37% / 36% | 1.1 | 13 | 7.8 / 4.7 | 68% |
+
+- **A small house now pays for being small.** One that never hires came first in 55% of what it entered in season ten, and now 40%.
+- **Two things moved the wrong way.** Six veterans fell further behind, and the house that ignores everything wins the Grand more often than
+  the sensible one, by more than before. The bots don't rest anybody for the Grand, and quests tire knights too, which may be why.
+- **The bots only look at today.** They send whoever is best on the legs they have, and never save anybody for next week. A player who does should do better.
+
 ## Where it stands
 
-The middle house of each 32. "Weeks" is weeks of wages put by.
+The middle house of each 32, with tired legs. "Weeks" is weeks of wages put by.
 
 | A house that | Weeks, after 1 / 3 / 5 / 10 seasons | Weeks in debt | First places, season 1 / 10 | Won the Grand in season 10 |
 |---|---|---|---|---|
-| plays sensibly, and reads the rival | 4 / 5 / 6 / 5 | 0% | 34% / 58% | 34% |
-| the same, but leaves the calls to the knights | 4 / 4 / 5 / 6 | 0.8% | 29% / 52% | 34% |
-| never hires | 6 / 8 / 13 / 16 | 0% | 32% / 56% | 47% |
-| wants only six knights | 4 / 6 / 6 / 6 | 0% | 34% / 58% | 47% |
-| skips quests | 3 / 5 / 5 / 4 | 1.9% | 34% / 58% | 56% |
-| hardly rides | 4 / 4 / 5 / 6 | 0.1% | 47% / 56% | 31% |
-| spends everything at once | 1 / 2 / 2 / 2 | 21.8% | 34% / 59% | 41% |
-| holds only cheap tourneys | 4 / 4 / 6 / 5 | 0% | 34% / 57% | 44% |
-| never holds a feast or a tourney | 4 / 5 / 6 / 6 | 0% | 34% / 58% | 53% |
-| ignores quests, rooms, lodgers, the liege and both of those | 3 / 6 / 8 / 7 | 0.6% | 35% / 55% | 56% |
+| plays sensibly, and reads the rival | 4 / 4 / 5 / 6 | 0% | 34% / 52% | 47% |
+| the same, but leaves the calls to the knights | 4 / 4 / 5 / 6 | 0.2% | 31% / 49% | 53% |
+| never hires | 5 / 7 / 8 / 11 | 0.2% | 33% / 39% | 31% |
+| wants only six knights | 4 / 5 / 6 / 6 | 0% | 33% / 50% | 38% |
+| skips quests | 4 / 4 / 5 / 4 | 0% | 38% / 54% | 50% |
+| hardly rides | 4 / 4 / 5 / 6 | 0.1% | 46% / 52% | 9% |
+| spends everything at once | 1 / 2 / 2 / 3 | 23.2% | 31% / 53% | 56% |
+| holds only cheap tourneys | 4 / 4 / 6 / 6 | 0% | 34% / 53% | 38% |
+| never holds a feast or a tourney | 4 / 4 / 5 / 6 | 0% | 34% / 52% | 56% |
+| ignores quests, rooms, lodgers, the liege and both of those | 3 / 7 / 7 / 7 | 1.4% | 38% / 53% | 34% |
 
 - **Feasts and tourneys of your own use up a small rich house's money.** Without them, a house that never hires had 27 weeks of
-  wages put by after ten seasons, not 16. They cost a sensible house about one week, and bring it 300 renown.
+  wages put by after ten seasons, not 16. They cost a sensible house about one week, and bring it 300 renown. (Measured before tired legs.)
 - **Nobody gets rich from holding cheap tourneys.** That house ends no better off than the one holding the best it can afford.
 
 - **A poor start recovers.** Houses that began broke and in debt, with weak knights, or with three of four hurt, owed wages for
   four weeks on average at worst, and were still building ten knights or more by season three.
-- **Reading the rival is worth it:** 70% of jousts won, against 65% for knights left to themselves.
+- **Reading the rival is worth it:** 65% of jousts won, against 61% for knights left to themselves.
 - **No class is always or never worth hiring.** Archers joust worst for the same wage, since no jousting number reads their archery.
 
 ## What each room is worth
@@ -94,7 +121,7 @@ The noise is about 1,200 either way.
 
 Each of these needs a choice, not a correction.
 
-- **A house that never hires is still the richest.** Four knights enter 33 competitions a season, up to twelve enter 39, and four cost far less.
+- **A house that never hires is still the richest.** It enters 26 competitions a season, against 39 for up to twelve knights, and costs half as much. Tired legs have narrowed it.
 - **Winning gets easier every season.** Knights grow and the competitions don't. Raising every level by 2 a season (15 at most) holds
   first places at about 40%, but then the house that ignores half the game goes broke by season ten.
 - **Renown stops mattering.** Nothing asks for more than 40, and a house has about 130 after one season.
