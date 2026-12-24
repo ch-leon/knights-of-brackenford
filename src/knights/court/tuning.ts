@@ -25,7 +25,7 @@ export const COURT = {
 /** What the answers cost. A knight's price is in weeks of their own wage, so it grows with the house. */
 export const PRICES = {
   sorry: 1.5, teaching: 45, bath: 0.75, rest: 30, plaque: 1.5, plaqueRenown: 3, tavernRenown: 2, share: 0.3, silver: 3,
-  ditch: 1, amends: 3, apology: 5, lesson: 60, market: 2, farewell: 2, farewellRenown: 2, countyRenown: 5,
+  ditch: 1, amends: 3, apology: 5, lesson: 60, market: 2, farewell: 2, farewellRenown: 2, stay: 2, countyRenown: 5,
   shutters: 12, turnip: 10, rope: 9, backed: 2, mended: 1, portrait: 18, portraitRenown: 3, wedding: 2, cheese: 9, gooseHouse: 14,
 } as const;
 /** When somebody has had enough, or wants to thank you. */

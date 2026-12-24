@@ -3,7 +3,8 @@
 // The record itself, and how to ask it things, is src/knights/memory/. What each fact does to loyalty is src/knights/loyalty/.
 import { isHouseId } from '../../art/knights';
 import { feelingBetween } from '../bonds';
-import { atHome, knightIn, letGo, note, SEASON, turnOf, type HouseKnight, type Line, type WeekStep } from '../house';
+import { admirersOf, captainOf, lookUp, shared } from '../captain';
+import { atHome, bonded, knightIn, letGo, note, SEASON, turnOf, type HouseKnight, type Line, type WeekStep } from '../house';
 import { afterFacts, AMBITIONS, because, granted, LOYALTY, loyaltyWord, NEXT, TURNED, type AmbitionId } from '../loyalty';
 import { MAIN_EVENTS, newMemory, record, tell, WEIGHTS, type Fact, type Party } from '../memory';
 import { answerLetter, type Answered, type LetterId } from '../neighbours';
@@ -20,18 +21,28 @@ const say = (text: string, k: Pick<HouseKnight, 'name'>): string => text.split('
 
 /**
  * Write these down, and let everybody they happened to feel it. Anything that ought to move a knight's loyalty goes through here:
- * give the fact a row in src/knights/loyalty/tuning.ts. `were` is the game with everybody still in it, for when one has just gone.
+ * give the fact a row in src/knights/loyalty/tuning.ts. `were` is the game with everybody still in it, for when one has just gone: whoever
+ * looked up to them feels that too. Then whatever moved the captain, or somebody's hero, reaches whoever feels it with them.
  */
 export function putOnRecord(game: Game, facts: readonly Omit<Fact, 'turn'>[], were: Game = game): Game {
   if (!facts.length) return game;
-  const { house } = game, turn = turnOf(house), dated = facts.map((f) => ({ turn, ...f })), lines: Line[] = [];
-  const knights = house.knights.map((k) => {
-    const loyalty = afterFacts(k.loyalty, k.id, dated, house.colours), word = loyaltyWord(loyalty.now), text = TURNED[word];
-    if (loyalty === k.loyalty) return k;
-    if (text && loyalty.now < k.loyalty.now && word !== loyaltyWord(k.loyalty.now)) lines.push({ what: 'news', knightId: k.id, text: say(text, k) });
-    return { ...k, loyalty };
+  const { house } = game, turn = turnOf(house), gone = were.house.knights.filter((k) => !knightIn(house, k.id));
+  const missed = gone.flatMap((k): Omit<Fact, 'turn'>[] => {
+    const left = admirersOf(k.id, were.house.knights).filter((o) => knightIn(house, o.id)).map((o) => o.id);
+    return left.length ? [{ what: 'heroLeft', by: ours(game, k.id), to: ours(game, ...left), weight: WEIGHTS.heroLeft }] : [];
   });
-  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, facts, were.house.knights) };
+  const move = (knights: readonly HouseKnight[], by: readonly Omit<Fact, 'turn'>[]): HouseKnight[] => {
+    const dated = by.map((f) => ({ turn, ...f }));
+    return knights.map((k) => { const loyalty = afterFacts(k.loyalty, k.id, dated, house.colours); return loyalty === k.loyalty ? k : { ...k, loyalty }; });
+  };
+  const first = [...facts, ...missed], mourning = house.knights.map((k) => (k.hero && gone.some((o) => o.id === k.hero!.id) ? { ...k, hero: { ...k.hero, gone: turn } } : k)), moved = move(mourning, first);
+  const { knights: told, felt } = shared(moved, Object.fromEntries(moved.map((k, i) => [k.id, k.loyalty.now - house.knights[i]!.loyalty.now])));
+  const then = felt.map(({ from, to, as, points }): Omit<Fact, 'turn'> => ({ what: 'felt', by: ours(game, from), to: ours(game, ...to), about: as, weight: Math.sign(points), points }));
+  const knights = move(told, then), lines = knights.flatMap((k, i): Line[] => {
+    const was = house.knights[i]!.loyalty.now, word = loyaltyWord(k.loyalty.now), text = TURNED[word];
+    return text && k.loyalty.now < was && word !== loyaltyWord(was) ? [{ what: 'news', knightId: k.id, text: say(text, k) }] : [];
+  });
+  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, [...first, ...then], were.house.knights) };
 }
 
 export interface Reason { text: string; points: number; /** It was about what they wanted most, so it counted twice. */ double: boolean }
@@ -103,6 +114,7 @@ const served: WeekStep<Game> = {
 /** Things that are so or not so, whenever you look. Nobody can start to want one that is so already. */
 const STANDING: Readonly<Partial<Record<AmbitionId, (game: Game, k: HouseKnight) => boolean>>> = {
   money: ({ house }, k) => house.knights.length > 1 && house.knights.every((o) => o === k || o.wage < k.wage),
+  captaincy: ({ house }, k) => captainOf(house.knights) === k,
   name: (_, k) => EARNED_NAMES.some((n) => n.name === k.byname && k.namesAnswered?.includes(n.id)),
 };
 /** Things that happen, looked for as the week they happened in ends. */
@@ -124,12 +136,21 @@ const wishes: WeekStep<Game> = {
   }, start),
 };
 
+/** Who looks up to whom, a week on. It changes nobody's loyalty by itself. */
+const heroes: WeekStep<Game> = { id: 'memory-heroes', when: 'season', run: (game, { turn }) => ({ ...game, house: bonded(game.house, lookUp(game.house.knights, turn)) }) };
+
 // ── Knights who go ─────────────────────────────────────────────────────────
 
 /** Send a knight on their way, and remember that you did. Screens use this, never `letGo`. */
 export function sendAway(game: Game, id: string): { ok: true; game: Game } | { ok: false; message: string } {
   const gone = letGo(game.house, id);
   return gone.ok ? { ok: true, game: putOnRecord({ ...game, house: gone.house }, [{ what: 'letGo', by: ours(game), to: ours(game, id), weight: WEIGHTS.letGo }], game) } : gone;
+}
+
+/** Let a knight go after somebody they looked up to, because they asked to. They stay if they can't leave today. */
+export function letFollow(game: Game, id: string, after: readonly string[]): Game {
+  const gone = letGo(game.house, id);
+  return gone.ok ? putOnRecord({ ...game, house: gone.house }, [{ what: 'followed', by: ours(game, id), to: ours(game, ...after), weight: WEIGHTS.followed }], game) : game;
 }
 
 /** Answer a neighbour's letter, and remember it if that sold them a knight. Screens use this, never `answerLetter`. */
@@ -142,12 +163,12 @@ export function answerPost(game: Game, letter: LetterId, choice: number): Answer
 const isParty = (p: unknown): boolean => isRecord(p) && isHouseId(p.house) && Array.isArray(p.people) && p.people.every((id) => typeof id === 'string');
 // A kind this version doesn't know is left alone: it may be from a newer one.
 const isFact = (f: unknown): boolean => isRecord(f) && typeof f.what === 'string' && Number.isInteger(f.turn) && (f.turn as number) >= 1 && isParty(f.by) && isParty(f.to)
-  && (f.other === undefined || isParty(f.other)) && (f.about === undefined || typeof f.about === 'string') && (f.knows === undefined || (Array.isArray(f.knows) && f.knows.every(isParty)))
+  && (f.other === undefined || isParty(f.other)) && (f.points === undefined || Number.isInteger(f.points)) && (f.about === undefined || typeof f.about === 'string') && (f.knows === undefined || (Array.isArray(f.knows) && f.knows.every(isParty)))
   && Number.isInteger(f.weight) && f.weight !== 0 && Math.abs(f.weight as number) <= 3;
 
 export const memory: System<Game, 'memory'> = {
   id: 'memory',
   fresh: newMemory,
   check: (v) => (isRecord(v) ? firstProblem([Array.isArray(v.facts) && v.facts.every(isFact), 'something remembered makes no sense'], [isRecord(v.names) && Object.values(v.names).every((n) => typeof n === 'string'), 'names have been forgotten']) : 'not an object'),
-  steps: [leftOut, unpaid, served, wishes],
+  steps: [leftOut, unpaid, served, wishes, heroes],
 };

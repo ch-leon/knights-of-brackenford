@@ -38,6 +38,8 @@ export interface Upshot {
   /** Knights who spend this week on it, so they can't ride or train. */
   away?: { who: readonly string[]; title: string };
   marks?: readonly Mark[];
+  /** One of your knights who leaves the house for good, and whom they go after. */
+  leaves?: { who: string; after: readonly string[] };
   /** Anything else it does. Say what in `more`. */
   also?(game: Game): Game;
 }

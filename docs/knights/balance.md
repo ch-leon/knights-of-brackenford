@@ -144,6 +144,23 @@ week 8 to week 15. The bots give whichever answer is worth most to them, and `pl
   be bid for or leave ([#44](https://github.com/ch-leon/knights-of-brackenford/issues/44), [#144](https://github.com/ch-leon/knights-of-brackenford/issues/144)), the price is mostly in how they talk to you.
 - **On its own the court moved nothing by more than two points,** or by more than 0.2 of a Grand Tourney in a career. That was measured before ageing and loyalty were joined to it.
 
+## After the captain
+
+48 houses of each kind, with the [captain and who looks up to whom](captain.md) (piece 11). All the bots but `plain` choose a captain in week 3 and never change them.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Loyalty, average | Restless or worse |
+|---|---|---|---|---|
+| plays sensibly | 49% / 44% | 2.0 | 80 | 1% |
+| ignores everything it can | 51% / 47% | 2.9 | 60 | 10% |
+| never hires | 32% / 32% | 1.0 | 88 | 0% |
+| raises its own | 53% / 43% | 1.9 | 82 | 1% |
+| buys stars | 42% / 37% | 1.7 | 86 | 0% |
+| keeps six veterans | 29% / 32% | 1.0 | 84 | 0% |
+
+- **Loyalty went up by 1 to 3 points, not down.** Good news travels too, and most of what happens to a knight in a well run house is good. The
+  captain and heroes make whatever a house already is stronger, so they will cost more once contracts and promises give knights more to be unhappy about.
+- **Winning hardly moved.** This was measured on fewer houses than the tables above, so read a point or two as nothing.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs but before ageing. "Weeks" is weeks of wages put by.

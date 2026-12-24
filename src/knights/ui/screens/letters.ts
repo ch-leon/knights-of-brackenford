@@ -2,7 +2,7 @@
 // letter with its answers beside them. Anyone else who writes has a row above them that opens their own page. `about` is a rival house's id, to open on that neighbour.
 import { HOUSES, isHouseId, type HouseId } from '../../../art/knights/palette';
 import { el, hintScroll } from '../../../ui/dom';
-import { answerPost, postRows, type Desk, type Game, type OpenScreen, type PostRow } from '../../game';
+import { answerPost, ifSold, postRows, rippleText, type Desk, type Game, type OpenScreen, type PostRow } from '../../game';
 import { turnOf } from '../../house';
 import {
   cantAnswer, crownsFor, FEELING_NAMES, feelingOf, fill, letterOf, LETTERS_TUNING, neighbourAt, NEIGHBOURS,
@@ -61,6 +61,8 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
         b.block(cantAnswer(house, post, a));
         return b.node;
       })),
+      // Selling somebody the others look up to costs more than the one knight.
+      ...l.answers.flatMap((a, i) => { const felt = a.sell ? rippleText(ifSold(desk.game(), post.letter, i) ?? []) : ''; return felt ? [el('p', {}, toned('bad', `If ${post.details.knight} goes: ${felt}`))] : []; }),
       el('small', { text: left <= 1 ? 'Last week to answer. Saying nothing won\'t go down well.' : `${left} weeks to answer.` }),
     ];
   }

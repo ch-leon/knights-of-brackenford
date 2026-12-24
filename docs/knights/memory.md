@@ -47,6 +47,10 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `granted` | You said yes to them at the [morning court](court.md) | 1 |
 | `refused` | You said no | −1 |
 | `unanswered` | You never answered | −1 |
+| `felt` | Something moved their captain, or whoever they [look up to](captain.md). It carries its own `points` | 1 or −1 |
+| `heroLeft` | Whoever they looked up to left the house | −2 |
+| `stoodDown` (scar) | You made somebody else captain instead of them | −3 |
+| `followed` | They left to follow somebody, because you let them | −2 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
 - **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,

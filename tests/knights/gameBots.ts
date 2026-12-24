@@ -8,6 +8,7 @@ import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
 import { takeOn } from '../../src/knights/game/hiring';
 import type { Game } from '../../src/knights/game';
+import { captainOf } from '../../src/knights/captain';
 import { isRestless } from '../../src/knights/loyalty';
 import { answerName, atHome, buildAt, knightIn, nameOffers, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { bestFirst, chanceFor, questDef } from '../../src/knights/quests';
@@ -64,7 +65,7 @@ export interface Plan {
   court: 'answers' | 'ignores';
   /** Make the calls by answering the rival's tell. Otherwise the knights ride for themselves. */
   calls: boolean;
-  /** Look after their knights: rest anybody Spent, from quests too, and let a name stick when it is what somebody wants most. */
+  /** Look after their knights: choose a captain, rest anybody Spent, from quests too, and let a name stick when it is what somebody wants most. */
   kind: boolean;
 }
 const SENSIBLE: Plan = { keep: 4, most: 12, hires: 'anyone', dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, court: 'answers', calls: true, kind: true };
@@ -203,7 +204,7 @@ function entertain(game: Game, plan: Plan): Game {
 }
 
 /** What an answer is worth to a house that means well: a point of renown is six crowns, a week of somebody's time is twenty, and being remembered kindly is fifteen. */
-const worthSaying = (a: G.Answer): number => (a.crowns ?? 0) + 6 * (a.renown ?? 0) - 20 * (a.away?.who.length ?? 0) + (a.marks ?? []).reduce((n, m) => n + m.who.length * (m.did === 'granted' ? 15 : -15), 0);
+const worthSaying = (a: G.Answer): number => (a.crowns ?? 0) + 6 * (a.renown ?? 0) - 20 * (a.away?.who.length ?? 0) + (a.marks ?? []).reduce((n, m) => n + m.who.length * (m.did === 'granted' ? 15 : -15), 0) - (a.leaves ? 200 : 0);
 function holdCourt(game: Game, plan: Plan): Game {
   if (plan.court === 'ignores') return game;
   return G.atCourt(game).reduce((g, v) => {
@@ -222,6 +223,11 @@ function chores(game: Game, plan: Plan): Game {
   }
   game = holdCourt(game, plan);
   for (const k of game.house.knights) if (whereabouts(game.house, k.id).at === 'hurt') game = did(game, G.askDuty(game, k.id, { job: 'tavern' }));
+  // Somebody has to lead: whoever wants to most, or else the best of them. Nobody is ever replaced.
+  if (plan.kind && G.isOpen(game, 'knights') && !captainOf(game.house.knights)) {
+    const [first] = [...game.house.knights].sort((a, b) => Number(b.loyalty.wants === 'captaincy') - Number(a.loyalty.wants === 'captaincy') || overallOf(b) - overallOf(a));
+    if (first) game = did(game, G.makeCaptain(game, first.id));
+  }
   if (plan.kind) for (const n of nameOffers(game.house)) if (knightIn(game.house, n.knightId)!.loyalty.wants === 'name') { const done = answerName(game.house, n.knightId, n.id, true); if (done.ok) game = { ...game, house: done.house }; }
   return game;
 }

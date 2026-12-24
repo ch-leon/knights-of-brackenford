@@ -5,6 +5,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
+import type { Captaincy, Hero } from '../captain';
 import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
 import type { GearFind } from '../quests';
@@ -45,6 +46,10 @@ export interface HouseKnight extends Figure {
   loyalty: Loyalty;
   /** The one other knight they feel strongly about, if there is one. */
   bond?: Bond;
+  /** The one other knight they look up to, if there is one. */
+  hero?: Hero;
+  /** Only on the one who leads the house. */
+  captain?: Captaincy;
   /** The one condition they joined on, if you agreed to it. */
   oath?: Sworn;
   /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */

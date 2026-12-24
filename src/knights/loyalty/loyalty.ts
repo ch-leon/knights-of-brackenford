@@ -54,7 +54,7 @@ export function movedBy(f: Fact, id: string, l: Loyalty, yours: HouseId): Moved 
   if (!row || f.turn < l.since || !side(f[row.who]) || (row.about !== undefined && row.about !== f.about) || !knownTo(f, { person: id })) return null;
   // Getting what they wanted is worth the same whatever it was.
   const double = f.what !== 'wish' && LEANINGS[wantedOn(l, f.turn)].cares(f);
-  return { points: row.points * (row.each ? Math.abs(f.weight) : 1) * (double ? LOYALTY.ambition : 1), double };
+  return { points: row.points * (row.given ? f.points ?? 0 : row.each ? Math.abs(f.weight) : 1) * (double ? LOYALTY.ambition : 1), double };
 }
 
 const within = (n: number): number => Math.max(0, Math.min(100, n));

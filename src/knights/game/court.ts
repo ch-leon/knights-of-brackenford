@@ -1,11 +1,12 @@
 // src/knights/game/court.ts — the morning court: up to three people who come to see you after the week's paper. This
 // picks them, puts a price on every answer, and does what you chose. What they come about is in matters/.
 import { COURT, COURT_WORDS, MATTER_NAMES, VILLAGERS, type MatterId, type VillagerId } from '../court';
-import { change, knightIn, note, send, turnOf, type HouseKnight } from '../house';
+import { change, knightIn, letGo, note, send, turnOf, type HouseKnight } from '../house';
 import { WEIGHTS } from '../memory';
 import { diceFor } from '../quests/dice';
 import { MATTERS, type Answer, type Mark, type Matter, type Scene, type Upshot } from './matters';
-import { ours, putOnRecord } from './memory';
+import { ifTheyWent, rippleText } from './captain';
+import { letFollow, ours, putOnRecord } from './memory';
 import { isOpen } from './opening';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -77,7 +78,13 @@ export const rememberedBy = (game: Game, marks: readonly Mark[] = []): string =>
 export function priceOf(game: Game, a: Answer): { does: readonly string[]; remembers: string | null } {
   const by = (n: number | undefined, what: string): string[] => (n ? [`${n > 0 ? '+' : '\u2212'}${Math.abs(n)} ${what}`] : []);
   const away = a.away?.who.map((id) => knightIn(game.house, id)?.name ?? '').join(' and '), who = rememberedBy(game, a.marks);
-  return { does: [...by(a.crowns, 'crowns'), ...by(a.renown, 'renown'), ...(away ? [COURT_WORDS.away(away)] : []), ...(a.more ? [a.more] : [])], remembers: who ? COURT_WORDS.remembers(who) : null };
+  return { does: [...by(a.crowns, 'crowns'), ...by(a.renown, 'renown'), ...(away ? [COURT_WORDS.away(away)] : []), ...(a.leaves ? goesText(game, a.leaves.who) : []), ...(a.more ? [a.more] : [])], remembers: who ? COURT_WORDS.remembers(who) : null };
+}
+
+/** Who leaves, and what that does to everybody who looks up to them. */
+function goesText(game: Game, id: string): string[] {
+  const felt = rippleText(ifTheyWent(game, id) ?? []);
+  return [`${knightIn(game.house, id)?.name ?? ''} leaves`, ...(felt ? [felt.replace(/\.$/, '')] : [])];
 }
 
 /** Why this answer can't be given, or null. */
@@ -85,14 +92,16 @@ export function cantSay(game: Game, a: Answer): string | null {
   const { house } = game, sent = a.away && send(house, a.away.who, { kind: 'court', id: 'court', title: a.away.title });
   if (-(a.crowns ?? 0) > house.crowns) return COURT_WORDS.costs(-a.crowns!, house.crowns);
   if (-(a.renown ?? 0) > house.renown) return COURT_WORDS.dull(-a.renown!);
-  return sent && !sent.ok ? sent.message : null;
+  const gone = a.leaves && letGo(house, a.leaves.who);
+  return sent && !sent.ok ? sent.message : gone && !gone.ok ? gone.message : null;
 }
 
 /** Do it: the payment, the week away, the memories, and anything else. */
 function cameOf(game: Game, v: Visit, u: Upshot): Game {
-  const { crowns, renown, away, marks = [] } = u, sent = away && send(game.house, away.who, { kind: 'court', id: `court-${v.matter}`, title: away.title });
+  const { crowns, renown, away, leaves, marks = [] } = u, sent = away && send(game.house, away.who, { kind: 'court', id: `court-${v.matter}`, title: away.title });
   let next: Game = { ...game, house: sent?.ok ? sent.house : game.house };
   if (crowns || renown) next = { ...next, house: change(next.house, { ...(crowns ? { crowns } : {}), ...(renown ? { renown } : {}) }, `At court: ${MATTER_NAMES[v.matter]}`) };
+  if (leaves) next = letFollow(next, leaves.who, leaves.after);
   next = u.also?.(next) ?? next;
   return putOnRecord(next, marks.filter((m) => m.who.length).map((m) => ({ what: m.did, by: ours(next), to: ours(next, ...m.who), ...(m.instead ? { other: ours(next, ...m.instead) } : {}), about: v.matter, weight: m.weight ?? WEIGHTS[m.did] })));
 }
