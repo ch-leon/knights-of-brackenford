@@ -360,7 +360,7 @@ The bible still lists the merge as a draft idea in section 5. If Leon agrees, th
 |---|---|---|
 | 1 | Build the house game beside rugby and switch, or convert the rugby club in place? | **Beside, then switch.** Playable sooner, and sessions can share the work |
 | 2 | What is a tourney? | **Eight riders, knockout, every fourth week,** ending the season with the Grand Tourney |
-| 3 | Can knights die? | **No,** in tourneys or on quests. The infirmary only. Revisit when wars arrive |
+| 3 | Can knights die? | **No,** in tourneys or on quests. The infirmary only. Leon, 24 December 2026: later, rarely, in wars, plots and dungeons ([bible](bible.md), section 7) |
 | 4 | Remove everything on the remove list, including the salary cap and paywall? | **Yes.** It all stays in NRL Sim if we want it back |
 | 5 | Skip the full `nrl/main` merge? | **Yes** |
 | 6 | Name and app id? | **Knights of Brackenford, `au.straightcooked.brackenford`.** The id can't change once the app is in a store |
