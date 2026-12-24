@@ -7,6 +7,7 @@ import type { LiegeState } from '../liege';
 import type { Memory } from '../memory';
 import type { NeighboursState } from '../neighbours';
 import type { QuestState } from '../quests';
+import type { HousesState } from '../houses';
 import type { Hosting } from '../hosting';
 import type { RivalLedger, StrangerState, HatRack } from '../rivals';
 import { banner, type BannerState } from './banner';
@@ -19,6 +20,7 @@ import { feast } from './feast';
 import { hosting } from './hosting';
 import { keep } from './keep';
 import { keepsakes, type KeepsakesState } from './keepsakes';
+import { legs, type LegsState } from './legs';
 import { liege } from './liege';
 import { memory } from './memory';
 import { neighbours } from './neighbours';
@@ -26,6 +28,7 @@ import { quests } from './quests';
 import { lodgers, type LodgersState } from './lodgers';
 import { hiring, type HiringState } from './hiring';
 import { hats } from './hats';
+import { houses } from './houses';
 import { rivals } from './rivals';
 import { steward, type StewardState } from './steward';
 import { stranger } from './stranger';
@@ -40,12 +43,15 @@ export interface Game {
   lodgers: LodgersState;
   competitions: CompetitionsState;
   circuit: Circuit;
+  /** How tired everybody is, yours and the rivals'. The circuit moves it on as each week ends. */
+  legs: LegsState;
   hosting: Hosting;
   crier: CrierState;
   keepsakes: KeepsakesState;
   quests: QuestState;
   neighbours: NeighboursState;
   hiring: HiringState;
+  houses: HousesState;
   rivals: RivalLedger;
   hats: HatRack;
   steward: StewardState;
@@ -63,7 +69,7 @@ export interface Game {
 type AnySystem = { [K in Exclude<keyof Game, 'house'>]: System<Game, K> }[Exclude<keyof Game, 'house'>];
 
 /** Steps that share a place in the week run in this order. Mornings run the other way, so the Crier reads what the competitions did before they clear it, and the keep adds to a new season's calendar once there is one. */
-export const SYSTEMS: readonly AnySystem[] = [memory, village, keep, competitions, hosting, circuit, crier, keepsakes, quests, neighbours, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
+export const SYSTEMS: readonly AnySystem[] = [memory, village, keep, competitions, hosting, circuit, legs, crier, keepsakes, quests, neighbours, houses, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
 
 /** Every screen there is. The house's own come first. */
 export const SCREENS: readonly ScreenDef<Game>[] = [...HOUSE_SCREENS, ...SYSTEMS.flatMap((s) => s.screens ?? [])];

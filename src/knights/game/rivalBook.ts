@@ -1,7 +1,7 @@
 // src/knights/game/rivalBook.ts — everything the house knows about its rivals, sorted for the Rivals page.
 import { asOf, feudOf, grudgeWith, metHouse, recordOf, ridingOf, RIVALS_TUNING, type FeudLevel, type Riding, type RivalRecord } from '../rivals';
 import type { Rival, RivalHouse } from '../tourney';
-import { rivalsOf } from './competitions';
+import { lookUp, rivalsOf } from './houses';
 import type { Game } from './systems';
 
 export interface RiderPage {
@@ -27,13 +27,13 @@ export interface HousePage {
 
 /** The seven houses, always in the same order, so nobody moves about the page between visits. */
 export function rivalBook(game: Game): HousePage[] {
-  const ledger = asOf(game.rivals, game.house.season), honour = grudgeWith(ledger), { rumour, habit } = RIVALS_TUNING.learn;
-  return rivalsOf(game.house).map(({ house, riders }) => {
-    const first = riders[0]!, met = metHouse(ledger, first.id);
+  const ledger = asOf(game.rivals, game.house.season), honour = grudgeWith(ledger), houseOf = lookUp(game), { rumour, habit } = RIVALS_TUNING.learn;
+  return rivalsOf(game).map(({ house, riders }) => {
+    const first = riders[0]!, met = metHouse(ledger, first.id, houseOf);
     const pages = riders.map((rider): RiderPage => ({ rider, record: recordOf(ledger, rider.id), feud: feudOf(ledger, rider.id), honour: rider.id === honour }));
     return {
       house, met, won: pages.reduce((n, p) => n + p.record.won, 0), feud: Math.max(...pages.map((p) => p.feud)) as FeudLevel,
-      riding: ridingOf(ledger, first), more: met < rumour ? rumour - met : Math.max(0, habit - met), riders: pages,
+      riding: ridingOf(ledger, first, houseOf), more: met < rumour ? rumour - met : Math.max(0, habit - met), riders: pages,
     };
   });
 }

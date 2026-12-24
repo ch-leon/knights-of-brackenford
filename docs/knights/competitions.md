@@ -160,6 +160,19 @@ seasons in 100, and a season has about 16 jousts where it had 17.
 Seven rival houses of three named riders each, the same people all career, improving a little every
 season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
+They live in the save, in the `houses` section (`src/knights/houses/`). The seed deals them once, as a house is
+founded, and a house saved before this gets the same people it already knew the first time it is opened.
+
+- **Ask the game who they are:** `rivalsOf(game)` for all seven houses, `ridersNow(game)` with the moves they have
+  earned, and `houseOfRider(game, id)` for where one of them rides today. `rivalHouses()` only deals them, for a new
+  house, the labs and the bots.
+- **An id is for life and says nothing about a house.** Feuds, hats and race points are kept by rider id, so they stay with
+  a rider who moves. Never read a house out of an id: a test looks for that.
+- **What you know of a house's riding** counts your jousts with whoever is in it today. When riders start to move, decide
+  whether that should stay with the house instead.
+- **`isPassing()`** is somebody hired for the day, or the Masked Stranger. Their ids are used again for other people, so
+  nothing may be remembered by them.
+
 ## Every house rides its own way
 
 Each rival house has one riding habit, shared by its three riders and kept all career. It changes which
@@ -430,8 +443,8 @@ of week 11 have a place in the Grand Tourney. The eighth place is always kept fo
 - **A point for turning up,** once a competition, on top of those.
 - **Stars** are how hard it is: one for the Pig Fair, two from level 45, three from level 55 and for the Quarter-Day.
 - **Odd contests** go by place: 9, 5 and 2 for each star.
-- **What you skip is ridden without you.** Nobody is in two places in one week, and the eight best rivals left over
-  ride a knockout in the next county, worth two stars. Without it the best riders hardly score, because most of
+- **What you skip is ridden without you.** Nobody is in two places in one week, and the eight best rested
+  rivals left over ride a knockout in the next county, worth two stars. If only four to seven are rested it is a knockout for four, and with fewer there isn't one. Without it the best riders hardly score, because most of
   what comes to you is too easy for them, and the Grand Tourney's field came out 10 rating points weaker.
 - **The Masked Stranger** never scores, because the table would say who they are. Your knight does.
 - **A tie goes to your knight.** The clerk drinks at your tavern.
@@ -456,7 +469,31 @@ Rerun the table with `RACE_SURVEY=150 npx vite-node tests/knights/circuitBots.ts
 
 ## Getting hurt
 
-A fall has a 30% chance of a week or two in the infirmary. Nobody dies.
+A fall has a 30% chance of a week or two in the infirmary, and twice that for a Spent rider. Nobody dies.
+
+## Tired legs
+
+**Draft numbers, corrected by the bots.** Rules in `src/knights/tourney/legs.ts`, numbers in `tuning.ts` (`legs`), who is how tired in
+`src/knights/game/legs.ts`, tests in `legs.test.ts`. The [spec](release-1/your-knights.md#tired-legs) is part of Release 1.
+
+| Word | How it happens | What it does |
+|---|---|---|
+| Fresh | Two weeks at home after a ride | Nothing |
+| Fine | Riding every other week | Nothing |
+| Tired | Riding two weeks running | 5 off every stat in competitions |
+| Spent | Riding three weeks running or more | 15 off, and twice the chance of being hurt |
+
+- **Behind the words is a number.** A joust, melee or castle adds 30, an odd contest 10 and a week on a quest 15. A week at home, in
+  bed or not, takes off 25, or 20 for anybody over 35. It stops at 100, so two weeks at home make anybody Fine.
+- **The liege's errands** neither tire nor rest anybody. With a map room a knight can ride twice in a week, and tires twice.
+- **The bots moved two numbers.** The spec had 4 and 10 off. At that, the busiest knight still rode 8.6 times a season, not 8 or fewer.
+- **You are told first.** The entry page has the word on every knight, counts it in the odds and the rating, picks for you by it, and
+  says who this would leave Tired or Spent. Your knights says how many weeks at home would put it right.
+- **The entry desk judges a knight rested,** so nobody can be worn down until they are bad enough for the Squeaky Boots Cup.
+- **Rivals tire by the same rules.** A Tired one is less likely to come, a Spent one stays at home if there is any choice, and the entry
+  page says so when one comes tired. The Masked Stranger never looks it.
+- **One map holds everybody,** by rider id, in the `legs` section of the save, so it stays with a rider who changes house. For what
+  is on the page use `legsIn(game, id)`; `ridersNow(game)` already has it for rivals.
 
 ## Is each one worth entering?
 
@@ -560,6 +597,7 @@ there to 41%.
 
 ## Open, for Leon
 
+- Should a new season start everybody Fresh? Now the winter counts for nothing, so whoever rode in the Grand Tourney starts the year on those legs.
 - Are these the right four odd ones, and which come next?
 - Do the odd contests' scenes suit them? Pies are eaten at a table, dragons are ridden, poems have a stage and hats have scarecrows. They are drafts.
 - Is two or three things a week the right amount?

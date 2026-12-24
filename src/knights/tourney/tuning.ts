@@ -115,7 +115,7 @@ export const TOURNEY_TUNING = {
     /** The Quarter-Day has as many as there are. */
     most: ['quarterday'] as readonly CompetitionId[],
     /** Each week, the best rivals who aren't at anything on your calendar ride a knockout in the next county. Without it the best riders are too good for most of what you see, and never score. */
-    elsewhere: { riders: 8, stars: 2 },
+    elsewhere: { /** Run like one of these: the first there are enough rested riders for. */ sizes: ['quarterday', 'pigfair'] as readonly CompetitionId[], stars: 2 },
     /** Riders who earn a place in the Grand Tourney. The eighth place is the local hero's. */
     places: 7,
     /** Before this week the table jumps about too much to be news. */
@@ -127,6 +127,25 @@ export const TOURNEY_TUNING = {
   contestXp: { round: 5, won: 10 },
   /** The chance that a fall leaves a knight hurt, and for how many weeks. */
   hurt: { chance: 0.3, weeks: [1, 2] as const },
+  /** Tired legs (legs.ts), for your knights and the rivals alike. Tiredness is a number from 0 that nobody is shown. */
+  legs: {
+    /** Where each word starts. Riding every other week stays Fine, two weeks running is Tired and three is Spent. */
+    from: { fine: 15, tired: 55, spent: 85 },
+    /** What a joust or a fight adds, and which sports those are. Anything else is an odd contest. */
+    ride: 30, hard: ['joust', 'melee', 'castle'] as readonly SportId[], odd: 10,
+    /** What each week away on a quest adds. */
+    quest: 15,
+    /** What a week at home takes away, and what it takes away from anybody older than this. */
+    rest: 25, older: { than: 35, rest: 20 },
+    /** Nobody gets more tired than this, so four weeks at home mend anybody. */
+    most: 100,
+    /** Points off every stat in a competition. */
+    off: { fresh: 0, fine: 0, tired: 5, spent: 15 },
+    /** How many times likelier a Spent rider is to be hurt. */
+    spentHurt: 2,
+    /** How many points further from the company a Tired rival counts as, so somebody rested usually goes instead. A Spent one stays at home if there is any choice. */
+    rivalStays: { tired: 10, spent: 20 },
+  },
 } as const;
 
 /** The tent between rounds (tent.ts). A mend and a rest put right all the wear of their kind. */

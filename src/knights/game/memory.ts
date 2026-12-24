@@ -6,6 +6,7 @@ import { MAIN_EVENTS, newMemory, record, WEIGHTS, type Fact, type Party } from '
 import { answerLetter, type Answered, type LetterId } from '../neighbours';
 import type { CompetitionResult, Offer } from '../tourney';
 import { canEnter, finishedIn, onThisWeek, whyNot } from './competitions';
+import { heavy } from './legs';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -34,7 +35,7 @@ function beforeThey(went: readonly string[], game: Game): Game {
 
 /**
  * Whoever could have ridden in the main event and sat at home with nothing on. It counts when nobody was sent too, unless the house
- * couldn't have entered. Knights who were hurt, away, uninvited or riding in something else weren't left out.
+ * couldn't have entered. Knights who were hurt, away, tired, uninvited or riding in something else weren't left out.
  */
 const leftOut: WeekStep<Game> = {
   // The memory is first in SYSTEMS, so this comes before the village's takings or anybody coming home can change who could have gone.
@@ -44,7 +45,7 @@ const leftOut: WeekStep<Game> = {
     const went = running?.offer.id === offer.id ? running.mine : finishedIn(g, offer.id)?.finishes.map((f) => f.knightId);
     if (!went && !canEnter({ ...g, competitions: { ...g.competitions, running: null } }, offer)) return g;
     const then = beforeThey(went ?? [], g), rode = new Set([...g.competitions.ridden, ...(running ? [running] : [])].flatMap((c) => c.mine));
-    const sat = atHome(g.house).map((k) => k.id).filter((id) => !rode.has(id) && whyNot(then, offer, id) === null);
+    const sat = atHome(g.house).map((k) => k.id).filter((id) => !rode.has(id) && !heavy(g.legs, id).legs && whyNot(then, offer, id) === null);
     return sat.length ? write(g, [{ what: 'leftOut', by: ours(g), to: ours(g, ...sat), ...(went ? { other: ours(g, ...went) } : {}), about: offer.competition, weight: main.leftOut }]) : g;
   }, game),
 };

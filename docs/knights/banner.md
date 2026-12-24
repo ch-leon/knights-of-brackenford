@@ -3,7 +3,7 @@
 A house has colours, a pattern, a badge and a motto. Leon has not reviewed the patterns, badges or mottoes yet.
 
 - **Choosing it:** on the new house card, already filled in at random. Later, tap the keep, then **Banner**. It is free.
-- **Colours can't change later.** The season's rivals are picked from the colours you left over (`rivalsOf()`).
+- **Colours can't change later.** The rival houses are dealt from the colours you left over, once, and saved.
 - **Who wears it:** every knight of the house, on shield, surcoat and horse. They keep their own shield shape, hat
   and horse. Rival houses' riders still wear a badge each.
 - **Where else it hangs:** quest postcards, the keep, the Banner building, the joust's scoreboard and flags,

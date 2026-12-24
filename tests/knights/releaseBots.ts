@@ -19,7 +19,7 @@ const MET_BY = 3;
 /** One house's career, in the numbers the table is made of. */
 export interface Tally {
   /** For each season. */
-  knights: number[]; overall: number[]; weeks: number[]; busiest: number[]; average: number[]; entries: number[]; firsts: number[]; grands: number[];
+  knights: number[]; overall: number[]; weeks: number[]; busiest: number[]; average: number[]; entries: number[]; firsts: number[]; grands: number[]; /** Rides on Tired or Spent legs. */ heavy: number[];
   /** Over the whole career. */
   lost: number; sentAway: number; met: boolean;
 }
@@ -29,13 +29,13 @@ export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'>): Tal
   return {
     knights: c.seasons.map((s) => s.knights), overall: c.seasons.map((s) => s.overall), weeks: c.seasons.map((s) => s.crowns / s.bill),
     busiest: ridden.map((r) => r.busiest), average: ridden.map((r) => r.average),
-    entries: by(() => true), firsts: by((r) => r.place === 1), grands: by((r) => r.place === 1 && r.competition === 'grand'),
+    entries: by(() => true), firsts: by((r) => r.place === 1), grands: by((r) => r.place === 1 && r.competition === 'grand'), heavy: by((r) => r.legs === 'tired' || r.legs === 'spent'),
     lost: c.gone.filter((g) => g.lost).length, sentAway: c.gone.filter((g) => !g.lost).length, met: c.met.some((m) => m.season <= MET_BY),
   };
 }
 
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
-export interface Row { knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number; lost: number; sentAway: number; met: number; busiest: number; average: number }
+export interface Row { knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number; lost: number; sentAway: number; met: number; busiest: number; average: number; heavy: number }
 /** Many houses of one kind. Shares are out of 1. */
 export function summarise(all: readonly Tally[]): Row {
   const last = (of: (t: Tally) => number[]): number[] => all.map((t) => of(t)[of(t).length - 1]!), career = (of: (t: Tally) => number[]): number[] => all.map((t) => sum(of(t)));
@@ -44,7 +44,7 @@ export function summarise(all: readonly Tally[]): Row {
     firstsAtTheEnd: sum(last((t) => t.firsts)) / Math.max(1, sum(last((t) => t.entries))), firsts: sum(career((t) => t.firsts)) / Math.max(1, sum(career((t) => t.entries))),
     grandsAtTheEnd: mean(last((t) => t.grands)), grands: mean(career((t) => t.grands)),
     weeks: middle(last((t) => t.weeks)), lost: mean(all.map((t) => t.lost)), sentAway: mean(all.map((t) => t.sentAway)), met: mean(all.map((t) => Number(t.met))),
-    busiest: mean(all.flatMap((t) => t.busiest)), average: mean(all.flatMap((t) => t.average)),
+    busiest: mean(all.flatMap((t) => t.busiest)), average: mean(all.flatMap((t) => t.average)), heavy: sum(career((t) => t.heavy)) / Math.max(1, sum(career((t) => t.entries))),
   };
 }
 
@@ -99,10 +99,10 @@ async function report(houses: number, seasons: number): Promise<void> {
   const rows = Object.fromEntries(RELEASE_PLANS.map((plan) => [plan, summarise(shares.flatMap((s, i) => (s.plan === plan ? done[i]! : [])))])) as Record<ReleasePlan, Row>;
   console.log(`${houses} houses of each kind, ${seasons} seasons\n\n| Figure | Now | Target |\n|---|---|---|`);
   for (const row of table(rows, seasons)) console.log(`| ${row.join(' | ')} |`);
-  console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away | Met a former knight | Rides, busiest / average |\n|---|---|---|---|---|---|---|---|---|`);
+  console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away | Met a former knight | Rides, busiest / average | Rode Tired or Spent |\n|---|---|---|---|---|---|---|---|---|---|`);
   for (const plan of RELEASE_PLANS) {
     const r = rows[plan];
-    console.log(`| ${[plan, r.knights.toFixed(1), r.overall.toFixed(0), `${pc(r.firstsAtTheEnd)} / ${pc(r.firsts)}`, `${pc(r.grandsAtTheEnd)} / ${r.grands.toFixed(1)}`, r.weeks.toFixed(0), `${r.lost.toFixed(1)} / ${r.sentAway.toFixed(1)}`, pc(r.met), `${r.busiest.toFixed(1)} / ${r.average.toFixed(1)}`].join(' | ')} |`);
+    console.log(`| ${[plan, r.knights.toFixed(1), r.overall.toFixed(0), `${pc(r.firstsAtTheEnd)} / ${pc(r.firsts)}`, `${pc(r.grandsAtTheEnd)} / ${r.grands.toFixed(1)}`, r.weeks.toFixed(0), `${r.lost.toFixed(1)} / ${r.sentAway.toFixed(1)}`, pc(r.met), `${r.busiest.toFixed(1)} / ${r.average.toFixed(1)}`, pc(r.heavy)].join(' | ')} |`);
   }
 }
 

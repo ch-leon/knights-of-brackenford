@@ -1,13 +1,14 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, isOpen, makeUp, oathOn, sendAway, type Desk, type Game, type OpenScreen } from '../../game';
+import { asSeen, isOpen, legsIn, makeUp, oathOn, sendAway, type Desk, type Game, type OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
+import { weeksUntil } from '../../tourney';
 import { argument, knownAs, OATHS, sulking } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
 import { oathWords, statList, traitList } from '../people';
-import { list, plural } from '../words';
+import { legsText, LEGS_WORDS, list, plural } from '../words';
 
 const where = (game: Game, k: HouseKnight): HTMLElement => {
   const at = whereabouts(game.house, k.id);
@@ -25,6 +26,13 @@ function tie(k: HouseKnight, all: readonly HouseKnight[]): HTMLElement[] {
 function upset(game: Game): HouseKnight {
   const { knights } = game.house, at = (now: string): HouseKnight | undefined => knights.find((k) => oathOn(game, k)?.now === now);
   return at('sulking') ?? at('atRisk') ?? knights[0]!;
+}
+
+/** How tired they are, what it costs them, and how long at home would put it right. */
+function legsOf(game: Game, k: HouseKnight): HTMLElement {
+  const legs = legsIn(game, k.id), weeks = weeksUntil('fine', game.legs.tiredness[k.id], k.age);
+  if (legs === 'fresh' || legs === 'fine') return el('p', { text: `${LEGS_WORDS[legs]}. ${legsText([k.name], legs)}` });
+  return el('p', {}, toned('bad', legsText([k.name], legs)), ` ${plural(weeks, 'week')} at home would put that right.`);
 }
 
 /** What you swore to them, how it is going, and the way out of it. */
@@ -49,7 +57,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const game = desk.game(), { house } = game, k = knightIn(house, shown) ?? house.knights[0]!;
     purse.replaceChildren(`${house.knights.length} knights, `, crowns(wageBill(house)), ' a week');
     rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; draw(); } },
-      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : o.order })))));
+      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${LEGS_WORDS[legsIn(game, o.id)].toLowerCase()}` })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
       if (!sure) { sure = true; draw(); return; }
       const done = sendAway(desk.game(), k.id), next = house.waiting[0]; sure = false;
@@ -64,6 +72,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const { record: r } = k;
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
+      legsOf(game, k),
       ...promise(desk, k, draw),
       statList(k),
       el('p', { class: 'kn-soft', text: 'Archery makes no difference in a joust. Everything else does.' }),

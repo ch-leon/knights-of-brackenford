@@ -128,6 +128,7 @@ The pattern, badge and motto are the `banner` system. How to draw your knights u
 - **Walk out halfway and your knights finish without you** when the week ends.
 - **The twist of the day** is named on the calendar from the season's first day, and explained on this week's cards and
   the entry page. The chances shown there already count it ([competitions](competitions.md)).
+- **Riding tires knights,** and rivals too. The words are on the entry page and Your knights ([tired legs](competitions.md#tired-legs)).
 - **The Grand Tourney is by invitation.** The first seven in the season's race ride, and a local hero
   ([competitions](competitions.md#the-race-to-the-grand-tourney)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.

@@ -4,34 +4,37 @@ import { figureFrame, figureKey, HOUSE_IDS, KNIGHT_IDS, KNIGHTS, portraitArt, ty
 import { HEADGEAR, type Headgear } from '../../src/art/knights/people/face';
 import { hatOf, wearing } from '../../src/art/knights/people/trophy';
 import { asSeen, CHECKS, enterCompetition, finish, gameFrom, hatTalk, isOver, leaveThemToIt, newGame, nextWeek, rideCall, riderIn, rivalsOf, saveOf, takeDare, type Game } from '../../src/knights/game';
+import type { HouseOf } from '../../src/knights/houses';
 import { hatsAfter, hatsBefore, joustKey, newLedger, newRack, onHead, onlyFor, RIVALS_TUNING, type HatOwner, type HatRack, type RivalLedger } from '../../src/knights/rivals';
 import { HAT_NAMES, HAT_NEWS, HAT_TALK } from '../../src/knights/rivals/hatWords';
-import type { Offer } from '../../src/knights/tourney';
+import { rivalHouses, type Offer } from '../../src/knights/tourney';
 import { hatStory } from '../../src/knights/ui/hatDare';
 import { hatYears } from './hatBots';
 
 const hat = (headgear: Hat['headgear'], house: Hat['house'] = 'dragon'): Hat => ({ headgear, house, metal: 'steel' });
 const torra: HatOwner = { id: 'torra', name: 'Torra', hat: hat('bascinet', 'emerald') }, cael: HatOwner = { id: 'cael', name: 'Cael', hat: hat('hood', 'emerald') };
-const ann: HatOwner = { id: 'rival-1-0', name: 'Ann', hat: hat('pot') }, bob: HatOwner = { id: 'rival-1-2', name: 'Bob', hat: hat('cap') }, cat: HatOwner = { id: 'rival-10-0', name: 'Cat', hat: hat('antlers') };
+const ann: HatOwner = { id: 'wenna', name: 'Ann', hat: hat('pot') }, bob: HatOwner = { id: 'rival-10-2', name: 'Bob', hat: hat('cap') }, cat: HatOwner = { id: 'rival-10-0', name: 'Cat', hat: hat('antlers') };
+/** Ann and Bob ride for one house and Cat for another. Nothing in their ids says so. */
+const houseOf: HouseOf = (id) => ({ [ann.id]: 'dragon', [bob.id]: 'dragon', [cat.id]: 'shadow' } as const)[id] ?? null;
 const sore = (level: 0 | 1 | 2 | 3, ...ids: string[]): RivalLedger => ({ ...newLedger(), rivals: Object.fromEntries(ids.map((id) => [id, { met: 5, won: 0, metNow: 5, wonNow: 0, heat: RIVALS_TUNING.levels[level], owed: true, settled: 0, last: { season: 1, week: 1 } }])) });
 const offer = (seed: number, competition: Offer['competition'] = 'cheese'): Offer => ({ id: `s1-w1-${competition}`, competition, season: 1, week: 1, seed });
 const dareAccepted = (o: Offer, joust = 0, rack = newRack()): HatRack => ({ ...rack, dared: joustKey(o, joust) });
 /** Torra has beaten Ann in a dare. */
-const won = hatsAfter(dareAccepted(offer(1)), offer(1), 0, torra, ann, true).rack;
-const lost = hatsAfter(dareAccepted(offer(1)), offer(1), 0, torra, ann, false).rack;
+const won = hatsAfter(dareAccepted(offer(1)), offer(1), 0, torra, ann, true, houseOf).rack;
+const lost = hatsAfter(dareAccepted(offer(1)), offer(1), 0, torra, ann, false, houseOf).rack;
 
 describe('the dare', () => {
   it('comes more often the worse the feud, and never from a stranger', () => {
-    const asked = ([0, 1, 2, 3] as const).map((l) => Array.from({ length: 1000 }, (_, i) => hatsBefore(newRack(), sore(l, ann.id), offer(i + 1), 0, torra, ann)).filter((t) => t?.kind === 'dare').length / 1000);
+    const asked = ([0, 1, 2, 3] as const).map((l) => Array.from({ length: 1000 }, (_, i) => hatsBefore(newRack(), sore(l, ann.id), offer(i + 1), 0, torra, ann, houseOf)).filter((t) => t?.kind === 'dare').length / 1000);
     asked.forEach((share, l) => expect(Math.abs(share - RIVALS_TUNING.dares[l]!), `level ${l}`).toBeLessThan(0.05));
     expect(asked[0]).toBe(0);
     for (let i = 1; i < 60; i++) {
-      expect(hatsBefore(newRack(), sore(3, ann.id), offer(i, 'stranger'), 0, torra, ann)).toBeNull();
-      expect(hatsBefore(newRack(), sore(3, 'wanderer-1'), offer(i), 0, torra, { ...ann, id: 'wanderer-1' })).toBeNull();
+      expect(hatsBefore(newRack(), sore(3, ann.id), offer(i, 'stranger'), 0, torra, ann, houseOf)).toBeNull();
+      expect(hatsBefore(newRack(), sore(3, 'wanderer-1'), offer(i), 0, torra, { ...ann, id: 'wanderer-1' }, houseOf)).toBeNull();
     }
   });
   it('needs both of them to be in a hat of their own', () => {
-    const dares = (rack: HatRack, mine: HatOwner, them: HatOwner): number => Array.from({ length: 100 }, (_, i) => hatsBefore(rack, sore(3, them.id), offer(i + 1), 0, mine, them)).filter((t) => t?.kind === 'dare').length;
+    const dares = (rack: HatRack, mine: HatOwner, them: HatOwner): number => Array.from({ length: 100 }, (_, i) => hatsBefore(rack, sore(3, them.id), offer(i + 1), 0, mine, them, houseOf)).filter((t) => t?.kind === 'dare').length;
     expect(dares(newRack(), { ...torra, hat: null }, ann)).toBe(0); expect(dares(newRack(), torra, { ...ann, hat: null })).toBe(0);
     expect(dares(won, torra, cat)).toBe(0); expect(dares(lost, torra, cat)).toBe(0); expect(dares(won, cael, ann)).toBe(0);
     expect(dares(won, cael, cat)).toBeGreaterThan(50);
@@ -41,25 +44,25 @@ describe('the dare', () => {
     expect(onHead(lost, ann)).toEqual(torra.hat); expect(onHead(lost, torra)).toBeNull();
     expect(won.dared).toBeNull();
     const rack = newRack();
-    expect(hatsAfter(rack, offer(1), 0, torra, ann, true)).toEqual({ rack, news: [] });
-    expect(hatsAfter(dareAccepted(offer(1), 1), offer(1), 0, torra, ann, true).rack.taken).toEqual([]);
+    expect(hatsAfter(rack, offer(1), 0, torra, ann, true, houseOf)).toEqual({ rack, news: [] });
+    expect(hatsAfter(dareAccepted(offer(1), 1), offer(1), 0, torra, ann, true, houseOf).rack.taken).toEqual([]);
   });
 });
 
 describe('winning it back', () => {
   it('is on the line whenever its wearer meets the house it came from, and not otherwise', () => {
-    expect(hatsBefore(won, newLedger(), offer(2), 0, torra, ann)).toMatchObject({ kind: 'theirs', win: ann.hat, lose: ann.hat });
-    expect(hatsBefore(won, newLedger(), offer(2), 0, torra, bob)?.kind).toBe('theirs');
-    expect(hatsBefore(won, newLedger(), offer(2), 0, torra, cat)).toBeNull();
-    expect(hatsBefore(won, newLedger(), offer(2), 0, cael, ann)).toBeNull();
-    expect(hatsAfter(won, offer(2), 0, torra, bob, false)).toMatchObject({ rack: { taken: [] }, news: [{ kind: 'returned' }] });
-    expect(hatsAfter(won, offer(2), 0, torra, bob, true)).toEqual({ rack: won, news: [] });
-    expect(hatsAfter(won, offer(2), 0, torra, cat, false).rack).toBe(won);
+    expect(hatsBefore(won, newLedger(), offer(2), 0, torra, ann, houseOf)).toMatchObject({ kind: 'theirs', win: ann.hat, lose: ann.hat });
+    expect(hatsBefore(won, newLedger(), offer(2), 0, torra, bob, houseOf)?.kind).toBe('theirs');
+    expect(hatsBefore(won, newLedger(), offer(2), 0, torra, cat, houseOf)).toBeNull();
+    expect(hatsBefore(won, newLedger(), offer(2), 0, cael, ann, houseOf)).toBeNull();
+    expect(hatsAfter(won, offer(2), 0, torra, bob, false, houseOf)).toMatchObject({ rack: { taken: [] }, news: [{ kind: 'returned' }] });
+    expect(hatsAfter(won, offer(2), 0, torra, bob, true, houseOf)).toEqual({ rack: won, news: [] });
+    expect(hatsAfter(won, offer(2), 0, torra, cat, false, houseOf).rack).toBe(won);
   });
   it('works for any of your knights when a rival has yours', () => {
-    expect(hatsBefore(lost, newLedger(), offer(2), 0, cael, ann)).toMatchObject({ kind: 'yours', win: torra.hat, lose: null });
-    expect(hatsAfter(lost, offer(2), 0, cael, ann, true)).toMatchObject({ rack: { taken: [] }, news: [{ kind: 'home', owner: 'torra' }] });
-    expect(hatsAfter(lost, offer(2), 0, cael, ann, false).rack).toBe(lost);
+    expect(hatsBefore(lost, newLedger(), offer(2), 0, cael, ann, houseOf)).toMatchObject({ kind: 'yours', win: torra.hat, lose: null });
+    expect(hatsAfter(lost, offer(2), 0, cael, ann, true, houseOf)).toMatchObject({ rack: { taken: [] }, news: [{ kind: 'home', owner: 'torra' }] });
+    expect(hatsAfter(lost, offer(2), 0, cael, ann, false, houseOf).rack).toBe(lost);
   });
   it('forgets the hats of a knight who has left', () => {
     expect(onlyFor(won, ['torra'])).toBe(won); expect(onlyFor(won, ['cael']).taken).toEqual([]); expect(onlyFor(lost, ['cael']).taken).toEqual([]);
@@ -70,7 +73,7 @@ describe('the words', () => {
   it('are filled in, and there is a name for every hat', () => {
     for (const h of HEADGEAR) if (h !== 'none') expect(HAT_NAMES[h]).toBeTruthy();
     for (const l of [...Object.values(HAT_TALK), ...Object.values(HAT_NEWS)].flat()) expect(l.replace(/{(knight|rival|hat)}/g, ''), l).not.toMatch(/[{}]|crown/i);
-    for (let i = 1; i < 80; i++) expect(hatsBefore(newRack(), sore(3, ann.id), offer(i), 0, torra, ann)?.line ?? '').not.toMatch(/[{}]|undefined/);
+    for (let i = 1; i < 80; i++) expect(hatsBefore(newRack(), sore(3, ann.id), offer(i), 0, torra, ann, houseOf)?.line ?? '').not.toMatch(/[{}]|undefined/);
   });
 });
 
@@ -86,7 +89,7 @@ describe('drawing it', () => {
     }
   });
   it('looks on its owner just as it did before', () => {
-    const r = rivalsOf({ seed: 4, season: 1, colours: 'emerald' }).flatMap((h) => h.riders).find((x) => x.look.face.headgear !== 'none')!;
+    const r = rivalHouses(4, 1, 'emerald').flatMap((h) => h.riders).find((x) => x.look.face.headgear !== 'none')!;
     expect(portraitArt(wearing(r, hatOf(r.look, r.house)).look, r.house).data.join()).toBe(portraitArt(r.look, r.house).data.join());
   });
 });
@@ -99,7 +102,7 @@ const saved = (game: Game): Game => {
 /** Torra about to ride a sworn enemy who has a hat and has dared them. */
 function dared(from: number): Game {
   for (let seed = from; seed < from + 200; seed++) {
-    const game = newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), them = rivalsOf(game.house).flatMap((h) => h.riders).find((r) => r.look.face.headgear !== 'none')!;
+    const game = newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' }), them = rivalsOf(game).flatMap((h) => h.riders).find((r) => r.look.face.headgear !== 'none')!;
     const o: Offer = { id: 's1-w1-grudge', competition: 'grudge', season: 1, week: 1, seed: seed * 97 };
     const entry = enterCompetition({ ...game, competitions: { ...game.competitions, calendar: [o] }, rivals: sore(3, them.id) }, o.id, ['torra']);
     if (entry.ok && hatTalk(entry.game)) return entry.game;
@@ -148,7 +151,7 @@ describe('in the house game', () => {
     expect(gameFrom(old)!.hats).toEqual(newRack());
     const [t] = won.taken;
     expect(CHECKS.hats!(won)).toBeNull();
-    for (const bad of [{ ...t, by: 'rival-2-2' }, { ...t, hat: { ...ann.hat, headgear: 'none' } }, { ...t, hat: { ...ann.hat, metal: 'cheese' } }, { ...t, hat: { ...ann.hat, house: 'nobody' } }]) expect(CHECKS.hats!({ ...won, taken: [bad] })).not.toBeNull();
+    for (const bad of [{ ...t, by: t!.owner }, { ...t, hat: { ...ann.hat, headgear: 'none' } }, { ...t, hat: { ...ann.hat, metal: 'cheese' } }, { ...t, hat: { ...ann.hat, house: 'nobody' } }]) expect(CHECKS.hats!({ ...won, taken: [bad] })).not.toBeNull();
     expect(HOUSE_IDS).not.toContain('nobody');
   });
   it('never puts two hats on one head, or one hat on two', () => {

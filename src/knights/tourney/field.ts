@@ -4,6 +4,7 @@ import { STAT_IDS } from '../../art/knights/roster';
 import { confusable, makeRecruit, makeUnlike, moveEarned, ORDERS, overallAs, SIGNATURE_MOVES, type Order, type Recruit, type Stats, type Ways } from '../people';
 import { branch } from '../people/roll';
 import { COMPETITIONS } from './content';
+import { onTheirLegs, type Legs } from './legs';
 import { numbersOf } from './offer';
 import { dealStyles, type StyleId } from '../rivals/styles';
 import { suitability } from './sports';
@@ -21,13 +22,21 @@ export interface Rival extends Recruit {
   grudge?: boolean;
   /** They have a place in this season's Grand Tourney. See `invite` in circuit.ts. */
   invited?: boolean;
+  /** How tired they are this week, if it matters. */
+  legs?: Legs;
 }
-export interface RivalHouse { house: HouseId; riders: readonly Rival[] }
-/** One of the named rivals, and not your knight or somebody passing through. */
-export const isRival = ({ id }: Pick<Entrant, 'id'>): boolean => id.startsWith('rival-');
+export interface RivalHouse { house: HouseId; /** How everybody in it rides. */ style: StyleId; riders: readonly Rival[] }
+
+/** A rider some seasons on: a little better at everything, up to their ceilings. */
+export function grown(r: Rival, seasons: number): Rival {
+  if (seasons <= 0) return r;
+  const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(r.ceilings[s], r.stats[s] + T.rivals.growth * seasons)])) as unknown as Stats;
+  return { ...r, stats, overall: overallAs(stats, r.order) };
+}
 
 /**
- * The seven houses you meet all career. The same seed always gives the same people, a little better every
+ * Deals the seven houses you meet all career. In the house game this happens once, and then they live in the
+ * save (src/knights/houses/), so ask `rivalsOf(game)` there. The same seed always gives the same people, a little better every
  * season. None of them wears your colours, and each house has a riding style of its own. The best riders
  * already have a signature move, each a different one; `withMoves` adds the ones the others earn.
  */
@@ -39,10 +48,10 @@ export function rivalHouses(seed: number, season: number, yours: HouseId): Rival
     const riders = tiers.map((tier, n): Rival => {
       const made = makeUnlike(rng, all, confusable, { tier });
       all.push(made);
-      const stats = Object.fromEntries(STAT_IDS.map((s) => [s, Math.min(made.ceilings[s], made.stats[s] + T.rivals.growth * (season - 1))])) as unknown as Stats;
-      return { ...made, id: `rival-${i}-${n}`, house, style, stats, overall: overallAs(stats, made.order), ...(tier === 'star' ? { move: famous.pop()! } : {}) };
+      // Only a name to tell them apart by. It is theirs for life, whichever house they end up in.
+      return grown({ ...made, id: `rival-${i}-${n}`, house, style, ...(tier === 'star' ? { move: famous.pop()! } : {}) }, season - 1);
     });
-    return { house, riders };
+    return { house, style, riders };
   });
 }
 
@@ -58,11 +67,17 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats, traits, move, style }: Entrant): Entrant =>
-  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}) });
+const entrant = ({ id, name, house, order, stats, traits, move, style, legs }: Entrant): Entrant =>
+  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}), ...(legs ? { legs } : {}) });
+/** A rival as they turn up on the day, tired or not. */
+const turnsUp = (r: Rival): Entrant => onTheirLegs(entrant(r));
+/** How much further down the queue a rival's legs put them. */
+const stays = ({ legs }: Pick<Rival, 'legs'>): number => (legs === 'tired' || legs === 'spent' ? T.legs.rivalStays[legs] : 0);
 
 /** Whoever is under the mask. See src/knights/rivals/stranger.ts. */
 export const isStranger = ({ id }: Pick<Entrant, 'id'>): boolean => id === 'stranger';
+/** Somebody passing through: a hired stranger, or whoever is under the mask. Their id is only good for this one competition, so nobody can remember them by it. */
+export const isPassing = ({ id }: Pick<Entrant, 'id'>): boolean => id === 'stranger' || id.startsWith('wanderer-');
 /** They ride as well as whoever the field would have sent, in borrowed black. Don't show their `order`: it is part of the disguise. */
 const masked = (e: Entrant, yours: HouseId): Entrant => ({ ...e, id: 'stranger', name: COMPETITIONS.stranger.title, house: yours === 'dragon' ? 'shadow' : 'dragon' });
 
@@ -79,22 +94,24 @@ function wanderer(offer: Offer, n: number, yours: HouseId, hiredBy?: HouseId): E
 }
 
 /** The other riders, for however many places you leave. Asking for fewer never changes who the rest are. */
-export function fieldFor(offer: Offer, rivals: readonly RivalHouse[], places: number, yours: HouseId): Entrant[] {
+export function fieldFor(offer: Offer, houses: readonly RivalHouse[], places: number, yours: HouseId): Entrant[] {
+  // Nobody can tell how tired a mask is.
+  const rivals: readonly RivalHouse[] = offer.competition === 'stranger' ? houses.map((h) => ({ ...h, riders: h.riders.map(({ legs: _, ...r }) => r) })) : houses;
   const numbers = numbersOf(offer), { level, asHouse } = numbers, rng = branch(offer.seed, 'field');
   // A grudge is personal: whoever it is with turns up, however good they are.
   const caller = offer.competition === 'grudge' && rivals.flatMap((h) => h.riders).find((r) => r.grudge && !barred(numbers, r));
-  if (caller) return [entrant(caller)].slice(0, places);
+  if (caller) return [turnsUp(caller)].slice(0, places);
   // The Grand Tourney goes by the season's table once there is one, and leaves the last place for a local hero.
-  const invited = offer.competition === 'grand' ? rivals.flatMap((h) => h.riders).filter((r) => r.invited).map(entrant) : [];
+  const invited = offer.competition === 'grand' ? rivals.flatMap((h) => h.riders).filter((r) => r.invited).map(turnsUp) : [];
   if (asHouse) {
     const strength = (h: RivalHouse): number => h.riders.reduce((n, r) => n + suitability(numbers, r), 0) / h.riders.length;
-    const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
-    const side = near.riders.slice(0, places).map(entrant);
+    const near = rivals.map((h) => ({ h, off: Math.abs(strength(h) - level) + h.riders.reduce((n, r) => n + stays(r), 0) / h.riders.length + rng.next() * T.field.wander })).sort((a, b) => a.off - b.off)[0]!.h;
+    const side = near.riders.slice(0, places).map(turnsUp);
     while (side.length < places) side.push(wanderer(offer, side.length, yours, near.house));
     return side;
   }
-  const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(suitability(numbers, r) - level) + rng.next() * T.field.wander }));
-  const field = invited.length ? invited.slice(0, places) : queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => entrant(r)).slice(0, places);
+  const queue = rivals.flatMap((h) => h.riders).map((r) => ({ r, off: Math.abs(suitability(numbers, r) - level) + stays(r) + rng.next() * T.field.wander }));
+  const field = invited.length ? invited.slice(0, places) : queue.filter(({ r, off }) => !barred(numbers, r) && off <= T.field.wander * 2).sort((a, b) => a.off - b.off).map(({ r }) => turnsUp(r)).slice(0, places);
   while (field.length < places) field.push(wanderer(offer, field.length, yours));
   return offer.competition === 'stranger' ? field.map((e) => masked(e, yours)) : field;
 }

@@ -9,10 +9,12 @@ import { addWays, makeRecruit, type Ways } from '../people';
 import { branch } from '../people/roll';
 import { callOut, temperOf, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, tentNow, textOf, uninvited, withMoves,
-  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
+  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, onTheirLegs, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, seasonCalendar, settle, skipToMine, suitability, tentNow, tireFrom, textOf, uninvited, withMoves,
+  type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Legs, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import { asSeen, settleHats } from './hats';
+import { heavy, tiredRiders } from './legs';
+import { rivalsOf } from './houses';
 import { rememberResult } from './memory';
 import { isOpen } from './opening';
 import { remember } from './rivals';
@@ -50,21 +52,15 @@ type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
 const applicant = ({ house: h, keep }: Game): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') });
-const entrantOf = (h: HouseState, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}), ...(k.move ? { move: k.move } : {}) });
+const entrantOf = ({ house: h, legs }: Game, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}), ...(k.move ? { move: k.move } : {}), ...heavy(legs, k.id) });
+/** How good they would be at this one today, on the legs they have. */
+export const ratedFor = (game: Game, offer: Offer, k: HouseKnight): number => suitability(numbersOf(offer), onTheirLegs(entrantOf(game, k)));
 
-let met: { key: string; houses: RivalHouse[] } | null = null;
-/** The seven rival houses this season. */
-export function rivalsOf(h: Pick<HouseState, 'seed' | 'season' | 'colours'>): RivalHouse[] {
-  const key = `${h.seed}/${h.season}/${h.colours}`;
-  if (met?.key !== key) met = { key, houses: rivalHouses(h.seed, h.season, h.colours) };
-  return met.houses;
-}
-
-/** The same houses as they ride today, with every signature move they have earned. */
-export const ridersNow = (game: Game): RivalHouse[] => withMoves(rivalsOf(game.house), game.competitions.rivalWays ?? {});
+/** The seven rival houses as they ride today, with every signature move they have earned, on the legs they have. */
+export const ridersNow = (game: Game): RivalHouse[] => tiredRiders(game.legs, withMoves(rivalsOf(game), game.competitions.rivalWays ?? {}));
 
 /** The race to the Grand Tourney as it stands, best first. It moves on as each week ends. */
-export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game.house), game.house.colours, game.house.knights);
+export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game), game.house.colours, game.house.knights);
 
 /** The same houses for the entry desk, with whoever you have a Matter of Honour with marked, and whoever earned a place in the Grand Tourney. */
 function comers(game: Game, offer: Offer, ids: readonly string[]): RivalHouse[] {
@@ -105,7 +101,7 @@ export function whyNot(game: Game, offer: Offer, id: string): string | null {
   if (unplaced) return unplaced;
   if (!orders && noBetterThan === undefined) return null;
   // The entry desk's own words, asked with a full purse and a famous house so only the knight can be refused.
-  const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(house, k)]);
+  const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(game, k)]);
   return why && why.startsWith(k.name) ? why : null;
 }
 
@@ -117,7 +113,7 @@ export function whyNotEnter(game: Game, offer: Offer, ids: readonly string[]): s
   if (finishedIn(game, offer.id)) return 'That one is over';
   const knights = ids.map((id) => knightIn(house, id));
   for (const id of ids) { const why = whyNot(game, offer, id); if (why) return why; }
-  return noPlace(game, offer, ids) ?? refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k!)));
+  return noPlace(game, offer, ids) ?? refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(game, k!)));
 }
 
 /** Pay the fee, send them off and take the field. */
@@ -127,7 +123,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = textOf(offer);
-  const entry = enterUnder(game.liege, offer, applicant(game), ids.map((id) => entrantOf(house, knightIn(house, id)!)), comers(game, offer, ids));
+  const entry = enterUnder(game.liege, offer, applicant(game), ids.map((id) => entrantOf(game, knightIn(house, id)!)), comers(game, offer, ids));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
@@ -138,7 +134,7 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
 /** The odds for these knights, or null if they can't enter. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enterUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(house, k)), comers(game, offer, ids));
+  const entry = enterUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(game, k)), comers(game, offer, ids));
   return entry.ok ? outlookUnder(game.liege, entry.competition, tries) : null;
 }
 
@@ -176,28 +172,28 @@ const homeResult = ({ competition: _, ...rest }: CompetitionResult): Omit<Compet
 export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
   const paid = remember(applyResult(game.house, c.offer.hosted ? homeResult(result) : result, textOf(c.offer).title), game.rivals, c);
-  const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
+  const { house, stranger, news } = afterStranger(paid.house, game, c);
   const rivalWays = { ...game.competitions.rivalWays };
   for (const [who, ways] of Object.entries(result.ways)) if (!c.mine.includes(who)) rivalWays[who] = addWays(rivalWays[who] ?? {}, ways);
-  return { result, news: [...paid.news, ...news], game: with_({ ...rememberResult(game, c.offer, result), rivals: paid.ledger, stranger }, homeEarly(game.keep, house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
+  return { result, news: [...paid.news, ...news], game: with_({ ...rememberResult(game, c.offer, result), rivals: paid.ledger, stranger, legs: { tiredness: tireFrom(game.legs.tiredness, c) } }, homeEarly(game.keep, house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
 }
 
 export { isOver, nextJoust };
 
 /** Anyone who can turn up at a competition, with all it takes to draw them. */
-export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId }
+export interface Rider extends Figure { id: string; name: string; title: string; house: HouseId; /** Only if they are tired enough for it to matter. */ legs?: Legs }
 export const riderIn = (game: Game, c: Competition, id: string): Rider => riderAs(game, c.offer, c.entrants.find((o) => o.id === id)!, c.mine.includes(id));
 
 /** Someone at this competition as they look on the day: rivals in the hats that have changed heads, and wearing what they think of you. */
 function riderAs(game: Game, offer: Offer, e: Entrant, mine: boolean): Rider {
   const { id } = e, { house } = game;
   if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
-  const known = (mine && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
+  const known = (mine && knightIn(house, id)) || rivalsOf(game).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
   const person = known || { ...makeRecruit(branch(offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
   // The Masked Stranger leaves any hat they won at home: it would give the game away. `temperOf` keeps their face straight too.
-  const { look, mount } = offer.competition === 'stranger' && !mine ? person : inTemper(asSeen(game, { ...person, id }), temperOf(game.rivals, offer, e));
-  return { id, name: e.name, title: person.title, house: e.house, look, mount, ...(e.traits ? { traits: e.traits } : {}) };
+  const { look, mount } = offer.competition === 'stranger' && !mine ? person : inTemper(asSeen(game, { ...person, id }), mine ? null : temperOf(game.rivals, offer, e));
+  return { id, name: e.name, title: person.title, house: e.house, look, mount, ...(e.traits ? { traits: e.traits } : {}), ...(e.legs ? { legs: e.legs } : {}) };
 }
 
 /** Who else will be there if you send these knights: the same people, looking the same, that entering brings. */

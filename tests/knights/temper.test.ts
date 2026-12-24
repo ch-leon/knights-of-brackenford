@@ -7,6 +7,7 @@ import { drawFaceBack } from '../../src/art/knights/people/back';
 import { HEADGEAR, type Face } from '../../src/art/knights/people/face';
 import { drawFace } from '../../src/art/knights/people/head';
 import { fightingTalk, newLedger, noteCompetition, RIVALS_TUNING as T, temperOf, type RivalLedger } from '../../src/knights/rivals';
+import { houseOf } from '../../src/knights/houses';
 import { enter, rivalHouses, type Bout, type Competition, type CompetitionId, type Entrant, type Offer } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
@@ -54,7 +55,7 @@ describe('which temper they are in', () => {
   });
 
   it('comes with the words, and gives nobody away', () => {
-    expect(fightingTalk(after('L'), offerOf('goose', 2), ANN)!.temper).toBe('smug');
+    expect(fightingTalk(after('L'), offerOf('goose', 2), ANN, houseOf(HOUSES))!.temper).toBe('smug');
     expect(temperOf(after('L'), offerOf('stranger', 2), ANN)).toBeNull(); expect(temperOf(after('L'), offerOf('goose', 2), { id: 'wanderer-0' })).toBeNull();
   });
 

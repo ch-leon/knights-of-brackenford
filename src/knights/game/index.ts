@@ -8,6 +8,7 @@ export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, se
 export * from './game';
 export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing, mail, reply, type Mail } from './quests';
+export { legsAfter, legsIn } from './legs';
 export { answerLiege, decreeNow, mustAnswer } from './liege';
 export { buildRoom, pullDownRoom } from './keep';
 export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type KeepsakesState } from './keepsakes';
@@ -16,6 +17,7 @@ export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hirin
 export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathStanding, type Plan } from './oaths';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
+export { houseOfRider, rivalsOf } from './houses';
 export { talkBefore, metAnybody } from './rivals';
 export { strangerCase, strangerFigure, suspectFigure } from './stranger';
 export { isOpen, OPENS, type Opening } from './opening';

@@ -8,9 +8,9 @@ import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
 import { takeOn } from '../../src/knights/game/hiring';
 import type { Game } from '../../src/knights/game';
-import { atHome, buildAt, letGo, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
+import { atHome, buildAt, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { bestFirst, chanceFor, questDef } from '../../src/knights/quests';
-import { currentJoust, numbersOf, rating, suitability, type Competition, type Offer } from '../../src/knights/tourney';
+import { currentJoust, numbersOf, rating, suitability, type Competition, type Legs, type Offer } from '../../src/knights/tourney';
 import { counterTo, tellOf, type Call } from '../../src/match/joust';
 import { suggestSpot, TRADES } from '../../src/knights/village';
 import type { Recruit } from '../../src/knights/people';
@@ -97,7 +97,7 @@ const NEXT: readonly BuildingId[] = ['sparringRing', 'market', 'mill', 'armoury'
 const spare = (h: HouseState, keep: number, more = 0): number => h.crowns - keep * (wageBill(h) + more);
 const potential = (k: HouseKnight): number => overallOf({ ...k, stats: k.ceilings });
 
-export interface Rode { competition: string; season: number; place: number; crowns: number; renown: number; fee: number; by: string; order: string; traits: readonly string[]; rating: number; level: number; won: number; ridden: number }
+export interface Rode { competition: string; season: number; place: number; crowns: number; renown: number; fee: number; by: string; order: string; traits: readonly string[]; rating: number; level: number; won: number; ridden: number; /** On what sort of legs they set out. */ legs: Legs }
 /** Somebody who has left. `lost` is a house that didn't choose it. */
 export interface Gone { id: string; season: number; lost: boolean }
 /** A joust one of yours rode against somebody who used to be. */
@@ -112,12 +112,12 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
   for (const offer of [...G.onThisWeek(game)].sort((a, b) => top(b) - top(a))) {
     if (!G.canEnter(game, offer)) continue;
     const n = numbersOf(offer), [fewest, most] = G.seatsFor(game, offer);
-    const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && suitability(n, k) >= n.level - plan.dare)
-      .sort((a, b) => suitability(n, b) - suitability(n, a)).slice(0, most);
+    const able = atHome(game.house).filter((k) => G.whyNot(game, offer, k.id) === null && G.ratedFor(game, offer, k) >= n.level - plan.dare)
+      .sort((a, b) => G.ratedFor(game, offer, b) - G.ratedFor(game, offer, a)).slice(0, most);
     let ids = able.map((k) => k.id);
     while (ids.length > fewest && G.whyNotEnter(game, offer, ids)) ids = ids.slice(0, -1);
     if (ids.length < fewest) continue;
-    const before = game.house, went = G.enterCompetition(game, offer.id, ids);
+    const before = game.house, setOut = Object.fromEntries(ids.map((id) => [id, G.legsIn(game, id)])), went = G.enterCompetition(game, offer.id, ids);
     if (!went.ok) continue;
     const fee = before.crowns - went.game.house.crowns;
     game = went.game;
@@ -135,7 +135,7 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
     game = over;
     for (const f of result.finishes) {
       const k = able.find((o) => o.id === f.knightId)!, r = result.record[k.id];
-      rode.push({ competition: offer.competition, season: before.season, place: f.place, crowns: result.crowns / result.finishes.length, renown: result.renown / result.finishes.length, fee: fee / ids.length, by: k.id, order: k.order, traits: k.traits, rating: suitability(n, k), level: n.level, won: r?.won ?? 0, ridden: r?.ridden ?? 0 });
+      rode.push({ competition: offer.competition, season: before.season, place: f.place, crowns: result.crowns / result.finishes.length, renown: result.renown / result.finishes.length, fee: fee / ids.length, by: k.id, order: k.order, traits: k.traits, rating: suitability(n, k), level: n.level, won: r?.won ?? 0, ridden: r?.ridden ?? 0, legs: setOut[k.id]! });
     }
   }
   return game;
@@ -162,10 +162,10 @@ function grow(game: Game, plan: Plan): Game {
   if (best && house.knights.length < Math.min(plan.most, 12)) return did(game, takeOn(game, best.id));
   // A full house swaps its worst for somebody clearly better.
   const weakest = [...atHome(house)].sort((a, b) => as(a) - as(b))[0], worst = plan.most > 4 && swaps ? weakest : undefined;
-  if (trims && weakest && house.knights.length > plan.most) { const gone = letGo(house, weakest.id); return gone.ok ? { ...game, house: gone.house } : game; }
+  if (trims && weakest && house.knights.length > plan.most) { const gone = G.sendAway(game, weakest.id); return gone.ok ? gone.game : game; }
   if (best && worst && worth(best) > as(worst) + 10) {
-    const gone = letGo(house, worst.id);
-    if (gone.ok) { const roomier = { ...game, house: gone.house }; return did(roomier, takeOn(roomier, best.id)); }
+    const gone = G.sendAway(game, worst.id);
+    if (gone.ok) return did(gone.game, takeOn(gone.game, best.id));
   }
   return game;
 }
