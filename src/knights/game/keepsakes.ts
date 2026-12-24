@@ -2,8 +2,10 @@
 // This season's are read from the results, so a goose is home the moment it is won. Mornings write them down,
 // because the results are cleared at the end of a season.
 import { turnOf } from '../house';
-import { homecomingOf, KEEPSAKES, PRIZE_OF, type Homecoming, type KeepsakeId } from '../homecoming';
+import { homecomingOf, KEEPSAKES, offQuesting, offTo, PRIZE_OF, questHomecoming, type Homecoming, type KeepsakeId } from '../homecoming';
+import { textOf } from '../tourney';
 import { offerIn, type Finished } from './competitions';
+import { homeThisWeek } from './quests';
 import { isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -29,6 +31,20 @@ export const cheeseBites = (won: number, turn: number): number => Math.min(CHEES
 export function comingHome(game: Game, f: Finished): Homecoming | null {
   const offer = offerIn(game, f.id);
   return offer ? homecomingOf(offer.competition, f) : null;
+}
+
+/** One outing or return, and a name for it that no other has. `next` is set when they are off to a competition, which opens once they are gone. */
+export interface Ride { key: string; party: Homecoming; next?: 'contest' }
+/** Everybody who has come home lately or is on the way out. The village shows each once. */
+export function ridesIn(game: Game): Ride[] {
+  const { competitions: { finished, running }, quests, house } = game, turn = turnOf(house);
+  const back = finished.map((f) => ({ key: `home/${f.id}`, party: comingHome(game, f) })).filter((r): r is Ride => r.party !== null);
+  return [
+    ...homeThisWeek(game).map((n): Ride => ({ key: `quest/${turn}/${n.questId}`, party: questHomecoming(n, turn) })), ...back,
+    ...quests.out.map((trip): Ride => ({ key: `out/${trip.offer.id}`, party: offQuesting(trip) })),
+    // Nobody rides out to a tourney in their own yard.
+    ...(running && !running.offer.hosted ? [{ key: `out/${running.offer.id}`, party: offTo(textOf(running.offer).title, running.mine), next: 'contest' as const }] : []),
+  ];
 }
 
 export const keepsakes: System<Game, 'keepsakes'> = {

@@ -134,6 +134,7 @@ export const GAME_CSS = `
 /* Coming home */
 .kh .kh-homecoming { position: absolute; left: var(--kn-side-l); top: calc(58px + env(safe-area-inset-top, 0px)); width: max-content; max-width: min(340px, 40%); display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
 .kh .is-open .kh-homecoming, .kh .is-placing .kh-homecoming { display: none; }
+.kh .kh-village:has(> .kh-homecoming.is-off:not([hidden])) :is(.kh-board-notice, .kn-thumbs) { display: none; }
 
 /* The paper */
 .kh .kh-paper { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; } .kh .kh-paper > :is(.kh-lead, .kh-ads) { grid-column: 1 / -1; }
