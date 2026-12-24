@@ -1,7 +1,7 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, isOpen, legsIn, makeUp, oathOn, type Desk, type Game, type OpenScreen } from '../../game';
+import { asSeen, isOpen, legsIn, makeUp, oathOn, sendAway, type Desk, type Game, type OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { weeksUntil } from '../../tourney';
 import { argument, knownAs, OATHS, sulking } from '../../people';
@@ -60,9 +60,9 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${LEGS_WORDS[legsIn(game, o.id)].toLowerCase()}` })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
       if (!sure) { sure = true; draw(); return; }
-      const done = letGo(desk.game().house, k.id), next = house.waiting[0]; sure = false;
+      const done = sendAway(desk.game(), k.id), next = house.waiting[0]; sure = false;
       if (done.ok) {
-        desk.set({ ...desk.game(), house: done.house });
+        desk.set(done.game);
         desk.say(`${k.name} has gone. That saves ${k.wage} crowns a week.${next ? ` ${next.name} gets the bed.` : ''}`);
       } else desk.say(done.message);
       draw();

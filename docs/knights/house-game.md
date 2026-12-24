@@ -23,6 +23,8 @@ A game is one plain object: the house, plus one field for each system that has j
 Everything but a screen is pure: take a game, give back a new one. Add new fields so that an older save can miss
 them, or raise `SAVE_VERSION` ([save.md](save.md)).
 
+Anything a knight or a house should still hold against you next season goes in the [long memory](memory.md).
+
 ## Adding a screen
 
 A screen is a file in `src/knights/ui/screens/` that exports `open(desk, about?)` and gives back `{ node, changed?, close? }`.
