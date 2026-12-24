@@ -127,9 +127,22 @@ competitions, and let a name stick when it is what a knight wants most.
 
 ## After the morning court
 
-The same 128 houses of each kind, with the [morning court](court.md) (piece 5) and the keep's rooms moved from week 8 to week 15. Nothing in the
-release table moved by more than two points, or by more than 0.2 of a Grand Tourney in a career: a sensible house still wins 51% in season ten and keeps six weeks of wages. The bots give whichever answer
-is worth most to them, and `plain` never answers anybody. This was before loyalty was joined to it.
+The same 128 houses of each kind, with the [morning court](court.md) (piece 5), ageing and loyalty all joined, and the keep's rooms moved from
+week 8 to week 15. The bots give whichever answer is worth most to them, and `plain` never answers anybody.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Weeks saved | Loyalty, average | Restless or worse |
+|---|---|---|---|---|---|
+| plays sensibly | 49% / 45% | 2.3 | 5 | 77 | 1% |
+| ignores everything it can | 50% / 47% | 2.9 | 6 | 59 | 11% |
+| never hires | 31% / 32% | 0.9 | 14 | 85 | 1% |
+| raises its own | 51% / 42% | 1.8 | 5 | 79 | 2% |
+| buys stars | 40% / 37% | 1.8 | 7 | 84 | 0% |
+| keeps six veterans | 31% / 32% | 0.8 | 15 | 81 | 1% |
+
+- **Never answering anybody now shows.** That house's knights went from 70 to 59 on average, and one in nine is Restless or worse.
+- **It doesn't cost that house any wins yet.** It still wins as much as the sensible one, because Restless knights only train slower. Until one can
+  be bid for or leave ([#44](https://github.com/ch-leon/knights-of-brackenford/issues/44), [#144](https://github.com/ch-leon/knights-of-brackenford/issues/144)), the price is mostly in how they talk to you.
+- **On its own the court moved nothing by more than two points,** or by more than 0.2 of a Grand Tourney in a career. That was measured before ageing and loyalty were joined to it.
 
 ## Where it stands
 
