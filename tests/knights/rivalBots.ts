@@ -2,6 +2,7 @@
 // rivals.test.ts; for the table, run:
 //   RIVAL_SURVEY=60 npx vite-node tests/knights/rivalBots.ts
 import { callOut, feudOf, metHouse, newLedger, noteCompetition, recordOf, RIVALS_TUNING, type RivalLedger } from '../../src/knights/rivals';
+import { houseOf } from '../../src/knights/houses';
 import { COMPETITION_NUMBERS, enter, refusal, rideOut, rivalHouses, seasonCalendar, settle } from '../../src/knights/tourney';
 import { flat, RICH } from './tourneyBots';
 
@@ -42,7 +43,7 @@ export function career(seed: number, seasons: number, level: number): Career {
       }
     }
     out.feuds.push([0, 1, 2, 3].map((l) => names.filter((r) => recordOf(ledger, r.id).met && feudOf(ledger, r.id) === l).length));
-    out.houses.push(rivals.map((h) => metHouse(ledger, h.riders[0]!.id)));
+    out.houses.push(rivals.map((h) => metHouse(ledger, h.riders[0]!.id, houseOf(rivals))));
     out.busiest.push(Math.max(0, ...names.map((r) => recordOf(ledger, r.id).metNow)));
   }
   return out;

@@ -6,7 +6,8 @@
 import type { Hat } from '../../art/knights/people/trophy';
 import { branch } from '../people/roll';
 import type { Offer } from '../tourney';
-import { isRival } from '../tourney/field';
+import type { HouseOf } from '../houses';
+import { isPassing } from '../tourney/field';
 import { HAT_NAMES, HAT_NEWS, HAT_TALK } from './hatWords';
 import { asOf, feudOf } from './ledger';
 import { RIVALS_TUNING as T } from './tuning';
@@ -52,11 +53,9 @@ export function onHead({ taken }: HatRack, { id, hat }: Pick<HatOwner, 'id' | 'h
 }
 const inOwnHat = ({ taken }: HatRack, { id, hat }: HatOwner): boolean => hat !== null && !taken.some((t) => t.by === id || t.owner === id);
 
-/** "rival-3-1" rides for "rival-3". Everybody else rides for you. */
-const sideOf = (id: string): string => (isRival({ id }) ? id.slice(0, id.lastIndexOf('-')) : 'yours');
-/** The hats that change heads if their wearer loses this joust. */
-const atStake = ({ taken }: HatRack, a: string, b: string): TakenHat[] =>
-  taken.filter((t) => (t.by === a && sideOf(t.owner) === sideOf(b)) || (t.by === b && sideOf(t.owner) === sideOf(a)));
+/** The hats that change heads if their wearer loses this joust. Anybody in none of the seven houses rides for you. */
+const atStake = ({ taken }: HatRack, a: string, b: string, houseOf: HouseOf): TakenHat[] =>
+  taken.filter((t) => (t.by === a && houseOf(t.owner) === houseOf(b)) || (t.by === b && houseOf(t.owner) === houseOf(a)));
 
 const fill = (line: string, mine: HatOwner, them: HatOwner, hat: Hat): string => line.replace(/{(knight|rival|hat)}/g, (_, w: string) => (w === 'knight' ? mine.name : w === 'rival' ? them.name : HAT_NAMES[hat.headgear]));
 
@@ -64,11 +63,11 @@ const fill = (line: string, mine: HatOwner, them: HatOwner, hat: Hat): string =>
  * What there is to say about hats before your knight's joust, or null. `joust` is how many jousts the
  * competition has had already. The same joust always gets the same dare.
  */
-export function hatsBefore(rack: HatRack, ledger: RivalLedger, offer: Offer, joust: number, mine: HatOwner, them: HatOwner): HatTalk | null {
+export function hatsBefore(rack: HatRack, ledger: RivalLedger, offer: Offer, joust: number, mine: HatOwner, them: HatOwner, houseOf: HouseOf): HatTalk | null {
   // The Masked Stranger dares nobody: it would give the game away.
-  if (!isRival(them) || offer.competition === 'stranger') return null;
+  if (isPassing(them) || offer.competition === 'stranger') return null;
   const rng = branch(offer.seed, `hats ${joust}`), daring = rng.next();
-  const [stake] = atStake(rack, mine.id, them.id);
+  const [stake] = atStake(rack, mine.id, them.id, houseOf);
   if (stake) {
     const theirs = stake.by === mine.id;
     return { kind: theirs ? 'theirs' : 'yours', line: fill(rng.pick(HAT_TALK[theirs ? 'theirs' : 'yours']), mine, them, stake.hat), win: stake.hat, lose: theirs ? stake.hat : null };
@@ -78,11 +77,11 @@ export function hatsBefore(rack: HatRack, ledger: RivalLedger, offer: Offer, jou
 }
 
 /** Hand over the hats after a joust between one of your knights and a rival. */
-export function hatsAfter(rack: HatRack, offer: Offer, joust: number, mine: HatOwner, them: HatOwner, won: boolean): { rack: HatRack; news: HatNews[] } {
-  if (!isRival(them) || offer.competition === 'stranger') return { rack, news: [] };
+export function hatsAfter(rack: HatRack, offer: Offer, joust: number, mine: HatOwner, them: HatOwner, won: boolean, houseOf: HouseOf): { rack: HatRack; news: HatNews[] } {
+  if (isPassing(them) || offer.competition === 'stranger') return { rack, news: [] };
   const rng = branch(offer.seed, `hats after ${joust}`), loser = won ? them.id : mine.id, news: HatNews[] = [];
   const tell = (kind: HatNews['kind'], owner: string, hat: Hat): void => { news.push({ kind, owner, hat, line: fill(rng.pick(HAT_NEWS[kind]), mine, them, hat) }); };
-  const freed = atStake(rack, mine.id, them.id).filter((t) => t.by === loser);
+  const freed = atStake(rack, mine.id, them.id, houseOf).filter((t) => t.by === loser);
   for (const t of freed) tell(won ? 'home' : 'returned', t.owner, t.hat);
   let taken = rack.taken.filter((t) => !freed.includes(t));
   const dared = rack.dared === joustKey(offer, joust);
@@ -96,6 +95,6 @@ export function hatsAfter(rack: HatRack, offer: Offer, joust: number, mine: HatO
 
 /** Forget the hats of knights who have left. Anything they had won goes back where it came from. */
 export function onlyFor(rack: HatRack, knights: readonly string[]): HatRack {
-  const taken = rack.taken.filter((t) => knights.includes(isRival({ id: t.owner }) ? t.by : t.owner));
+  const taken = rack.taken.filter((t) => knights.includes(t.owner) || knights.includes(t.by));
   return taken.length === rack.taken.length ? rack : { ...rack, taken };
 }

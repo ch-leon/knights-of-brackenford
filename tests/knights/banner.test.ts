@@ -61,7 +61,7 @@ describe('who wears it', () => {
     expect(wearing(KNIGHTS.torra, null)).toBe(KNIGHTS.torra);
   });
   it('goes with a hat they won, and never onto a rival', () => {
-    const game = start(GOOSE), torra = game.house.knights.find((k) => k.id === 'torra')!, rival = rivalsOf(game.house).flatMap((h) => h.riders).find((r) => hatOf(r.look, r.house))!;
+    const game = start(GOOSE), torra = game.house.knights.find((k) => k.id === 'torra')!, rival = rivalsOf(game).flatMap((h) => h.riders).find((r) => hatOf(r.look, r.house))!;
     const won: Game = { ...game, hats: { ...game.hats, taken: [{ owner: rival.id, by: 'torra', hat: hatOf(rival.look, rival.house)! }] } };
     const { look } = asSeen(won, torra);
     expect(look).toMatchObject({ emblem: 'goose', pattern: 'chevron', face: { headgear: hatOf(rival.look, rival.house)!.headgear } });

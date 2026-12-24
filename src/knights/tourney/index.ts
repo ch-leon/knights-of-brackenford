@@ -4,7 +4,7 @@ export { seasonCalendar } from './calendar';
 export * from './circuit';
 export * from './competition';
 export { COMPETITION_IDS, COMPETITIONS, SHAPE_NAMES, type CompetitionId, type CompetitionText } from './content';
-export { barred, fieldFor, isStranger, rivalHouses, withMoves, type Rival, type RivalHouse } from './field';
+export { barred, fieldFor, isPassing, isStranger, rivalHouses, withMoves, type Rival, type RivalHouse } from './field';
 export * from './legs';
 export { numbersOf, textOf } from './offer';
 export type { Pairing } from './shapes';

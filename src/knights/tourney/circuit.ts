@@ -8,7 +8,7 @@ import { ordinal } from '../../utils/ordinal';
 import { branch } from '../people/roll';
 import { isOver, placings, rideOut } from './competition';
 import type { CompetitionId } from './content';
-import { drawFor, fieldFor, isRival, type RivalHouse } from './field';
+import { drawFor, fieldFor, isPassing, type RivalHouse } from './field';
 import { legsCost } from './legs';
 import { rating } from './sports';
 import { COMPETITION_NUMBERS, TOURNEY_TUNING as T } from './tuning';
@@ -37,7 +37,7 @@ export function pointsFrom(c: Competition, stars = c.offer.hosted ? 0 : starsOf(
   if (!stars) return out;
   const places = COMPETITION_NUMBERS[competition].shape === 'contest' ? placings(c) : [], upTo = (list: readonly number[], i: number): number => list[Math.min(i, list.length - 1)]!;
   for (const e of c.entrants) {
-    if (!c.mine.includes(e.id) && (!isRival(e) || competition === 'stranger')) continue;
+    if (!c.mine.includes(e.id) && isPassing(e)) continue;
     const jousts = c.bouts.filter((b) => b.left === e.id || b.right === e.id), place = places.find((p) => p.id === e.id)?.place;
     // Whoever was still in the queue for the bridge when it fell never rode.
     if (jousts.length || place) out[e.id] = rode + stars * (place ? upTo(contest, place - 1) : upTo(wins, jousts.filter((b) => b.winner === e.id).length));

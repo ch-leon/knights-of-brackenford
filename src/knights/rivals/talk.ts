@@ -2,7 +2,8 @@
 import { branch } from '../people/roll';
 import type { Temper } from '../../art/knights/people/face';
 import type { Entrant, Offer } from '../tourney';
-import { isRival } from '../tourney/field';
+import type { HouseOf } from '../houses';
+import { isPassing } from '../tourney/field';
 import { SETTLED, STRANGERS, TAUNTS, type Standing } from './content';
 import { asOf, feudOf, metHouse, recordOf, settlingPays } from './ledger';
 import { STYLES } from './styles';
@@ -45,18 +46,18 @@ function recordLine({ met, won, metNow, wonNow }: RivalRecord): string {
 }
 
 /** What you have found out about how this rival's house rides, or null if that is nothing yet. */
-export function ridingOf(ledger: RivalLedger, { id, style }: Pick<Entrant, 'id' | 'style'>): Riding | null {
-  const met = metHouse(ledger, id);
+export function ridingOf(ledger: RivalLedger, { id, style }: Pick<Entrant, 'id' | 'style'>, houseOf: HouseOf): Riding | null {
+  const met = metHouse(ledger, id, houseOf);
   if (!style || met < T.learn.rumour) return null;
   return met < T.learn.habit ? { name: null, text: STYLES[style].rumour } : { name: STYLES[style].name, text: STYLES[style].habit };
 }
 
 /** Before a joust against this rival, or null if they are nobody you could know. The same joust always gets the same words. */
-export function fightingTalk(ledger: RivalLedger, offer: Offer, rival: Pick<Entrant, 'id' | 'name' | 'style'>): FightingTalk | null {
-  if (!isRival(rival) || offer.competition === 'stranger') return null;
+export function fightingTalk(ledger: RivalLedger, offer: Offer, rival: Pick<Entrant, 'id' | 'name' | 'style'>, houseOf: HouseOf): FightingTalk | null {
+  if (isPassing(rival) || offer.competition === 'stranger') return null;
   const now = asOf(ledger, offer.season), r = recordOf(now, rival.id), feud = feudOf(now, rival.id);
   const standing: Standing = r.won * 2 > r.met ? 'behind' : r.won * 2 < r.met ? 'ahead' : 'level';
   const lines = feud ? TAUNTS[feud][standing] : r.settled ? SETTLED : STRANGERS;
   const taunt = branch(offer.seed, `taunt ${rival.id}`).pick(lines).replace(/{rival}/g, rival.name);
-  return { feud, record: recordLine(r), taunt, riding: ridingOf(now, rival), temper: temperOf(now, offer, rival), renown: offer.competition === 'grudge' ? settlingPays(now, rival.id) : 0 };
+  return { feud, record: recordLine(r), taunt, riding: ridingOf(now, rival, houseOf), temper: temperOf(now, offer, rival), renown: offer.competition === 'grudge' ? settlingPays(now, rival.id) : 0 };
 }

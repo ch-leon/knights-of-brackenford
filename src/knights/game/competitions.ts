@@ -9,11 +9,12 @@ import { addWays, makeRecruit, type Ways } from '../people';
 import { branch } from '../people/roll';
 import { callOut, temperOf, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, onTheirLegs, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, rivalHouses, seasonCalendar, settle, skipToMine, suitability, tentNow, tireFrom, textOf, uninvited, withMoves,
+  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, onTheirLegs, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, seasonCalendar, settle, skipToMine, suitability, tentNow, tireFrom, textOf, uninvited, withMoves,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Legs, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import { asSeen, settleHats } from './hats';
 import { heavy, tiredRiders } from './legs';
+import { rivalsOf } from './houses';
 import { isOpen } from './opening';
 import { remember } from './rivals';
 import { afterStranger, strangerFigure } from './stranger';
@@ -54,19 +55,11 @@ const entrantOf = ({ house: h, legs }: Game, k: HouseKnight): Entrant => ({ id: 
 /** How good they would be at this one today, on the legs they have. */
 export const ratedFor = (game: Game, offer: Offer, k: HouseKnight): number => suitability(numbersOf(offer), onTheirLegs(entrantOf(game, k)));
 
-let met: { key: string; houses: RivalHouse[] } | null = null;
-/** The seven rival houses this season. */
-export function rivalsOf(h: Pick<HouseState, 'seed' | 'season' | 'colours'>): RivalHouse[] {
-  const key = `${h.seed}/${h.season}/${h.colours}`;
-  if (met?.key !== key) met = { key, houses: rivalHouses(h.seed, h.season, h.colours) };
-  return met.houses;
-}
-
-/** The same houses as they ride today, with every signature move they have earned, on the legs they have. */
-export const ridersNow = (game: Game): RivalHouse[] => tiredRiders(game.legs, withMoves(rivalsOf(game.house), game.competitions.rivalWays ?? {}));
+/** The seven rival houses as they ride today, with every signature move they have earned, on the legs they have. */
+export const ridersNow = (game: Game): RivalHouse[] => tiredRiders(game.legs, withMoves(rivalsOf(game), game.competitions.rivalWays ?? {}));
 
 /** The race to the Grand Tourney as it stands, best first. It moves on as each week ends. */
-export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game.house), game.house.colours, game.house.knights);
+export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game), game.house.colours, game.house.knights);
 
 /** The same houses for the entry desk, with whoever you have a Matter of Honour with marked, and whoever earned a place in the Grand Tourney. */
 function comers(game: Game, offer: Offer, ids: readonly string[]): RivalHouse[] {
@@ -178,7 +171,7 @@ const homeResult = ({ competition: _, ...rest }: CompetitionResult): Omit<Compet
 export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[] } {
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
   const paid = remember(applyResult(game.house, c.offer.hosted ? homeResult(result) : result, textOf(c.offer).title), game.rivals, c);
-  const { house, stranger, news } = afterStranger(paid.house, game.stranger, c);
+  const { house, stranger, news } = afterStranger(paid.house, game, c);
   const rivalWays = { ...game.competitions.rivalWays };
   for (const [who, ways] of Object.entries(result.ways)) if (!c.mine.includes(who)) rivalWays[who] = addWays(rivalWays[who] ?? {}, ways);
   return { result, news: [...paid.news, ...news], game: with_({ ...game, rivals: paid.ledger, stranger, legs: { tiredness: tireFrom(game.legs.tiredness, c) } }, homeEarly(game.keep, house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes }] }) };
@@ -194,11 +187,11 @@ export const riderIn = (game: Game, c: Competition, id: string): Rider => riderA
 function riderAs(game: Game, offer: Offer, e: Entrant, mine: boolean): Rider {
   const { id } = e, { house } = game;
   if (isStranger(e)) return { id, name: e.name, title: e.name, house: e.house, ...strangerFigure(game) };
-  const known = (mine && knightIn(house, id)) || rivalsOf(house).flatMap((h) => h.riders).find((r) => r.id === id);
+  const known = (mine && knightIn(house, id)) || rivalsOf(game).flatMap((h) => h.riders).find((r) => r.id === id);
   // Somebody passing through: the draw only kept their name, so their face comes from the same dice every time.
   const person = known || { ...makeRecruit(branch(offer.seed, `face ${id}`).int(0, 0x7fffffff), { order: e.order }), title: e.name };
   // The Masked Stranger leaves any hat they won at home: it would give the game away. `temperOf` keeps their face straight too.
-  const { look, mount } = offer.competition === 'stranger' && !mine ? person : inTemper(asSeen(game, { ...person, id }), temperOf(game.rivals, offer, e));
+  const { look, mount } = offer.competition === 'stranger' && !mine ? person : inTemper(asSeen(game, { ...person, id }), mine ? null : temperOf(game.rivals, offer, e));
   return { id, name: e.name, title: person.title, house: e.house, look, mount, ...(e.traits ? { traits: e.traits } : {}), ...(e.legs ? { legs: e.legs } : {}) };
 }
 

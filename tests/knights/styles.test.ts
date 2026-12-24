@@ -5,6 +5,7 @@ import { CALLS, jouster, leanings, simulateJoust, startJoust, tellOf, type Call,
 import { KNIGHT_IDS } from '../../src/art/knights/roster';
 import { dealStyles, fightingTalk, metHouse, newLedger, RIVALS_TUNING as T, STYLE_IDS, STYLES, styleEffects, type RivalLedger, type StyleId } from '../../src/knights/rivals';
 import { expects } from '../../src/knights/rivals/styles';
+import { houseOf } from '../../src/knights/houses';
 import { enter, rivalHouses, type Offer, type Rival } from '../../src/knights/tourney';
 import { asJouster } from '../../src/knights/tourney/sports';
 import { newGame } from '../../src/knights/game';
@@ -89,9 +90,9 @@ describe('what knowing a house is worth', () => {
 });
 
 describe('finding out', () => {
-  const [house] = rivalHouses(1, 1, RICH.house), [ann, ben] = house!.riders as [Rival, Rival];
+  const all = rivalHouses(1, 1, RICH.house), AT = houseOf(all), [house] = all, [ann, ben] = house!.riders as [Rival, Rival];
   const met = (n: Record<string, number>): RivalLedger => ({ ...newLedger(), rivals: Object.fromEntries(Object.entries(n).map(([id, times]) => [id, { met: times, won: 0, metNow: times, wonNow: 0, heat: 0, owed: false, settled: 0, last: { season: 1, week: 1 } }])) });
-  const riding = (l: RivalLedger) => fightingTalk(l, offer, ann)!.riding;
+  const riding = (l: RivalLedger) => fightingTalk(l, offer, ann, AT)!.riding;
 
   it('takes a few jousts with a house, and every rider in it counts', () => {
     const { rumour, habit } = T.learn, style = STYLES[ann.style];
@@ -99,8 +100,8 @@ describe('finding out', () => {
     expect(riding(met({ [ann.id]: rumour }))).toEqual({ name: null, text: style.rumour });
     expect(riding(met({ [ann.id]: 1, [ben.id]: habit - 2 }))).toEqual({ name: null, text: style.rumour });
     expect(riding(met({ [ben.id]: habit }))).toEqual({ name: style.name, text: style.habit });
-    expect(metHouse(met({ 'rival-1-0': 9 }), 'rival-0-0')).toBe(0);
-    expect(fightingTalk(met({ [ann.id]: 99 }), { ...offer, competition: 'stranger' }, ann)).toBeNull();
+    expect(metHouse(met({ 'rival-1-0': 9 }), 'rival-0-0', AT)).toBe(0);
+    expect(fightingTalk(met({ [ann.id]: 99 }), { ...offer, competition: 'stranger' }, ann, AT)).toBeNull();
   });
 
   it('comes with a rider into a competition, and survives a save from before there were styles', () => {
@@ -110,6 +111,6 @@ describe('finding out', () => {
     const rival = entry.competition.entrants.find((e) => e.style)!, { style: _style, ...old } = rival;
     expect(asJouster(rival).effects!.map((e) => e.name)).toContain(STYLES[rival.style!].name);
     expect((asJouster(old).effects ?? []).some((e) => e.id.startsWith('style-'))).toBe(false);
-    expect(fightingTalk(met({ [rival.id]: 99 }), offer, old)!.riding).toBeNull();
+    expect(fightingTalk(met({ [rival.id]: 99 }), offer, old, AT)!.riding).toBeNull();
   });
 });

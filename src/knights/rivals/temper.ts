@@ -2,7 +2,6 @@
 // in src/art/knights/people/temper.ts: `inTemper(rival, temper)` gives you somebody to draw.
 import type { Temper } from '../../art/knights/people/face';
 import type { Entrant, Offer } from '../tourney';
-import { isRival } from '../tourney/field';
 import { TOURNEY_TUNING } from '../tourney/tuning';
 import { asOf, feudOf, recordOf } from './ledger';
 import { RIVALS_TUNING as T } from './tuning';
@@ -14,7 +13,7 @@ import type { RivalLedger } from './types';
  * the same record.
  */
 export function temperOf(ledger: RivalLedger, offer: Pick<Offer, 'competition' | 'season' | 'week'>, rival: Pick<Entrant, 'id'>): Temper | null {
-  if (!isRival(rival) || offer.competition === 'stranger') return null;
+  if (offer.competition === 'stranger') return null;
   const now = asOf(ledger, offer.season), r = recordOf(now, rival.id), { met, won, last } = r;
   if (!met) return null;
   const weeks = (offer.season - last.season) * TOURNEY_TUNING.season.weeks + offer.week - last.week;

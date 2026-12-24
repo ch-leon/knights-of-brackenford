@@ -2,6 +2,7 @@
 // it right. How tired somebody is is a number from 0; what anybody sees, and what it does, is one of four words.
 // Yours and the rivals' are the same: whoever keeps the numbers keeps one map of rider to number.
 import type { StatId } from '../../art/knights/roster';
+import { isPassing } from './field';
 import { sportOf, type SportId } from './sports';
 import { numbersOf } from './offer';
 import { TOURNEY_TUNING } from './tuning';
@@ -35,7 +36,7 @@ export const restedBy = (tiredness = 0, age = 0): number => Math.max(0, tirednes
 /** Everybody who really rode in a finished competition is more tired for it. Whoever was still in the queue for the bridge is not. */
 export function tireFrom(all: Weariness, c: Competition): Weariness {
   const numbers = numbersOf(c.offer), by = tiringOf(numbers.sport), everyone = sportOf(numbers).kind === 'field';
-  const rode = c.entrants.filter(({ id }) => (c.mine.includes(id) || id.startsWith('rival-')) && (everyone || c.bouts.some((b) => b.left === id || b.right === id)));
+  const rode = c.entrants.filter(({ id }) => (c.mine.includes(id) || !isPassing({ id })) && (everyone || c.bouts.some((b) => b.left === id || b.right === id)));
   return { ...all, ...Object.fromEntries(rode.map(({ id }) => [id, tireBy(all[id], by)])) };
 }
 

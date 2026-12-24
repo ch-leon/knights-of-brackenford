@@ -15,7 +15,7 @@ const start = (rivals: Record<string, RivalRecord> = {}, seed = 7): Game => { co
 describe('what the page knows', () => {
   it('has all seven houses and 21 riders from the first day, in the order they always have', () => {
     const book = rivalBook(start());
-    expect(book.map((h) => h.house)).toEqual(rivalsOf(start().house).map((h) => h.house));
+    expect(book.map((h) => h.house)).toEqual(rivalsOf(start()).map((h) => h.house));
     expect(book.flatMap((h) => h.riders)).toHaveLength(21);
     for (const h of book) expect(h).toMatchObject({ met: 0, won: 0, feud: 0, riding: null, more: T.learn.rumour });
   });
@@ -65,7 +65,7 @@ describe('the page', () => {
   });
 
   it('takes looks from every part in turn, and leaves out the ones with nothing to say', () => {
-    const game = start(), rider = rivalsOf(game.house)[0]!.riders[0]!;
+    const game = start(), rider = rivalsOf(game)[0]!.riders[0]!;
     const named = (add: string): RivalPart => ({ look: (_, r) => ({ ...r, name: r.name + add }) });
     expect(seenAs([named('a'), {}, named('b')], game, rider).name).toBe(`${rider.name}ab`);
     expect(seenAs(PARTS, game, rider).id).toBe(rider.id);
@@ -75,7 +75,7 @@ describe('the page', () => {
 
 describe('moods on the page', () => {
   it('puts a rival’s mood on their face, and leaves strangers as they are', () => {
-    const game = start({ 'rival-0-0': record({ met: 3, won: 0, owed: true, heat: 6 }) }), [sore, stranger] = rivalsOf(game.house)[0]!.riders;
+    const game = start({ 'rival-0-0': record({ met: 3, won: 0, owed: true, heat: 6 }) }), [sore, stranger] = rivalsOf(game)[0]!.riders;
     expect(moods.look!(game, sore!).look).not.toEqual(sore!.look); expect(moods.look!(game, stranger!)).toEqual(stranger);
     expect(moods.rider!(game, stranger!)).toBeNull();
     for (const words of Object.values(MOOD_WORDS)) expect(words).not.toMatch(/\.$/);
@@ -83,7 +83,7 @@ describe('moods on the page', () => {
 });
 
 describe('hats on the page', () => {
-  const plain = start(), [them, friend] = rivalsOf(plain.house)[0]!.riders, mine = plain.house.knights[0]!;
+  const plain = start(), [them, friend] = rivalsOf(plain)[0]!.riders, mine = plain.house.knights[0]!;
   const theirs = { headgear: 'pot', metal: 'steel', house: them!.house } as const;
   const out = (owner: string, by: string): Game => ({ ...plain, hats: { taken: [{ hat: theirs, owner, by }], dared: null } });
 
@@ -116,7 +116,7 @@ describe('the race on the page', () => {
   it('starts with your knights and nobody through', () => {
     const { through, rest } = raceRows(game);
     expect(through).toEqual([]); expect(rest.map((r) => r.id).sort()).toEqual(game.house.knights.map((k) => k.id).sort());
-    expect(race.rider!(game, rivalsOf(game.house)[0]!.riders[0]!)).toBeNull();
+    expect(race.rider!(game, rivalsOf(game)[0]!.riders[0]!)).toBeNull();
   });
   it('then has everybody who has scored, in order, with seven above the line', () => {
     for (let i = 0; i < 6; i++) game = nextWeek(game);
