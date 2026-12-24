@@ -74,20 +74,25 @@ The same 128 houses of each kind, with [tired legs](competitions.md#tired-legs) 
 
 ## After loyalty
 
-The same again, with [loyalty and ambition](loyalty.md) (piece 6). All the bots but `plain` now rest anybody Spent, and let a name stick when it
-is what a knight wants most. The other targets moved by a point or two, or not at all.
+The same again, with [loyalty and ambition](loyalty.md) (piece 6). All the bots but `plain` now rest anybody Spent, from quests as well as
+competitions, and let a name stick when it is what a knight wants most.
 
 | A house that | Loyalty, average | Restless or worse | Wishes granted in a career | Won the Grand, times in a career | Rides, busiest / average |
 |---|---|---|---|---|---|
-| plays sensibly | 62 | 9% | 7.7 | 2.1 | 6.4 / 3.4 |
+| plays sensibly | 74 | 2% | 7.4 | 2.7 | 6.6 / 3.4 |
 | ignores everything it can | 70 | 5% | 1.7 | 3.4 | 7.4 / 3.5 |
-| never hires | 58 | 14% | 3.9 | 1.2 | 6.1 / 3.7 |
-| raises its own | 58 | 16% | 6.8 | 1.8 | 6.1 / 3.0 |
-| buys stars | 59 | 15% | 4.9 | 1.6 | 6.2 / 3.8 |
-| keeps six veterans | 55 | 20% | 3.7 | 1.0 | 6.0 / 3.6 |
+| never hires | 85 | 0% | 3.4 | 2.2 | 6.7 / 5.0 |
+| raises its own | 71 | 5% | 7.2 | 2.8 | 6.3 / 3.1 |
+| buys stars | 81 | 0% | 5.1 | 2.8 | 6.6 / 4.7 |
+| keeps six veterans | 81 | 1% | 3.6 | 2.0 | 6.4 / 4.4 |
 
-- **Most knights are content or loyal, and every kind of house has somebody to worry about.** That is what contracts need to start from.
-- **The house that ignores everything has the most loyal knights.** That is the wrong way round, and why hasn't been looked into. Look again once promises and contracts are in.
+- **Resting Spent knights before the Grand helps win it:** the sensible house went from 2.2 in a career to 2.7, and six veterans from 1.1 to 2.0.
+- **At first the house that ignores everything had the most loyal knights,** 70 against 62 for the sensible one. Nearly all of it was quests. The
+  bots sent Spent knights on them, which cost about 3 points a knight each season, and a house that never quests never pays that. The
+  quest board didn't warn a player about it either. It does now, and the bots heed it.
+- **What is left is that loyalty is too easy.** Four points for every season served is most of what moves anybody, and it comes to those who wait. A
+  house that only rests its tired knights has almost nobody Restless. Asking for wages, broken promises and bids turned down are meant to
+  push the other way. If contracts (#44) and promises (#144) don't bring some Restless knights back, look at `served` first.
 
 ## Where it stands
 

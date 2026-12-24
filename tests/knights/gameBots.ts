@@ -60,7 +60,7 @@ export interface Plan {
   feasts: boolean;
   /** Make the calls by answering the rival's tell. Otherwise the knights ride for themselves. */
   calls: boolean;
-  /** Look after their knights: rest anybody Spent, and let a name stick when it is what somebody wants most. */
+  /** Look after their knights: rest anybody Spent, from quests too, and let a name stick when it is what somebody wants most. */
   kind: boolean;
 }
 const SENSIBLE: Plan = { keep: 4, most: 12, hires: 'anyone', dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, calls: true, kind: true };
@@ -144,10 +144,10 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
   return game;
 }
 
-function quest(game: Game): Game {
+function quest(game: Game, plan: Plan): Game {
   if (!G.boardIsUp(game)) return game;
   for (const { id, questId } of game.quests.offers) {
-    const [fewest] = questDef(questId).party, free = bestFirst(questId, atHome(game.house)), party = free.slice(0, fewest);
+    const [fewest] = questDef(questId).party, free = bestFirst(questId, atHome(game.house).filter((k) => !plan.kind || G.legsIn(game, k.id) !== 'spent')), party = free.slice(0, fewest);
     if (free.length < fewest + 1 || chanceFor(questId, party) < 0.6) continue;
     game = did(game, G.sendParty(game, id, party.map((k) => k.id)));
   }
@@ -229,7 +229,7 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     const monday = game;
     game = chores({ ...game, house: each(game.house) }, plan);
     game = ride(game, plan, out.rode, out.gone, out.met);
-    if (plan.quests) game = quest(game);
+    if (plan.quests) game = quest(game, plan);
     leaving(monday, game, true);
     // Only here does a house send anybody away itself. Whoever goes in the rest of the week is lost.
     const grown = grow(game, plan);

@@ -44,6 +44,7 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 | You broke it | −20 | |
 | Got what they wanted most | +15 | |
 
+- **The entry page and the quest board warn you** before you send somebody Spent.
 - **Left out** means fit, at home, rested, and among your best three for it.
 - **Oaths count as promises,** as the spec has them. A knight whose oath is broken still sulks for three weeks as well: sulking
   stops their training altogether, and being Restless slows it for as long as it lasts.
@@ -68,6 +69,11 @@ When they get it, the news says so, and they want something else. They want some
 
 - **Something new that pleases or hurts a knight:** add the fact ([memory](memory.md#adding-a-kind-of-fact)) and its row in `MOVES`. Never change `loyalty.now` yourself.
 - **Reading it:** `loyaltyWord(k.loyalty.now)`, `k.loyalty.wants`, and `whyLoyal(game, k)` for the reasons in words.
+
+## For contracts and promises
+
+Loyalty climbs by itself: a season served is most of what moves anybody, so a house that only rests its tired knights has almost nobody
+Restless ([figures](balance.md#after-loyalty)). Contracts and promises have to push the other way, or few knights will ever want to leave.
 
 ## Open, for Leon
 
