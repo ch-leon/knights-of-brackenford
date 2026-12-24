@@ -12,7 +12,7 @@ export const HOUSES_TUNING = {
   /** The best this many of a house's riders are what people mean by its squad. An empty place counts as `nobody`. */
   squad: { counts: 3, nobody: 25 },
   /** Crowns to start with, crowns every week whatever happens, and the share of a prize that reaches the house. With `full` in the purse, a lord spends the week's income on himself, so nobody buys the whole valley. */
-  purse: { opens: [250, 500], income: 78, prizes: 0.5, full: 1000 },
+  purse: { opens: [250, 500], income: 84, prizes: 0.55, full: 1000 },
   /** The weeks of a season when anybody with a contract can be bought. */
   fairs: [[1, 3], [7, 10]] as readonly (readonly [from: number, to: number])[],
   /** From this week a house can sign its own riders again before their contract is up. */
@@ -34,9 +34,9 @@ export const HOUSES_TUNING = {
   /** How far a price wanders on the day, either way. */
   haggle: 0.1,
   /** Who turns up when a house sends for a stranger, and how many it looks at. */
-  strangers: { tiers: { prospect: 10, solid: 10, star: 2 } as Readonly<Record<Tier, number>>, looksAt: 3 },
+  strangers: { tiers: { prospect: 10, solid: 10, star: 3 } as Readonly<Record<Tier, number>>, looksAt: 3 },
   /** Where all the riders should be on average, and how far they may drift before the strangers who turn up are better or worse than usual. */
-  rail: { should: 56, drift: 5 },
+  rail: { should: 59, drift: 5 },
   /** Moves kept, for the page and the paper. */
   keeps: 60,
 } as const;

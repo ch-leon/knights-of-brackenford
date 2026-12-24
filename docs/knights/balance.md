@@ -144,6 +144,22 @@ week 8 to week 15. The bots give whichever answer is worth most to them, and `pl
   be bid for or leave ([#44](https://github.com/ch-leon/knights-of-brackenford/issues/44), [#144](https://github.com/ch-leon/knights-of-brackenford/issues/144)), the price is mostly in how they talk to you.
 - **On its own the court moved nothing by more than two points,** or by more than 0.2 of a Grand Tourney in a career. That was measured before ageing and loyalty were joined to it.
 
+## After the seven houses
+
+48 houses of each kind, before and after [the rival houses began to live their own week](houses.md) (piece 10). For your house, nothing
+that matters moved by more than luck does: 48 houses are too few to tell 2.3 Grand Tourneys from 2.4.
+
+| Figure | Before | After | Target |
+|---|---|---|---|
+| First places in season ten, playing sensibly | 50% | 52% | 35% to 45% |
+| Grand Tourneys won in a career, ignoring everything / sensibly | 2.8 / 2.3 | 3.3 / 2.4 | At most half as many |
+| Weeks of wages saved, never hiring / sensibly | 14 / 5 | 15 / 5 | No more than a sensible house |
+| Three ways to run a house: first places, whole career | Raise 43%, stars 37%, veterans 33% | Raise 43%, stars 37%, veterans 31% | Within 20% of each other |
+
+- **Winning is no harder.** The rivals are about as good as they were (57 on average in season ten, and it was 59), and the best squad is
+  a little weaker (65, and it was 68), because it no longer belongs to one house for ever.
+- **What changed is who they are.** Before, 1.8 of the seven houses had the best squad at some point in ten seasons. Now 6.1 do.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs but before ageing. "Weeks" is weeks of wages put by.

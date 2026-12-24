@@ -8,13 +8,13 @@ import type { Move, MoveKind, PlanId } from './types';
 
 /** Added when this lord or lady has bought somebody. */
 const BOUGHT: Readonly<Record<StyleId, readonly string[]>> = {
-  soup: ['There was soup at the signing.', 'She asked about the lance arm, and then about allergies.'],
-  hedge: ['He has nowhere to put them, and is delighted.', 'He asked for a discount, then for another one.'],
-  cows: ['She felt their arms first, as she would at market.', 'She was told their age, and said cows don\'t have one.'],
-  noon: ['The papers were signed after lunch, on the last possible day.', 'He meant to buy somebody in spring, and slept through it.'],
-  bills: ['She kept the receipt, and framed it.', 'She has already worked out what she will sell them for.'],
-  moon: ['He says the moon was very clear about it.', 'Asked why, he pointed upwards.'],
-  blunt: ['She made one offer, and it was the right one.', 'She told them they were overpriced, and paid it.'],
+  soup: ['{lord} served soup at the signing.', '{lord} asked about the lance arm, and then about allergies.'],
+  hedge: ['{lord} has nowhere to put them, and is delighted.', '{lord} asked for a discount, then for another one.'],
+  cows: ['{lord} felt their arms first, as she would at market.', 'Told their age, {lord} said cows don\'t have one.'],
+  noon: ['{lord} signed the papers after lunch, on the last possible day.', '{lord} meant to do it weeks ago, and overslept.'],
+  bills: ['{lord} kept the receipt, and framed it.', '{lord} has already worked out what to sell them for.'],
+  moon: ['{lord} says the moon was very clear about it.', 'Asked why, {lord} pointed upwards.'],
+  blunt: ['{lord} made one offer, and it was the right one.', '{lord} told them they were overpriced, and paid it.'],
 };
 /** Said on its own when a house's plan for the season changes. */
 const PLANNED: Readonly<Record<PlanId, readonly string[]>> = {
@@ -48,7 +48,7 @@ export function tellMove(m: Move, style: StyleId, seed: number): string {
   if (m.what === 'plan') return fill(dice.pick(PLANNED[m.plan!]), words);
   if (m.what === 'renewed') return fill('{who} has signed for {house} again.', words);
   const line = fill(dice.pick(LINES[m.what]), words);
-  return m.what === 'sold' ? `${line} ${dice.pick(BOUGHT[style])}` : m.board ? `${line} ${BOARD}` : line;
+  return m.what === 'sold' ? `${line} ${fill(dice.pick(BOUGHT[style]), words)}` : m.board ? `${line} ${BOARD}` : line;
 }
 
 /** This week's column: a line or two about the other houses, the ones you would care about first, and never two about one person or two of a kind. `met` says whether you have ridden against somebody. */

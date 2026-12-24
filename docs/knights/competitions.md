@@ -157,8 +157,8 @@ seasons in 100, and a season has about 16 jousts where it had 17.
 
 ## Who you meet
 
-Seven rival houses of three named riders each, the same people all career, improving a little every
-season. Now and then a wandering knight makes up the numbers. Nobody wears your colours.
+Seven rival houses of two to five named riders each. They start with three. Riders are bought, signed, let go and retire, and
+what a house does with its week is on [a page of its own](houses.md). Now and then a wandering knight makes up the numbers. Nobody wears your colours.
 
 They live in the save, in the `houses` section (`src/knights/houses/`). The seed deals them once, as a house is
 founded, and a house saved before this gets the same people it already knew the first time it is opened.
@@ -168,8 +168,8 @@ founded, and a house saved before this gets the same people it already knew the 
   house, the labs and the bots.
 - **An id is for life and says nothing about a house.** Feuds, hats and race points are kept by rider id, so they stay with
   a rider who moves. Never read a house out of an id: a test looks for that.
-- **What you know of a house's riding** counts your jousts with whoever is in it today. When riders start to move, decide
-  whether that should stay with the house instead.
+- **What you know of a house's riding** stays with the house. A rider who moves takes their own record and any feud along, and
+  `moveRival()` leaves the jousts they rode there behind.
 - **`isPassing()`** is somebody hired for the day, or the Masked Stranger. Their ids are used again for other people, so
   nothing may be remembered by them.
 
