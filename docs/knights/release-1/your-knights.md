@@ -81,8 +81,10 @@ A promise is loyalty now, paid for later. You can make one at court, when hiring
 | --- | --- | --- |
 | Fresh | Two weeks without riding | Nothing |
 | Fine | Riding about every other week | Nothing |
-| Tired | Riding two weeks running | 4 off every stat in competitions |
-| Spent | Riding three or more weeks running | 10 off, and twice the chance of being hurt |
+| Tired | Riding two weeks running | 5 off every stat in competitions |
+| Spent | Riding three or more weeks running | 15 off, and twice the chance of being hurt |
+
+The spec first said 4 and 10. The bots still rode their best knight 8.6 times a season at that, so it is 5 and 15.
 
 Behind the words is a number: a joust or melee costs 30, an odd contest 10, a quest 15 a week, and a week at home gives back 25. Knights over 35 get back 20. Rivals tire by the same rules.
 

@@ -8,7 +8,7 @@ import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
 import { takeOn } from '../../src/knights/game/hiring';
 import type { Game } from '../../src/knights/game';
-import { atHome, buildAt, letGo, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
+import { atHome, buildAt, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { bestFirst, chanceFor, questDef } from '../../src/knights/quests';
 import { currentJoust, numbersOf, rating, suitability, type Competition, type Legs, type Offer } from '../../src/knights/tourney';
 import { counterTo, tellOf, type Call } from '../../src/match/joust';
@@ -162,10 +162,10 @@ function grow(game: Game, plan: Plan): Game {
   if (best && house.knights.length < Math.min(plan.most, 12)) return did(game, takeOn(game, best.id));
   // A full house swaps its worst for somebody clearly better.
   const weakest = [...atHome(house)].sort((a, b) => as(a) - as(b))[0], worst = plan.most > 4 && swaps ? weakest : undefined;
-  if (trims && weakest && house.knights.length > plan.most) { const gone = letGo(house, weakest.id); return gone.ok ? { ...game, house: gone.house } : game; }
+  if (trims && weakest && house.knights.length > plan.most) { const gone = G.sendAway(game, weakest.id); return gone.ok ? gone.game : game; }
   if (best && worst && worth(best) > as(worst) + 10) {
-    const gone = letGo(house, worst.id);
-    if (gone.ok) { const roomier = { ...game, house: gone.house }; return did(roomier, takeOn(roomier, best.id)); }
+    const gone = G.sendAway(game, worst.id);
+    if (gone.ok) return did(gone.game, takeOn(gone.game, best.id));
   }
   return game;
 }
