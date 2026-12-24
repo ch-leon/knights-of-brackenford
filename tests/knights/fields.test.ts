@@ -11,7 +11,7 @@ import { riderAt, scriptFor } from '../../src/knights/joust/script';
 import type { ViewId } from '../../src/knights/joust/view';
 import { COMPETITION_IDS } from '../../src/knights/tourney/content';
 import { boutFromHash, hashFor, matchFor } from '../../src/labs/knights/joust/state';
-import { ridePass, SIDES, type JoustMatch, type Side } from '../../src/match/joust';
+import { ridePass, startJoust, SIDES, type JoustMatch, type Side } from '../../src/match/joust';
 
 interface Sheet { width: number; height: number; px?: Uint8ClampedArray; getContext(): unknown }
 /** A canvas that keeps whole pictures put on it, and ignores the rest. */
@@ -27,9 +27,13 @@ afterAll(() => { vi.unstubAllGlobals(); });
 
 const dressing: Dressing = { houses: { left: livery('emerald'), right: livery('dragon') }, emblems: { left: 'cross', right: 'claw' } };
 const MOODS: readonly Mood[] = ([0, 1] as const).flatMap((beat) => [null, ...SIDES].map((fell) => ({ beat, fell })));
-/** A joust in which the rider on `side` comes off, from whichever seed does it first. */
+/** A joust in which the rider on `side` comes off, from whichever seed does it first. Without their traits, because Torra's Iron Seat never falls in the first pass. */
 function fallOf(side: Side): JoustMatch {
-  for (let seed = 1; seed < 2000; seed++) { const m = ridePass(matchFor({ left: 'torra', right: 'bram', seed })); if (m.passes[0]!.fallen === side) return m; }
+  for (let seed = 1; seed < 2000; seed++) {
+    const { riders: { left: { effects: _l, ...left }, right: { effects: _r, ...right } } } = matchFor({ left: 'torra', right: 'bram', seed });
+    const m = ridePass(startJoust({ seed, left, right }));
+    if (m.passes[0]!.fallen === side) return m;
+  }
   throw new Error('nobody fell');
 }
 const solid = ({ image, x, y }: Piece, px: number, py: number): boolean => {

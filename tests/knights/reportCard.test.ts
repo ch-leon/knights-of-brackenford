@@ -43,7 +43,7 @@ describe('the competitions', () => {
   // whole card: the fix is a competition that suits the class named, not a lower bar.
   it.skipIf(!COMPETITION_IDS.some(usesArchery))('give every class one they are good at', () => {
     expect(homeless(classCard(200, 10)), 'classes with nothing they are good at').toEqual([]);
-  }, 120_000);
+  }, 300_000); // One long simulation: about 70 s on a quiet CI runner, 137 s on a busy one.
 });
 
 describe('five seasons', () => {

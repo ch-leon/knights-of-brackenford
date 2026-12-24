@@ -4,8 +4,10 @@ A pixel-art management sim for phones where you run a house of knights. Hire and
 them, build the village around your keep, and send them to tourneys, where you make the
 calls as they ride. Phaser 3 + TypeScript.
 
-**Where it stands:** in development, with nothing to play online yet. To play the first version
-on your own computer, run `npm run dev` and open
+**Where it stands:** in development. `main` publishes to
+[ch-leon.github.io/knights-of-brackenford](https://ch-leon.github.io/knights-of-brackenford/)
+once GitHub Pages is switched on ([deployment.md](docs/deployment.md)). To play on your own
+computer, run `npm run dev` and open
 [`/#house`](http://localhost:5173/#house). It is being built beside the rugby game this repo
 was forked from, [NRL Sim](https://github.com/ch-leon/nrl-sim), which still opens at the front
 page until the switch.

@@ -20,6 +20,15 @@ export function brandIndexHtml(html: string, brand: Brand = BRAND): string {
   });
 }
 
+/**
+ * index.html that opens the house game at the bare address (the GitHub Pages site, OPEN_HOUSE=1).
+ * It runs before the game loads. An address that already has a hash, such as a lab's, is left alone.
+ * `replace` adds no step of history, so Back never lands on the bare address.
+ */
+export function openHouseHtml(html: string): string {
+  return html.replace('<head>', `<head>\n    <script>if (location.hash.length < 2) location.replace('#house');</script>`);
+}
+
 /** The PWA manifest vite-plugin-pwa writes to manifest.webmanifest: names and colours from the brand. */
 export const PWA_MANIFEST = {
   name: BRAND.name,

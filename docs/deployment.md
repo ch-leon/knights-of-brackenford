@@ -20,8 +20,10 @@ Both are built with base `/` (each site is served from the root of its own addre
 
 The other builds, and which of them a `vX.Y.Z` tag touches (only the Play bundle):
 
-- `pages.yml` publishes `main` to https://ch-leon.github.io/nrl-sim/ (base `/nrl-sim/`),
-  the original play-test address, on every push to `main` or a manual run.
+- `pages.yml` publishes `main` to https://ch-leon.github.io/knights-of-brackenford/ (base
+  `/knights-of-brackenford/`) on every push to `main` or a manual run. It builds with
+  `OPEN_HOUSE=1`, so the plain address opens Knights of Brackenford (`#house`). It needs
+  Settings → Pages → Source set to "GitHub Actions" once.
 - `android-apk.yml` builds the sideloadable Android test APK, "Big Coach (Test)"
   (`au.straightcooked.bigrugbycoach.test`), debug-signed, and attaches it to the
   `android-test-latest` pre-release on every push to `main` or a manual run

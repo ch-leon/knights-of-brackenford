@@ -14,8 +14,8 @@ has no button: `competitionMoment()` in `src/knights/postcard/moments.ts` decide
 
 - **The words are the Crier's.** It is asked what it would print if nothing else had happened that week, with the same dice as
   the real paper, so a card sent on Tuesday matches the front page when the week ends.
-- **Your arms are on the stamp:** the house's colours, and the badge of the knight the card is about. `armsOf()` in `card.ts` is
-  the one place that asks. When the house banner is in, draw it there.
+- **Your arms are on the stamp:** the badge and pattern of the house's banner, in its colours. A house from before banners
+  shows the badge of the knight the card is about.
 - **The Masked Stranger keeps the mask on,** even upside down.
 - **Nothing about the player is on it or in the file.** House and knight names, the season and the week, and that is all.
 

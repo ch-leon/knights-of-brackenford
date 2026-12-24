@@ -20,12 +20,12 @@ export const CARD_W = PICTURE.w + EDGE * 2;
 const PAPER = '#f4ead2', SHEET = '#ead9b8', INK = '#3a2418', SOFT = '#6a4c36', RULE = '#b99c74';
 const FACE = '"Jersey 10", sans-serif';
 
-/** Whoever's arms go on the stamp: the house's colours, with the badge of the knight the card is about. */
+/** Whoever's arms go on the stamp: the house's banner, or for a house without one its colours and the badge of the knight the card is about. */
 interface Arms { colours: HouseId; badge: HTMLCanvasElement; name: string }
 /** The one place a card asks what the house's arms are. */
-function armsOf({ house }: Game, knightId?: string | null): Arms {
+function armsOf({ house, banner: { raised } }: Game, knightId?: string | null): Arms {
   const k = (knightId ? knightIn(house, knightId) : undefined) ?? house.knights[0];
-  return { colours: house.colours, badge: toCanvas(crestArt(house.colours, k?.look.emblem ?? 'cross')), name: house.name };
+  return { colours: house.colours, badge: toCanvas(raised ? crestArt(house.colours, raised.badge, raised.pattern) : crestArt(house.colours, k?.look.emblem ?? 'cross')), name: house.name };
 }
 
 const measureOn = (ctx: Ctx): Measure => (text, size) => { ctx.font = `${size}px ${FACE}`; return ctx.measureText(text).width; };

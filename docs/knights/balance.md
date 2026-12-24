@@ -5,6 +5,46 @@ feast and a tourney of their own each season, and real jousts with a call each p
 The bots are in `tests/knights/gameBots.ts`, and `gameBots.test.ts` checks a few houses on every pull request. Rerun the tables with
 `GAME_SURVEY=32 GAME_SEASONS=10 npx vite-node tests/knights/gameBots.ts`, adding `GAME_PLANS=family,plain` to pick some.
 
+## Before Release 1
+
+The figures [Release 1](release-1/README.md) is judged on, measured on `ad234b10`, before any of it was built: 128 houses of
+each kind, ten seasons. One command prints both tables, and always gives the same ones for the same code:
+
+- `npx vite-node tests/knights/releaseBots.ts` plays 16 houses of each kind, in about a minute.
+- `RELEASE_HOUSES=128 npx vite-node tests/knights/releaseBots.ts` plays the ones to write down, in about five.
+
+| Figure | Before | Target |
+|---|---|---|
+| First places in season ten, playing sensibly | 58% | 35% to 45% |
+| Grand Tourneys won in a career, ignoring everything / sensibly | 3.1 / 2.5 | At most half as many |
+| Weeks of wages saved, never hiring / sensibly | 14 / 5 | No more than a sensible house |
+| Knights a sensible house loses against its will | 0 | 2 to 5 |
+| Houses that met a former knight in the saddle by the end of season three | 0% | At least 60% |
+| Three ways to run a house: first places, whole career | Raise 52%, stars 52%, veterans 46%: 12% apart | Within 20% of each other |
+| The same three: Grand Tourneys won in a career | Raise 3.0, stars 2.6, veterans 2.1: 30% apart | Within 20% of each other |
+| Competitions a season, busiest knight / average knight, sensibly | 11.3 / 3.7 | Busiest 8 or fewer |
+
+| A house that | Knights, season 10 | Overall, season 10 | First places, season 10 / career | Won the Grand, season 10 / times in a career | Weeks saved | Sent away | Rides, busiest / average |
+|---|---|---|---|---|---|---|---|
+| plays sensibly | 12.0 | 72 | 58% / 53% | 37% / 2.5 | 5 | 4.7 | 11.3 / 3.7 |
+| ignores everything it can (`plain`) | 12.0 | 67 | 57% / 53% | 34% / 3.1 | 5 | 2.7 | 10.4 / 3.6 |
+| never hires (`family`) | 8.6 | 71 | 55% / 46% | 30% / 1.9 | 14 | 0 | 10.7 / 5.7 |
+| raises its own (`raise`): beginners, kept for good | 12.0 | 77 | 65% / 52% | 58% / 3.0 | 3 | 0 | 10.9 / 3.4 |
+| buys stars (`stars`): eight at most, the weakest makes room | 8.1 | 77 | 59% / 52% | 40% / 2.6 | 7 | 4.8 | 10.8 / 5.5 |
+| keeps six veterans (`veterans`): 28 or older when hired | 6.1 | 75 | 54% / 46% | 38% / 2.1 | 20 | 4.4 | 10.7 / 5.7 |
+
+- **The three ways are nearly level on first places, but not on the Grand Tourney.** Six veterans win it least and end up the richest.
+- **Raising beginners is the strongest by season ten,** because everybody learns and nobody fades. Ageing should cut into that.
+- **"Never hires" doesn't mean four knights.** Quests bring some home, so that house has eight or nine by season ten.
+
+How they are counted:
+
+- **Lost against its will** is anybody who goes except when the bot sends them away. A system where the bot agrees to a knight
+  leaving, such as selling, must say so in `play()`.
+- **Met a former knight** is a joust between one of yours and somebody with the id of a knight who left.
+- **Rides** are competitions entered, contests included. The average counts everybody in the house, even those who never rode.
+- **Ignoring everything** is `plain`, which skips quests, rooms, lodgers, the liege, feasts and hosting. Leave each Release 1 system out of it too.
+
 ## Where it stands
 
 The middle house of each 32. "Weeks" is weeks of wages put by.

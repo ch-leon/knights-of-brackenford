@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { formatBuildLabel } from './src/ui/buildInfo';
 import { claudeDirIgnored } from './src/utils/devWatch';
 import { minifyCssConsts } from './src/utils/cssMinify';
-import { PWA_MANIFEST, brandIndexHtml } from './src/brandBuild';
+import { PWA_MANIFEST, brandIndexHtml, openHouseHtml } from './src/brandBuild';
 import { resolveMatchPreview } from './src/match/preview';
 import { platformFromEnv } from './src/platform';
 
@@ -26,6 +26,8 @@ const native = process.env.NRL_NATIVE === '1';
 // NRL_PLATFORM without NRL_NATIVE=1 throws, by design: a web build can't be labelled an app.
 const platform = platformFromEnv(process.env);
 const matchPreview = resolveMatchPreview(process.env.NRL_MATCH_PREVIEW_LENGTH);
+// OPEN_HOUSE=1 (pages.yml): the bare address opens Knights (`#house`), not the rugby game. Web builds only.
+const openHouse = !native && process.env.OPEN_HOUSE === '1';
 const base = native ? '/' : (process.env.BASE_PATH ?? '/');
 
 // Build label (N7, GitHub #181): the date and the short SHA of the commit being
@@ -76,6 +78,9 @@ export default defineConfig(({ command }) => ({
   // default, set here so the native build can never regress it.
   build: {
     sourcemap: false,
+    // Vite 5's default browsers. Vite 7 raised its own to Safari 16 and Chrome 107, which
+    // would stop the game opening on older phones, so the list is kept here.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     // The iOS app's Capacitor plugins (src/core/storage/capacitorFiles.ts and the
     // plugins' web fallbacks it pulls in) get a `capacitor-` name, so the PWA precache
     // below can leave exactly those chunks out.
@@ -134,7 +139,7 @@ export default defineConfig(({ command }) => ({
     // The brand (#363): index.html's %BRAND_*% placeholders, for the dev server and the build.
     {
       name: 'nrl-brand-html',
-      transformIndexHtml: { order: 'pre', handler: (html) => brandIndexHtml(html) },
+      transformIndexHtml: { order: 'pre', handler: (html) => brandIndexHtml(openHouse ? openHouseHtml(html) : html) },
     },
     VitePWA({
       // #89: no service worker in the native Android or iPhone build. The APK ships the build
@@ -169,5 +174,7 @@ export default defineConfig(({ command }) => ({
   // server (tests/qa/devServerWatch.test.ts). Only this checkout's own .claude/: a checkout
   // that is itself one of those worktrees still watches its own files.
   server: { watch: { ignored: [claudeDirIgnored(fileURLToPath(new URL('.', import.meta.url)))] } },
-  test: { globals: true, environment: 'node', include: ['tests/**/*.test.ts'] },
+  // Since Vitest 3 a test that never yields (a whole season simulated in one go) is timed too;
+  // before, only one that waited could hit the 5 s default. Three minutes covers the long sims on a busy runner.
+  test: { globals: true, environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 180_000, hookTimeout: 180_000 },
 }));

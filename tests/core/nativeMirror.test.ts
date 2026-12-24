@@ -84,7 +84,7 @@ function killAfter(native: ReturnType<typeof fakeFiles>, n: number): void {
   native.failWhen((c) => (c.op === 'write' || c.op === 'rename' || c.op === 'remove') && seen++ >= n);
 }
 
-const quiet = (): ReturnType<typeof vi.fn> => vi.fn();
+const quiet = () => vi.fn<(message: string, error?: unknown) => void>();
 const F = fileForKey;
 
 /** What a launch after the web view was wiped would put back. */
@@ -757,8 +757,9 @@ describe('web and Android: the mirror is off', () => {
     expect(browserStorage()).toBe(before);
   });
 
-  it('the Android app links only the Back and Play update plugins and keeps its id and name', () => {
-    expect(capacitorConfig.android?.includePlugins).toEqual(['@capacitor/app', '@capawesome/capacitor-app-update']);
+  it('the Android app links only the Back, Play update and share sheet plugins and keeps its id and name', () => {
+    // Filesystem and Share are for Knights' postcards. The mirror goes by isIosNative(), above, not by which plugins are linked.
+    expect(capacitorConfig.android?.includePlugins).toEqual(['@capacitor/app', '@capawesome/capacitor-app-update', '@capacitor/filesystem', '@capacitor/share']);
     expect(capacitorConfig.appId).toBe('au.straightcooked.bigrugbycoach');
     expect(capacitorConfig.appName).toBe('Big Coach');
   });

@@ -15,7 +15,7 @@ import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../contr
 import { faceOf, hiredId, personOf } from '../folk';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from '../route';
 import { KNIGHTS_LAB_CSS } from '../style';
-import { boutFromHash, hashFor, matchFor, nextSeed, riding, seat, type Bout } from './state';
+import { boutFromHash, hashFor, matchFor, nextSeed, riding, seat, traitWords, type Bout } from './state';
 import { JOUST_LAB_CSS } from './style';
 
 export interface JoustLab { root: HTMLElement; match(): JoustMatch; phase(): Phase; stop(): void }
@@ -62,7 +62,7 @@ export function bootJoustLab(): JoustLab {
   function showDraft(): void {
     for (const side of SIDES) {
       const k = personOf(draft[side])!; pick[side].show(k.id); anyone[side].show(k.id);
-      about[side].textContent = `${k.title}, ${k.order}. Melee ${k.stats.melee}, strength ${k.stats.strength}, speed ${k.stats.speed}, defense ${k.stats.defense}, piety ${k.stats.piety}. ${knownFor(riding(k, k.house))}`;
+      about[side].textContent = `${k.title}, ${k.order}. Melee ${k.stats.melee}, strength ${k.stats.strength}, speed ${k.stats.speed}, defense ${k.stats.defense}, piety ${k.stats.piety}. ${knownFor(riding(k, k.house))}${traitWords(k)}`;
     }
     seedText.textContent = `Seed ${draft.seed}`;
   }
