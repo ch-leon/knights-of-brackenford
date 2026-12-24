@@ -36,7 +36,7 @@ out by the game's seed, and stays the same all career.
 6. **What it is worth.** A friend sends crowns or renown now and then. A house at feud costs you a gatepost, some
    renown or an orchard's worth of apples, but always offers a way back.
 
-Lady Strake sometimes offers to buy your best knight, for ten weeks of their wages. If you agree, they leave and ride for her. She never asks for somebody who is retiring, or whose contract is already over, and takes the offer back if they say so later.
+Lady Strake sometimes offers to buy your best knight, for ten weeks of their wages. If you agree, they leave and ride for her house from then on. She never asks for somebody who is retiring, or whose contract is already over, and takes the offer back if they say so later.
 
 ## Riders' feuds are something else
 
@@ -64,5 +64,4 @@ anything waits. It appears in week 7, with one letter already on the mat, and no
 ## Open, for Leon
 
 - Should a friend or a feud do more than write? A friendly house could lend a rider, or a feuding one could turn up the heat.
-- Should a knight you sell turn up later riding for the other house? Now they only leave.
 - Should jousts move the feeling too? Now they don't, so that a good season doesn't cost you your friends.

@@ -6,7 +6,7 @@ import { checkHouses, comingsAndGoings, foundHouses, houseOf, newPlans, payPrize
 import { overallOf, turnOf, type HouseKnight } from '../house';
 import { askingWage } from '../house/knight';
 import { AGEING, hiringFee, overallAs, reachOf } from '../people';
-import { recordOf, retireRival, sentHome } from '../rivals';
+import { moveRival, recordOf, retireRival, sentHome } from '../rivals';
 import { isOver, isPassing, numbersOf, placings, type Competition, type Rival, type RivalHouse } from '../tourney';
 import type { System } from './system';
 import type { Game } from './systems';
@@ -41,6 +41,13 @@ export function farewell(game: Game, gone: readonly Rival[]): { game: Game; back
   return { game: gone.length ? { ...game, rivals, hats, competitions: { ...game.competitions, rivalWays } } : game, back };
 }
 
+/** Whoever has changed house since `was` leaves what you learnt of the old one behind. */
+function settledIn(was: Game, now: Game): Game {
+  const then = lookUp(was), today = lookUp(now);
+  const rivals = Object.keys(now.rivals.rivals).reduce((ledger, id) => { const from = then(id), to = today(id); return from && to && from !== to ? moveRival(ledger, id, from) : ledger; }, now.rivals);
+  return rivals === now.rivals ? now : { ...now, rivals };
+}
+
 // ── Your knights in their colours ──────────────────────────────────────────
 
 /** One of yours as a rival rider: the same id, name, face, horse, traits and move, and what they did for you kept with them. */
@@ -65,7 +72,7 @@ export function joinRivals(game: Game, knight: HouseKnight, to?: HouseId, crowns
   if (!house || house === colours || houseOfRider(game, knight.id)) return null;
   const { state, gone } = takeIn(game.houses, { ...who, house, style: rivalsOf(game).find((h) => h.house === house)!.style }, house, turn, season, staying(game), crowns);
   const { ways } = knight, moved = { ...game, houses: state, competitions: { ...game.competitions, ...(ways ? { rivalWays: { ...game.competitions.rivalWays, [knight.id]: ways } } : {}) } };
-  return { game: farewell(moved, gone).game, house };
+  return { game: farewell(settledIn(game, moved), gone).game, house };
 }
 
 // ── Their week ─────────────────────────────────────────────────────────────
@@ -89,7 +96,7 @@ export function prizesWon(game: Game, competitions: readonly Competition[]): Gam
 const theirWeek = (game: Game, at: { turn: number; season: number; week: number; lastOfSeason: boolean }): Game => {
   const { house, hiring } = game, leaving = hiring.candidates.filter((c) => c.weeksLeft <= 1).map((c) => c.recruit);
   const { state, taken, gone } = weekOfHouses(game.houses, { ...at, seed: house.seed, leaving, retiring: new Set(Object.keys(game.ageing.notices)), stays: game.stranger.who, known: [...house.knights, ...house.waiting].map((k) => k.name) });
-  const after = farewell({ ...game, houses: state }, gone).game;
+  const after = farewell(settledIn(game, { ...game, houses: state }), gone).game;
   return taken.length ? { ...after, hiring: { ...hiring, candidates: hiring.candidates.filter((c) => !taken.includes(c.recruit.id)) } } : after;
 };
 

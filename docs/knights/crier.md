@@ -51,4 +51,6 @@ uses the general ones, so a new competition works without any.
 - Save the last eight editions and pass them as `back`. An edition is plain data.
 - `knightId` on a story is whose portrait to draw. It is null when there is nobody to draw.
 - Headlines are in sentence case. For capitals use CSS, so screen readers still read words.
+- `elsewhere` is "Comings and goings", a line or two about [the rival houses](houses.md#comings-and-goings). It is missing in a week when
+  they did nothing worth printing. Those lines arrive already written, and don't compete with the stories.
 - `report` is a quest's full account, for a tap. The full accounts of the week are `house.lastWeek.lines`.
