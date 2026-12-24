@@ -46,6 +46,7 @@ function prop({ e, look }: Sitter): void {
     }
     e.limb(LEATHER, [14, 46], [24, 70], 6.5); e.stamp();
   }
+  if (look.unarmed) return;
   switch (look.weapon) {
     case 'axe':
       e.limb(WOOD, [55, 70], [64, 24], 1.7); e.stamp();

@@ -1,0 +1,77 @@
+# The morning court
+
+After the week's paper, up to three people come to see you, one at a time. Piece 5 of Release 1
+([#141](https://github.com/ch-leon/knights-of-brackenford/issues/141), [spec](release-1/memory-and-court.md)). Everything here is **Draft**:
+the numbers are first guesses in `src/knights/court/tuning.ts`.
+
+| Where | What |
+|---|---|
+| `src/knights/court/` | The numbers, who comes from the village, and what each matter is called |
+| `src/knights/game/court.ts` | Who comes, what an answer costs, and what happens if you never give one |
+| `src/knights/game/matters/` | What people come about: what they say, and your answers |
+| `src/knights/ui/screens/court.ts` | The screen |
+
+## Who comes
+
+It opens in week 8, and the keep's rooms wait until week 15 to make space for it.
+
+1. **Anything that ends that week.** Nothing does yet: contracts and bids will.
+2. **Up to two knights with something on their mind,** the strongest first. How strong is mostly read from the [long memory](memory.md).
+3. **One small matter from the village,** if there is room.
+
+- Never more than three people, whoever you put off last week included.
+- The same person stays away for three weeks, and nobody else brings the same matter up for a while either.
+- In weeks 4 and 12 only something that ends gets in.
+
+Over 100 bot houses of each kind and four seasons, a sensible house has nobody at court in 35% of weeks, one person in 31%, two in 25% and three in 9%.
+Houses that raise beginners, buy stars or never hire are between 35% and 40% empty. The spec asks for 25% to 40%.
+
+## Answers
+
+- **The button says the price and who will remember it.** It never says how they will take it.
+- **It is saved before you see what happens,** so closing the game doesn't undo it. If it can't be saved, it hasn't happened.
+- **Every answer costs something or is remembered.** Most knights' matters please one person at somebody else's expense.
+- **You can put anybody off.** Knights wait until the end of next week and the village until the end of this one. The village's notice says who is waiting,
+  and the page says what never answering does.
+
+Three kinds of fact go in the long memory, and only the court writes them: `granted` (+1), `refused` (−1) and `unanswered` (−1).
+
+## What people come about today
+
+| Matter | Why they come |
+|---|---|
+| `leftAtHome` | You left them out of a main event |
+| `backPay` | A week of wages went unpaid. One knight speaks for everybody |
+| `quarrel` | Two knights are Not Speaking, and each wants you to say they are right |
+| `tiredLegs` | They are Tired or Spent |
+| `plaque` | They won a main event |
+| `enough` | You have said no, or nothing, twice. They read you the list, and putting it right costs more than it would have |
+| `thanks` | You have said yes twice. They offer to do something for you |
+| `turnip`, `snoring`, `bellRope` | One of your knights has annoyed the village: pay, make them put it right, or stand by them |
+| `portrait`, `wedding`, `gooseBed` | Something small that only one of them can have |
+
+`enough` and `thanks` are how your answers come back to you.
+
+## Adding somebody
+
+1. **A name** in `MATTER_NAMES` in `src/knights/court/words.ts`. The memory keeps the id, so it can never change.
+2. **A `Matter`** in a file in `src/knights/game/matters/`. `gooseBed` in `village.ts` is a short one to copy.
+3. **A line** in `matters/index.ts`.
+
+`callers(game)` gives whoever could come this morning, and the court picks. `scene(game, visit)` gives what they say and two or three answers. It is
+worked out again every time it is looked at, and never saved.
+
+| On an answer | What the court does with it |
+|---|---|
+| `crowns`, `renown` | Shows and moves them. An answer you can't afford is locked, with the reason |
+| `away` | Those knights can't ride or train this week. Locked if one of them is out |
+| `marks` | Says who will remember it, and writes the facts. `sided(winner, loser)` is one person getting their way over another |
+| `also(game)` | Anything else. Say what in `more`, because the court can't tell |
+
+- **`ends: true`** on a caller gets them in whatever the week, for something that runs out as the week ends.
+- **`pull`** is how strongly they feel: use `strength()` of the facts behind it, so that everybody is on one scale.
+- **`doneTo()`** gives what has been done to a knight since they last came about this, so nobody comes twice about one thing.
+- **A new face from the village** is a row in `VILLAGERS`, and their looks are in `src/knights/ui/villagers.ts`.
+
+`tests/knights/court.test.ts` checks every matter in the list: that each answer costs something or is remembered, that one can be given with an empty
+purse, that it does what the button says, and that it fits a phone.

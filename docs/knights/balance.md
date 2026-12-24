@@ -72,6 +72,12 @@ The same 128 houses of each kind, with [tired legs](competitions.md#tired-legs) 
   the sensible one, by more than before. The bots don't rest anybody for the Grand, and quests tire knights too, which may be why.
 - **The bots only look at today.** They send whoever is best on the legs they have, and never save anybody for next week. A player who does should do better.
 
+## After the morning court
+
+The same 128 houses of each kind, with the [morning court](court.md) (piece 5) and the keep's rooms moved from week 8 to week 15. Nothing in the
+release table moved by more than two points, or by more than 0.2 of a Grand Tourney in a career: a sensible house still wins 51% in season ten and keeps six weeks of wages. The bots give whichever answer
+is worth most to them, and `plain` never answers anybody. Remembering costs nothing until loyalty reads the facts.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs. "Weeks" is weeks of wages put by.

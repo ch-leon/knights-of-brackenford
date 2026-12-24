@@ -11,9 +11,9 @@ import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
 /** Your house, or these people in it. */
-const ours = ({ house }: Game, ...people: string[]): Party => ({ house: house.colours, people });
-/** `were` is the game with everybody still in it, for when one of them has just gone. */
-const write = (game: Game, facts: readonly Omit<Fact, 'turn'>[], were: Game = game): Game => ({ ...game, memory: record(game.memory, turnOf(game.house), facts, were.house.knights) });
+export const ours = ({ house }: Game, ...people: string[]): Party => ({ house: house.colours, people });
+/** Write these down. `were` is the game with everybody still in it, for when one of them has just gone. */
+export const putOnRecord = (game: Game, facts: readonly Omit<Fact, 'turn'>[], were: Game = game): Game => ({ ...game, memory: record(game.memory, turnOf(game.house), facts, were.house.knights) });
 
 /** What this matters as a main event, or undefined if it isn't one. One held at your own place never is. */
 const mainEvent = (o: Offer): (typeof MAIN_EVENTS)[Offer['competition']] => (o.hosted ? undefined : MAIN_EVENTS[o.competition]);
@@ -21,7 +21,7 @@ const mainEvent = (o: Offer): (typeof MAIN_EVENTS)[Offer['competition']] => (o.h
 /** How your knights did at a main event, one fact each. `finish` calls this as it pays them. */
 export function rememberResult(game: Game, offer: Offer, { finishes }: Pick<CompetitionResult, 'finishes'>): Game {
   const main = mainEvent(offer);
-  return main ? write(game, finishes.map(({ knightId, place }) => {
+  return main ? putOnRecord(game, finishes.map(({ knightId, place }) => {
     const what = place === 1 ? 'won' : 'lost';
     return { what, by: ours(game, knightId), to: ours(game), about: offer.competition, weight: main[what] };
   })) : game;
@@ -46,26 +46,26 @@ const leftOut: WeekStep<Game> = {
     if (!went && !canEnter({ ...g, competitions: { ...g.competitions, running: null } }, offer)) return g;
     const then = beforeThey(went ?? [], g), rode = new Set([...g.competitions.ridden, ...(running ? [running] : [])].flatMap((c) => c.mine));
     const sat = atHome(g.house).map((k) => k.id).filter((id) => !rode.has(id) && !heavy(g.legs, id).legs && whyNot(then, offer, id) === null);
-    return sat.length ? write(g, [{ what: 'leftOut', by: ours(g), to: ours(g, ...sat), ...(went ? { other: ours(g, ...went) } : {}), about: offer.competition, weight: main.leftOut }]) : g;
+    return sat.length ? putOnRecord(g, [{ what: 'leftOut', by: ours(g), to: ours(g, ...sat), ...(went ? { other: ours(g, ...went) } : {}), about: offer.competition, weight: main.leftOut }]) : g;
   }, game),
 };
 
 /** A week that ended with wages owing, for everybody who was owed them. */
 const unpaid: WeekStep<Game> = {
-  id: 'memory-unpaid', when: 'wages', run: (game) => (game.house.owed ? write(game, [{ what: 'unpaid', by: ours(game), to: ours(game, ...game.house.knights.map((k) => k.id)), weight: WEIGHTS.unpaid }]) : game),
+  id: 'memory-unpaid', when: 'wages', run: (game) => (game.house.owed ? putOnRecord(game, [{ what: 'unpaid', by: ours(game), to: ours(game, ...game.house.knights.map((k) => k.id)), weight: WEIGHTS.unpaid }]) : game),
 };
 
 /** Send a knight on their way, and remember that you did. Screens use this, never `letGo`. */
 export function sendAway(game: Game, id: string): { ok: true; game: Game } | { ok: false; message: string } {
   const gone = letGo(game.house, id);
-  return gone.ok ? { ok: true, game: write({ ...game, house: gone.house }, [{ what: 'letGo', by: ours(game), to: ours(game, id), weight: WEIGHTS.letGo }], game) } : gone;
+  return gone.ok ? { ok: true, game: putOnRecord({ ...game, house: gone.house }, [{ what: 'letGo', by: ours(game), to: ours(game, id), weight: WEIGHTS.letGo }], game) } : gone;
 }
 
 /** Answer a neighbour's letter, and remember it if that sold them a knight. Screens use this, never `answerLetter`. */
 export function answerPost(game: Game, letter: LetterId, choice: number): Answered<Game> {
   const post = game.neighbours.post.find((p) => p.letter === letter), done = answerLetter(game, letter, choice), id = post?.offer?.knightId;
   if (!done.ok || !post || !id || knightIn(done.game.house, id)) return done;
-  return { ...done, game: write(done.game, [{ what: 'sold', by: ours(game), to: ours(game, id), other: { house: post.house, people: [] }, weight: WEIGHTS.sold }], game) };
+  return { ...done, game: putOnRecord(done.game, [{ what: 'sold', by: ours(game), to: ours(game, id), other: { house: post.house, people: [] }, weight: WEIGHTS.sold }], game) };
 }
 
 const isParty = (p: unknown): boolean => isRecord(p) && isHouseId(p.house) && Array.isArray(p.people) && p.people.every((id) => typeof id === 'string');

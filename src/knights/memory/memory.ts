@@ -1,6 +1,7 @@
 // src/knights/memory/memory.ts — one record of who did what to whom: writing in it, and asking it why. Pure:
 // every function takes the memory and gives back a new one, or an answer.
 import { HOUSES, type HouseId } from '../../art/knights/palette';
+import { MATTER_NAMES, type MatterId } from '../court/words';
 import { SEASON } from '../house/tuning';
 import { COMPETITIONS, type CompetitionId } from '../tourney/content';
 import { MEMORY, SCARS } from './tuning';
@@ -58,7 +59,7 @@ export function tell(m: Memory, f: Fact, yours: HouseId, about?: string): string
     const [last, ...rest] = (about !== undefined && people.includes(about) ? [about] : [...people]).map((id) => m.names[id] ?? SOMEBODY).reverse();
     return rest.length ? `${rest.reverse().join(', ')} and ${last}` : last!;
   };
-  const title = COMPETITIONS[f.about as CompetitionId]?.title ?? '', by = names(f.by), to = names(f.to), other = f.other ? names(f.other) : null;
+  const title = COMPETITIONS[f.about as CompetitionId]?.title ?? MATTER_NAMES[f.about as MatterId] ?? '', by = names(f.by), to = names(f.to), other = f.other ? names(f.other) : null;
   const inside = (name: string): string => name.replace(/^(You$|The )/, (start) => start.toLowerCase());
   const said = TELL[f.what]({ by, to: inside(to), other: other && inside(other), about: inside(title) });
   return `${said[0]!.toUpperCase()}${said.slice(1)} ${WHEN(Math.ceil(f.turn / SEASON.weeks), ((f.turn - 1) % SEASON.weeks) + 1)}`;

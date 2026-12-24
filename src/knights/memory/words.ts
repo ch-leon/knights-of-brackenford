@@ -10,6 +10,9 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   unpaid: ({ by, to }) => `${by} didn't pay ${to}.`,
   letGo: ({ by, to }) => `${by} sent ${to} away.`,
   sold: ({ by, to, other }) => `${by} sold ${to}${other ? ` to ${other}` : ''}.`,
+  granted: ({ by, to, about }) => `${by} said yes to ${to} about ${about}.`,
+  refused: ({ by, to, other, about }) => `${by} said no to ${to} about ${about}${other ? `, and sided with ${other}` : ''}.`,
+  unanswered: ({ by, to, about }) => `${by} never answered ${to} about ${about}.`,
 };
 export const WHEN = (season: number, week: number): string => `Season ${season}, week ${week}.`;
 /** For an id that isn't in the names, which would be a mistake somewhere. */

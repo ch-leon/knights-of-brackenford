@@ -124,5 +124,7 @@ export function overAnOath<K extends Bonded>(knights: readonly K[], sworn: strin
   const a = knights.find((k) => k.id === sworn), b = knights.find((k) => k.id === other);
   return a && b && free([a, b]) ? starts(knights, [a, b], 'notSpeaking', 'oath', turn, dice) : nothing(knights);
 }
+/** These two have been made to settle it. Whatever was between them is over. */
+export const settled = <K extends Bonded>(knights: readonly K[], a: string, b: string): K[] => knights.map((k) => ((k.id === a && k.bond?.with === b) || (k.id === b && k.bond?.with === a) ? untied(k) : k));
 /** Somebody has left the house, and takes their half of it with them. */
 export const forget = <K extends Bonded>(knights: readonly K[], id: string): K[] => knights.map((k) => (k.bond?.with === id ? untied(k) : k));

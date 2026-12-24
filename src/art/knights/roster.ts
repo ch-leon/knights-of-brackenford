@@ -42,6 +42,8 @@ export interface Look {
   keepsHat?: true;
   metal: Metal;
   weapon: Weapon;
+  /** Nobody who fights: a portrait leaves the weapon out. */
+  unarmed?: true;
   shield?: Shield;
   emblem: Emblem;
   /** How their house divides its cloth. Missing means plain. */

@@ -2,7 +2,7 @@
 
 One record of who did what to whom, which every system can read. It is piece 2 of Release 1
 ([#138](https://github.com/ch-leon/knights-of-brackenford/issues/138)). Rules: `src/knights/memory/`. What the house game
-writes: `src/knights/game/memory.ts`. Nothing shows it on a screen yet: the court (#141) and "Why?" (#142) will.
+writes: `src/knights/game/memory.ts`. The [morning court](court.md) is what reads it so far.
 
 ## What one fact holds
 
@@ -39,6 +39,9 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `leftOut` | They could have ridden in it and sat at home with nothing on | −1 / −2 |
 | `unpaid` | A week ended with wages owing | −2 |
 | `letGo` | You sent them away | −2 |
+| `granted` | You said yes to them at the [morning court](court.md) | 1 |
+| `refused` | You said no | −1 |
+| `unanswered` | You never answered | −1 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
 - **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,
