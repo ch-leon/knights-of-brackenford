@@ -39,4 +39,6 @@ export function traitList(ids: readonly string[]): HTMLElement[] {
 }
 
 /** What somebody wants in writing, in their own words and then in plain ones. */
+/** A promise you can make them or have made: what you say, and what keeps it. */
+export const promiseWords = ({ says, rule }: { says: string; rule: string }): HTMLElement => el('div', { class: 'kh-oath' }, el('p', {}, el('q', { text: `${says}.` })), el('p', { class: 'kn-soft', text: `To keep it: ${rule}` }));
 export const oathWords = (id: OathId): HTMLElement => el('div', { class: 'kh-oath' }, el('p', {}, el('q', { text: OATH_TEXT[id].says })), el('p', { class: 'kn-soft', text: `The small print: ${OATH_TEXT[id].rule}` }));

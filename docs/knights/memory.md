@@ -40,8 +40,11 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `unpaid` | A week ended with wages owing | −2 |
 | `spent` | You sent them to a competition or on a quest while Spent | −2 |
 | `served` | They were here for all of a season | 1 |
-| `kept` | You kept your word to them. Only [oaths](recruits.md#oaths-with-small-print) write it so far | 2 |
+| `promised` | You gave them your word ([promises](promises.md)) | 1 |
+| `kept` | You kept it, or an [oath](recruits.md#oaths-with-small-print). `about` says which promise, and an oath has none | 2 |
 | `broke` (scar) | You broke it | −3 |
+| `couldnt` | They were hurt, so you couldn't keep it | −1 |
+| `saw` | They were at home and saw you break a promise to somebody else, who is in `other` | −1 |
 | `wish` (scar) | They got what they wanted most | 3 |
 | `letGo` | You sent them away | −2 |
 | `granted` | You said yes to them at the [morning court](court.md) | 1 |

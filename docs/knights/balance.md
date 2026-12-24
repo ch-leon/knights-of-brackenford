@@ -144,6 +144,25 @@ week 8 to week 15. The bots give whichever answer is worth most to them, and `pl
   be bid for or leave ([#44](https://github.com/ch-leon/knights-of-brackenford/issues/44), [#144](https://github.com/ch-leon/knights-of-brackenford/issues/144)), the price is mostly in how they talk to you.
 - **On its own the court moved nothing by more than two points,** or by more than 0.2 of a Grand Tourney in a career. That was measured before ageing and loyalty were joined to it.
 
+## After promises
+
+128 houses of each kind again, with [promises](promises.md) (piece 8). `sensible` promises what it means to keep, `silent` is the same house but never
+promises anything, and `liar` is the same house but promises whatever it is asked for and forgets.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Loyalty, average | Restless or worse | Promises kept / broken in a career |
+|---|---|---|---|---|---|
+| never promises (`silent`) | 48% / 44% | 2.3 | 76 | 1% | 0 / 0 |
+| keeps its word (`sensible`) | 48% / 44% | 2.4 | 79 | 1% | 11.0 / 1.0 |
+| promises anything (`liar`) | 49% / 44% | 2.4 | 59 | 19% | 3.6 / 15.4 |
+| ignores everything it can (`plain`) | 51% / 47% | 3.1 | 56 | 16% | 0 / 0 |
+
+- **Breaking your word now hurts.** The liar's knights are 20 points less loyal, and one in five is Restless or worse.
+- **Loyalty is still too easy for a careful house.** Keeping promises makes it 3 points more loyal, not less, and 1% of it is Restless.
+- **None of it costs a win yet.** The liar wins as often as anybody, because a Restless knight only trains slower. That has to come from contracts (#44).
+- **A season served, at +2 instead of +4,** was tried on 16 houses of each kind: the sensible house came to 73 with 4% Restless, the liar to 50 with 26%, and
+  `plain` to 49 with 22%. It is still +4. Look at it again once contracts are in, because they change what the number does.
+- **No promise broke without a warning** in any of the 512 careers.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs but before ageing. "Weeks" is weeks of wages put by.

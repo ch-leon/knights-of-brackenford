@@ -44,7 +44,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       el('article', { class: 'kn-card kn-paper' }, el('p', { text: `\u201c${says}\u201d` })),
       el('div', { class: 'kn-ct-answers', attrs: { role: 'group', 'aria-label': 'Your answer' } }, ...answers.map((a, i) => {
         const { does, remembers } = priceOf(game, a), b = button(a.say, () => answer(v, i), { note: [...does, ...(remembers ? [remembers] : [])].join('. ') || 'Costs nothing' });
-        b.block(cantSay(game, a));
+        b.block(cantSay(game, a, v.who));
         return b.node;
       })),
     ], [button('Not now', () => { if (last()) desk.home(); else next(); }, { note: v.until > turnOf(game.house) ? COURT_WORDS.waits.next : COURT_WORDS.waits.now }).node], [el('p', { class: 'kn-soft kn-ct-never', text: `Never answer, and ${lower(never.warning)}` })]);

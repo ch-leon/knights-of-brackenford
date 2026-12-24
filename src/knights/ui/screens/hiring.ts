@@ -1,12 +1,12 @@
 // src/knights/ui/screens/hiring.ts — knights for hire: who is at the gate down the left, one in full on the right.
 import { STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { afterHiring, asksFor, hasSaid, hireSworn, isOpen, refusesOath, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
-import { hire, HOUSE, overallOf, type HouseState } from '../../house';
+import { afterHiring, asksFor, givePromise, hasSaid, hireSworn, isOpen, promisesFor, promiseTerms, refusesOath, takeOn, takesPlaceOf, type Desk, type Game, type OpenScreen } from '../../game';
+import { hire, HOUSE, knightIn, overallOf, type HouseState } from '../../house';
 import { keyStats, learns, OATHS, type Candidate, type Recruit } from '../../people';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
-import { oathWords, statList, traitList, yearsText } from '../people';
+import { oathWords, promiseWords, statList, traitList, yearsText } from '../people';
 import { list, plural } from '../words';
 
 /** Where they would come among your own. */
@@ -31,6 +31,18 @@ export function open(desk: Desk<Game>): OpenScreen {
     card.closest('.kn-body')?.scrollTo(0, 0);
   }
 
+  /** Something to make them feel at home, on the day they join: one promise, or what you have just promised. */
+  function welcomeWord(id: string): HTMLElement[] {
+    const game = desk.game(), k = knightIn(game.house, id);
+    if (!k || !isOpen(game, 'court')) return [];
+    if (k.promise) return [el('h3', { text: 'You gave your word' }), promiseWords(promiseTerms(game, k, k.promise.id, k.promise.until))];
+    const can = promisesFor(game, id);
+    return can.length ? [el('h3', { text: 'Promise them something?' }), el('p', { class: 'kn-soft', text: `${k.name} will think more of you today. Break it, and everybody at home sees.` }), el('div', { class: 'kh-promises' }, ...can.map((p) => {
+      const { says, rule } = promiseTerms(game, k, p);
+      return button(says, () => { const done = givePromise(desk.game(), id, p); if (done.ok) desk.set(done.game); else desk.say(done.message); draw(); }, { note: rule }).node;
+    }))] : [];
+  }
+
   function draw(): void {
     const { house, hiring: { candidates } } = desk.game(), c = joined ? undefined : candidates.find((o) => o.recruit.id === shown) ?? candidates[0], free = HOUSE.most - house.knights.length;
     purse.replaceChildren(crowns(house.crowns)); beds.textContent = `${house.knights.length} of ${HOUSE.most} beds taken`;
@@ -44,7 +56,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     right.replaceChildren();
     if (joined) {
       const { id, title, name, mount } = joined, oath = house.knights.find((k) => k.id === id)?.oath;
-      card.replaceChildren(el('div', { class: 'kh-who' }, face(joined, house.colours, 84), el('div', {}, el('h2', { text: `${title} has joined` }), el('p', { text: `${name} has picked a bed${mount.name ? `, and ${mount.name} has picked a fight with the other horses` : ' and is asking where the horse sleeps'}.` }))), ...(oath ? [el('h3', { text: 'You gave your word' }), oathWords(oath.id)] : []));
+      card.replaceChildren(el('div', { class: 'kh-who' }, face(joined, house.colours, 84), el('div', {}, el('h2', { text: `${title} has joined` }), el('p', { text: `${name} has picked a bed${mount.name ? `, and ${mount.name} has picked a fight with the other horses` : ' and is asking where the horse sleeps'}.` }))), ...(oath ? [el('h3', { text: 'You gave your word' }), oathWords(oath.id)] : []), ...welcomeWord(id));
       right.append(button(`See ${name}`, () => desk.go('knights', id)).node);
       return;
     }
@@ -55,6 +67,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       el('div', { class: 'kh-row' }, el('span', {}, 'Wages go from ', crowns(bill.from), ' to ', crowns(bill.to), ' a week'),
         ...(can ? [weeks < 2 ? toned('bad', weeks ? 'That leaves only 1 week of wages in the purse' : 'That leaves less than a week of wages in the purse') : el('span', { text: `That leaves ${weeks} weeks of wages in the purse` })] : []), el('span', { class: 'kn-soft', text: `${staying(c)}.` })),
       ...(can && squeezed && free <= house.waiting.length ? [toned('bad', `${squeezed.name} was promised a bed, and this could be it.`)] : []),
+      ...takesPlaceOf(desk.game(), r).map((k) => toned('bad', `Breaks your word to ${k.name}: you said nobody would take their place.`)),
       ...(oath ? [el('h3', { text: `Will come for ${oath.saved} crowns less, if you swear to this` }), oathWords(oath.id), el('p', { class: 'kn-soft', text: `Break it and they won’t train for ${OATHS.sulk} weeks, and the house loses ${OATHS.shame} renown.` })] : []),
       ...traitList(r.traits),
       statList(r),

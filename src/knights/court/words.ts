@@ -6,7 +6,7 @@
  * The long memory keeps the id, so never change one or use it again. None can be the id of a competition.
  */
 export const MATTER_NAMES = {
-  leftAtHome: 'being left at home', backPay: 'the wages', quarrel: 'the quarrel', tiredLegs: 'a week off', plaque: 'the plaque', enough: 'how things have been', thanks: 'returning a favour', lastSeason: 'the last season',
+  leftAtHome: 'being left at home', backPay: 'the wages', quarrel: 'the quarrel', tiredLegs: 'a week off', plaque: 'the plaque', enough: 'how things have been', thanks: 'returning a favour', lastSeason: 'the last season', askWord: 'a promise',
   turnip: 'the turnip', snoring: 'the snoring', bellRope: 'the bell rope', portrait: 'the portrait', wedding: 'the wedding', gooseBed: 'the goose',
 } as const;
 export type MatterId = keyof typeof MATTER_NAMES;
@@ -26,6 +26,7 @@ export const COURT_WORDS = {
   costs: (crowns: number, has: number): string => `Costs ${crowns} crowns and you have ${has}`,
   dull: (renown: number): string => `Costs ${renown} renown, which you haven\u2019t got`,
   away: (names: string): string => `${names} can\u2019t ride this week`,
+  word: 'A promise. Break it and everybody at home sees',
   remembers: (names: string): string => `${names} will remember`,
   everyone: 'Everybody',
   notice: (first: string, more: number): string => (more ? `At court: ${first} and ${more} more` : `At court: ${first}`),

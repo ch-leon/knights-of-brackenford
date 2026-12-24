@@ -1,7 +1,7 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, isOpen, legsIn, makeUp, oathOn, retiring, sendAway, whyLoyal, type Desk, type Game, type OpenScreen } from '../../game';
+import { asSeen, giveRaise, isOpen, legsIn, makeUp, oathOn, retiring, sendAway, whyLoyal, wordOn, type Desk, type Game, type OpenScreen } from '../../game';
 import { knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { AMBITIONS, isRestless, LOYALTY, LOYALTY_NAMES, loyaltyWord, MEANS } from '../../loyalty';
 import { weeksUntil } from '../../tourney';
@@ -9,7 +9,7 @@ import { argument, knownAs, learns, OATHS, sulking } from '../../people';
 import { crowns, face } from '../faces';
 import { signed } from '../marks';
 import { button, screen, toned } from '../parts';
-import { oathWords, statList, traitList, yearsText } from '../people';
+import { oathWords, promiseWords, statList, traitList, yearsText } from '../people';
 import { legsText, LEGS_WORDS, list, plural } from '../words';
 
 const where = (game: Game, k: HouseKnight): HTMLElement => {
@@ -24,10 +24,10 @@ function tie(k: HouseKnight, all: readonly HouseKnight[]): HTMLElement[] {
   return [el('p', { class: 'kh-tie' }, feeling === 'rivals' ? el('b', { text }) : toned(feeling === 'friends' ? 'good' : 'bad', text), ` ${TOGETHER[feeling]}`)];
 }
 
-/** Who to show first: anybody with something to say about an oath, or whoever is at the top. */
+/** Who to show first: anybody with something to say about an oath or a promise, or whoever is at the top. */
 function upset(game: Game): HouseKnight {
   const { knights } = game.house, at = (now: string): HouseKnight | undefined => knights.find((k) => oathOn(game, k)?.now === now);
-  return at('sulking') ?? at('atRisk') ?? knights[0]!;
+  return knights.find((k) => wordOn(game, k)?.atRisk) ?? at('sulking') ?? at('atRisk') ?? knights[0]!;
 }
 
 /** How old they are, and what that means. */
@@ -88,6 +88,19 @@ function promise(desk: Desk<Game>, k: HouseKnight, draw: () => void): HTMLElemen
     el('div', { class: 'kh-row' }, o.now === 'kept' ? toned('good', 'Kept so far') : toned('bad', o.now === 'sulking' ? `Broken. Won’t train for ${plural(o.weeks, 'week')}` : `Will be broken when the week ends. That means ${plural(OATHS.sulk, 'week')} of sulking`), pay.node)];
 }
 
+/** What you promised them, how long you have, and the raise if it was one. */
+function wordTo(desk: Desk<Game>, k: HouseKnight, draw: () => void): HTMLElement[] {
+  const game = desk.game(), w = wordOn(game, k);
+  if (!w) return [];
+  const { raise } = w, give = raise === null ? [] : [button('Give the raise', () => {
+    const done = giveRaise(desk.game(), k.id);
+    if (done.ok) { desk.set(done.game); desk.say(`${k.name} has the raise you promised, and has told the horse.`); } else desk.say(done.message);
+    draw();
+  }, { note: `${raise} more a week, for good` }).node];
+  return [el('h3', { text: 'You gave your word' }), promiseWords(w),
+    el('div', { class: 'kh-row' }, w.atRisk ? toned('bad', 'Will be broken when this week ends. Everybody at home will see') : el('span', { text: w.weeks === 1 ? 'Settled when this week ends' : `${plural(w.weeks, 'week')} to go` }), ...give)];
+}
+
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
   let shown = about && knightIn(desk.game().house, about) ? about : upset(desk.game()).id, sure = false, asked: Asked = 'nothing';
   const rows = el('div', { class: 'kh-roster', attrs: { role: 'group', 'aria-label': 'Your knights' } }), card = el('section', { class: 'kn-card kh-knight' }), purse = el('span');
@@ -106,17 +119,20 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
         desk.say(`${k.name} has gone. That saves ${k.wage} crowns a week.${next ? ` ${next.name} gets the bed.` : ''}`);
       } else desk.say(done.message);
       draw();
-    }, { kind: 'careful', note: sure && k.finds?.length ? `Takes ${list(k.finds.map((f) => f.name))} too` : `Saves ${k.wage} crowns a week` });
+    }, { kind: 'careful', note: k.promise?.id === 'stay' ? 'Breaks your word to them' : sure && k.finds?.length ? `Takes ${list(k.finds.map((f) => f.name))} too` : `Saves ${k.wage} crowns a week` });
     const may = letGo(house, k.id);
     go.block(may.ok ? null : may.message);
-    const { record: r } = k;
+    // A promise that is about to be broken comes first, so nobody has to look for it.
+    const { record: r } = k, word = wordTo(desk, k, draw), late = wordOn(game, k)?.atRisk === true;
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
+      ...(late ? word : []),
       yearsOfTheirs(game, k),
       loyaltyOf(game, k, asked, (next) => { asked = next; draw(); card.querySelector<HTMLElement>('.kh-loyal .kn-btn')?.focus({ preventScroll: true }); card.querySelector('.kh-why')?.scrollIntoView({ block: 'nearest' }); }),
       wantOf(k),
       legsOf(game, k),
       ...promise(desk, k, draw),
+      ...(late ? [] : word),
       statList(k),
       el('p', { class: 'kn-soft', text: 'Archery makes no difference in a joust. Everything else does.' }),
       ...traitList(k.traits),

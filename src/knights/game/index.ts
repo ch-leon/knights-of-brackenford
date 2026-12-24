@@ -16,6 +16,7 @@ export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, ridesIn, type Keeps
 export { atGate, findHome, livingHere, placesFor, sendOn, takeIn, turnUp, type LodgersState } from './lodgers';
 export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hiring';
 export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathStanding, type Plan } from './oaths';
+export { aboutToBreak, brokenBySale, doubts, givePromise, giveRaise, keepWord, leavesOut, promisesFor, promiseTerms, promiseWorth, refusesPromise, takesPlaceOf, wordOn, type WordStanding } from './promises';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
 export { houseOfRider, rivalsOf } from './houses';
