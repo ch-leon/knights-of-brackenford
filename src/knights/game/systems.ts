@@ -4,6 +4,7 @@ import type { DutiesState, HouseState, Town } from '../house';
 import type { FeastState } from '../feast';
 import type { Keep } from '../keep';
 import type { LiegeState } from '../liege';
+import type { Memory } from '../memory';
 import type { NeighboursState } from '../neighbours';
 import type { QuestState } from '../quests';
 import type { Hosting } from '../hosting';
@@ -19,6 +20,7 @@ import { hosting } from './hosting';
 import { keep } from './keep';
 import { keepsakes, type KeepsakesState } from './keepsakes';
 import { liege } from './liege';
+import { memory } from './memory';
 import { neighbours } from './neighbours';
 import { quests } from './quests';
 import { lodgers, type LodgersState } from './lodgers';
@@ -54,13 +56,14 @@ export interface Game {
   banner: BannerState;
   stranger: StrangerState;
   feast: FeastState;
+  memory: Memory;
 }
 
 /** Any one of the systems. `house` is not among them: it is what they all stand on. */
 type AnySystem = { [K in Exclude<keyof Game, 'house'>]: System<Game, K> }[Exclude<keyof Game, 'house'>];
 
 /** Steps that share a place in the week run in this order. Mornings run the other way, so the Crier reads what the competitions did before they clear it, and the keep adds to a new season's calendar once there is one. */
-export const SYSTEMS: readonly AnySystem[] = [village, keep, competitions, hosting, circuit, crier, keepsakes, quests, neighbours, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
+export const SYSTEMS: readonly AnySystem[] = [memory, village, keep, competitions, hosting, circuit, crier, keepsakes, quests, neighbours, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
 
 /** Every screen there is. The house's own come first. */
 export const SCREENS: readonly ScreenDef<Game>[] = [...HOUSE_SCREENS, ...SYSTEMS.flatMap((s) => s.screens ?? [])];
