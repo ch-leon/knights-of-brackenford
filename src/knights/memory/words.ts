@@ -16,6 +16,9 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   served: ({ by }) => `${by} has given you another season.`,
   spent: ({ by, to, about }) => `${by} sent ${to} out exhausted${about ? `, to ${about}` : ''}.`,
   wish: ({ by, about }) => `${by} ${about}.`,
+  ranOut: ({ by, to, other }) => `${by} let the contract with ${to} run out${other ? `, and ${other} paid to have them` : ', and they left'}.`,
+  noContract: ({ by, to }) => `${by} let the contract with ${to} run out, and kept them on without a word.`,
+  underpaid: ({ by, to }) => `${by} paid ${to} much less than they are worth now, all season.`,
   kept: ({ by, to }) => `${by} kept your word to ${to}.`,
   broke: ({ by, to }) => `${by} broke your word to ${to}.`,
 };

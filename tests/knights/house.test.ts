@@ -93,7 +93,7 @@ describe('the week', () => {
   it('runs in one order, however the steps were handed over', () => {
     const extra = [spy('homecoming', 'quests'), spy('prizes', 'competitions'), spy('shops', 'village'), spy('second prizes', 'competitions')];
     expect(WEEK_ORDER).toEqual(['village', 'training', 'healing', 'wages', 'competitions', 'quests', 'season']);
-    expect(weekSteps(extra).map((s) => s.id)).toEqual(['rent', 'shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'wage-review', 'patrons', 'beds']);
+    expect(weekSteps(extra).map((s) => s.id)).toEqual(['rent', 'shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'patrons', 'beds']);
     expect(endWeek<Game>({ house: start(), seen: [] }, extra).seen).toEqual(['shops', 'prizes', 'second prizes', 'homecoming']);
     expect(() => weekSteps([spy('wages', 'wages')])).toThrow('Two week steps are called wages');
   });
@@ -226,14 +226,10 @@ describe('wages', () => {
     expect(lines(week(h), 'stat').length).toBeGreaterThan(0);
   });
 
-  it('are looked at once a season, and only go up', () => {
-    const better = giveXp({ ...start(), crowns: 5000 }, 'pip', 900, 'a very long book', 'book');
-    const h = weeks(better, 11), after = week(h), was = knightIn(h, 'pip')!, now = knightIn(after, 'pip')!;
-    expect(was.wage).toBe(7);
-    expect(now.wage).toBeGreaterThan(was.wage);
-    expect(now.wage).toBeLessThan(askingWage(now));
-    expect(lines(after, 'raise').some((l) => l.knightId === 'pip')).toBe(true);
-    for (const k of after.knights) expect(k.wage).toBeGreaterThanOrEqual(knightIn(h, k.id)!.wage);
+  it('stay where they were signed, however good somebody gets', () => {
+    const better = giveXp({ ...start(), crowns: 5000 }, 'pip', 900, 'a very long book', 'book'), after = weeks(better, 12);
+    expect(askingWage(knightIn(after, 'pip')!)).toBeGreaterThan(knightIn(after, 'pip')!.wage);
+    for (const k of after.knights) expect(k.wage).toBe(knightIn(better, k.id)!.wage);
   });
 });
 

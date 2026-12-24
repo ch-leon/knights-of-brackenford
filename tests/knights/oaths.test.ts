@@ -1,11 +1,12 @@
 // Oaths with small print (src/knights/people/oaths.ts, src/knights/game/oaths.ts): who asks for one, what breaks each, and what an argument costs.
 import { describe, expect, it } from 'vitest';
+import { signedForGood } from './forGood';
 import { CHECKS, gameFrom, asksFor, hireSworn, makeUp, OPENS, newGame, nextWeek, oathOn, refusesOath, saveOf, SCREENS, sendParty, takeOn, wouldBreak, enterCompetition, type Game } from '../../src/knights/game';
 import { knightIn, letGo, nameOffers, trainingRate, turnOf, type HouseKnight } from '../../src/knights/house';
 import { EARNED_NAMES, isOathId, makeRecruit, OATH_IDS, OATH_TEXT, oathOf, OATHS, sulking, TRAITS, ORDERS, type Facts, type OathId, type Recruit, type Sworn } from '../../src/knights/people';
 import type { Offer } from '../../src/knights/tourney';
 
-const startNew = (seed = 7): Game => { const g = newGame({ seed, name: 'House Test', colours: 'lastlight-teal' }); return { ...g, house: { ...g.house, crowns: 5000, renown: 50 } }; };
+const startNew = (seed = 7): Game => { const g = signedForGood(newGame({ seed, name: 'House Test', colours: 'lastlight-teal' })); return { ...g, house: { ...g.house, crowns: 5000, renown: 50 } }; };
 const start = startNew;
 const weeksOn = (g: Game, n: number): Game => (n > 0 ? weeksOn(nextWeek(g), n - 1) : g);
 const must = <T extends { ok: true; game: Game } | { ok: false; message: string }>(done: T): Game => { if (!done.ok) throw new Error(done.message); return done.game; };

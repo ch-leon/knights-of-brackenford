@@ -1,5 +1,6 @@
 // src/knights/game/hiring.ts — the hiring board in the house game: who is at the gate this week, and taking one on.
 // The people are made in src/knights/people/, and what hiring does to the house is hire() in src/knights/house/.
+import { CONTRACTS, feeFor, type Length } from '../contracts';
 import { hire, turnOf, wageBill, type HouseState } from '../house';
 import { nextWeek as boardNextWeek, openBoard, type HiringBoard, type Known, type Recruit } from '../people';
 import { diceFor } from '../quests/dice';
@@ -13,11 +14,11 @@ export type HiringState = HiringBoard;
 
 const known = (h: HouseState): readonly Known[] => [...h.knights, ...h.waiting];
 
-/** Hire somebody off the board: the fee goes, they move in, and their place stays empty until next week. */
-export function takeOn(game: Game, recruitId: string): { ok: true; game: Game } | { ok: false; message: string } {
+/** Hire somebody off the board for this many seasons: the fee goes, they move in, and their place stays empty until next week. */
+export function takeOn(game: Game, recruitId: string, seasons: Length = CONTRACTS.usual): { ok: true; game: Game } | { ok: false; message: string } {
   const c = game.hiring.candidates.find((o) => o.recruit.id === recruitId);
   if (!c) return { ok: false, message: 'They have already moved on.' };
-  const done = hire(game.house, c.recruit);
+  const done = hire(game.house, { ...c.recruit, fee: feeFor(c.recruit.fee, seasons) }, seasons);
   return done.ok ? { ok: true, game: { ...game, house: done.house, hiring: { ...game.hiring, candidates: game.hiring.candidates.filter((o) => o !== c) } } } : done;
 }
 

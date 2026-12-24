@@ -10,13 +10,14 @@ import { makeRecruit, ORDERS, trait } from '../../src/knights/people';
 import { TOURNEY_TUNING } from '../../src/knights/tourney';
 import { open } from '../../src/knights/ui/screens/knights';
 import { StubNode, stubDocument } from '../ui/stubDom';
+import { signedForGood } from './forGood';
 import { PLANS, play } from './gameBots';
 
 vi.mock('../../src/knights/ui/faces', () => ({ face: () => new StubNode('span'), statIcon: () => new StubNode('span'), crowns: (n: number) => new StubNode('span', String(n)) }));
 vi.mock('../../src/knights/joust/canvas', () => ({ toCanvas: () => new StubNode('canvas') }));
 
 const YOURS = 'lastlight-teal';
-const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: YOURS });
+const start = (seed = 7): Game => signedForGood(newGame({ seed, name: 'Brackenford', colours: YOURS }));
 const us = (...people: string[]): Party => ({ house: YOURS, people });
 const get = (g: Game, id: string): HouseKnight => knightIn(g.house, id)!;
 const having = (g: Game, id: string, change: Partial<HouseKnight>): Game => ({ ...g, house: { ...g.house, knights: g.house.knights.map((k) => (k.id === id ? { ...k, ...change } : k)) } });
@@ -83,7 +84,8 @@ describe('what moves it', () => {
     expect(whyLoyal(g, get(g, 'aldous'))).toEqual([{ text: "You didn't pay Aldous. Season 1, week 1.", points: -10, double: true }]);
   });
   it('pleases whoever rides in the Grand Tourney, win or lose, and hurts whoever was good enough and left out', () => {
-    let g = skipTo(start(), 12);
+    // Paid what he is worth, so that nothing else moves him.
+    let g = having(skipTo(start(), 12), 'cael', { wage: 99 });
     g = { ...g, circuit: { ...g.circuit, points: { ...g.circuit.points, torra: 9999, cael: 9998 } }, house: { ...g.house, crowns: 900 } };
     const before = Object.fromEntries(g.house.knights.map((k) => [k.id, k.loyalty.now])), rode = ride(g, 'grand', ['torra']);
     expect(get(rode, 'torra').loyalty.now).toBe(before.torra! + 5);

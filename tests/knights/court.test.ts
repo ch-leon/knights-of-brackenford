@@ -10,9 +10,10 @@ import { COMPETITIONS } from '../../src/knights/tourney';
 import { COURT_CSS } from '../../src/knights/ui/courtStyle';
 import { comfortProblems } from '../../src/knights/ui/rules';
 import { mean, PLANS, play } from './gameBots';
+import { signedForGood } from './forGood';
 
 const YOURS = 'lastlight-teal';
-const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: YOURS });
+const start = (seed = 7): Game => signedForGood(newGame({ seed, name: 'Brackenford', colours: YOURS }));
 const weeksOn = (g: Game, n: number): Game => (n > 0 ? weeksOn(nextWeek(g), n - 1) : g);
 const rich = (g: Game): Game => ({ ...g, house: { ...g.house, crowns: 5000, renown: 100, owed: 0 } });
 function saved(game: Game): Game {
@@ -89,7 +90,7 @@ describe('somebody in their last season', () => {
 
 describe('every matter', () => {
   const about: Partial<Record<MatterId, [string, string[]]>> = {
-    leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], lastSeason: ['cael', ['pip']], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
+    leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], lastSeason: ['cael', ['pip']], contract: ['cael', []], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
     portrait: ['quill', ['cael', 'torra']], wedding: ['joan', ['pip']], gooseBed: ['cael', ['torra']],
   };
   it('has a name for "why?", and no two things share one id', () => {

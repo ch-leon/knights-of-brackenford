@@ -5,6 +5,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
+import type { Contract } from '../contracts/contracts';
 import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
 import type { GearFind } from '../quests';
@@ -27,8 +28,10 @@ export interface HouseKnight extends Figure {
   ceilings: Stats;
   /** Ids into people/traits.ts, one or two. */
   traits: readonly string[];
-  /** Crowns, every week. Looked at again when a season ends. */
+  /** Crowns, every week. It only changes with a new contract. */
   wage: number;
+  /** How long they are yours for (src/knights/contracts/). */
+  contract: Contract;
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;

@@ -2,10 +2,11 @@
 import { STAT_NAMES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import { afterHiring, asksFor, hasSaid, hireSworn, isOpen, refusesOath, takeOn, type Desk, type Game, type OpenScreen } from '../../game';
+import { CONTRACT_WORDS, CONTRACTS, feeFor, LENGTHS, type Length } from '../../contracts';
 import { hire, HOUSE, overallOf, type HouseState } from '../../house';
 import { keyStats, learns, OATHS, type Candidate, type Recruit } from '../../people';
 import { crowns, face } from '../faces';
-import { button, screen, toned } from '../parts';
+import { button, picker, screen, toned } from '../parts';
 import { oathWords, statList, traitList, yearsText } from '../people';
 import { list, plural } from '../words';
 
@@ -17,11 +18,11 @@ export function standing(h: HouseState, r: Pick<Recruit, 'overall'>): string {
 export const staying = (c: Pick<Candidate, 'weeksLeft'>): string => (c.weeksLeft <= 1 ? 'Leaves at the end of this week' : `Here for ${plural(c.weeksLeft - 1, 'more week')} after this one`);
 
 export function open(desk: Desk<Game>): OpenScreen {
-  let shown: string | null = desk.game().hiring.candidates[0]?.recruit.id ?? null, joined: Recruit | null = null;
+  let shown: string | null = desk.game().hiring.candidates[0]?.recruit.id ?? null, joined: Recruit | null = null, seasons: Length = CONTRACTS.usual;
   const rows = el('div', { class: 'kh-roster' }), card = el('section', { class: 'kn-card kh-knight', attrs: { 'aria-live': 'polite' } }), purse = el('span'), beds = el('span'), right = el('div', { class: 'kh-row' });
 
   function take(r: Recruit, sworn = false): void {
-    const before = desk.game(), done = (sworn ? hireSworn : takeOn)(before, r.id);
+    const before = desk.game(), done = (sworn ? hireSworn : takeOn)(before, r.id, seasons);
     if (!done.ok) { desk.say(done.message); return; }
     joined = r; desk.set(done.game);
     // No fee is taken for somebody the save has never heard of.
@@ -49,13 +50,16 @@ export function open(desk: Desk<Game>): OpenScreen {
       return;
     }
     if (!c) { card.replaceChildren(el('p', { text: 'The gate is quiet. Somebody new turns up every week.' })); return; }
-    const r = c.recruit, oath = asksFor(desk.game(), r), may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
+    const r: Recruit = { ...c.recruit, fee: feeFor(c.recruit.fee, seasons) }, asked = asksFor(desk.game(), c.recruit), oath = asked && { ...asked, fee: feeFor(asked.fee, seasons) }, may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
+    const long = picker('How long', LENGTHS.map((n) => ({ id: String(n) as '1' | '2' | '3', label: CONTRACT_WORDS.seasons(n) })), (id) => { seasons = Number(id) as Length; draw(); });
+    long.show(String(seasons) as '1' | '2' | '3');
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(r, r.house, 84), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}` }), el('p', { text: yearsText(r.age) }), el('p', { text: `Rated ${r.overall}${learns(r.age) ? `, could reach ${r.potential}` : ''}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} ${r.mount.name ? `Rides ${r.mount.name}` : 'Rides a horse with no name'}, a ${r.mount.coat}.` }))),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wages go from ', crowns(bill.from), ' to ', crowns(bill.to), ' a week'),
         ...(can ? [weeks < 2 ? toned('bad', weeks ? 'That leaves only 1 week of wages in the purse' : 'That leaves less than a week of wages in the purse') : el('span', { text: `That leaves ${weeks} weeks of wages in the purse` })] : []), el('span', { class: 'kn-soft', text: `${staying(c)}.` })),
+      el('div', { class: 'kh-row' }, long.node, el('span', { class: 'kn-soft', text: 'This season counts as one, unless it is nearly over. Longer costs more now, and keeps the wage where it is.' })),
       ...(can && squeezed && free <= house.waiting.length ? [toned('bad', `${squeezed.name} was promised a bed, and this could be it.`)] : []),
-      ...(oath ? [el('h3', { text: `Will come for ${oath.saved} crowns less, if you swear to this` }), oathWords(oath.id), el('p', { class: 'kn-soft', text: `Break it and they won’t train for ${OATHS.sulk} weeks, and the house loses ${OATHS.shame} renown.` })] : []),
+      ...(oath ? [el('h3', { text: `Will come for ${r.fee - oath.fee} crowns less, if you swear to this` }), oathWords(oath.id), el('p', { class: 'kn-soft', text: `Break it and they won’t train for ${OATHS.sulk} weeks, and the house loses ${OATHS.shame} renown.` })] : []),
       ...traitList(r.traits),
       statList(r),
       el('p', { class: 'kn-soft', text: `${r.order}s need these most: ${list(keyStats(r.order).slice(0, 3).map((s) => STAT_NAMES[s]))}. Archery makes no difference in a joust.` }),

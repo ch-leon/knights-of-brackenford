@@ -34,6 +34,8 @@ export const MOVES: Readonly<Partial<Record<FactKind, { points: number; who: 'by
   wish: { points: 15, who: 'by' },
   kept: { points: 12, who: 'to' },
   broke: { points: -20, who: 'to' },
+  noContract: { points: -6, who: 'to' },
+  underpaid: { points: -5, who: 'to' },
   granted: { points: 2, who: 'to', each: true },
   refused: { points: -3, who: 'to', each: true },
   unanswered: { points: -3, who: 'to', each: true },
@@ -52,7 +54,7 @@ export interface Leaning {
 }
 export const LEANINGS: Readonly<Record<AmbitionId, Leaning>> = {
   glory: { ready: true, likes: ['daredevil', 'giant-killer', 'hothead', 'perfectionist'], orders: ['Crusader', 'Berserker', 'Paladin'], ages: { to: 30 }, cares: (f) => f.about === 'grand' },
-  money: { ready: true, likes: ['expensive-tastes', 'lone-wolf'], not: ['works-for-pie'], orders: ['Commander', 'Berserker'], ages: { from: 35 }, cares: (f) => f.what === 'unpaid' },
+  money: { ready: true, likes: ['expensive-tastes', 'lone-wolf'], not: ['works-for-pie'], orders: ['Commander', 'Berserker'], ages: { from: 35 }, cares: (f) => f.what === 'unpaid' || f.what === 'underpaid' },
   name: { ready: true, likes: ['show-off', 'crowd-darling'], not: ['no-fuss'], orders: ['Archer', 'Squire'], ages: { to: 30 }, cares: (f) => f.what === 'leftOut' },
   company: { ready: true, likes: ['team-player', 'sunny', 'mother-hen', 'homebody'], not: ['lone-wolf'], orders: ['Cleric', 'Templar'], cares: (f) => f.what === 'served' },
   // These two wait for the captain (#146) and for pages (#148).

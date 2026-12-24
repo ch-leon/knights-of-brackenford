@@ -1,6 +1,7 @@
 // Signature moves: asking for something in a joust, what each move is worth, how winning earns one, and a
 // competition remembering that it has been spent.
 import { describe, expect, it } from 'vitest';
+import { signedForGood } from './forGood';
 import {
   askable, CALLS, counterTo, fullCallOf, ridePass, SIDES, simulateJoust, startJoust, tellOf, withAsk,
   type CallPlan, type Effect, type FullCall, type Jouster, type JoustMatch,
@@ -195,7 +196,7 @@ describe('a career', () => {
   };
   /** Send whoever is free to every joust, for this many weeks. The first knight a competition will have rides, and uses a move as soon as they can. */
   function play(weeks: number): { game: Game; news: string[]; used: number } {
-    let g = newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' }), used = 0;
+    let g = signedForGood(newGame({ seed: 7, name: 'Brackenford', colours: 'lastlight-teal' })), used = 0;
     const news: string[] = [];
     for (let w = 0; w < weeks; w++) {
       for (const offer of onThisWeek(g).filter((o) => (COMPETITION_NUMBERS[o.competition].sport ?? 'joust') === 'joust')) {

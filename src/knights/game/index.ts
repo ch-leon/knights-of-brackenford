@@ -4,6 +4,7 @@ export * from './competitions';
 export { latest, type CrierState } from './crier';
 export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';
 export { retiring, saidSo } from './ageing';
+export { askOf, contractsEnding, freeKnights, goingAnyway, inTalks, isUnderpaid, lengthsOf, signAgain, termsFor, whyNoTalk, wouldHave, type ContractsState, type FreeKnight, type Terms } from './contracts';
 export { askDuty } from './duties';
 export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
 export * from './game';

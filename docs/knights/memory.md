@@ -47,6 +47,9 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `granted` | You said yes to them at the [morning court](court.md) | 1 |
 | `refused` | You said no | −1 |
 | `unanswered` | You never answered | −1 |
+| `ranOut` (scar) | Their [contract](contracts.md) ran out and they left | −2 |
+| `noContract` | It ran out, and they stayed a season more | −2 |
+| `underpaid` | A season ended, and they are worth 1.4 times their wage | −1 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
 - **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,

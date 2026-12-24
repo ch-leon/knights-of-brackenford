@@ -1,12 +1,13 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, isOpen, legsIn, makeUp, oathOn, retiring, sendAway, whyLoyal, type Desk, type Game, type OpenScreen } from '../../game';
-import { knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
+import { asSeen, inTalks, isOpen, isUnderpaid, legsIn, makeUp, oathOn, retiring, sendAway, whyLoyal, type Desk, type Game, type OpenScreen } from '../../game';
+import { askingWage, knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { AMBITIONS, isRestless, LOYALTY, LOYALTY_NAMES, loyaltyWord, MEANS } from '../../loyalty';
 import { weeksUntil } from '../../tourney';
 import { argument, knownAs, learns, OATHS, sulking } from '../../people';
 import { crowns, face } from '../faces';
+import { contractText } from './contract';
 import { signed } from '../marks';
 import { button, screen, toned } from '../parts';
 import { oathWords, statList, traitList, yearsText } from '../people';
@@ -36,9 +37,10 @@ function yearsOfTheirs(game: Game, k: HouseKnight): HTMLElement {
   return el('p', {}, last ? toned('mixed', text) : text);
 }
 
-/** For the list: whether they are tired or, if not, whether this is their last season. */
+/** For the list: whether their contract is ending, whether they are tired or, if not, whether this is their last season. */
 function inShort(game: Game, id: string): string {
-  const legs = legsIn(game, id);
+  const legs = legsIn(game, id), k = knightIn(game.house, id);
+  if (k && (k.contract.over || inTalks(game, k))) return 'contract ending';
   return retiring(game, id) && (legs === 'fresh' || legs === 'fine') ? 'last season' : LEGS_WORDS[legs].toLowerCase();
 }
 
@@ -72,6 +74,13 @@ function reasonsFor(game: Game, k: HouseKnight, asked: Asked, ask: (next: Asked)
 function wantOf({ loyalty: { wants } }: HouseKnight): HTMLElement {
   const { short, how, double } = AMBITIONS[wants];
   return el('div', { class: 'kh-want' }, el('p', {}, 'Wants most: ', el('b', { text: short })), el('p', { class: 'kn-soft', text: `${how} ${double}` }));
+}
+
+/** How long they are yours for, and the way to a new contract once they will talk about one. */
+function contractOf(desk: Desk<Game>, k: HouseKnight): HTMLElement {
+  const game = desk.game(), text = contractText(game, k), met = k.contract.met !== undefined, talks = inTalks(game, k);
+  return el('div', { class: 'kh-row' }, talks || k.contract.over ? toned('bad', met ? `${text} Another house has met the release price.` : text) : el('span', { text }), ...(k.contract.release && !met ? [el('span', { class: 'kn-soft', text: `Release price ${k.contract.release} crowns` })] : []),
+    ...(talks ? [button('Talk about a new one', () => desk.go('contract', k.id), { note: 'See what they ask' }).node] : []));
 }
 
 /** What you swore to them, how it is going, and the way out of it. */
@@ -113,6 +122,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
       yearsOfTheirs(game, k),
+      contractOf(desk, k),
       loyaltyOf(game, k, asked, (next) => { asked = next; draw(); card.querySelector<HTMLElement>('.kh-loyal .kn-btn')?.focus({ preventScroll: true }); card.querySelector('.kh-why')?.scrollIntoView({ block: 'nearest' }); }),
       wantOf(k),
       legsOf(game, k),
@@ -122,7 +132,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       ...traitList(k.traits),
       ...tie(k, house.knights),
       el('p', { text: r.ridden ? `Won ${r.won} of ${plural(r.ridden, 'joust')} and put ${r.unhorsings} on the ground.` : 'Has not ridden for you yet.' }),
-      el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
+      el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(isUnderpaid(k) ? [toned('bad', `Worth ${askingWage(k)} now, and minds it as each season ends`)] : []), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
     );
   }
   draw();

@@ -49,7 +49,6 @@ export const WORDS = {
   found: (name: string, find: string): string => `${name} kept ${find}`,
   left: (title: string): string => `${title} packed a bag and left`,
   retired: (title: string): string => `${title} has ridden a last season and gone home for good`,
-  raise: (name: string, from: number, to: number): string => `${name} now asks ${to} crowns a week, up from ${from}`,
   village: 'Work in the village',
   keep: 'Rent from the keep\'s lands',
   sold: (building: string): string => `The ${building} came down, and some of it was sold`,

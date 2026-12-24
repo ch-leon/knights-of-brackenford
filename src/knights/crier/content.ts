@@ -141,8 +141,8 @@ export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, Crier
     goat: { head: '{name} names the day', under: '{note}. There is talk of a goat, and a chair facing it.' },
   },
   raise: {
-    plain: { head: '{name} wants more money', under: '{note}. The steward has gone very quiet.' },
-    word: { head: '{name} "would like a word"', under: '{note}. That was the word.' },
+    plain: { head: '{name} gets more money', under: '{note}. The steward has gone very quiet.' },
+    word: { head: '{name} "had a word"', under: '{note}. That was the word.' },
   },
   fit: {
     plain: { head: '{name} back on feet', under: 'The infirmary has asked for its blanket back.' },

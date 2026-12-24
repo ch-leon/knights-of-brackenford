@@ -2,6 +2,7 @@
 // it up to them. What each oath is and how it is checked is src/knights/people/oaths.ts. It is kept on the knight
 // (`oath`), and its share of the week belongs to hiring.ts, so there is nothing here for systems.ts to list.
 import { feelingBetween, overAnOath } from '../bonds';
+import { CONTRACTS, feeFor, type Length } from '../contracts';
 import { atHome, bonded, change, hire, knightIn, note, remember, spend, turnOf, whereabouts, type HouseKnight, type HouseState, type WeekStep } from '../house';
 import { argument, OATH_TEXT, oathOf, OATHS, sulking, type Breach, type Facts, type OathOffer, type Recruit, type Sworn } from '../people';
 import { diceFor } from '../quests/dice';
@@ -51,15 +52,15 @@ export function refusesOath(game: Game, offer: OathOffer, r: { id: string; order
 }
 
 /** Take somebody off the board on their terms: a smaller fee, and your word. */
-export function hireSworn(game: Game, recruitId: string): Done {
+export function hireSworn(game: Game, recruitId: string, seasons: Length = CONTRACTS.usual): Done {
   const recruit = game.hiring.candidates.find((c) => c.recruit.id === recruitId)?.recruit, offer = recruit && asksFor(game, recruit);
   if (!recruit) return { ok: false, message: 'They have already moved on.' };
   if (!offer) return { ok: false, message: 'They haven\u2019t asked for anything.' };
   const message = refusesOath(game, offer, recruit);
   if (message) return { ok: false, message };
-  const done = hire(game.house, { ...recruit, fee: offer.fee });
+  const done = hire(game.house, { ...recruit, fee: feeFor(offer.fee, seasons) }, seasons);
   if (!done.ok) return done;
-  const oath: Sworn = { id: offer.id, since: turnOf(game.house), saved: offer.saved };
+  const oath: Sworn = { id: offer.id, since: turnOf(game.house), saved: feeFor(recruit.fee, seasons) - feeFor(offer.fee, seasons) };
   return { ok: true, game: { ...game, house: swear(done.house, recruitId, oath), hiring: { ...game.hiring, candidates: game.hiring.candidates.filter((c) => c.recruit !== recruit) } } };
 }
 

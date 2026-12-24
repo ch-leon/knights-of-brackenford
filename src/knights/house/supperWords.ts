@@ -223,12 +223,12 @@ export const SUPPER_LINES: Readonly<Record<SupperTopic, Readonly<Record<string, 
     cook: { say: '{name} has left, and nobody has told the cook. There is a lot of stew.' },
     pie: { say: '{name} has gone. We cut the pie the same as always, and then nobody wanted the spare bit. Then {other} did.' },
   },
-  /** At a season's end, when they ask for more. */
+  /** They have just signed for more than they were on. */
   raise: {
-    sum: { say: '{name} did a sum on the table in gravy. It came out as more money.' },
+    sum: { say: '{name} did a sum on the table in gravy. It came out as more money, and you signed it.' },
     better: { say: '"I\'m not greedy," says {name}. "I\'m just better than I was."' },
     chair: { say: '{other} asked what {name} is on these days. "A chair," said {name}.' },
-    tastes: { by: ['expensive-tastes'], say: '{name} needs the extra for velvet. {name} says it as if it were bread.' },
+    tastes: { by: ['expensive-tastes'], say: '{name} is spending the extra on velvet. {name} says it as if it were bread.' },
   },
   /** Out of the infirmary. */
   fit: {

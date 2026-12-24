@@ -2,13 +2,14 @@
 // competitions as it ends, and write in time for the next one. The rules are in src/knights/neighbours/.
 import { isHouseId } from '../../art/knights';
 import { turnOf } from '../house';
-import { FEELING_LIMITS, hearResult, LETTER_IDS, NEIGHBOUR_IDS, neighboursStep, startNeighbours } from '../neighbours';
+import { FEELING_LIMITS, hearResult, LETTER_IDS, NEIGHBOUR_IDS, neighboursStep, startNeighbours, withdrawOffers } from '../neighbours';
+import { goingAnyway } from './contracts';
 import { isOpen, OPENS } from './opening';
 import { postWaiting } from './post';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
-const [LOW, HIGH] = FEELING_LIMITS, WRITE = neighboursStep<Game>();
+const [LOW, HIGH] = FEELING_LIMITS, WRITE = neighboursStep<Game>(goingAnyway);
 const isNeighbour = (n: unknown): boolean => isRecord(n) && typeof n.house === 'string' && isHouseId(n.house) && (NEIGHBOUR_IDS as readonly unknown[]).includes(n.who)
   && Number.isInteger(n.feeling) && (n.feeling as number) >= LOW && (n.feeling as number) <= HIGH;
 const isPost = (p: unknown): boolean => isRecord(p) && (LETTER_IDS as readonly unknown[]).includes(p.letter) && typeof p.house === 'string' && Number.isInteger(p.turn) && isRecord(p.details);
@@ -22,5 +23,7 @@ export const neighbours: System<Game, 'neighbours'> = {
   ) : 'not an object'),
   // The letter on the mat waits for the Post page to open, and nobody else writes until then. What they saw before that is forgotten.
   steps: [{ ...WRITE, run: (game, at) => (at.turn + 1 < OPENS.post ? game : WRITE.run({ ...game, neighbours: game.competitions.ridden.reduce(hearResult, game.neighbours) }, at)) }],
+  // Somebody may have said they are retiring after the offer was made.
+  morning: (game) => ({ ...game, neighbours: withdrawOffers(game.neighbours, goingAnyway(game)) }),
   screens: [{ id: 'letters', label: 'Post', place: 'home', when: (game) => isOpen(game, 'post'), hello: 'post', waiting: postWaiting, load: () => import('../ui/screens/letters') }],
 };
