@@ -11,7 +11,7 @@ import { renderIcon } from '../src/art/appIcon';
 import { exportFilename, exportSave, importSave, pickSaveFile } from '../src/core/save';
 import { createNewGame, SAVE_VERSION } from '../src/core/state';
 import config from '../capacitor.config';
-import { PWA_MANIFEST, brandIndexHtml } from '../src/brandBuild';
+import { PWA_MANIFEST, brandIndexHtml, openHouseHtml } from '../src/brandBuild';
 
 // #363: the game's name, short name, colours and logo live in src/brand.ts, and every
 // place a player sees them reads from there. Today's values are SuperCOOKED's Big Coach
@@ -253,5 +253,17 @@ describe('icons', () => {
     const lettered = renderIcon(192, withBrand({ iconLetters: 'FM', colors: { ...BRAND.colors, app: '#102030' } }));
     expect(at(lettered, 192, 0, 0)).toEqual([0x10, 0x20, 0x30]);
     expect(lettered).not.toEqual(plain);
+  });
+});
+
+describe('the build that opens on the house game (OPEN_HOUSE, .github/workflows/pages.yml)', () => {
+  it('goes to #house before the game loads', () => {
+    const html = openHouseHtml(INDEX_HTML);
+    const jump = html.indexOf("location.replace('#house')");
+    expect(jump).toBeGreaterThan(-1);
+    expect(jump).toBeLessThan(html.indexOf('/src/main.ts'));
+  });
+  it('leaves every other build at the front page', () => {
+    expect(brandIndexHtml(INDEX_HTML)).not.toContain('#house');
   });
 });

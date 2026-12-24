@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { formatBuildLabel } from './src/ui/buildInfo';
 import { claudeDirIgnored } from './src/utils/devWatch';
 import { minifyCssConsts } from './src/utils/cssMinify';
-import { PWA_MANIFEST, brandIndexHtml } from './src/brandBuild';
+import { PWA_MANIFEST, brandIndexHtml, openHouseHtml } from './src/brandBuild';
 import { resolveMatchPreview } from './src/match/preview';
 import { platformFromEnv } from './src/platform';
 
@@ -26,6 +26,8 @@ const native = process.env.NRL_NATIVE === '1';
 // NRL_PLATFORM without NRL_NATIVE=1 throws, by design: a web build can't be labelled an app.
 const platform = platformFromEnv(process.env);
 const matchPreview = resolveMatchPreview(process.env.NRL_MATCH_PREVIEW_LENGTH);
+// OPEN_HOUSE=1 (pages.yml): the bare address opens Knights (`#house`), not the rugby game. Web builds only.
+const openHouse = !native && process.env.OPEN_HOUSE === '1';
 const base = native ? '/' : (process.env.BASE_PATH ?? '/');
 
 // Build label (N7, GitHub #181): the date and the short SHA of the commit being
@@ -137,7 +139,7 @@ export default defineConfig(({ command }) => ({
     // The brand (#363): index.html's %BRAND_*% placeholders, for the dev server and the build.
     {
       name: 'nrl-brand-html',
-      transformIndexHtml: { order: 'pre', handler: (html) => brandIndexHtml(html) },
+      transformIndexHtml: { order: 'pre', handler: (html) => brandIndexHtml(openHouse ? openHouseHtml(html) : html) },
     },
     VitePWA({
       // #89: no service worker in the native Android or iPhone build. The APK ships the build
