@@ -31,17 +31,25 @@ NRL Sim's own issues, sites and releases are not part of this project.
    for Knights work also open the lab or screen at phone size (844×390) and say in the PR
    what you tried and what you didn't. Screenshots go in the PR or the CI artifact, never
    in a commit (`CLAUDE.md`, **Screenshots**).
-5. **Play-test.** Knights has no live site. Give Leon the address to open after `npm run dev`
-   (such as `http://localhost:5173/#house`) and one line on what to try. Bugs he finds
-   are batched into one fix-up PR.
-6. **Merge.** The rule written for NRL Sim is that the PM bot merges PRs that are green and
-   checker-approved ("CHECKER VERDICT: APPROVE" from an independent checker) without waiting
-   for Leon, and tells him only if a merge breaks something. **Open: Leon hasn't said whether
-   that applies to Knights.** Until he does, leave the PR open and ready unless he has told
-   you to merge. Post one short update, and stay quiet when nothing changed.
-7. **Release.** Knights has no releases yet. The deploy, Android, balance and nightly QA
-   workflows came with the fork and are switched off on GitHub. Leave them off, never push a
-   `vX.Y.Z` tag, and don't follow `docs/deployment.md`: it is about NRL Sim's sites.
+5. **Play-test.** `main` publishes itself to https://ch-leon.github.io/knights-of-brackenford/,
+   which opens straight on the house game. Once your change is there, give Leon that link and
+   one line on what to try. Before that, the address after `npm run dev` is
+   `http://localhost:5173/#house`. Bugs he finds are batched into one fix-up PR.
+6. **Merge.** Merge a PR once its checks pass, without waiting for Leon (his decision,
+   24 December 2026). Tell him only if a merge breaks something. Before you merge:
+   - Go by a finished, successful `check` on the newest commit. `webkit` must have passed too,
+     or show as skipped, which is normal on a Knights-only PR. "No conflicts" alone can mean
+     that no checks have started.
+   - Read the PR's description for anything it has to wait for, and leave it if Leon has asked
+     to look first.
+   - Use a merge commit, not a squash, so PRs stacked on it stay clean.
+   - A merge goes live within minutes, whether or not `main`'s own checks pass. If it breaks
+     something, fix or revert it straight away.
+
+   This covers merging only. Something the bible marks Decided still needs Leon's say-so to change.
+7. **Release.** Knights has no releases yet. Of the workflows that came with the fork, only CI
+   and the GitHub Pages one (`pages.yml`) are on. Leave the others off and never push a `vX.Y.Z`
+   tag: the rest of `docs/deployment.md` is about NRL Sim's sites.
 
 In every PR that changes the game, update the `docs/knights/` page for that system, and the
 cut-over plan when a step is finished or changes. A new product decision goes in the
