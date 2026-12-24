@@ -1,6 +1,7 @@
 // src/labs/knights/villageCast.ts — the knights on the village map: where each one is drawn, what
 // they are doing there, and their half-size sprites.
 import { building, CLIPS, frameCount, knightFrame, SIZES, type BuildingId, type HouseId, type Mode, type Someone, type State } from '../../art/knights';
+import { PixelBuffer } from '../../art/pixel';
 import type { Village } from '../../knights/village';
 import { reduce } from '../art/chibi/scale';
 import { toCanvas } from './canvas';
@@ -31,6 +32,14 @@ export interface Actor {
   state: State; mode: Mode; frame: number;
   /** Village time they last left somewhere pleased with themselves. */
   cheered: number;
+  /** Nodded off, on their feet or in the saddle. */
+  asleep?: boolean;
+}
+
+/** How somebody goes about things, if it isn't how the rules have it. See villageHabits.ts. */
+export interface Manner {
+  asleep(r: Village['residents'][number]): boolean;
+  walk(r: Village['residents'][number], to: { gx: number; gy: number }): { gx: number; gy: number; halt: boolean };
 }
 
 /** Which frame a clip shows after so many milliseconds. */
@@ -52,7 +61,7 @@ export class Cast {
   cheer(id: string, ms: number): void { const a = this.actors.find((k) => k.id === id); if (a) a.cheered = ms; }
 
   /** Catch up with the village. `ms` is village time, `dt` how much of it has passed since the last picture. */
-  follow(v: Village, ms: number, dt: number): void {
+  follow(v: Village, ms: number, dt: number, manner?: Manner): void {
     if (this.actors.length !== v.residents.length || v.residents.some((r, i) => r.id !== this.actors[i].id)) {
       this.actors.length = 0;
       for (const r of v.residents) this.actors.push({ id: r.id, gx: r.x + 0.5, gy: r.y + 0.5, right: true, at: null, spot: 0, indoors: false, state: 'idle', mode: 'foot', frame: 0, cheered: -Infinity });
@@ -67,29 +76,33 @@ export class Cast {
       // Each keeps to their own side of the road, so a crowd doesn't stack up into one knight.
       let gx = r.x + 0.5 + ((i % 3) - 1) * 0.17, gy = r.y + 0.5 + ((i % 4) - 1.5) * 0.13;
       const act = place && ACTS[place.id], was = a.indoors;
-      a.indoors = !!place && !act; a.mode = 'foot';
+      a.indoors = !!place && !act; a.mode = 'foot'; a.asleep = !!act && !!manner?.asleep(r);
+      let halt = false;
       const beat = ms + i * 137;
       if (place && act) {
         const s = act.spots[a.spot % act.spots.length];
         gx = place.gx + s.u; gy = place.gy + s.v; a.state = act.state;
         if (act.state === 'lanceCharge') {
+          if (a.asleep) { a.gx = gx; a.gy = gy; a.mode = 'mounted'; a.right = true; a.state = 'idle'; a.frame = frameAt('idle', beat / 2); return; }
           const lap = (ms / LAP_MS + a.spot * 0.7) % 2, home = lap > 1, w = building(place.id).w - 2.6;
           gx += (home ? 2 - lap : lap) * w; a.mode = 'mounted'; a.right = !home; a.state = home ? 'walk' : 'lanceCharge';
           a.frame = home ? Math.floor(beat / 70) % 8 : 2 + (Math.floor(beat / 65) % 8);
           a.gx = gx; a.gy = gy; return;
         }
       }
+      if (!place && manner) ({ gx, gy, halt } = manner.walk(r, { gx, gy }));
       const dx = gx - a.gx, dy = gy - a.gy, near = Math.hypot(dx, dy);
       if (was || near > 3.5) { a.gx = gx; a.gy = gy; } else {
         // The rules move in tenths of a second; ease between them.
         const k = 1 - Math.exp(-dt / 90); a.gx += dx * k; a.gy += dy * k;
       }
-      const moving = r.doing.kind === 'walk' || near > 0.12;
+      const moving = (r.doing.kind === 'walk' && !halt) || near > 0.12;
       if (moving && Math.abs(dx - dy) > 0.02) a.right = dx - dy > 0;
-      if (moving) { a.state = 'walk'; a.frame = Math.floor(beat / 62) % frameCount('walk'); return; }
+      if (moving) { a.asleep = false; a.state = 'walk'; a.frame = Math.floor(beat / 62) % frameCount('walk'); return; }
       if (act) a.right = act.spots[a.spot % act.spots.length].right;
       else a.state = ms - a.cheered < CHEER_MS ? 'cheer' : 'idle';
-      a.frame = frameAt(a.state, a.state === 'cheer' ? ms - a.cheered : beat);
+      if (a.asleep) a.state = 'idle';
+      a.frame = frameAt(a.state, a.state === 'cheer' ? ms - a.cheered : a.asleep ? beat / 2 : beat);
     });
   }
 }
@@ -132,3 +145,10 @@ export class Sprites {
 
 /** Where the ground under a half-size sprite is. */
 export const feet = (mode: Mode): { x: number; y: number } => ({ x: Math.floor(SIZES[mode].x / 2), y: Math.floor(SIZES[mode].y / 2) });
+
+/** Cut a half-size sprite off at the ground and centre it on the feet, which is how the village stands small things. */
+export function standing(full: PixelBuffer, mode: Mode): PixelBuffer {
+  const { x, y } = SIZES[mode], out = new PixelBuffer(x, y / 2 + 1);
+  out.blit(reduce(full, 2));
+  return out;
+}

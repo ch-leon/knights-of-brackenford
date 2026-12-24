@@ -1,14 +1,13 @@
 // src/knights/ui/homecoming.ts — knights coming home through the village, and the prizes that stay. A win is a ride
 // up the south road with the prize on a cart; a beating is a muddy walk with the horse in tow. It looks for new
 // results itself each time the village comes back into view, so every kind of competition gets one.
-import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, SIZES, type KeepsakePose } from '../../art/knights';
-import { noise2, PixelBuffer } from '../../art/pixel';
+import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, type KeepsakePose } from '../../art/knights';
+import { noise2, type PixelBuffer } from '../../art/pixel';
 import { el } from '../../ui/dom';
 import { gridToScreen } from '../../world/iso';
-import { reduce } from '../../labs/art/chibi/scale';
 import { toCanvas } from '../../labs/knights/canvas';
-import { frameAt, type Actor } from '../../labs/knights/villageCast';
-import { Critters, type Critter } from '../../labs/knights/villageCritters';
+import { frameAt, standing, type Actor } from '../../labs/knights/villageCast';
+import { Critters, roam, type Critter } from '../../labs/knights/villageCritters';
 import type { Company, VillageStage } from '../../labs/knights/villageStage';
 import { asSeen, CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, type Desk, type Game } from '../game';
 import { processionAt, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
@@ -32,13 +31,6 @@ function picture(key: string, paint: () => PixelBuffer): HTMLCanvasElement {
 }
 const prize = (pose: KeepsakePose): HTMLCanvasElement => picture(JSON.stringify(pose), () => keepsakeArt(pose));
 
-/** Somewhere to be for a while, then a dash to somewhere else, all from the clock. */
-function roam(ms: number, seed: number, reach: number, beatMs: number): { dx: number; dy: number; right: boolean; dashing: boolean } {
-  const beat = ms / beatMs, n = Math.floor(beat), part = Math.min(1, (beat - n) * 4), at = (k: number, axis: number): number => (noise2(k, seed + axis, 311) - 0.5) * 2 * reach;
-  const [ax, ay, bx, by] = [at(n, 0), at(n, 1), at(n + 1, 0), at(n + 1, 1)];
-  return { dx: ax + (bx - ax) * part, dy: ay + (by - ay) * part, right: bx - ax > by - ay, dashing: part < 1 };
-}
-
 /** The prizes at home, as they are at this moment. `leave` is the one still on its cart. */
 export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], leave: KeepsakeId | null): Critter[] {
   const out: Critter[] = [], turn = turnOf(game.house);
@@ -46,7 +38,7 @@ export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], l
     const home = HOMES[id];
     if (!home || id === leave) continue;
     const { gx, gy, roams } = home, put = (image: HTMLCanvasElement, dx = 0, dy = 0, right = true): void => { out.push({ gx: gx + dx, gy: gy + dy, right, image }); };
-    if (id === 'goose') { const r = roam(ms, 7, roams!, 2600); put(prize({ id, honk: r.dashing || Math.floor(ms / 260) % 9 === 0 }), r.dx, r.dy, r.right); }
+    if (id === 'goose') { const r = roam(ms, 7, roams!, 2600); out.push({ gx: gx + r.dx, gy: gy + r.dy, right: r.right, goose: true, image: prize({ id, honk: r.dashing || Math.floor(ms / 260) % 9 === 0 }) }); }
     else if (id === 'pig') { const r = roam(ms, 19, roams!, 5200); put(prize({ id, step: r.dashing ? Math.floor(ms / 120) % 4 : 0 }), r.dx, r.dy, r.right); }
     else if (id === 'goat') put(prize({ id, chew: Math.floor(ms / 340) % 5 < 2 }));
     else if (id === 'cheese') {
@@ -57,13 +49,6 @@ export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], l
       put(Math.floor(ms / 270) % 3 ? hens[1]!.down : hens[1]!.up, -0.05, 0.34, true);
     } else put(prize(id === 'cup' ? { id } : { id: 'mask' }));
   }
-  return out;
-}
-
-/** Cut a half-size sprite off at the ground and centre it on the feet, which is how the village stands small things. */
-function standing(full: PixelBuffer, mode: 'foot' | 'mounted'): PixelBuffer {
-  const half = reduce(full, 2), { x, y } = SIZES[mode], cx = x / 2, out = new PixelBuffer(cx * 2, y / 2 + 1);
-  out.blit(half);
   return out;
 }
 
