@@ -43,7 +43,7 @@ export const GAME_CSS = `
 
 /* Words that come and go */
 .kh .kh-say { position: absolute; z-index: 5; top: calc(60px + env(safe-area-inset-top, 0px)); left: 50%; max-width: min(420px, 60%); padding: 8px 14px; border: 1px solid var(--kn-line); border-radius: 10px; background: var(--kn-ink); pointer-events: none; }
-.kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px) + var(--kh-trouble, 0px)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
+.kh .kh-steward { position: absolute; z-index: 4; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px) + var(--kh-foot)); width: max-content; max-width: min(460px, 62%); display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 6px; border: 1px solid var(--kn-line); border-radius: 12px; background: var(--kn-ink); pointer-events: none; }
 .kh :is(.kh-say, .kh-steward) { opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s 160ms; }
 .kh :is(.kh-say, .kh-steward).is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
 /* On a page the strip lies over the title bar, clear of everything there is to press or read below it. */
@@ -59,9 +59,15 @@ export const GAME_CSS = `
 .kh .kh-trouble { position: absolute; z-index: 6; inset: auto 0 0; display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 14px; padding: 4px var(--kn-side-r) calc(4px + env(safe-area-inset-bottom, 0px)) var(--kn-side-l); background: var(--kn-ink); border-top: 2px solid var(--kn-bad); }
 .kh .kh-trouble .kn-btn { flex: none; } .kh .kh-trouble > span { min-width: 0; line-height: 1.25; }
 @media (max-width: 700px) { .kh .kh-trouble { gap: 8px; } .kh .kh-trouble .kn-btn { max-width: 8.5em; padding: 4px 10px; } .kh .kh-trouble > span { font-size: var(--kn-text-small); } }
-/* Everything else ends above it, so it never covers a button. The shell keeps --kh-trouble at its height. */
-.kh > :is(.kh-over, .kh-village) { bottom: var(--kh-trouble, 0px); }
-.kh .kh-fill > :is(.jl, .oc, .pj) { height: calc(100dvh - var(--kh-trouble, 0px)); }
+/* Everything else ends above it, so it never covers a button. The shell keeps --kh-trouble at its height. Whatever
+   is at the foot leaves room for the home bar, and so does the strip: --kh-foot tucks the one behind the other. */
+.kh { --kh-foot: max(0px, calc(var(--kh-trouble, 0px) - env(safe-area-inset-bottom, 0px))); }
+.kh > :is(.kh-over, .kh-village) { bottom: var(--kh-foot); }
+.kh .kh-fill > :is(.jl, .oc, .pj) { height: calc(100dvh - var(--kh-foot)); }
+/* With no buttons under them these scroll right to the foot, so the last line needs that room too. */
+.kh :is(.kn-screen > .kn-body:last-child:not(:has(> .kn-lt)), .kh-panel-body:has(+ .kh-panel-foot:empty)) { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+/* On the shortest phones that leaves a contest too little height for Larger text, so what is said elsewhere goes: whose turn it is and how to win, and each move's hint. */
+@media (max-height: 340px) and (orientation: landscape) { .kh:has(> .kh-trouble:not([hidden])) :is(.pj-dock > .pj-prompt, .oc-move > small:last-child) { display: none; } }
 
 /* The title */
 .kh .kh-front { position: absolute; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 10px var(--kn-side-r) 10px var(--kn-side-l); }
