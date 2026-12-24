@@ -6,6 +6,7 @@ import { ordinal } from '../../utils/ordinal';
 import { finishWeek, invite, newCircuit, placings, pointsShort, TOURNEY_TUNING, type Circuit, type Competition } from '../tourney';
 import { afterTheWeek } from './legs';
 import { onThisWeek, raceIn, ridersNow } from './competitions';
+import { prizesWon } from './houses';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
@@ -41,7 +42,8 @@ function champion(c: Competition): Line[] {
 function addUp(game: Game): Game {
   const { house, competitions: { ridden } } = game, offers = onThisWeek(game), rivals = ridersNow(game), grand = offers.some((o) => o.competition === 'grand');
   const { circuit, missed, elsewhere } = finishWeek(game.circuit, { seed: house.seed, number: house.week, offers, ridden, rivals: grand ? invite(rivals, raceIn(game), []) : rivals, yours: house.colours });
-  const after = { ...game, circuit, legs: afterTheWeek(game.legs, house, rivals, ridden, elsewhere ? [...missed, elsewhere] : missed) }, lines = [...standingNews(game, after), ...missed.flatMap(champion)];
+  // The next county pays nobody. A tourney of your own is yours to pay for, whoever wins it.
+  const after = { ...prizesWon(game, [...ridden, ...missed]), circuit, legs: afterTheWeek(game.legs, house, rivals, ridden, elsewhere ? [...missed, elsewhere] : missed) }, lines = [...standingNews(game, after), ...missed.flatMap(champion)];
   return lines.length ? { ...after, house: note(house, ...lines) } : after;
 }
 

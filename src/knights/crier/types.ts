@@ -24,6 +24,8 @@ export interface CrierWeek {
   competitions?: readonly Competition[];
   /** `quests.news` after `endWeek()`. */
   quests?: readonly News[];
+  /** What the other houses have been up to, a line or two, already written. */
+  elsewhere?: readonly string[];
   /** Earlier editions, oldest first, so the paper doesn't repeat itself. The last few are enough. */
   back?: readonly Edition[];
 }
@@ -56,6 +58,8 @@ export interface Edition {
   lead: Story;
   /** Smaller stories, best first. Often none. */
   others: readonly Story[];
+  /** "Comings and goings": what the rival houses did. Missing when they did nothing worth printing. */
+  elsewhere?: readonly string[];
   /** What the week did to the purse and the name of the house. */
   crowns: Change;
   renown: Change;

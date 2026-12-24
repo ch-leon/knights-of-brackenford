@@ -34,10 +34,21 @@ export function metHouse(ledger: RivalLedger, rivalId: string, houseOf: HouseOf)
   const house = houseOf(rivalId);
   return house === null ? 0 : againstHouse(ledger, house, houseOf).met;
 }
-/** Jousts against a house, and how many of them your knights won. Riders who have retired from it still count. */
+/** The jousts against somebody since they came to the house they are in, or retired from. */
+function since({ met, won, before = {} }: RivalRecord): Pick<RivalRecord, 'met' | 'won'> {
+  return Object.values(before).reduce((n, b) => ({ met: n.met - b.met, won: n.won - b.won }), { met, won });
+}
+/** Jousts against a house, and how many of them your knights won. Riders who have retired from it, or have moved since, still count for what they rode there. */
 export function againstHouse(ledger: RivalLedger, house: HouseId, houseOf: HouseOf): Pick<RivalRecord, 'met' | 'won'> {
-  const all = Object.entries(ledger.rivals).filter(([id, r]) => (houseOf(id) ?? r.retired) === house);
-  return { met: all.reduce((n, [, r]) => n + r.met, 0), won: all.reduce((n, [, r]) => n + r.won, 0) };
+  const all = Object.entries(ledger.rivals).flatMap(([id, r]) => [...((houseOf(id) ?? r.retired) === house ? [since(r)] : []), ...(r.before?.[house] ? [r.before[house]] : [])]);
+  return { met: all.reduce((n, r) => n + r.met, 0), won: all.reduce((n, r) => n + r.won, 0) };
+}
+/** They have left this house for another. Their record and any feud go with them, and what you learnt of the old house stays with it. */
+export function moveRival(ledger: RivalLedger, id: string, from: HouseId): RivalLedger {
+  const r = ledger.rivals[id];
+  if (!r) return ledger;
+  const here = since(r), was = r.before?.[from];
+  return { ...ledger, rivals: { ...ledger.rivals, [id]: { ...r, before: { ...r.before, [from]: { met: here.met + (was?.met ?? 0), won: here.won + (was?.won ?? 0) } } } } };
 }
 
 /** They have ridden their last. Nobody feuds with somebody's grandmother, but what you learnt of their house you keep. */

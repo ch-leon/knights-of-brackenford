@@ -225,7 +225,7 @@ describe('a career', () => {
     }
     expect(game.house.season).toBe(3);
     const wins = Object.entries(game.competitions.rivalWays!);
-    expect(wins.length).toBeGreaterThan(10); expect(wins.every(([id]) => id.startsWith('rival-'))).toBe(true);
+    expect(wins.length).toBeGreaterThan(10); expect(wins.some(([id]) => game.house.knights.some((k) => k.id === id))).toBe(false);
   });
 
   it('opens a house saved before there were any moves', () => {

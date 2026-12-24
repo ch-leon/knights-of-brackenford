@@ -10,6 +10,7 @@ import { answerLetter, type Answered, type LetterId } from '../neighbours';
 import { EARNED_NAMES } from '../people';
 import type { Competition, CompetitionResult, Offer } from '../tourney';
 import { canEnter, finishedIn, onThisWeek, ratedFor, whyNot } from './competitions';
+import { joinRivals } from './houses';
 import { heavy } from './legs';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -134,9 +135,10 @@ export function sendAway(game: Game, id: string): { ok: true; game: Game } | { o
 
 /** Answer a neighbour's letter, and remember it if that sold them a knight. Screens use this, never `answerLetter`. */
 export function answerPost(game: Game, letter: LetterId, choice: number): Answered<Game> {
-  const post = game.neighbours.post.find((p) => p.letter === letter), done = answerLetter(game, letter, choice), id = post?.offer?.knightId;
-  if (!done.ok || !post || !id || knightIn(done.game.house, id)) return done;
-  return { ...done, game: putOnRecord(done.game, [{ what: 'sold', by: ours(game), to: ours(game, id), other: { house: post.house, people: [] }, weight: WEIGHTS.sold }], game) };
+  const post = game.neighbours.post.find((p) => p.letter === letter), done = answerLetter(game, letter, choice), id = post?.offer?.knightId, sold = id ? knightIn(game.house, id) : undefined;
+  if (!done.ok || !post || !id || !sold || knightIn(done.game.house, id)) return done;
+  // They really go there, and you will meet them again.
+  return { ...done, game: putOnRecord(joinRivals(done.game, sold, post.house, post.offer!.crowns)?.game ?? done.game, [{ what: 'sold', by: ours(game), to: ours(game, id), other: { house: post.house, people: [] }, weight: WEIGHTS.sold }], game) };
 }
 
 const isParty = (p: unknown): boolean => isRecord(p) && isHouseId(p.house) && Array.isArray(p.people) && p.people.every((id) => typeof id === 'string');
