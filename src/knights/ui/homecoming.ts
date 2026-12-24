@@ -1,14 +1,13 @@
 // src/knights/ui/homecoming.ts — knights riding out and coming home through the village, and the prizes that stay.
 // A win is a ride up the south road with the prize on a cart; a beating is a muddy walk with the horse in tow. It
 // looks for new rides itself each time the village comes back into view, so every quest and competition gets them.
-import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, SIZES, type KeepsakePose } from '../../art/knights';
-import { noise2, PixelBuffer } from '../../art/pixel';
+import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, type KeepsakePose } from '../../art/knights';
+import { noise2, type PixelBuffer } from '../../art/pixel';
 import { el } from '../../ui/dom';
 import { gridToScreen } from '../../world/iso';
-import { reduce } from '../../labs/art/chibi/scale';
 import { toCanvas } from '../../labs/knights/canvas';
-import { frameAt, type Actor } from '../../labs/knights/villageCast';
-import { Critters, type Critter } from '../../labs/knights/villageCritters';
+import { frameAt, standing, type Actor } from '../../labs/knights/villageCast';
+import { Critters, roam, type Critter } from '../../labs/knights/villageCritters';
 import type { Company, VillageStage } from '../../labs/knights/villageStage';
 import { asSeen, CHEESE_BITES, cheeseBites, keepsakesIn, ridesIn, type Desk, type Game, type Ride } from '../game';
 import { processionAt, type Cargo, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
@@ -36,13 +35,6 @@ function picture(key: string, paint: () => PixelBuffer): HTMLCanvasElement {
 }
 const prize = (pose: KeepsakePose): HTMLCanvasElement => picture(JSON.stringify(pose), () => keepsakeArt(pose));
 
-/** Somewhere to be for a while, then a dash to somewhere else, all from the clock. */
-function roam(ms: number, seed: number, reach: number, beatMs: number): { dx: number; dy: number; right: boolean; dashing: boolean } {
-  const beat = ms / beatMs, n = Math.floor(beat), part = Math.min(1, (beat - n) * 4), at = (k: number, axis: number): number => (noise2(k, seed + axis, 311) - 0.5) * 2 * reach;
-  const [ax, ay, bx, by] = [at(n, 0), at(n, 1), at(n + 1, 0), at(n + 1, 1)];
-  return { dx: ax + (bx - ax) * part, dy: ay + (by - ay) * part, right: bx - ax > by - ay, dashing: part < 1 };
-}
-
 /** The prizes at home, as they are at this moment. `leave` is the one still on its cart. */
 export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], leave: Cargo | null): Critter[] {
   const out: Critter[] = [], turn = turnOf(game.house);
@@ -50,7 +42,7 @@ export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], l
     const home = HOMES[id];
     if (!home || id === leave) continue;
     const { gx, gy, roams } = home, put = (image: HTMLCanvasElement, dx = 0, dy = 0, right = true): void => { out.push({ gx: gx + dx, gy: gy + dy, right, image }); };
-    if (id === 'goose') { const r = roam(ms, 7, roams!, 2600); put(prize({ id, honk: r.dashing || Math.floor(ms / 260) % 9 === 0 }), r.dx, r.dy, r.right); }
+    if (id === 'goose') { const r = roam(ms, 7, roams!, 2600); out.push({ gx: gx + r.dx, gy: gy + r.dy, right: r.right, goose: true, image: prize({ id, honk: r.dashing || Math.floor(ms / 260) % 9 === 0 }) }); }
     else if (id === 'pig') { const r = roam(ms, 19, roams!, 5200); put(prize({ id, step: r.dashing ? Math.floor(ms / 120) % 4 : 0 }), r.dx, r.dy, r.right); }
     else if (id === 'goat') put(prize({ id, chew: Math.floor(ms / 340) % 5 < 2 }));
     else if (id === 'cheese') {
@@ -62,13 +54,6 @@ export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], l
     } else if (id === 'egg') put(prize({ id, rock: [0, 1, 0, -1, 0, 1, 0, 0][Math.floor(ms / 150) % 32] ?? 0 }));
     else put(prize({ id }));
   }
-  return out;
-}
-
-/** Cut a half-size sprite off at the ground and centre it on the feet, which is how the village stands small things. */
-function standing(full: PixelBuffer, mode: 'foot' | 'mounted'): PixelBuffer {
-  const half = reduce(full, 2), { x, y } = SIZES[mode], cx = x / 2, out = new PixelBuffer(cx * 2, y / 2 + 1);
-  out.blit(half);
   return out;
 }
 
@@ -144,7 +129,7 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
         actors.push({ ...at, id: p.party.knights[m.n]!, at: null, spot: 0, indoors: false, mode: 'mounted', cheered: 0, state, frame: m.moving ? Math.floor(p.ms / 60 + m.n * 3) % 8 : p.still ? 0 : frameAt(state, (m.cheering ?? 0) + m.n * 120) });
       } else if (m.kind === 'cart') {
         const pose: KeepsakePose = cargo === 'goose' ? { id: 'goose', honk: !p.still && Math.floor(p.ms / 300) % 3 === 0 } : cargo === 'pig' ? { id: 'pig', step: 0 } : cargo === 'goat' ? { id: 'goat', chew: false } : cargo === 'cheese' ? { id: 'cheese', bites: 0 } : cargo === 'egg' ? { id: 'egg', rock: 0 } : { id: cargo ?? 'chest' };
-        critters.push({ ...at, image: picture(`cart/${JSON.stringify(pose)}`, () => prizeCartArt(keepsakeArt(pose))), shadow: 13 });
+        critters.push({ ...at, image: picture(`cart/${JSON.stringify(pose)}`, () => prizeCartArt(keepsakeArt(pose))), shadow: 13, ...(cargo === 'goose' ? { goose: true } : {}) });
       } else if (m.kind === 'hen') critters.push({ ...at, image: Math.floor(p.ms / 140) % 2 && m.moving ? hens[0]!.down : hens[0]!.up });
       else critters.push({ ...at, image: sad(m, p.ms), shadow: m.kind === 'horse' ? 16 : 7 });
     }

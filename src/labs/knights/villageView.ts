@@ -1,10 +1,11 @@
 // src/labs/knights/villageView.ts — the village tab: the clock, the Build tray, placing, and
 // looking at a building or a knight. The rules are src/knights/village; this only asks and shows.
-import { building, GROUP_NAMES, GROUPS, HOUSES, STAT_ICONS, STAT_IDS, STAT_NAMES, type BuildingId, type HouseId } from '../../art/knights';
+import { building, isKnightId, type Someone, GROUP_NAMES, GROUPS, HOUSES, STAT_ICONS, STAT_IDS, STAT_NAMES, type BuildingId, type HouseId } from '../../art/knights';
 import {
   advance, bonusesAt, bonusesOf, BUILDABLE, checkSpot, dayOf, dayPart, effectWords, friendsOf, gainWords, move, nameOf, offerOf, openSpots, pitch, place, placedOf, refundFor,
   refusalWords, remove, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell, type Village,
 } from '../../knights/village';
+import { namedKnight } from '../../knights/house';
 import { button, choice, h, housePicker, picture } from './controls';
 import { faceOf, personOf } from './folk';
 import { FOLK, FOLK_NAMES, folkFromHash, startTown, TOWN_NAMES, TOWNS, townFromHash, type Folk, type Town } from './villageStart';
@@ -20,6 +21,8 @@ const SAY_MS = 4200;
 /** The parts of the day the lab can hold. The sun sets at a different time each season. */
 const HELD: Readonly<Record<Exclude<Hour, 'clock'>, (week: number) => number>> = { day: () => 0.4, dusk: (w) => sunsetOf(w) + 0.05, night: () => 0.94 };
 
+/** The eight have their traits here as they do in the game. */
+const whoIs = (id: string): Someone | undefined => (isKnightId(id) ? namedKnight(id, 1) : personOf(id));
 const coin = (): HTMLElement => h('i', { class: 'kv-coin', attrs: { 'aria-hidden': 'true' } });
 
 export class VillageView {
@@ -73,7 +76,7 @@ export class VillageView {
     ({ town: this.town, seed: this.seed } = townFromHash(location.hash)); this.folk = folkFromHash(location.hash); this.v = startTown(this.town, this.seed, this.folk);
     if (still) this.pace = 0;
     const art = h('canvas', { attrs: { role: 'img', 'aria-label': 'The village. Drag to look around, tap a building or a knight.' } }), words = h('canvas', { attrs: { 'aria-hidden': 'true' } });
-    this.stage = new VillageStage(art, words, house, this.v);
+    this.stage = new VillageStage(art, words, house, this.v, whoIs);
     this.stage.onTap = ({ pick, tile }) => {
       const g = this.stage.ghost;
       if (g) { const { w, h: d } = building(g.id); this.aim(Math.round(tile.x - w / 2), Math.round(tile.y - d / 2)); return; }
