@@ -1,7 +1,8 @@
 // src/knights/game/matters/knights.ts — what your own knights come to court about. Most of it is something you did,
 // read from the long memory, and all of it goes back in.
 import { feelingBetween, settled, tiesAmong } from '../../bonds';
-import { atHome, giveXp, knightIn, overallOf, SEASON, turnOf, wageBill, type HouseKnight } from '../../house';
+import { taughtBy } from '../../captain';
+import { atHome, giveXp, knightIn, overallOf, SEASON, turnOf, wageBill, type HouseKnight, type HouseState } from '../../house';
 import { strength, why, type Fact } from '../../memory';
 import { COMPETITIONS, type CompetitionId } from '../../tourney';
 import { learns } from '../../people';
@@ -161,7 +162,7 @@ export const thanks: Matter = {
     return {
       says: oneOf(game, 'You\u2019ve been good to me, and it\u2019s making me uncomfortable. Is there something I could do for you?', 'I was brought up to pay people back. Mostly for hitting me, but I think it works for this as well.'),
       answers: [
-        ...(p ? [{ say: `Teach ${p.name} everything you know.`, more: `${p.name} learns a lot`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)], also: (g: Game) => ({ ...g, house: giveXp(g.house, p.id, PRICES.lesson, `taught by ${k.name}`, 'court') }), then: `It takes ${k.name} a week. ${p.name} says it could have been a day without the stories.` }] : []),
+        ...(p ? [{ say: `Teach ${p.name} everything you know.`, more: `${p.name} learns a lot, and will look up to ${k.name}`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)], also: (g: Game) => ({ ...g, house: lesson(g.house, p.id, k) }), then: `It takes ${k.name} a week. ${p.name} says it could have been a day without the stories.` }] : []),
         { say: 'Mind the stall on market day.', crowns: wages(k, PRICES.market), away: { who: [who], title: 'Minding the stall' }, then: `${k.name} sells everything, including the stall.` },
         { say: 'You owe me nothing.', marks: [yes(who)], then: `${k.name} goes a bit red, and has to go and look at a horse.` },
       ],
@@ -182,14 +183,20 @@ export const lastSeason: Matter = {
         : 'This is my last season. My knees voted, and it wasn\u2019t close. I wanted to tell you myself.',
       answers: [
         { say: 'We\u2019ll see you off properly. Cake and everything.', crowns: -wages(k, PRICES.farewell), renown: PRICES.farewellRenown, marks: [yes(who)], then: `${k.name} says there\u2019s no need for a fuss, and hands you a list of what sort of fuss.` },
-        ...(p ? [{ say: `Teach ${p.name} what you know, while we have you.`, more: `${p.name} learns a lot`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)],
-          also: (g: Game) => ({ ...g, house: giveXp(g.house, p.id, PRICES.lesson, `taught by ${k.name}`, 'court') }), then: `${k.name} starts with how to fall off. ${p.name} turns out to know that part.` }] : []),
+        ...(p ? [{ say: `Teach ${p.name} what you know, while we have you.`, more: `${p.name} learns a lot, and will look up to ${k.name}`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)],
+          also: (g: Game) => ({ ...g, house: lesson(g.house, p.id, k) }), then: `${k.name} starts with how to fall off. ${p.name} turns out to know that part.` }] : []),
         { say: 'I\u2019m telling the whole county. They\u2019ll come to see you.', renown: PRICES.countyRenown, marks: [no(who)], then: `There are posters. ${k.name} asked for a quiet word, and has got a parade.` },
       ],
       never: { warning: `${k.name} will ride out the season and go, all the same.`, then: `${k.name} told the horse instead. The horse took it well.` },
     };
   },
 };
+/** A week of teaching. Whoever was taught looks up to their teacher from now on. */
+function lesson(h: HouseState, pupil: string, { id, name }: HouseKnight): HouseState {
+  const taught = giveXp(h, pupil, PRICES.lesson, `taught by ${name}`, 'court');
+  return { ...taught, knights: taughtBy(taught.knights, pupil, id, turnOf(h)) };
+}
+
 /**
  * Their contract ends this season and nobody has signed another. Each comes once while the talks are open, and whoever hasn't by the
  * last week gets in then. Every length, and leaving the release price out, is on their own page.

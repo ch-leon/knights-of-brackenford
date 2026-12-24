@@ -43,6 +43,7 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 |---|---|
 | `lastSeason` | They have said this is their [last season](house.md#getting-older). They come on its first morning if they are at home, and go when it ends whatever you say |
 | `contract` | Their [contract](contracts.md) ends this season. Each comes once while the talks are open. Sign them there for one season or two, or see their page for the rest |
+| `follow` | Whoever they [looked up to](captain.md) has left, they aren't Loyal, and they would like to go too |
 | `leftAtHome` | You left them out of a main event |
 | `backPay` | A week of wages went unpaid. One knight speaks for everybody |
 | `quarrel` | Two knights are Not Speaking, and each wants you to say they are right |
@@ -71,6 +72,7 @@ worked out again every time it is looked at, and never saved.
 | `away` | Those knights can't ride or train this week. Locked if one of them is out |
 | `marks` | Says who will remember it, and writes the facts. `sided(winner, loser)` is one person getting their way over another |
 | `promise` | You give whoever came your word on it. Locked, with the reason, if you can't |
+| `leaves` | That knight goes for good. Shows what it costs with whoever looks up to them |
 | `also(game)` | Anything else. Say what in `more`, because the court can't tell |
 
 - **`ends: true`** on a caller gets them in whatever the week, for something that runs out as the week ends.

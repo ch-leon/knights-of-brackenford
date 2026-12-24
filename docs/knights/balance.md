@@ -163,6 +163,34 @@ promises anything, and `liar` is the same house but promises whatever it is aske
   `plain` to 49 with 22%. It is still +4. Look at it again once contracts are in, because they change what the number does.
 - **No promise broke without a warning** in any of the 512 careers.
 
+## After the captain
+
+48 houses of each kind, with the [captain and who looks up to whom](captain.md) (piece 11). All the bots but `plain` choose a captain in week 3 and never change them.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Loyalty, average | Restless or worse |
+|---|---|---|---|---|
+| plays sensibly | 49% / 44% | 2.0 | 80 | 1% |
+| ignores everything it can | 51% / 47% | 2.9 | 60 | 10% |
+| never hires | 32% / 32% | 1.0 | 88 | 0% |
+| raises its own | 53% / 43% | 1.9 | 82 | 1% |
+| buys stars | 42% / 37% | 1.7 | 86 | 0% |
+| keeps six veterans | 29% / 32% | 1.0 | 84 | 0% |
+
+- **Loyalty went up by 1 to 3 points, not down.** Good news travels too, and most of what happens to a knight in a well run house is good. The
+  captain and heroes make whatever a house already is stronger, so they will cost more once contracts and promises give knights more to be unhappy about.
+- **Winning hardly moved.** This was measured on fewer houses than the tables above, so read a point or two as nothing.
+
+**With promises as well,** 48 houses of each kind:
+
+| A house that | First places, season 10 / career | Loyalty, average | Restless or worse | Promises kept / broken in a career |
+|---|---|---|---|---|
+| never promises (`silent`) | 52% / 45% | 79 | 1% | 0 / 0 |
+| keeps its word (`sensible`) | 50% / 44% | 81 | 1% | 9.4 / 0.7 |
+| promises anything (`liar`) | 50% / 44% | 60 | 18% | 3.5 / 14.9 |
+| ignores everything it can (`plain`) | 53% / 47% | 58 | 14% | 0 / 0 |
+
+- **The two together change neither finding.** Breaking your word costs about 20 points of loyalty, and still costs no wins.
+
 ## After the seven houses
 
 48 houses of each kind, before and after [the rival houses began to live their own week](houses.md) (piece 10). For your house, nothing

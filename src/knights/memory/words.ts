@@ -1,7 +1,7 @@
 // src/knights/memory/words.ts — how each fact is told. The names arrive ready to use, and `by` is "You" when it was you.
 import type { FactKind } from './types';
 
-export interface Told { by: string; to: string; other: string | null; about: string }
+export interface Told { by: string; to: string; other: string | null; about: string; /** Whether it was a good thing. */ good: boolean }
 
 /** An oath doesn't say what it was about. */
 const on = (about: string): string => (about ? ` about ${about}` : '');
@@ -26,6 +26,10 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   broke: ({ by, to, about }) => `${by} broke your word to ${to}${on(about)}.`,
   couldnt: ({ to, about }) => `${to} was hurt, so you couldn't keep your word${on(about)}.`,
   saw: ({ to, other, about }) => `${to} saw you break your word to ${other ?? 'somebody'}${on(about)}.`,
+  felt: ({ by, to, about, good }) => `Things went ${good ? 'well' : 'badly'} for ${about === 'captain' ? `your captain, ${by}, and ${to} felt it` : `${by}, and ${to} looks up to them`}.`,
+  heroLeft: ({ by, to }) => `${by} left the house, and ${to} looked up to them.`,
+  stoodDown: ({ by, to, other }) => `${by} made ${other ?? 'somebody else'} captain instead of ${to}.`,
+  followed: ({ by, to }) => `${by} left to follow ${to}.`,
 };
 export const WHEN = (season: number, week: number): string => `Season ${season}, week ${week}.`;
 /** For an id that isn't in the names, which would be a mistake somewhere. */

@@ -1,6 +1,7 @@
 // src/knights/game/game.ts — a whole game from its systems: starting one, turning its week, and in and out of a save.
 import { isHouseId, STAT_IDS } from '../../art/knights';
 import { FEELINGS } from '../bonds';
+import { isCaptaincy, isHero } from '../captain';
 import { isContract } from '../contracts';
 import { aged, contracted, endWeek, newHouse, NO_SPOILS, SEASON, turnOf, type HouseState, type NewHouse } from '../house';
 import { isLoyalty, newLoyalty } from '../loyalty';
@@ -41,12 +42,14 @@ export function checkHouse(v: unknown): string | null {
     && (k.oath === undefined || (isRecord(k.oath) && isOathId(k.oath.id) && Number.isInteger(k.oath.since) && isCount(k.oath.saved)))
     && (k.promise === undefined || isGivenWord(k.promise)) && (k.contract === undefined || isContract(k.contract))
     && (k.loyalty === undefined || isLoyalty(k.loyalty))
+    && (k.hero === undefined || isHero(k.hero)) && (k.captain === undefined || isCaptaincy(k.captain))
     && isRecord(k.stats) && isRecord(k.ceilings) && STAT_IDS.every((s) => Number.isFinite((k.stats as Record<string, unknown>)[s]) && Number.isFinite((k.ceilings as Record<string, unknown>)[s]));
   return firstProblem(
     [Number.isInteger(v.seed) && typeof v.name === 'string', 'no name or seed'], [typeof v.colours === 'string' && isHouseId(v.colours), 'colours nobody has'],
     [['crowns', 'renown', 'owed'].every((k) => isCount(v[k])), 'the purse is not a number'], [isCount(v.season) && (v.season as number) > 0, 'no season'],
     [isCount(v.week) && (v.week as number) >= 1 && (v.week as number) <= SEASON.weeks, 'no such week'],
     [Array.isArray(v.knights) && v.knights.length > 0 && v.knights.every(knight), 'a knight is missing something'],
+    [Array.isArray(v.knights) && v.knights.filter((k) => isRecord(k) && k.captain !== undefined).length <= 1, 'two captains'],
     [isRecord(v.hurt) && isRecord(v.busy) && Array.isArray(v.applied) && isRecord(v.diary) && isRecord(v.tally) && Array.isArray(v.seasons), 'the books are missing'],
     // Missing altogether is fine: that house was saved before there were any.
     [(v.land === undefined || isCount(v.land)) && (v.waiting === undefined || Array.isArray(v.waiting)) && (v.patrons === undefined || (isRecord(v.patrons) && Object.values(v.patrons).every(isCount))), 'what quests won makes no sense'],

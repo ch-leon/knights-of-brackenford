@@ -1,7 +1,7 @@
 // src/knights/ui/screens/contract.ts — a new contract for one of your knights: how long, with or without a release price, what
 // it costs, why they ask what they ask, and what happens if you leave it. `about` is a knight's id.
 import { el } from '../../../ui/dom';
-import { askOf, asSeen, contractsEnding, lengthsOf, promisesFor, promiseTerms, retiring, signAgain, termsFor, whyNoTalk, type Desk, type Game, type OpenScreen, type Terms } from '../../game';
+import { askOf, asSeen, contractsEnding, ifTheyWent, lengthsOf, promisesFor, promiseTerms, retiring, rippleText, signAgain, termsFor, whyNoTalk, type Desk, type Game, type OpenScreen, type Terms } from '../../game';
 import { CONTRACT_WORDS, CONTRACTS, seasonOf, type Ask, type Length } from '../../contracts';
 import { knightIn, overallOf, wageBill, type HouseKnight } from '../../house';
 import { LOYALTY_NAMES, loyaltyWord } from '../../loyalty';
@@ -43,6 +43,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const left = next ? [button(`${next.name} is waiting too`, () => { who = next.id; seasons = 2; word = undefined; draw(); }).node] : [];
     if (!k) { node.replaceChildren(screen({ title: 'Contracts', back, body: [el('p', { text: 'Nobody’s contract is ending. Everybody is yours for a while yet.' })], left })); return; }
     const lose = house.season === seasonOf(k.contract.until) && !retiring(game, k.id) ? [el('p', {}, toned('bad', `Sign nothing, and ${k.name} walks out when week 12 ends, for nothing.`))] : [];
+    const felt = lose.length ? rippleText(ifTheyWent(game, k.id) ?? []) : '';
     const top = el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.order}, rated ${overallOf(k)}. ${LOYALTY_NAMES[loyaltyWord(k.loyalty.now)]}.` }), ...(lose.length ? lose : [el('p', { text: contractText(game, k) })]), el('span', {}, 'Paid ', crowns(k.wage), ' a week now')));
     const why = whyNoTalk(game, k), ask = askOf(game, k), lengths = lengthsOf(k), status = [crowns(house.crowns)];
     if (why || !ask) { node.replaceChildren(screen({ title: 'A new contract', back, status, body: [el('section', { class: 'kn-card kh-knight' }, top, el('p', {}, toned('mixed', why ?? CONTRACT_WORDS.no.leaving(k.name))))], left })); return; }
@@ -69,7 +70,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     node.replaceChildren(screen({
       title: 'A new contract', back, status, left, right: [sign.node],
       body: [el('div', { class: 'kh-split' },
-        el('section', { class: 'kn-card kh-knight' }, top, el('h3', { text: 'Why they ask that' }), reasons(ask, k, release, terms)),
+        el('section', { class: 'kn-card kh-knight' }, top, ...(felt ? [el('p', { class: 'kh-felt' }, toned('bad', `If they go: ${felt}`))] : []), el('h3', { text: 'Why they ask that' }), reasons(ask, k, release, terms)),
         el('section', { class: 'kn-card kh-knight' },
           el('h3', { text: 'How long, after this season' }), long.node, ...(lengths.length === 1 ? [el('p', { class: 'kn-soft', text: `At ${k.age}, ${k.name} takes it one season at a time.` })] : [el('p', { class: 'kn-soft', text: 'Longer costs more to sign, and the wage can’t go up until it ends.' })]),
           el('h3', { text: 'Release price' }), free.node,

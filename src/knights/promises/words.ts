@@ -46,6 +46,7 @@ export const PROMISE_WORDS = {
   notYet: 'You can\u2019t promise that yet.',
   already: (name: string): string => `You have already given ${name} your word about something`,
   full: (most: number): string => `You have ${most} promises to keep already`,
+  leads: (name: string): string => `${name} is your captain already`,
   retiring: (name: string): string => `${name} will have retired by then`,
   noRaise: 'You never promised them one.',
   tooSoon: 'They will want it at the season\u2019s end.',

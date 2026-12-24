@@ -1,7 +1,8 @@
 // src/knights/ui/screens/knights.ts — your knights: a list down the left, one in full on the right. `about` is a knight's id.
 import { el } from '../../../ui/dom';
 import { bondText, TOGETHER } from '../../bonds';
-import { asSeen, giveRaise, inTalks, isOpen, isUnderpaid, legsIn, makeUp, oathOn, retiring, sendAway, whyLoyal, wordOn, type Desk, type Game, type OpenScreen } from '../../game';
+import { admirersOf, BECAUSE_OF, captainOf, heroOf } from '../../captain';
+import { asSeen, giveRaise, ifCaptain, ifTheyWent, inTalks, isOpen, isUnderpaid, legsIn, makeCaptain, makeUp, oathOn, retiring, rippleText, sendAway, whyLoyal, wordOn, type Desk, type Game, type OpenScreen } from '../../game';
 import { askingWage, knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
 import { AMBITIONS, isRestless, LOYALTY, LOYALTY_NAMES, loyaltyWord, MEANS } from '../../loyalty';
 import { weeksUntil } from '../../tourney';
@@ -83,6 +84,22 @@ function contractOf(desk: Desk<Game>, k: HouseKnight): HTMLElement {
     ...(talks ? [button('Talk about a new one', () => desk.go('contract', k.id), { note: 'See what they ask' }).node] : []));
 }
 
+/** Who leads, whom this one looks up to, and who looks up to them: one unhappy knight can be a problem for the whole house. */
+function following(desk: Desk<Game>, k: HouseKnight, sure: boolean, ask: (sure: boolean) => void): HTMLElement {
+  const game = desk.game(), { knights } = game.house, captain = captainOf(knights), hero = heroOf(k, knights), fans = admirersOf(k.id, knights).map((o) => o.name);
+  const choose = button(sure ? `Sure? ${k.name} for captain` : 'Make captain', () => {
+    if (captain && !sure) { ask(true); return; }
+    const done = makeCaptain(desk.game(), k.id);
+    if (done.ok) { desk.set(done.game); desk.say(`${k.name} is your captain.`); } else desk.say(done.message);
+    ask(false);
+  }, { note: captain ? `Instead of ${captain.name}` : 'You have no captain yet' });
+  return el('div', { class: 'kh-want kh-following' },
+    ...(fans.length ? [el('p', {}, el('b', { text: `${list(fans)} ${fans.length === 1 ? 'looks' : 'look'} up to ${k.name}.` }), ` They feel a third of whatever moves ${k.name}\u2019s loyalty.`)] : []),
+    ...(hero ? [el('p', { text: `Looks up to ${hero.name}, ${BECAUSE_OF[k.hero!.over]}.` })] : []),
+    captain === k ? el('p', {}, el('b', { text: 'Your captain.' }), ` Everybody feels a tenth of whatever moves ${k.name}\u2019s loyalty.`)
+      : el('div', { class: 'kh-row' }, choose.node, ...(sure ? [toned('bad', rippleText(ifCaptain(game, k.id) ?? []))] : [])));
+}
+
 /** What you swore to them, how it is going, and the way out of it. */
 function promise(desk: Desk<Game>, k: HouseKnight, draw: () => void): HTMLElement[] {
   const game = desk.game(), o = oathOn(game, k);
@@ -111,17 +128,17 @@ function wordTo(desk: Desk<Game>, k: HouseKnight, draw: () => void): HTMLElement
 }
 
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
-  let shown = about && knightIn(desk.game().house, about) ? about : upset(desk.game()).id, sure = false, asked: Asked = 'nothing';
+  let shown = about && knightIn(desk.game().house, about) ? about : upset(desk.game()).id, sure = false, leading = false, asked: Asked = 'nothing';
   const rows = el('div', { class: 'kh-roster', attrs: { role: 'group', 'aria-label': 'Your knights' } }), card = el('section', { class: 'kn-card kh-knight' }), purse = el('span');
 
   function draw(): void {
     const game = desk.game(), { house } = game, k = knightIn(house, shown) ?? house.knights[0]!;
     purse.replaceChildren(`${house.knights.length} knights, `, crowns(wageBill(house)), ' a week');
-    rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; asked = 'nothing'; draw(); } },
-      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: whereabouts(house, o.id).at === 'hurt' ? `${o.order}, hurt` : sulking(o, turnOf(house)) ? `${o.order}, sulking` : `${o.order}, ${inShort(game, o.id)}` }),
+    rows.replaceChildren(...house.knights.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === k) }, onClick: () => { shown = o.id; sure = false; leading = false; asked = 'nothing'; draw(); } },
+      face(asSeen(game, o), house.colours, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.name }), el('small', { text: `${o.captain ? 'Captain' : o.order}, ${whereabouts(house, o.id).at === 'hurt' ? 'hurt' : sulking(o, turnOf(house)) ? 'sulking' : inShort(game, o.id)}` }),
         isRestless(o.loyalty) ? toned('bad', LOYALTY_NAMES[loyaltyWord(o.loyalty.now)]) : el('small', { text: LOYALTY_NAMES[loyaltyWord(o.loyalty.now)] })))));
     const go = button(sure ? 'Sure? They won’t be back' : 'Send them away', () => {
-      if (!sure) { sure = true; draw(); return; }
+      if (!sure) { sure = true; leading = false; draw(); card.querySelector('.kh-go')?.scrollIntoView({ block: 'end' }); return; }
       const done = sendAway(desk.game(), k.id), next = house.waiting[0]; sure = false;
       if (done.ok) {
         desk.set(done.game);
@@ -132,7 +149,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const may = letGo(house, k.id);
     go.block(may.ok ? null : may.message);
     // A promise that is about to be broken comes first, so nobody has to look for it.
-    const { record: r } = k, word = wordTo(desk, k, draw), late = wordOn(game, k)?.atRisk === true;
+    const { record: r } = k, word = wordTo(desk, k, draw), late = wordOn(game, k)?.atRisk === true, felt = sure ? rippleText(ifTheyWent(game, k.id) ?? []) : '';
     card.replaceChildren(
       el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
       ...(late ? word : []),
@@ -140,6 +157,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       contractOf(desk, k),
       loyaltyOf(game, k, asked, (next) => { asked = next; draw(); card.querySelector<HTMLElement>('.kh-loyal .kn-btn')?.focus({ preventScroll: true }); card.querySelector('.kh-why')?.scrollIntoView({ block: 'nearest' }); }),
       wantOf(k),
+      following(desk, k, leading, (next) => { leading = next; sure = false; draw(); card.querySelector<HTMLElement>('.kh-following .kn-btn')?.focus({ preventScroll: true }); }),
       legsOf(game, k),
       ...promise(desk, k, draw),
       ...(late ? [] : word),
@@ -148,7 +166,8 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       ...traitList(k.traits),
       ...tie(k, house.knights),
       el('p', { text: r.ridden ? `Won ${r.won} of ${plural(r.ridden, 'joust')} and put ${r.unhorsings} on the ground.` : 'Has not ridden for you yet.' }),
-      el('div', { class: 'kh-row' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(isUnderpaid(k) ? [toned('bad', `Worth ${askingWage(k)} now, and minds it as each season ends`)] : []), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
+      ...(felt ? [el('p', { class: 'kh-felt' }, toned('bad', felt))] : []),
+      el('div', { class: 'kh-row kh-go' }, el('span', {}, 'Wage ', crowns(k.wage), ' a week'), ...(isUnderpaid(k) ? [toned('bad', `Worth ${askingWage(k)} now, and minds it as each season ends`)] : []), ...(learns(k.age) ? [el('span', { text: `${Math.max(0, TRAINING.perPoint - k.xp)} experience to the next point` })] : []), go.node),
     );
   }
   draw();
