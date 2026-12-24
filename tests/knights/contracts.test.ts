@@ -210,6 +210,11 @@ describe('the page', () => {
     const g = skipTo(start(), 8), text = (open(desk(g), 'cael').node as unknown as StubNode).textContent;
     expect(text).toContain('Sign nothing, and Cael walks out'); expect(text).toContain(`${termsFor(g, get(g, 'cael'), 2, true)!.fee} crowns now`);
   });
+  it('says that a word about staying lasts as long as the new contract', () => {
+    const node = open(desk(skipTo(start(), 8)), 'cael').node as unknown as StubNode;
+    node.all().find((n) => n.tagName.toLowerCase() === 'button' && n.textContent.includes('I won’t sell you'))!.click();
+    expect(node.textContent).toContain('before the end of season 3');
+  });
   it('says why there is nothing to sign', () => {
     const g = loyal(skipTo(start(), 8), 'cael', 5);
     expect((open(desk(g), 'cael').node as unknown as StubNode).textContent).toContain('won’t sign again');

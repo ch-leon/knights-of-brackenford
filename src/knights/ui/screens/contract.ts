@@ -75,7 +75,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
           el('h3', { text: 'How long, after this season' }), long.node, ...(lengths.length === 1 ? [el('p', { class: 'kn-soft', text: `At ${k.age}, ${k.name} takes it one season at a time.` })] : [el('p', { class: 'kn-soft', text: 'Longer costs more to sign, and the wage can’t go up until it ends.' })]),
           el('h3', { text: 'Release price' }), free.node,
           el('p', { class: 'kn-soft', text: release ? `Any house that pays you ${terms.contract.release} crowns can take ${k.name}. You would have five weeks to talk them round.` : `Nobody can take ${k.name} until it ends.` }),
-          ...(can.length ? [el('h3', { text: 'Your word, for part of the wage' }), given.node, word ? promiseWords(promiseTerms(game, k, word)) : el('p', { class: 'kn-soft', text: 'A promise makes them cheaper. Break it, and everybody at home sees.' })] : []),
+          ...(can.length ? [el('h3', { text: 'Your word, for part of the wage' }), given.node, word ? promiseWords(promiseTerms(game, k, word, word === 'stay' ? terms.contract.until : undefined)) : el('p', { class: 'kn-soft', text: 'A promise makes them cheaper. Break it, and everybody at home sees.' })] : []),
           el('p', {}, 'Wages go from ', crowns(bill), ' to ', crowns(bill - k.wage + terms.wage), ' a week.')))],
     }));
   }
