@@ -188,7 +188,7 @@ function sign(game: Game, plan: Plan, unwanted: Set<string>): Game {
     const word = G.promisesFor(g, id).filter((p) => swears(g, plan, id, p)).sort((a, b) => G.promiseWorth(g, id, b) - G.promiseWorth(g, id, a))[0];
     for (const n of [seasons, 1] as const) {
       const t = G.termsFor(g, k, n, i > 1, word);
-      if (!t || wageBill(g.house) - k.wage + t.wage > Math.max(incomeOf(g.house) * 0.9, wageBill(g.house)) || spare(g.house, 2) < t.fee) continue;
+      if (!t || wageBill(g.house) - k.wage + t.wage > Math.max(incomeOf(g.house) * 0.9, wageBill(g.house)) || spare(g.house, 3) < t.fee) continue;
       const done = G.signAgain(g, id, n, i > 1, word);
       if (done.ok) return done.game;
     }
