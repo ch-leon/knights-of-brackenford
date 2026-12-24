@@ -1,7 +1,7 @@
 // Promises (src/knights/promises/, src/knights/game/promises.ts): who takes one, what keeps and breaks each, that nothing is broken without a warning first, and the save.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  aboutToBreak, answerPost, CHECKS, doubts, enterCompetition, gameFrom, givePromise, giveRaise, hireSworn, keepWord, leavesOut, newGame, nextWeek, promisesFor, promiseTerms, promiseWorth, refusesPromise, saveOf, SCREENS, sendAway, takeOn,
+  aboutToBreak, answerPost, CHECKS, doubts, enterCompetition, gameFrom, givePromise, giveRaise, hireSworn, keepWord, leavesOut, makeCaptain, newGame, nextWeek, promisesFor, promiseTerms, promiseWorth, refusesPromise, saveOf, SCREENS, sendAway, takeOn,
   takesPlaceOf, whyLoyal, wouldBreak, type Desk, type Game,
 } from '../../src/knights/game';
 import { HOUSE, knightIn, overallOf, SEASON, turnOf, type HouseKnight } from '../../src/knights/house';
@@ -136,6 +136,11 @@ describe('the others', () => {
       }
     }
     throw new Error('Nobody ever asked to buy anybody');
+  });
+  it('being captain is kept by making them captain, and can’t be promised to whoever is already', () => {
+    const g = must(givePromise(start(), 'torra', 'captain')), led = must(makeCaptain(g, 'torra'));
+    expect(facts(led, 'kept')).toEqual([['torra']]); expect(get(led, 'torra').promise).toBeUndefined(); expect(promisesFor(led, 'torra')).not.toContain('captain');
+    expect(facts(must(makeCaptain(g, 'pip')), 'kept')).toEqual([]);
   });
   it('captain waits to be told, and does nothing for anybody promised something else', () => {
     const g = due(start(), 'torra', 'captain');

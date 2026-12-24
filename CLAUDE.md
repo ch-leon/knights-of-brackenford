@@ -39,6 +39,8 @@ several usually work at once.
 | `src/knights/memory/` | The long memory: one record of who did what to whom |
 | `src/knights/court/` | The morning court: its numbers and names. What people come about is in `src/knights/game/matters/` |
 | `src/knights/loyalty/` | How loyal your knights are, why, and the one thing each wants most |
+| `src/knights/captain/` | Your captain, and which of your knights look up to which |
+| `src/knights/promises/` | The six things you can promise a knight. Giving, keeping and breaking them is `src/knights/game/promises.ts` |
 | `src/knights/feast/` | The feast: who sits beside whom, and what comes of it |
 | `src/knights/save/` | The house save (A3) |
 | `src/knights/joust/` | The joust as a game screen (A5) |

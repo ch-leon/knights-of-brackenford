@@ -1,6 +1,7 @@
 // src/knights/game/promises.ts — promises in the house game: giving your word, what would break it, and what comes of it. The six
 // promises are in src/knights/promises/. One is kept on the knight (`promise`) until it is kept or broken, and its share of the week
 // belongs to hiring.ts, so there is nothing here for systems.ts to list. Oaths that strangers ask for are in oaths.ts.
+import { captainOf } from '../captain';
 import { atHome, knightIn, note, overallOf, SEASON, turnOf, whereabouts, type HouseKnight, type WeekStep } from '../house';
 import { WEIGHTS, type Fact } from '../memory';
 import type { Recruit } from '../people';
@@ -39,6 +40,7 @@ export function refusesPromise(game: Game, knightId: string, id: PromiseId): str
   const k = knightIn(game.house, knightId);
   if (!k) return PROMISE_WORDS.gone;
   if (!KINDS[id].ready) return PROMISE_WORDS.notYet;
+  if (id === 'captain' && captainOf(game.house.knights)?.id === k.id) return PROMISE_WORDS.leads(k.name);
   if (k.promise || k.oath) return PROMISE_WORDS.already(k.name);
   if (game.house.knights.filter((o) => o.promise).length >= PROMISES.most) return PROMISE_WORDS.full(PROMISES.most);
   return retiring(game, k.id) && runsTo(game, id, k) > game.ageing.notices[k.id]! ? PROMISE_WORDS.retiring(k.name) : null;

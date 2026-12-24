@@ -3,6 +3,7 @@ export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, we
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';
+export { ifCaptain, ifSold, ifTheyWent, makeCaptain, rippleText, type Ripple } from './captain';
 export { retiring, saidSo } from './ageing';
 export { askDuty } from './duties';
 export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';

@@ -5,6 +5,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
+import type { Captaincy, Hero } from '../captain';
 import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
 import type { GivenWord } from '../promises/types';
@@ -46,6 +47,10 @@ export interface HouseKnight extends Figure {
   loyalty: Loyalty;
   /** The one other knight they feel strongly about, if there is one. */
   bond?: Bond;
+  /** The one other knight they look up to, if there is one. */
+  hero?: Hero;
+  /** Only on the one who leads the house. */
+  captain?: Captaincy;
   /** The one condition they joined on, if you agreed to it. */
   oath?: Sworn;
   /** What you have promised them, until you keep it or break it (game/promises.ts). */

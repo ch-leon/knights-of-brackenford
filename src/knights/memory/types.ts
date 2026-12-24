@@ -2,7 +2,7 @@
 import type { HouseId } from '../../art/knights/palette';
 
 /** What happened. Each has one row in tuning.ts, one line in words.ts, and one place in the game that writes it. */
-export const FACT_KINDS = ['won', 'lost', 'leftOut', 'unpaid', 'letGo', 'sold', 'served', 'spent', 'wish', 'promised', 'kept', 'broke', 'couldnt', 'saw', 'granted', 'refused', 'unanswered'] as const;
+export const FACT_KINDS = ['won', 'lost', 'leftOut', 'unpaid', 'letGo', 'sold', 'served', 'spent', 'wish', 'promised', 'kept', 'broke', 'couldnt', 'saw', 'granted', 'refused', 'unanswered', 'felt', 'heroLeft', 'stoodDown', 'followed'] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 
 /**
@@ -25,6 +25,8 @@ export interface Fact {
   about?: string;
   /** How much it mattered on the day, from -3 to 3 and never 0. */
   weight: number;
+  /** What it did to the loyalty of whoever it was done to, for a kind where that is only known on the day. */
+  points?: number;
   /** Everybody who knows, if it is a secret. Whoever did it always knows; whoever it was done to only does if they are here. Left out, the whole land knows. */
   knows?: readonly Party[];
 }

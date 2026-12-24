@@ -46,6 +46,10 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 | They were hurt, so you couldn't keep it | −5 | Whatever the promise was about |
 | They saw you break one to somebody else | −3 | |
 | Got what they wanted most | +15 | |
+| You made somebody else captain instead of them | −15 | |
+| Whoever they [look up to](captain.md) left the house | −10 | |
+| Something moved whoever they look up to | A third of it | |
+| Something moved your captain | A tenth of it, to everybody | |
 | You said yes to them at the [morning court](court.md) | +2, or +4 for putting something right | |
 | You said no, or never answered | −3, or −6 once they have had enough | |
 
@@ -54,7 +58,7 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 - **Oaths count as promises,** as the spec has them. A knight whose oath is broken still sulks for three weeks as well: sulking
   stops their training altogether, and being Restless slows it for as long as it lasts.
 - **Friends and rivals** move nobody's loyalty by themselves. A friend matters to a knight who wants good company.
-- **Not here yet:** bids turned down (#147), and feeling for the captain or a hero (#146).
+- **Not here yet:** bids turned down (#147).
 
 ## What they want most
 
@@ -66,7 +70,8 @@ One thing each, from the day they join. Traits, class and age lean on which (`LE
 | Money | They are paid more than anybody else in the house |
 | A name | They go by a name they earned here |
 | Good company | They ride at a competition, or go on a quest, with a friend |
-| The captaincy, a pupil | Not given to anybody yet. Turn on `ready` when the captain (#146) and pages (#148) are in |
+| The captaincy | They are your [captain](captain.md) as a week ends |
+| A pupil | Not given to anybody yet. Turn on `ready` when pages (#148) are in |
 
 When they get it, the news says so, and they want something else. They want something new while there is anything new, and never something they have already.
 

@@ -41,6 +41,8 @@ export interface Upshot {
   marks?: readonly Mark[];
   /** You give whoever came your word on this. */
   promise?: PromiseId;
+  /** One of your knights who leaves the house for good, and whom they go after. */
+  leaves?: { who: string; after: readonly string[] };
   /** Anything else it does. Say what in `more`. */
   also?(game: Game): Game;
 }
