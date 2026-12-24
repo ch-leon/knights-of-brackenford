@@ -140,7 +140,7 @@ export const TOURNEY_TUNING = {
     /** Nobody gets more tired than this, so four weeks at home mend anybody. */
     most: 100,
     /** Points off every stat in a competition. */
-    off: { fresh: 0, fine: 0, tired: 4, spent: 10 },
+    off: { fresh: 0, fine: 0, tired: 5, spent: 15 },
     /** How many times likelier a Spent rider is to be hurt. */
     spentHurt: 2,
     /** How many points further from the company a Tired rival counts as, so somebody rested usually goes instead. A Spent one stays at home if there is any choice. */

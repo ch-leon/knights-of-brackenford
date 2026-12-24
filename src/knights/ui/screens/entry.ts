@@ -21,6 +21,8 @@ export function firstPick(game: Game, offer: Offer): string[] {
   return (turnOf(game.house) === 1 && numbers.enter[0] === 1 && torra ? [torra] : best.slice(0, numbers.enter[0])).map((k) => k.id);
 }
 
+const HEAVY = ['spent', 'tired'] as const;
+
 /** Somebody else who will be there. Their face shows their mood, so it is said as well for anybody who can't see it at this size. */
 function other(r: Rider): HTMLElement {
   const temper = r.look.face?.temper;
@@ -42,7 +44,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     if (picked.includes('pip')) desk.tell('pip');
     if (desk.saveNow()) desk.go('contest');
   };
-  const ride = button(onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), warned = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
+  const ride = button(onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), weary = el('div', { class: 'kh-weary', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
 
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), legs = legsIn(start, k.id), word = LEGS_WORDS[legs], heavy = legs === 'tired' || legs === 'spent', odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
@@ -62,13 +64,19 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     // Every knight you send takes somebody else's place.
     others.replaceChildren(...othersAt(start, offer!, picked).map(other));
     const going = cards.filter((c) => picked.includes(c.k.id)).map((c) => c.k);
-    warned.replaceChildren(...going.flatMap((k) => { const legs = legsIn(start, k.id); return legs === 'tired' || legs === 'spent' ? [toned('bad', legsText(k.name, legs))] : []; }), ...worse(going), ...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }));
+    weary.replaceChildren(...legsNow(going), ...legsNext(going));
+    oaths.replaceChildren(...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }));
     total.replaceChildren(howMany(offer!.competition, seats), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));
   }
 
-  /** Who this would tire out, so the price of riding them is known before it is paid. */
-  function worse(going: readonly HouseKnight[]): HTMLElement[] {
-    return (['tired', 'spent'] as const).flatMap((legs) => {
+  // Both are said in the foot, where they can always be seen and nothing moves under a finger.
+  /** What their legs are doing to whoever is picked. */
+  function legsNow(going: readonly HouseKnight[]): HTMLElement[] {
+    return HEAVY.flatMap((legs) => { const who = going.filter((k) => legsIn(start, k.id) === legs).map((k) => k.name); return who.length ? [toned('bad', legsText(who, legs))] : []; });
+  }
+  /** Whom this would tire out, so the price of riding them is known before it is paid. */
+  function legsNext(going: readonly HouseKnight[]): HTMLElement[] {
+    return HEAVY.flatMap((legs) => {
       const who = going.filter((k) => legsAfter(start, k.id, sport) === legs && legsIn(start, k.id) !== legs).map((k) => k.name);
       return who.length ? [el('p', { class: 'kn-soft', text: `This will leave ${list(who)} ${LEGS_WORDS[legs].toLowerCase()}.` })] : [];
     });
@@ -81,8 +89,8 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
       el('div', {}, el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])), ...(alone ? rivals : [])),
-      el('div', {}, el('h2', { text: onHorse ? 'Who rides?' : sport === 'melee' ? 'Who fights?' : 'Who goes?' }), warned, el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node)), ...(alone ? [] : rivals)))],
-    left: [total], right: [ride.node],
+      el('div', {}, el('h2', { text: onHorse ? 'Who rides?' : sport === 'melee' ? 'Who fights?' : 'Who goes?' }), oaths, el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node)), ...(alone ? [] : rivals)))],
+    left: [el('div', {}, weary, total)], right: [ride.node],
   });
   show();
   if (turnOf(house) === 1) desk.tell('rider');

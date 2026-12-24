@@ -91,7 +91,8 @@ export const GAME_CSS = `
 .kh .kh-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px; align-items: start; } .kh .kh-split.is-list { grid-template-columns: 220px minmax(0, 1fr); }
 .kh :is(.kh-picks, .kh-roster) { display: grid; gap: 8px; } .kh .kh-picks { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); }
 .kh .kh-pick { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 5px 10px 5px 5px; text-align: left; } .kh .kh-pick-words { display: grid; justify-items: start; min-width: 0; } .kh .kh-pick .kh-odds { color: inherit; font-weight: 600; }
-.kh .kh-pick[aria-pressed="true"] small { color: inherit; }
+.kh .kh-pick[aria-pressed="true"] small, .kh .kh-pick[aria-pressed="true"] [data-tone] { color: inherit; }
+.kh .kh-weary { display: grid; justify-items: start; }
 .kh .kh-prizes { margin-top: 8px; display: grid; gap: 4px; } .kh .kh-prizes li { display: flex; justify-content: space-between; gap: 10px; }
 .kh .kh-pay { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; }
 .kh .kh-others-title { margin-top: 14px; } .kh .kh-others { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; } .kh .kh-others li { display: flex; align-items: center; gap: 10px; padding-left: 5px; min-width: 0; } .kh .kh-others li > div { min-width: 0; display: grid; } .kh .kh-mood { font-weight: 600; }

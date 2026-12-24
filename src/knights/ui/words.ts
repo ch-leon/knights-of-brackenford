@@ -9,11 +9,12 @@ export const percent = (part: number): string => `${Math.round(part * 100)}%`;
 export const ORDINAL = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'] as const;
 
 export const LEGS_WORDS: Readonly<Record<Legs, string>> = { fresh: 'Fresh', fine: 'Fine', tired: 'Tired', spent: 'Spent' };
-/** What a knight's legs are doing to them, in one line. */
-export function legsText(name: string, legs: Legs): string {
-  if (legs === 'fresh') return `${name} is well rested.`;
-  if (legs === 'fine') return `${name} is good to ride. Two weeks running would tire them.`;
-  return `${name} is ${legs}: ${legsCost(legs)} off every stat in competitions${legs === 'spent' ? ', and twice as likely to be hurt' : ''}.`;
+/** What their legs are doing to these knights, in one line. */
+export function legsText(names: readonly string[], legs: Legs): string {
+  const who = `${list(names)} ${names.length === 1 ? 'is' : 'are'}`;
+  if (legs === 'fresh') return `${who} well rested.`;
+  if (legs === 'fine') return `${who} good to ride. Riding every week would soon tire them.`;
+  return `${who} ${legs}: ${legsCost(legs)} off every stat in competitions${legs === 'spent' ? ', and twice as likely to be hurt' : ''}.`;
 }
 
 /** "Knockout, 4 riders". Nobody rides anything in an odd contest. */

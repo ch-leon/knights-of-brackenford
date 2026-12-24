@@ -31,8 +31,8 @@ function upset(game: Game): HouseKnight {
 /** How tired they are, what it costs them, and how long at home would put it right. */
 function legsOf(game: Game, k: HouseKnight): HTMLElement {
   const legs = legsIn(game, k.id), weeks = weeksUntil('fine', game.legs.tiredness[k.id], k.age);
-  if (legs === 'fresh' || legs === 'fine') return el('p', { text: `${LEGS_WORDS[legs]}. ${legsText(k.name, legs)}` });
-  return el('p', {}, toned('bad', legsText(k.name, legs)), ` ${plural(weeks, 'week')} at home would put that right.`);
+  if (legs === 'fresh' || legs === 'fine') return el('p', { text: `${LEGS_WORDS[legs]}. ${legsText([k.name], legs)}` });
+  return el('p', {}, toned('bad', legsText([k.name], legs)), ` ${plural(weeks, 'week')} at home would put that right.`);
 }
 
 /** What you swore to them, how it is going, and the way out of it. */
