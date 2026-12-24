@@ -22,21 +22,31 @@ export const LOYALTY = {
 /**
  * What each fact in the long memory does to the loyalty of a knight in it, before ambition doubles it. This is the only thing that ever
  * moves loyalty. A kind with no row does nothing. `who` is which side of the fact they have to be on, and `about` limits it to one event.
+ * With `given`, the fact itself says how many (`points`).
  * With `each`, the points are for each point of the fact's own weight, for a kind that can matter more or less.
  */
-export const MOVES: Readonly<Partial<Record<FactKind, { points: number; who: 'by' | 'to'; about?: string; each?: true }>>> = {
+export const MOVES: Readonly<Partial<Record<FactKind, { points: number; who: 'by' | 'to'; about?: string; each?: true; given?: true }>>> = {
   won: { points: 5, who: 'by', about: 'grand' },
   lost: { points: 5, who: 'by', about: 'grand' },
   leftOut: { points: -6, who: 'to' },
   unpaid: { points: -5, who: 'to' },
   spent: { points: -5, who: 'to' },
-  served: { points: 4, who: 'by' },
+  served: { points: 2, who: 'by' },
   wish: { points: 15, who: 'by' },
+  promised: { points: 4, who: 'to' },
   kept: { points: 12, who: 'to' },
   broke: { points: -20, who: 'to' },
+  couldnt: { points: -5, who: 'to' },
+  saw: { points: -3, who: 'to' },
+  noContract: { points: -6, who: 'to' },
+  underpaid: { points: -5, who: 'to' },
   granted: { points: 2, who: 'to', each: true },
   refused: { points: -3, who: 'to', each: true },
   unanswered: { points: -3, who: 'to', each: true },
+  // What reaches them from the captain, or from whoever they look up to (src/knights/captain/).
+  felt: { points: 1, who: 'to', given: true },
+  heroLeft: { points: -10, who: 'to' },
+  stoodDown: { points: -15, who: 'to' },
 };
 
 /** What makes a knight want it, and which facts it makes count double. */
@@ -51,13 +61,13 @@ export interface Leaning {
   cares(f: Pick<Fact, 'what' | 'about'>): boolean;
 }
 export const LEANINGS: Readonly<Record<AmbitionId, Leaning>> = {
-  glory: { ready: true, likes: ['daredevil', 'giant-killer', 'hothead', 'perfectionist'], orders: ['Crusader', 'Berserker', 'Paladin'], ages: { to: 30 }, cares: (f) => f.about === 'grand' },
-  money: { ready: true, likes: ['expensive-tastes', 'lone-wolf'], not: ['works-for-pie'], orders: ['Commander', 'Berserker'], ages: { from: 35 }, cares: (f) => f.what === 'unpaid' },
+  glory: { ready: true, likes: ['daredevil', 'giant-killer', 'hothead', 'perfectionist'], orders: ['Crusader', 'Berserker', 'Paladin'], ages: { to: 30 }, cares: (f) => f.about === 'grand' || f.about === 'promise:grand' },
+  money: { ready: true, likes: ['expensive-tastes', 'lone-wolf'], not: ['works-for-pie'], orders: ['Commander', 'Berserker'], ages: { from: 35 }, cares: (f) => f.what === 'unpaid' || f.what === 'underpaid' || f.about === 'promise:raise' },
   name: { ready: true, likes: ['show-off', 'crowd-darling'], not: ['no-fuss'], orders: ['Archer', 'Squire'], ages: { to: 30 }, cares: (f) => f.what === 'leftOut' },
   company: { ready: true, likes: ['team-player', 'sunny', 'mother-hen', 'homebody'], not: ['lone-wolf'], orders: ['Cleric', 'Templar'], cares: (f) => f.what === 'served' },
-  // These two wait for the captain (#146) and for pages (#148).
-  captaincy: { ready: false, likes: ['cool-head', 'old-campaigner'], orders: ['Commander', 'Paladin'], ages: { from: 30 }, cares: (f) => f.what === 'served' },
-  pupil: { ready: false, likes: ['mother-hen', 'takes-notes'], orders: ['Cleric', 'Templar'], ages: { from: 35 }, cares: (f) => f.what === 'served' },
+  captaincy: { ready: true, likes: ['cool-head', 'old-campaigner'], orders: ['Commander', 'Paladin'], ages: { from: 30 }, cares: (f) => f.what === 'served' || f.about === 'promise:captain' },
+  // This one waits for pages (#148).
+  pupil: { ready: false, likes: ['mother-hen', 'takes-notes'], orders: ['Cleric', 'Templar'], ages: { from: 35 }, cares: (f) => f.what === 'served' || f.about === 'promise:pupil' },
 };
 /** How many times as likely each thing that suits them makes it. They multiply. */
 export const LEANS = { trait: 3, order: 2, age: 2 } as const;

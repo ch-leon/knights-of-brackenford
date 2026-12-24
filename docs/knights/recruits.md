@@ -20,6 +20,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 
 - **Five people at the gate, from week 6.** Open it from the barracks, or from Your knights. Some leave each week and
   others turn up, so a place you hire from stays empty until next week.
+- **You choose how long they sign for,** one to three seasons ([contracts](contracts.md)). Longer costs a bigger fee.
 - **It costs a fee now and a wage every week.** The screen says what the wage bill becomes and how many weeks of it are
   left in the purse, before you choose. The house refuses if the purse is short, wages are owed or all 12 beds are taken.
 - **Nobody at the gate shares a name with anybody you have.** `openBoard` and `nextWeek` take the people the house knows.
@@ -30,7 +31,7 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
 ## Oaths with small print
 
 **Draft.** From week 14, the second of season two, three strangers in five want one thing in writing. Swear to it and 30% comes off the fee, or pay in full and promise
-nothing. There are 15, such as "I will not ride for a goose". Rules: `src/knights/people/oaths.ts` says
+nothing. They are the [promises](promises.md) that strangers ask for. There are 15, such as "I will not ride for a goose". Rules: `src/knights/people/oaths.ts` says
 what breaks each, and `src/knights/game/oaths.ts` does the hiring, the week and the arguments. Tests: `oaths.test.ts`.
 
 - **The game checks it itself,** each week after the competitions and the wages. The week they join doesn't count.

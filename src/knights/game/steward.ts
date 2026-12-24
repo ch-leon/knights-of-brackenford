@@ -38,6 +38,7 @@ export const LINES = {
   banner: "Paint's cheap. It's the laughing you pay for.",
   lodger: 'There\u2019s something at the gate. It says it was invited. It wasn\u2019t.',
   feast: 'Eight chairs. Sit the wrong two together and I\u2019ll need the big mop.',
+  contract: 'Contracts. They end. People do too, but with less paperwork.',
   retiring: 'They all go home in the end. Some of them even take their boots.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;

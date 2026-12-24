@@ -15,6 +15,7 @@ import { banner, type BannerState } from './banner';
 import type { Circuit } from '../tourney';
 import { circuit } from './circuit';
 import { competitions, type CompetitionsState } from './competitions';
+import { contracts, type ContractsState } from './contracts';
 import { court, type CourtState } from './court';
 import { crier, type CrierState } from './crier';
 import { duties } from './duties';
@@ -68,13 +69,15 @@ export interface Game {
   feast: FeastState;
   memory: Memory;
   court: CourtState;
+  /** Knights whose contracts ran out, and who are looking for a house. */
+  contracts: ContractsState;
 }
 
 /** Any one of the systems. `house` is not among them: it is what they all stand on. */
 type AnySystem = { [K in Exclude<keyof Game, 'house'>]: System<Game, K> }[Exclude<keyof Game, 'house'>];
 
 /** Steps that share a place in the week run in this order. Mornings run the other way, so the Crier reads what the competitions did before they clear it, and the keep adds to a new season's calendar once there is one. The court's comes after nearly everybody's, so that whoever comes to see you comes about the new week. */
-export const SYSTEMS: readonly AnySystem[] = [memory, court, village, keep, competitions, hosting, circuit, legs, crier, keepsakes, quests, neighbours, houses, ageing, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
+export const SYSTEMS: readonly AnySystem[] = [memory, court, village, keep, competitions, hosting, circuit, legs, crier, keepsakes, quests, neighbours, houses, ageing, contracts, rivals, steward, supper, liege, duties, stranger, lodgers, hiring, hats, banner, feast];
 
 /** Every screen there is. The house's own come first. */
 export const SCREENS: readonly ScreenDef<Game>[] = [...HOUSE_SCREENS, ...SYSTEMS.flatMap((s) => s.screens ?? [])];

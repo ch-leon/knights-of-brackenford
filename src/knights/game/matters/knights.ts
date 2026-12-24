@@ -1,11 +1,14 @@
 // src/knights/game/matters/knights.ts — what your own knights come to court about. Most of it is something you did,
 // read from the long memory, and all of it goes back in.
 import { feelingBetween, settled, tiesAmong } from '../../bonds';
-import { atHome, giveXp, knightIn, overallOf, turnOf, wageBill, type HouseKnight } from '../../house';
+import { taughtBy } from '../../captain';
+import { atHome, giveXp, knightIn, overallOf, SEASON, turnOf, wageBill, type HouseKnight, type HouseState } from '../../house';
 import { strength, why, type Fact } from '../../memory';
 import { COMPETITIONS, type CompetitionId } from '../../tourney';
 import { learns } from '../../people';
+import { CONTRACT_WORDS, CONTRACTS } from '../../contracts';
 import { saidSo } from '../ageing';
+import { askOf, contractsEnding, lengthsOf, signed, termsFor } from '../contracts';
 import { legsIn } from '../legs';
 import type { Game } from '../systems';
 import { doneTo, ignored, isFresh, lastCame, no, oneOf, PRICES, sided, TEMPER, the, wages, yes, type Answer, type Caller, type Matter } from './matter';
@@ -159,7 +162,7 @@ export const thanks: Matter = {
     return {
       says: oneOf(game, 'You\u2019ve been good to me, and it\u2019s making me uncomfortable. Is there something I could do for you?', 'I was brought up to pay people back. Mostly for hitting me, but I think it works for this as well.'),
       answers: [
-        ...(p ? [{ say: `Teach ${p.name} everything you know.`, more: `${p.name} learns a lot`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)], also: (g: Game) => ({ ...g, house: giveXp(g.house, p.id, PRICES.lesson, `taught by ${k.name}`, 'court') }), then: `It takes ${k.name} a week. ${p.name} says it could have been a day without the stories.` }] : []),
+        ...(p ? [{ say: `Teach ${p.name} everything you know.`, more: `${p.name} learns a lot, and will look up to ${k.name}`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)], also: (g: Game) => ({ ...g, house: lesson(g.house, p.id, k) }), then: `It takes ${k.name} a week. ${p.name} says it could have been a day without the stories.` }] : []),
         { say: 'Mind the stall on market day.', crowns: wages(k, PRICES.market), away: { who: [who], title: 'Minding the stall' }, then: `${k.name} sells everything, including the stall.` },
         { say: 'You owe me nothing.', marks: [yes(who)], then: `${k.name} goes a bit red, and has to go and look at a horse.` },
       ],
@@ -180,13 +183,56 @@ export const lastSeason: Matter = {
         : 'This is my last season. My knees voted, and it wasn\u2019t close. I wanted to tell you myself.',
       answers: [
         { say: 'We\u2019ll see you off properly. Cake and everything.', crowns: -wages(k, PRICES.farewell), renown: PRICES.farewellRenown, marks: [yes(who)], then: `${k.name} says there\u2019s no need for a fuss, and hands you a list of what sort of fuss.` },
-        ...(p ? [{ say: `Teach ${p.name} what you know, while we have you.`, more: `${p.name} learns a lot`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)],
-          also: (g: Game) => ({ ...g, house: giveXp(g.house, p.id, PRICES.lesson, `taught by ${k.name}`, 'court') }), then: `${k.name} starts with how to fall off. ${p.name} turns out to know that part.` }] : []),
+        ...(p ? [{ say: `Teach ${p.name} what you know, while we have you.`, more: `${p.name} learns a lot, and will look up to ${k.name}`, away: { who: [who], title: `Teaching ${p.name}` }, marks: [yes(p.id)],
+          also: (g: Game) => ({ ...g, house: lesson(g.house, p.id, k) }), then: `${k.name} starts with how to fall off. ${p.name} turns out to know that part.` }] : []),
         { say: 'I\u2019m telling the whole county. They\u2019ll come to see you.', renown: PRICES.countyRenown, marks: [no(who)], then: `There are posters. ${k.name} asked for a quiet word, and has got a parade.` },
       ],
       never: { warning: `${k.name} will ride out the season and go, all the same.`, then: `${k.name} told the horse instead. The horse took it well.` },
     };
   },
 };
+/** A week of teaching. Whoever was taught looks up to their teacher from now on. */
+function lesson(h: HouseState, pupil: string, { id, name }: HouseKnight): HouseState {
+  const taught = giveXp(h, pupil, PRICES.lesson, `taught by ${name}`, 'court');
+  return { ...taught, knights: taughtBy(taught.knights, pupil, id, turnOf(h)) };
+}
+
+/**
+ * Their contract ends this season and nobody has signed another. Each comes once while the talks are open, and whoever hasn't by the
+ * last week gets in then. Every length, and leaving the release price out, is on their own page.
+ */
+export const contract: Matter = {
+  id: 'contract', again: 0,
+  callers: (game) => contractsEnding(game).filter((k) => home(game).includes(k) && turnOf(game.house) - lastCame(game, 'contract', k.id) >= SEASON.weeks - CONTRACTS.talks + 1)
+    .map((k): Caller => ({ who: k.id, pull: 3 + overallOf(k) / 100, ...(game.house.week === SEASON.weeks ? { ends: true } : {}) })),
+  scene(game, { who }) {
+    const k = the(game, who), ask = askOf(game, k), owing = game.house.owed > 0;
+    if (!ask) {
+      return {
+        says: 'My contract ends with the season, and I won\u2019t be signing another. I thought you should hear it from me. I did practise saying it nicely.',
+        answers: [
+          { say: 'You\u2019ve been badly treated. Let me put it right.', crowns: -wages(k, PRICES.amends), marks: [{ ...yes(who), weight: 2 }], then: `${k.name} looks at the purse, and then at you, and says they\u2019ll think about it. Ask again before the season ends.` },
+          { say: 'I\u2019ll say sorry in front of the whole village.', renown: -PRICES.apology, marks: [{ ...yes(who), weight: 2 }], then: `You say it from the well. ${k.name} listens from an upstairs window, with the bag half unpacked.` },
+          { say: 'Then I hope they feed you.', marks: [no(who)], then: `${k.name} hopes so too. They have already asked about the pies.` },
+        ],
+        never: { warning: `${k.name} will go all the same.`, then: `${k.name} never got to tell you why, and has told everybody else.`, marks: [ignored(who)] },
+      };
+    }
+    // Longest first. A house that owes wages can only talk.
+    const offers = owing ? [] : [...new Set([Math.min(2, Math.max(...lengthsOf(k))) as 1 | 2, 1 as const])].map((n): Answer => {
+      const t = termsFor(game, k, n, true)!;
+      return { say: n === 1 ? 'Stay one more season.' : 'Stay two more seasons.', crowns: -t.fee, more: `${t.wage} crowns a week, ${t.wage === k.wage ? 'the same as now' : `now ${k.wage}`}. Release price ${t.contract.release}`, also: (g) => signed(g, the(g, who), t),
+        then: `${k.name} signs with a flourish, and then has to ask for another page, because of the flourish. ${CONTRACT_WORDS.seasons(n)} at ${t.wage} crowns a week.` };
+    });
+    return {
+      says: oneOf(game, 'My contract ends with the season. I\u2019d like to know if I should be buying curtains.', 'I\u2019ve read my contract. All of it. It stops at the end of this season, quite suddenly, in the middle of a word.',
+        `When this season ends I can go where I like. ${ask.houses ? `${ask.houses === 1 ? 'One house has' : `${ask.houses} houses have`} been asking how I take my porridge.` : 'Nobody has asked me anywhere, but I could go and stand about.'}`),
+      answers: [...offers, { say: 'I haven\u2019t made up my mind about you.', marks: [no(who)], then: `${k.name} nods, and goes to stand somewhere you can see them. You have until the season ends.` },
+        ...(offers.length ? [] : [{ say: 'I\u2019ll pay everybody first, and then we\u2019ll talk.', renown: -PRICES.mended, then: `${k.name} says that is a good order to do it in.` }])],
+      never: { warning: `${k.name} will take it as a no. The contract still ends with the season.`, then: `${k.name} is still waiting to hear about a new contract.`, marks: [ignored(who)] },
+    };
+  },
+};
+
 /** Whoever is worst and can still learn, if anybody can. */
 const learner = (game: Game, than: string): string[] => game.house.knights.filter((k) => k.id !== than && learns(k.age)).sort((a, b) => overallOf(a) - overallOf(b)).slice(0, 1).map((k) => k.id);

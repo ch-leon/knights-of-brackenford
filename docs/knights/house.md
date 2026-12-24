@@ -35,12 +35,11 @@ rides out in the meantime, the lesson is lost. While wages are owed there are no
 Before the village paid its way, 60 bot houses played 6 seasons. A house had three or four hurt weeks a season to fill. Spending every one of them in the
 tavern changed what it had saved by less than 5% either way, and spending them on memoirs added about 2% to its renown.
 
-**Wages** go out every week, to the hurt and the away too. At the end of a season, a knight who has got
-better asks for more: about half of the gap between what they earn and what a stranger as good would ask. So bringing on
-your own is cheaper than hiring.
+**Wages** go out every week, to the hurt and the away too. A wage only changes with a new [contract](contracts.md), so bringing on
+your own is cheaper than hiring until theirs runs out.
 
 **If you can't pay,** the wages are owed. Until they are paid nobody trains, nobody new will join, and the
-house loses 2 renown a week. Nobody leaves, and hurt knights still mend. Three things stop it becoming a trap:
+house loses 2 renown a week. Nobody leaves over it, though nobody signs a new contract either, and hurt knights still mend. Three things stop it becoming a trap:
 
 - Wages never take your last 60 crowns, so there is always an entry fee.
 - You never owe more than two weeks. The rest is forgiven.
@@ -141,7 +140,7 @@ its first season and 10 in its sixth, by when it has more knights. Every name ca
 | `wages` | What is owed first, then this week's |
 | `competitions` | Empty. For any not ridden during the week |
 | `quests` | Knights come home, paid or hurt (`questsStep()`) |
-| `season` | In week 12: wages are looked at again, and patrons send their gifts. Every week: quarrels wear off, somebody may take a pie ([bonds.md](bonds.md)), and anyone waiting for a bed moves in if there is one. In week 12 everybody is [a year older](#getting-older) |
+| `season` | In week 12: patrons send their gifts, and [contracts](contracts.md) run out. Every week: quarrels wear off, somebody may take a pie ([bonds.md](bonds.md)), and anyone waiting for a bed moves in if there is one. In week 12 everybody is [a year older](#getting-older) |
 
 Then the week is summed up, with a reason for every crown and every point of renown, and the next one begins.
 A system joins in by handing `endWeek()` a step with one of those names. The house never needs to know about it.

@@ -1,8 +1,10 @@
 // src/knights/memory/words.ts — how each fact is told. The names arrive ready to use, and `by` is "You" when it was you.
 import type { FactKind } from './types';
 
-export interface Told { by: string; to: string; other: string | null; about: string }
+export interface Told { by: string; to: string; other: string | null; about: string; /** Whether it was a good thing. */ good: boolean }
 
+/** An oath doesn't say what it was about. */
+const on = (about: string): string => (about ? ` about ${about}` : '');
 export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   won: ({ by, about }) => `${by} won ${about}.`,
   lost: ({ by, about }) => `${by} rode in ${about} and lost.`,
@@ -16,8 +18,18 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   served: ({ by }) => `${by} has given you another season.`,
   spent: ({ by, to, about }) => `${by} sent ${to} out exhausted${about ? `, to ${about}` : ''}.`,
   wish: ({ by, about }) => `${by} ${about}.`,
-  kept: ({ by, to }) => `${by} kept your word to ${to}.`,
-  broke: ({ by, to }) => `${by} broke your word to ${to}.`,
+  ranOut: ({ by, to, other }) => `${by} let the contract with ${to} run out${other ? `, and ${other} paid to have them` : ', and they left'}.`,
+  noContract: ({ by, to }) => `${by} let the contract with ${to} run out, and kept them on without a word.`,
+  underpaid: ({ by, to }) => `${by} paid ${to} much less than they are worth now, all season.`,
+  promised: ({ by, to, about }) => `${by} gave ${to} your word${on(about)}.`,
+  kept: ({ by, to, about }) => `${by} kept your word to ${to}${on(about)}.`,
+  broke: ({ by, to, about }) => `${by} broke your word to ${to}${on(about)}.`,
+  couldnt: ({ to, about }) => `${to} was hurt, so you couldn't keep your word${on(about)}.`,
+  saw: ({ to, other, about }) => `${to} saw you break your word to ${other ?? 'somebody'}${on(about)}.`,
+  felt: ({ by, to, about, good }) => `Things went ${good ? 'well' : 'badly'} for ${about === 'captain' ? `your captain, ${by}, and ${to} felt it` : `${by}, and ${to} looks up to them`}.`,
+  heroLeft: ({ by, to }) => `${by} left the house, and ${to} looked up to them.`,
+  stoodDown: ({ by, to, other }) => `${by} made ${other ?? 'somebody else'} captain instead of ${to}.`,
+  followed: ({ by, to }) => `${by} left to follow ${to}.`,
 };
 export const WHEN = (season: number, week: number): string => `Season ${season}, week ${week}.`;
 /** For an id that isn't in the names, which would be a mistake somewhere. */

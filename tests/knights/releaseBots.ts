@@ -2,6 +2,7 @@
 // is in docs/knights/release-1/README.md, and what they came to on each day is in docs/knights/balance.md. One command:
 //   npx vite-node tests/knights/releaseBots.ts                      16 houses each, about a minute
 //   RELEASE_HOUSES=128 npx vite-node tests/knights/releaseBots.ts   the ones to write down
+//   RELEASE_ONLY=silent,sensible,liar npx vite-node tests/knights/releaseBots.ts   any of gameBots.ts's plans, without the table of targets
 // It plays on every core at once: this file starts copies of itself, each with a share of the houses.
 import { fork } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -23,9 +24,10 @@ export interface Tally {
   /** Loyalty on average, and the share of the house that is Restless or worse, as each season ends. */ loyalty: number[]; restless: number[];
   /** Over the whole career. `wishes` is times somebody got what they wanted most. */
   wishes: number; lost: number; sentAway: number; retired: number; met: boolean;
+  /** Promises given, kept and broken, and those broken without a warning, which should never happen. */ promised: number; kept: number; broke: number; unwarned: number;
 }
 
-export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'>): Tally {
+export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'> & Partial<Pick<Career, 'word'>>): Tally {
   const by = (of: (r: Career['rode'][number]) => boolean): number[] => c.seasons.map((_, y) => c.rode.filter((r) => r.season === y + 1 && of(r)).length), ridden = rides(c);
   return {
     knights: c.seasons.map((s) => s.knights), overall: c.seasons.map((s) => s.overall), weeks: c.seasons.map((s) => s.crowns / s.bill),
@@ -33,11 +35,12 @@ export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'>): Tal
     entries: by(() => true), firsts: by((r) => r.place === 1), grands: by((r) => r.place === 1 && r.competition === 'grand'), heavy: by((r) => r.legs === 'tired' || r.legs === 'spent'),
     loyalty: c.seasons.map((s) => s.loyalty), restless: c.seasons.map((s) => s.restless), wishes: c.seasons[c.seasons.length - 1]?.wishes ?? 0,
     lost: c.gone.filter((g) => g.lost).length, sentAway: c.gone.filter((g) => !g.lost && !g.retired).length, retired: c.gone.filter((g) => g.retired).length, met: c.met.some((m) => m.season <= MET_BY),
+    promised: c.word?.promised ?? 0, kept: c.word?.kept ?? 0, broke: c.word?.broke ?? 0, unwarned: c.word?.unwarned ?? 0,
   };
 }
 
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
-export interface Row { knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number; lost: number; sentAway: number; retired: number; met: number; busiest: number; average: number; heavy: number; loyalty: number; restless: number; wishes: number }
+export interface Row { knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number; lost: number; sentAway: number; retired: number; met: number; busiest: number; average: number; heavy: number; loyalty: number; restless: number; wishes: number; promised: number; kept: number; broke: number; unwarned: number }
 /** Many houses of one kind. Shares are out of 1. */
 export function summarise(all: readonly Tally[]): Row {
   const last = (of: (t: Tally) => number[]): number[] => all.map((t) => of(t)[of(t).length - 1]!), career = (of: (t: Tally) => number[]): number[] => all.map((t) => sum(of(t)));
@@ -48,6 +51,7 @@ export function summarise(all: readonly Tally[]): Row {
     weeks: middle(last((t) => t.weeks)), lost: mean(all.map((t) => t.lost)), sentAway: mean(all.map((t) => t.sentAway)), retired: mean(all.map((t) => t.retired)), met: mean(all.map((t) => Number(t.met))),
     busiest: mean(all.flatMap((t) => t.busiest)), average: mean(all.flatMap((t) => t.average)), heavy: sum(career((t) => t.heavy)) / Math.max(1, sum(career((t) => t.entries))),
     loyalty: mean(all.flatMap((t) => t.loyalty)), restless: mean(all.flatMap((t) => t.restless)), wishes: mean(all.map((t) => t.wishes)),
+    promised: mean(all.map((t) => t.promised)), kept: mean(all.map((t) => t.kept)), broke: mean(all.map((t) => t.broke)), unwarned: sum(all.map((t) => t.unwarned)),
   };
 }
 
@@ -73,7 +77,7 @@ export function table(r: Readonly<Record<ReleasePlan, Row>>, seasons: number): [
 /** The same houses every other survey plays. */
 const seedOf = (house: number): number => house * 7919 + 1;
 
-interface Share { plan: ReleasePlan; from: number; to: number; seasons: number }
+interface Share { plan: keyof typeof PLANS; from: number; to: number; seasons: number }
 const playShare = ({ plan, from, to, seasons }: Share): Tally[] => Array.from({ length: to - from }, (_, i) => tally(play(seedOf(from + i), seasons, PLANS[plan] as Plan)));
 
 /** Play every share, a few at a time, each in a process of its own. */
@@ -96,19 +100,20 @@ async function playAll(shares: readonly Share[], atOnce: number): Promise<Tally[
   return done;
 }
 
-async function report(houses: number, seasons: number): Promise<void> {
-  const size = Math.max(8, Math.ceil(houses / 8)), shares = RELEASE_PLANS.flatMap((plan) => Array.from({ length: Math.ceil(houses / size) }, (_, i): Share => ({ plan, from: i * size, to: Math.min(houses, (i + 1) * size), seasons })));
+async function report(houses: number, seasons: number, only: readonly (keyof typeof PLANS)[] | null): Promise<void> {
+  const plans = only ?? RELEASE_PLANS;
+  const size = Math.max(8, Math.ceil(houses / 8)), shares = plans.flatMap((plan) => Array.from({ length: Math.ceil(houses / size) }, (_, i): Share => ({ plan, from: i * size, to: Math.min(houses, (i + 1) * size), seasons })));
   const done = await playAll(shares, availableParallelism());
-  const rows = Object.fromEntries(RELEASE_PLANS.map((plan) => [plan, summarise(shares.flatMap((s, i) => (s.plan === plan ? done[i]! : [])))])) as Record<ReleasePlan, Row>;
-  console.log(`${houses} houses of each kind, ${seasons} seasons\n\n| Figure | Now | Target |\n|---|---|---|`);
-  for (const row of table(rows, seasons)) console.log(`| ${row.join(' | ')} |`);
-  console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away / retired | Met a former knight | Rides, busiest / average | Rode Tired or Spent | Loyalty | Restless or worse | Wishes granted |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
-  for (const plan of RELEASE_PLANS) {
+  const rows = Object.fromEntries(plans.map((plan) => [plan, summarise(shares.flatMap((s, i) => (s.plan === plan ? done[i]! : [])))])) as Record<keyof typeof PLANS, Row>;
+  if (!only) console.log(`${houses} houses of each kind, ${seasons} seasons\n\n| Figure | Now | Target |\n|---|---|---|`);
+  if (!only) for (const row of table(rows, seasons)) console.log(`| ${row.join(' | ')} |`);
+  console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away / retired | Met a former knight | Rides, busiest / average | Rode Tired or Spent | Loyalty | Restless or worse | Wishes granted | Promises given / kept / broken / unwarned |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
+  for (const plan of plans) {
     const r = rows[plan];
-    console.log(`| ${[plan, r.knights.toFixed(1), r.overall.toFixed(0), `${pc(r.firstsAtTheEnd)} / ${pc(r.firsts)}`, `${pc(r.grandsAtTheEnd)} / ${r.grands.toFixed(1)}`, r.weeks.toFixed(0), `${r.lost.toFixed(1)} / ${r.sentAway.toFixed(1)} / ${r.retired.toFixed(1)}`, pc(r.met), `${r.busiest.toFixed(1)} / ${r.average.toFixed(1)}`, pc(r.heavy), r.loyalty.toFixed(0), pc(r.restless), r.wishes.toFixed(1)].join(' | ')} |`);
+    console.log(`| ${[plan, r.knights.toFixed(1), r.overall.toFixed(0), `${pc(r.firstsAtTheEnd)} / ${pc(r.firsts)}`, `${pc(r.grandsAtTheEnd)} / ${r.grands.toFixed(1)}`, r.weeks.toFixed(0), `${r.lost.toFixed(1)} / ${r.sentAway.toFixed(1)} / ${r.retired.toFixed(1)}`, pc(r.met), `${r.busiest.toFixed(1)} / ${r.average.toFixed(1)}`, pc(r.heavy), r.loyalty.toFixed(0), pc(r.restless), r.wishes.toFixed(1), `${r.promised.toFixed(1)} / ${r.kept.toFixed(1)} / ${r.broke.toFixed(1)} / ${r.unwarned}`].join(' | ')} |`);
   }
 }
 
 const share = process.env['RELEASE_SHARE'];
 if (share) process.send!(playShare(JSON.parse(share) as Share));
-else if (!process.env['VITEST']) await report(Number(process.env['RELEASE_HOUSES'] ?? 16), Number(process.env['RELEASE_SEASONS'] ?? 10));
+else if (!process.env['VITEST']) await report(Number(process.env['RELEASE_HOUSES'] ?? 16), Number(process.env['RELEASE_SEASONS'] ?? 10), (process.env['RELEASE_ONLY']?.split(',') as (keyof typeof PLANS)[] | undefined) ?? null);

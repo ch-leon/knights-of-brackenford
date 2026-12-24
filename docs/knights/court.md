@@ -42,12 +42,15 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 | Matter | Why they come |
 |---|---|
 | `lastSeason` | They have said this is their [last season](house.md#getting-older). They come on its first morning if they are at home, and go when it ends whatever you say |
+| `contract` | Their [contract](contracts.md) ends this season. Each comes once while the talks are open. Sign them there for one season or two, or see their page for the rest |
+| `follow` | Whoever they [looked up to](captain.md) has left, they aren't Loyal, and they would like to go too |
 | `leftAtHome` | You left them out of a main event |
 | `backPay` | A week of wages went unpaid. One knight speaks for everybody |
 | `quarrel` | Two knights are Not Speaking, and each wants you to say they are right |
 | `tiredLegs` | They are Tired or Spent |
 | `plaque` | They won a main event |
 | `enough` | You have said no, or nothing, twice. They read you the list, and putting it right costs more than it would have |
+| `askWord` | They want your word on something: what they want most, or that they won't be sold or replaced ([promises](promises.md)) |
 | `thanks` | You have said yes twice. They offer to do something for you |
 | `turnip`, `snoring`, `bellRope` | One of your knights has annoyed the village: pay, make them put it right, or stand by them |
 | `portrait`, `wedding`, `gooseBed` | Something small that only one of them can have |
@@ -68,6 +71,8 @@ worked out again every time it is looked at, and never saved.
 | `crowns`, `renown` | Shows and moves them. An answer you can't afford is locked, with the reason |
 | `away` | Those knights can't ride or train this week. Locked if one of them is out |
 | `marks` | Says who will remember it, and writes the facts. `sided(winner, loser)` is one person getting their way over another |
+| `promise` | You give whoever came your word on it. Locked, with the reason, if you can't |
+| `leaves` | That knight goes for good. Shows what it costs with whoever looks up to them |
 | `also(game)` | Anything else. Say what in `more`, because the court can't tell |
 
 - **`ends: true`** on a caller gets them in whatever the week, for something that runs out as the week ends.

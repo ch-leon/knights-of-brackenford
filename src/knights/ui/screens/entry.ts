@@ -1,7 +1,7 @@
 // src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
 import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { chances, decreeNow, enterCompetition, feeFor, finishedIn, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, whyNot, whyNotEnter, wouldBreak, asSeen, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { chances, decreeNow, enterCompetition, feeFor, finishedIn, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, whyNot, whyNotEnter, wouldBreak, asSeen, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { turnOf, type HouseKnight } from '../../house';
 import { DECREES } from '../../liege';
 import { isStranger, numbersOf, textOf, type Offer } from '../../tourney';
@@ -68,7 +68,8 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     others.replaceChildren(...othersAt(start, offer!, picked).map(other));
     const going = cards.filter((c) => picked.includes(c.k.id)).map((c) => c.k);
     weary.replaceChildren(...legsNow(going), ...legsNext(going));
-    oaths.replaceChildren(...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }));
+    oaths.replaceChildren(...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }),
+      ...leavesOut(desk.game(), offer!, picked).map((k) => toned('bad', `Leaves out ${k.name}, and breaks your word: you said they would ride in this.`)));
     total.replaceChildren(howMany(offer!.competition, seats), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));
   }
 

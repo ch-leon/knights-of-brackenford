@@ -3,7 +3,9 @@ export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, we
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';
+export { ifCaptain, ifSold, ifTheyWent, makeCaptain, rippleText, type Ripple } from './captain';
 export { retiring, saidSo } from './ageing';
+export { askOf, contractsEnding, freeKnights, goingAnyway, inTalks, isUnderpaid, lengthsOf, signAgain, termsFor, whyNoTalk, wouldHave, type ContractsState, type FreeKnight, type Terms } from './contracts';
 export { askDuty } from './duties';
 export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
 export * from './game';
@@ -16,6 +18,7 @@ export { CHEESE_BITES, cheeseBites, comingHome, keepsakesIn, ridesIn, type Keeps
 export { atGate, findHome, livingHere, placesFor, sendOn, takeIn, turnUp, type LodgersState } from './lodgers';
 export { afterHiring, takeOn, type AfterHiring, type HiringState } from './hiring';
 export { asksFor, hireSworn, makeUp, oathOn, refusesOath, wouldBreak, type OathStanding, type Plan } from './oaths';
+export { aboutToBreak, brokenBySale, doubts, givePromise, giveRaise, keepWord, leavesOut, promisesFor, promiseTerms, promiseWorth, refusesPromise, takesPlaceOf, wordOn, type WordStanding } from './promises';
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
 export { houseOfRider, joinRivals, rivalsOf } from './houses';

@@ -1,5 +1,6 @@
 // src/knights/house/knight.ts — turning somebody into a member of the house, and how they get better.
 import { KNIGHTS, STAT_IDS, type KnightId, type StatId } from '../../art/knights/roster';
+import { CONTRACTS, NAMED_SEASONS, newContract, spread, type Length } from '../contracts';
 import { newLoyalty } from '../loyalty';
 import type { Rng } from '../../utils/rng';
 import { overallAs, weeklyWage, type Order, type Recruit, type Stats } from '../people';
@@ -16,18 +17,21 @@ export function namedKnight(id: KnightId, joined: number): HouseKnight {
     id, name: k.name, title: k.title, order, look: k.look, mount: k.mount, stats: k.stats,
     ceilings: perStat((s) => Math.min(STAT_LIMITS[1], k.stats[s] + room)),
     traits, wage: weeklyWage(overallAs(k.stats, order), traits), ...fresh, joined, age: NAMED_AGE[id],
-    loyalty: newLoyalty({ id, order, traits, age: NAMED_AGE[id] }, 'named', 0, joined),
+    contract: newContract(joined, NAMED_SEASONS[id]), loyalty: newLoyalty({ id, order, traits, age: NAMED_AGE[id] }, 'named', 0, joined),
   };
 }
 
-export function hiredKnight(r: Recruit, joined: number): HouseKnight {
+export function hiredKnight(r: Recruit, joined: number, seasons: Length = CONTRACTS.usual): HouseKnight {
   const { id, name, title, order, look, mount, stats, ceilings, traits, wage, age, byname, background } = r;
-  return { id, name, title, order, look, mount, stats, ceilings, traits, wage, ...fresh, joined, age, byname, background, loyalty: newLoyalty(r, 'hired', r.seed, joined) };
+  return { id, name, title, order, look, mount, stats, ceilings, traits, wage, ...fresh, joined, age, byname, background, contract: newContract(joined, seasons), loyalty: newLoyalty(r, 'hired', r.seed, joined) };
 }
 
 /** Everybody with an age. The first saves only had one for some of them. */
 export const aged = <H extends { knights: readonly HouseKnight[] }>(h: H): H => (h.knights.every((k) => k.age !== undefined) ? h
   : { ...h, knights: h.knights.map((k) => ({ ...k, age: k.age ?? NAMED_AGE[k.id as KnightId] ?? AGEING.unknown })) });
+
+/** Everybody with a contract. The first saves had none. */
+export const contracted = <H extends { knights: readonly HouseKnight[] }>(h: H, turn: number): H => (h.knights.every((k) => k.contract as unknown) ? h : { ...h, knights: spread(h.knights, turn) });
 
 export const overallOf = (k: Pick<HouseKnight, 'stats' | 'order'>): number => overallAs(k.stats, k.order);
 /** What they would ask for if they were hired today. */

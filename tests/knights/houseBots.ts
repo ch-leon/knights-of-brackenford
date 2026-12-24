@@ -3,7 +3,8 @@
 // isn't riding uses it. Crowns come from there and from riding, and go on wages, entry fees, hiring and building. Used by house.test.ts; for the tables, run:
 //   HOUSE_SURVEY=200 npx vite-node tests/knights/houseBots.ts
 import { VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
-import { applyResult, atHome, buildAt, endWeek, hire, letGo, newHouse, openTown, overallOf, questsStep, send, sendOnQuest, spend, turnOf, villageOf, villageStep, wageBill, type HasTown, type HouseKnight, type HouseState, type Outcome, type Town } from '../../src/knights/house';
+import { newContract, signingFee } from '../../src/knights/contracts';
+import { applyResult, askingWage, atHome, buildAt, change, endWeek, hire, letGo, newHouse, openTown, overallOf, questsStep, resign, send, sendOnQuest, spend, turnOf, villageOf, villageStep, wageBill, type HasTown, type HouseKnight, type HouseState, type Outcome, type Town } from '../../src/knights/house';
 import { addRoom, homeEarly, hosted, keepSteps, newKeep, whyNotRoom, hasRoom, roomCost, type HasKeep, type Keep, type Rode, type RoomId } from '../../src/knights/keep';
 import { addWays, nextWeek, openBoard, type Ways } from '../../src/knights/people';
 import { bestFirst, chanceFor, questDef, startQuests, type QuestState } from '../../src/knights/quests';
@@ -110,6 +111,12 @@ export interface Career {
   owing: number; longest: number;
 }
 
+/** Everybody whose contract has just run out signs for two more seasons, at what they are worth. Talking about it is the whole game's business (gameBots.ts). */
+const signAll = (h: HouseState): HouseState => h.knights.filter((k) => k.contract.until < turnOf(h)).reduce((now, k) => {
+  const wage = askingWage(k);
+  return resign(change(now, { crowns: -Math.min(now.crowns, signingFee(wage, 2)) }, 'Signed again'), k.id, newContract(turnOf(h), 2), wage, 'Signed again');
+}, h);
+
 export function playHouse(seed: number, seasons: number, style: Style, start: HouseState = newHouse({ seed, name: 'Bot', colours: 'lastlight-teal' })): Career {
   let house = start, village = openTown(start, { land: LAND, buildings: FIRST }), board = openBoard(seed), quests = startQuests(seed), keep = newKeep(), run = 0, rivals: readonly RivalHouse[] = [], year: readonly Offer[] = [];
   const ways: Record<string, Ways> = {}, earned: number[] = [], all = (h: HouseState): number => h.tally.earned + h.seasons.reduce((n, s) => n + s.earned, 0);
@@ -132,6 +139,7 @@ export function playHouse(seed: number, seasons: number, style: Style, start: Ho
     const steps = [villageStep<Kept>(), ...keepSteps<Kept>(() => rode), ...(style.quests ? [questsStep<Kept>()] : [])];
     ({ house, village, quests, keep } = endWeek(furnish({ ...build({ house, village }, style), quests, keep }, style), steps)); earned.push(all(house) - before); board = nextWeek(board);
     run = house.owed ? run + 1 : 0; out.owing += house.owed ? 1 : 0; out.longest = Math.max(out.longest, run);
+    if (house.week === 1) house = signAll(house);
     if (house.week === 1) out.seasons.push({
       knights: house.knights.length, bill: wageBill(house), crowns: house.crowns, renown: house.renown, rooms: keep.rooms.length, earned: house.seasons[house.seasons.length - 1]!.earned,
       overall: house.knights.reduce((n, k) => n + overallOf(k), 0) / house.knights.length,

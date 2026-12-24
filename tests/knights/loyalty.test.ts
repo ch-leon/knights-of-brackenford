@@ -10,13 +10,14 @@ import { makeRecruit, ORDERS, trait } from '../../src/knights/people';
 import { TOURNEY_TUNING } from '../../src/knights/tourney';
 import { open } from '../../src/knights/ui/screens/knights';
 import { StubNode, stubDocument } from '../ui/stubDom';
+import { signedForGood } from './forGood';
 import { PLANS, play } from './gameBots';
 
 vi.mock('../../src/knights/ui/faces', () => ({ face: () => new StubNode('span'), statIcon: () => new StubNode('span'), crowns: (n: number) => new StubNode('span', String(n)) }));
 vi.mock('../../src/knights/joust/canvas', () => ({ toCanvas: () => new StubNode('canvas') }));
 
 const YOURS = 'lastlight-teal';
-const start = (seed = 7): Game => newGame({ seed, name: 'Brackenford', colours: YOURS });
+const start = (seed = 7): Game => signedForGood(newGame({ seed, name: 'Brackenford', colours: YOURS }));
 const us = (...people: string[]): Party => ({ house: YOURS, people });
 const get = (g: Game, id: string): HouseKnight => knightIn(g.house, id)!;
 const having = (g: Game, id: string, change: Partial<HouseKnight>): Game => ({ ...g, house: { ...g.house, knights: g.house.knights.map((k) => (k.id === id ? { ...k, ...change } : k)) } });
@@ -83,13 +84,14 @@ describe('what moves it', () => {
     expect(whyLoyal(g, get(g, 'aldous'))).toEqual([{ text: "You didn't pay Aldous. Season 1, week 1.", points: -10, double: true }]);
   });
   it('pleases whoever rides in the Grand Tourney, win or lose, and hurts whoever was good enough and left out', () => {
-    let g = skipTo(start(), 12);
+    // Paid what he is worth, so that nothing else moves him.
+    let g = having(skipTo(start(), 12), 'cael', { wage: 99 });
     g = { ...g, circuit: { ...g.circuit, points: { ...g.circuit.points, torra: 9999, cael: 9998 } }, house: { ...g.house, crowns: 900 } };
     const before = Object.fromEntries(g.house.knights.map((k) => [k.id, k.loyalty.now])), rode = ride(g, 'grand', ['torra']);
     expect(get(rode, 'torra').loyalty.now).toBe(before.torra! + 5);
     const over = nextWeek(rode), cael = get(over, 'cael');
-    // Twice six for the thing he wants most, and then four for the season.
-    expect(cael.loyalty.now).toBe(before.cael! - 12 + 4);
+    // Twice six for the thing he wants most, and then two for the season.
+    expect(cael.loyalty.now).toBe(before.cael! - 12 + 2);
     expect(whyLoyal(over, cael)[0]).toMatchObject({ points: -12, double: true, text: 'You left Cael out of the Grand Tourney and sent Torra. Season 1, week 12.' });
   });
   it('minds being sent out Spent, to a competition or on a quest', () => {
@@ -136,8 +138,8 @@ describe('getting what they want', () => {
   it('happens to whoever wins the Grand Tourney', () => {
     const g = loyal(skipTo(start(), 12), 'cael', { now: 50 }), won = week(putOnRecord(g, [{ what: 'won', by: us('cael'), to: us(), about: 'grand', weight: 3 }])), cael = get(won, 'cael');
     expect(got(won, 'cael')).toEqual(['glory']); expect(cael.loyalty.wants).not.toBe('glory');
-    // Fifteen for getting it, ten for riding in it, and only four for the season, though he may want something else now.
-    expect(whyLoyal(won, cael).filter((r) => r.points > 0).map((r) => r.points)).toEqual([15, 10, 4]);
+    // Fifteen for getting it, ten for riding in it, and only two for the season, though he may want something else now.
+    expect(whyLoyal(won, cael).filter((r) => r.points > 0).map((r) => r.points)).toEqual([15, 10, 2]);
     expect(won.house.lastWeek!.lines.some((l) => l.knightId === 'cael' && l.text.includes('won the Grand Tourney') && l.text.includes(AMBITIONS[cael.loyalty.wants].short))).toBe(true);
   });
   it('happens to whoever becomes the best paid, and not to one of two level', () => {

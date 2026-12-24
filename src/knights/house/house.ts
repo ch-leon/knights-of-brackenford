@@ -3,6 +3,7 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { KnightId, StatId } from '../../art/knights/roster';
 import { afterCompetition, forget, type Changed } from '../bonds';
+import type { Contract, Length } from '../contracts';
 import { addWays, knownAs, learns, moveEarned, moveOf, type Deed, type EarnedNameId, type Recruit, type Ways } from '../people';
 import { hurtWeeksFor, renownHabit, sulkingHabit } from '../people/habits';
 import { diceFor } from '../quests/dice';
@@ -152,12 +153,13 @@ export function answerName(h: HouseState, id: string, nameId: EarnedNameId, stic
 
 // ── Coming and going ───────────────────────────────────────────────────────
 
-export function hire(h: HouseState, r: Recruit): Outcome {
+/** Take somebody on, for the fee they are asking. It is two seasons if nobody says. */
+export function hire(h: HouseState, r: Recruit, seasons?: Length): Outcome {
   if (h.knights.length >= HOUSE.most) return no(WORDS.no.full(HOUSE.most));
   if (knightIn(h, r.id)) return no(WORDS.no.already(r.name));
   if (h.owed > 0) return no(WORDS.no.owing);
   if (r.fee > h.crowns) return no(WORDS.no.poor(r.fee, h.crowns));
-  return { ok: true, house: change({ ...h, knights: [...h.knights, hiredKnight(r, turnOf(h))] }, { crowns: -r.fee }, WORDS.joined(r.title), 'joined') };
+  return { ok: true, house: change({ ...h, knights: [...h.knights, hiredKnight(r, turnOf(h), seasons)] }, { crowns: -r.fee }, WORDS.joined(r.title), 'joined') };
 }
 
 /** A knight a quest promised. No fee, and they come even to a house that owes wages. With no bed free they wait for one. */
@@ -174,13 +176,25 @@ export function letGo(h: HouseState, id: string): Outcome {
   return { ok: true, house: note({ ...h, knights: forget(h.knights.filter((o) => o !== k), id) }, { what: 'left', knightId: id, text: WORDS.left(k.title) }) };
 }
 
+/** A new contract, at this wage. What it cost to sign is paid with `change`. */
+export function resign(h: HouseState, id: string, contract: Contract, wage: number, text: string): HouseState {
+  const k = knightIn(h, id);
+  return k ? note(swap(h, { ...k, contract, wage }), { what: wage > k.wage ? 'raise' : 'news', knightId: id, text }) : h;
+}
+
+/** Whether they will be at home and well as the next week starts. */
+export const freeNext = (h: HouseState, id: string): boolean => { const next = turnOf(h) + 1; return (h.busy[id]?.freeFrom ?? 0) <= next && (h.hurt[id] ?? 0) <= next; };
+/** Somebody whose contract is over goes, even if they were the last one here. Whoever calls this makes sure that somebody still is. */
+export const walkOut = (h: HouseState, id: string, text: string): HouseState => (knightIn(h, id)
+  ? note({ ...h, knights: forget(h.knights.filter((o) => o.id !== id), id) }, { what: 'left', knightId: id, text }) : h);
+
 /**
  * Somebody whose last season is over goes home for good, as the week ends. They finish what they are doing first, and mend, and
  * the last one in the house stays on until there is somebody else to answer the door. The house comes back as it was if they do.
  */
 export function retire(h: HouseState, id: string): HouseState {
-  const k = knightIn(h, id), next = turnOf(h) + 1;
-  if (!k || (h.busy[id]?.freeFrom ?? 0) > next || (h.hurt[id] ?? 0) > next || h.knights.length <= HOUSE.fewest) return h;
+  const k = knightIn(h, id);
+  if (!k || !freeNext(h, id) || h.knights.length <= HOUSE.fewest) return h;
   return note({ ...h, knights: forget(h.knights.filter((o) => o !== k), id) }, { what: 'retired', knightId: id, text: WORDS.retired(k.title) });
 }
 

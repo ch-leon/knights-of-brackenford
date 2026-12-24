@@ -5,8 +5,11 @@
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
+import type { Captaincy, Hero } from '../captain';
+import type { Contract } from '../contracts/contracts';
 import type { Loyalty } from '../loyalty/types';
 import type { Deeds, EarnedNameId, Order, Recruit, Stats, Sworn, Ways } from '../people';
+import type { GivenWord } from '../promises/types';
 import type { GearFind } from '../quests';
 import type { CompetitionId } from '../tourney/content';
 
@@ -27,8 +30,10 @@ export interface HouseKnight extends Figure {
   ceilings: Stats;
   /** Ids into people/traits.ts, one or two. */
   traits: readonly string[];
-  /** Crowns, every week. Looked at again when a season ends. */
+  /** Crowns, every week. It only changes with a new contract. */
   wage: number;
+  /** How long they are yours for (src/knights/contracts/). */
+  contract: Contract;
   /** Experience towards the next point. */
   xp: number;
   record: JoustRecord;
@@ -45,8 +50,14 @@ export interface HouseKnight extends Figure {
   loyalty: Loyalty;
   /** The one other knight they feel strongly about, if there is one. */
   bond?: Bond;
+  /** The one other knight they look up to, if there is one. */
+  hero?: Hero;
+  /** Only on the one who leads the house. */
+  captain?: Captaincy;
   /** The one condition they joined on, if you agreed to it. */
   oath?: Sworn;
+  /** What you have promised them, until you keep it or break it (game/promises.ts). */
+  promise?: GivenWord;
   /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
   finds?: readonly GearFind[];
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */

@@ -5,6 +5,8 @@ import { MATTER_NAMES, type MatterId } from '../court/words';
 import { SEASON } from '../house/tuning';
 import type { AmbitionId } from '../loyalty/types';
 import { AMBITIONS } from '../loyalty/words';
+import { promiseIn } from '../promises/types';
+import { PROMISE_TEXT } from '../promises/words';
 import { QUESTS, type QuestId } from '../quests/content';
 import { COMPETITIONS, type CompetitionId } from '../tourney/content';
 import { MEMORY, SCARS } from './tuning';
@@ -55,6 +57,9 @@ export const reasons = (m: Memory, who: Who, them: Who, turn: number): Fact[] =>
 /** What it was about, in words. A quest and a competition can share an id, so quests are kept as "quest:geese". */
 function titleOf({ what, about = '' }: Fact): string {
   if (what === 'wish') return AMBITIONS[about as AmbitionId]?.told ?? 'got what they wanted';
+  const promise = promiseIn(about);
+  if (promise) return PROMISE_TEXT[promise].about;
+  if (what === 'felt') return about;
   // A quest's title can be a whole sentence, so it goes in quotes.
   const quest = about.startsWith('quest:') ? QUESTS[about.slice(6) as QuestId] : undefined;
   return quest ? `\u201c${quest.title}\u201d` : COMPETITIONS[about as CompetitionId]?.title ?? MATTER_NAMES[about as MatterId] ?? '';
@@ -71,7 +76,7 @@ export function tell(m: Memory, f: Fact, yours: HouseId, about?: string): string
   };
   const title = titleOf(f), by = names(f.by), to = names(f.to), other = f.other ? names(f.other) : null;
   const inside = (name: string): string => name.replace(/^(You$|The )/, (start) => start.toLowerCase());
-  const said = TELL[f.what]({ by, to: inside(to), other: other && inside(other), about: inside(title) });
+  const said = TELL[f.what]({ by, to: inside(to), other: other && inside(other), about: inside(title), good: f.weight > 0 });
   return `${said[0]!.toUpperCase()}${said.slice(1)} ${WHEN(Math.ceil(f.turn / SEASON.weeks), ((f.turn - 1) % SEASON.weeks) + 1)}`;
 }
 /** The answer to "why?": `reasons`, in words. */

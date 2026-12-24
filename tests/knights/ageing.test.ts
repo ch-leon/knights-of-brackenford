@@ -7,8 +7,9 @@ import { RIVALS_TUNING, type RivalRecord } from '../../src/knights/rivals';
 import type { Rival } from '../../src/knights/tourney';
 import { makeRng } from '../../src/utils/rng';
 import { STAT_IDS } from '../../src/art/knights';
+import { signedForGood } from './forGood';
 
-const start = (seed = 11): Game => newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' });
+const start = (seed = 11): Game => signedForGood(newGame({ seed, name: 'Brackenford', colours: 'lastlight-teal' }));
 const json = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const weeks = (g: Game, n: number): Game => { for (let i = 0; i < n; i++) g = nextWeek(g); return g; };
 const change = (g: Game, id: string, more: Partial<HouseKnight>): Game => ({ ...g, house: { ...g.house, knights: g.house.knights.map((k) => (k.id === id ? { ...k, ...more } : k)) } });

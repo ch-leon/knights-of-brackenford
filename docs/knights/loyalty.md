@@ -20,15 +20,15 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 
 | Word | From | What it does today |
 |---|---:|---|
-| Devoted | 80 | Nothing yet |
-| Loyal | 60 | Nothing yet |
-| Content | 40 | Nothing yet |
-| Restless | 20 | Trains a quarter slower |
-| Leaving | 0 | The same |
+| Devoted | 80 | Signs again for 10% less |
+| Loyal | 60 | Signs again at a fair wage |
+| Content | 40 | Wants more if other houses would have them |
+| Restless | 20 | Trains a quarter slower. Wants 25% more to sign again |
+| Leaving | 0 | Trains a quarter slower, and won't sign again |
 
 - **They start at** 60 for your first four, 50 for anybody hired, and 55 for everybody in a house saved before this.
 - **The week somebody turns Restless or Leaving,** the week's news says so.
-- **Wages, signing again and walking out** come with contracts (#44). The page says only what is true today.
+- **Signing again and walking out** are in [contracts.md](contracts.md).
 
 ## What moves it
 
@@ -39,10 +39,19 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 | Left out of a Quarter-Day | −6 | A name |
 | A week of unpaid wages | −5 | Money |
 | Sent out Spent, to a competition or on a quest | −5 | |
-| A whole season served | +4 | Good company |
-| You kept an oath to them all season | +12 | |
-| You broke it | −20 | |
+| A whole season served | +2 | Good company |
+| You promised them something | +4 | Whatever it was about |
+| You kept a [promise](promises.md), or an oath all season | +12 | Whatever the promise was about |
+| You broke it | −20 | Whatever the promise was about |
+| They were hurt, so you couldn't keep it | −5 | Whatever the promise was about |
+| They saw you break one to somebody else | −3 | |
 | Got what they wanted most | +15 | |
+| Worth 1.4 times what you pay them, as a season ends | −5 | Money |
+| You let their contract run out, and they had to stay a season more | −6 | |
+| You made somebody else captain instead of them | −15 | |
+| Whoever they [look up to](captain.md) left the house | −10 | |
+| Something moved whoever they look up to | A third of it | |
+| Something moved your captain | A tenth of it, to everybody | |
 | You said yes to them at the [morning court](court.md) | +2, or +4 for putting something right | |
 | You said no, or never answered | −3, or −6 once they have had enough | |
 
@@ -51,7 +60,7 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 - **Oaths count as promises,** as the spec has them. A knight whose oath is broken still sulks for three weeks as well: sulking
   stops their training altogether, and being Restless slows it for as long as it lasts.
 - **Friends and rivals** move nobody's loyalty by themselves. A friend matters to a knight who wants good company.
-- **Not here yet:** bids turned down (#147), promises you offer (#144), and feeling for the captain or a hero (#146).
+- **Not here yet:** bids turned down (#147).
 
 ## What they want most
 
@@ -63,7 +72,8 @@ One thing each, from the day they join. Traits, class and age lean on which (`LE
 | Money | They are paid more than anybody else in the house |
 | A name | They go by a name they earned here |
 | Good company | They ride at a competition, or go on a quest, with a friend |
-| The captaincy, a pupil | Not given to anybody yet. Turn on `ready` when the captain (#146) and pages (#148) are in |
+| The captaincy | They are your [captain](captain.md) as a week ends |
+| A pupil | Not given to anybody yet. Turn on `ready` when pages (#148) are in |
 
 When they get it, the news says so, and they want something else. They want something new while there is anything new, and never something they have already.
 
@@ -72,10 +82,10 @@ When they get it, the news says so, and they want something else. They want some
 - **Something new that pleases or hurts a knight:** add the fact ([memory](memory.md#adding-a-kind-of-fact)) and its row in `MOVES`. Never change `loyalty.now` yourself.
 - **Reading it:** `loyaltyWord(k.loyalty.now)`, `k.loyalty.wants`, and `whyLoyal(game, k)` for the reasons in words.
 
-## For contracts and promises
+## Still too easy to keep
 
-Loyalty climbs by itself: a season served is most of what moves anybody, so a house that only rests its tired knights has almost nobody
-Restless ([figures](balance.md#after-loyalty)). Contracts and promises have to push the other way, or few knights will ever want to leave.
+A season served used to be worth 4, and is worth 2 since [contracts](contracts.md). A house that ignores its knights is now half Restless, but a
+careful one is still nearly all Loyal ([figures](balance.md#after-contracts)). [Promises](promises.md) push the other way only on a house that breaks them ([figures](balance.md#after-promises)).
 
 ## Open, for Leon
 

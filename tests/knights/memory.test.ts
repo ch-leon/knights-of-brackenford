@@ -114,7 +114,7 @@ describe('the house game', () => {
     const g = skipTo(start(), 4), done = enterCompetition(g, onThisWeek(g).find((o) => o.competition === 'quarterday')!.id, ['pip']);
     if (!done.ok) throw new Error(done.message);
     const next = nextWeek(done.game);
-    expect(kinds(next.memory, 'pip').filter((k) => k !== 'leftOut')).toHaveLength(1);
+    expect(kinds(next.memory, 'pip').filter((k) => k !== 'leftOut' && k !== 'felt')).toHaveLength(1);
     expect(next.memory.facts.find((f) => f.what === 'leftOut')!.to.people).not.toContain('pip');
   });
 

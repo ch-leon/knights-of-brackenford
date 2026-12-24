@@ -144,6 +144,53 @@ week 8 to week 15. The bots give whichever answer is worth most to them, and `pl
   be bid for or leave ([#44](https://github.com/ch-leon/knights-of-brackenford/issues/44), [#144](https://github.com/ch-leon/knights-of-brackenford/issues/144)), the price is mostly in how they talk to you.
 - **On its own the court moved nothing by more than two points,** or by more than 0.2 of a Grand Tourney in a career. That was measured before ageing and loyalty were joined to it.
 
+## After promises
+
+128 houses of each kind again, with [promises](promises.md) (piece 8). `sensible` promises what it means to keep, `silent` is the same house but never
+promises anything, and `liar` is the same house but promises whatever it is asked for and forgets.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Loyalty, average | Restless or worse | Promises kept / broken in a career |
+|---|---|---|---|---|---|
+| never promises (`silent`) | 48% / 44% | 2.3 | 76 | 1% | 0 / 0 |
+| keeps its word (`sensible`) | 48% / 44% | 2.4 | 79 | 1% | 11.0 / 1.0 |
+| promises anything (`liar`) | 49% / 44% | 2.4 | 59 | 19% | 3.6 / 15.4 |
+| ignores everything it can (`plain`) | 51% / 47% | 3.1 | 56 | 16% | 0 / 0 |
+
+- **Breaking your word now hurts.** The liar's knights are 20 points less loyal, and one in five is Restless or worse.
+- **Loyalty is still too easy for a careful house.** Keeping promises makes it 3 points more loyal, not less, and 1% of it is Restless.
+- **None of it costs a win yet.** The liar wins as often as anybody, because a Restless knight only trains slower. That has to come from contracts (#44).
+- **A season served, at +2 instead of +4,** was tried on 16 houses of each kind: the sensible house came to 73 with 4% Restless, the liar to 50 with 26%, and
+  `plain` to 49 with 22%. It became +2 [with contracts](#after-contracts).
+- **No promise broke without a warning** in any of the 512 careers.
+
+## After the captain
+
+48 houses of each kind, with the [captain and who looks up to whom](captain.md) (piece 11). All the bots but `plain` choose a captain in week 3 and never change them.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Loyalty, average | Restless or worse |
+|---|---|---|---|---|
+| plays sensibly | 49% / 44% | 2.0 | 80 | 1% |
+| ignores everything it can | 51% / 47% | 2.9 | 60 | 10% |
+| never hires | 32% / 32% | 1.0 | 88 | 0% |
+| raises its own | 53% / 43% | 1.9 | 82 | 1% |
+| buys stars | 42% / 37% | 1.7 | 86 | 0% |
+| keeps six veterans | 29% / 32% | 1.0 | 84 | 0% |
+
+- **Loyalty went up by 1 to 3 points, not down.** Good news travels too, and most of what happens to a knight in a well run house is good. The
+  captain and heroes make whatever a house already is stronger, so they will cost more once contracts and promises give knights more to be unhappy about.
+- **Winning hardly moved.** This was measured on fewer houses than the tables above, so read a point or two as nothing.
+
+**With promises as well,** 48 houses of each kind:
+
+| A house that | First places, season 10 / career | Loyalty, average | Restless or worse | Promises kept / broken in a career |
+|---|---|---|---|---|
+| never promises (`silent`) | 52% / 45% | 79 | 1% | 0 / 0 |
+| keeps its word (`sensible`) | 50% / 44% | 81 | 1% | 9.4 / 0.7 |
+| promises anything (`liar`) | 50% / 44% | 60 | 18% | 3.5 / 14.9 |
+| ignores everything it can (`plain`) | 53% / 47% | 58 | 14% | 0 / 0 |
+
+- **The two together change neither finding.** Breaking your word costs about 20 points of loyalty, and still costs no wins.
+
 ## After the seven houses
 
 48 houses of each kind, before and after [the rival houses began to live their own week](houses.md) (piece 10). For your house, nothing
@@ -159,6 +206,31 @@ that matters moved by more than luck does: 48 houses are too few to tell 2.3 Gra
 - **Winning is no harder.** The rivals are about as good as they were (57 on average in season ten, and it was 59), and the best squad is
   a little weaker (65, and it was 68), because it no longer belongs to one house for ever.
 - **What changed is who they are.** Before, 1.8 of the seven houses had the best squad at some point in ten seasons. Now 6.1 do.
+
+## After contracts
+
+48 houses of each kind, with [contracts](contracts.md) (piece 9), the seven houses, promises and the captain all joined. `plain` never signs
+anybody again. The rest sign whoever is worth it, and keep three weeks of wages back before they do.
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Weeks saved | Lost against its will | Loyalty, average | Restless or worse |
+|---|---|---|---|---|---|---|
+| plays sensibly | 49% / 44% | 2.0 | 5 | 2.5 | 76 | 3% |
+| ignores everything it can | 39% / 40% | 1.6 | 7 | 18.5 | 37 | 46% |
+| never hires | 32% / 32% | 1.1 | 14 | 0.2 | 85 | 3% |
+| raises its own | 51% / 41% | 1.8 | 5 | 2.9 | 77 | 3% |
+| buys stars | 39% / 36% | 1.7 | 7 | 0.8 | 82 | 4% |
+| keeps six veterans | 31% / 31% | 1.2 | 17 | 0.3 | 85 | 3% |
+
+- **Ignoring everything costs wins at last.** That house won more Grand Tourneys than the sensible one (2.9 against 2.0 after the captain). Now it wins
+  fewer, 1.6 against 2.0. The target is at most half as many, so it is still too good.
+- **A sensible house loses 2.5 knights against its will,** inside the target of 2 to 5, but only just. It depends on how much money the bot keeps back: with two
+  weeks of wages, not three, it lost 1.9.
+- **Never hiring still saves the most:** 14 weeks of wages against 5. A small house has few contracts to sign, and its knights are Loyal, so they ask a fair wage. Contracts don't fix this.
+- **A season served is now worth 2 loyalty, not 4,** because once promises were in, a sensible house lost only 1.8. Being wanted by the other houses adds up to 30% to a wage, not 15%, for the same reason.
+- **Loyalty is still high** in every house that tries.
+- **Dearer signing fees** (1.5, 3.5 and 5 weeks) were tried and not kept. They lost a sensible house 3.0 knights, but left too little for the keep's rooms.
+- **Nobody left without at least five weeks of warning,** in 100 houses over eight seasons.
+- **Few houses meet a former knight by the end of season three:** 2% of the sensible ones, where the target is 60%. That is for piece 15 (#150).
 
 ## Where it stands
 
