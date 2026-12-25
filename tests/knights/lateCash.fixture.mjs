@@ -13,6 +13,6 @@ assert.equal(never.phase,'unfinished');
 assert.equal(never.unreconciled,-200);
 const [spent] = cashBySeason([{ ...books(4, 320, 40), ledger: { 'A feast: supper': -30, 'Holding a tourney': -250, wages: -100, gate: 100 } }], 600, 4);
 assert.deepEqual([spent.feasts, spent.hosting, spent.unreconciled], [30, 250, 0]);
-const [debt] = cashBySeason([{ ...books(0, 60, 100), ledger: { 'A bad start': -340, prizes: 60 } }], 0, 4);
-assert.deepEqual([debt.net, debt.setup, debt.unreconciled], [60, -340, 0]);
+const [debt] = cashBySeason([{ ...books(0, 120, 100), ledger: { 'A bad start': -340, prizes: 60 } }], 60, 4);
+assert.deepEqual([debt.openingCash, debt.net, debt.setup, debt.unreconciled], [60, 60, -340, 0]);
 console.log('ledger checks passed');
