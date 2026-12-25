@@ -2,7 +2,7 @@
 // count what they claim to. The figures themselves are in docs/knights/balance.md.
 import { describe, expect, it } from 'vitest';
 import { formerIn, PLANS, play, rides, type Career, type Rode } from './gameBots';
-import { apart, summarise, table, tally, WAYS, type ReleasePlan } from './releaseBots';
+import { apart, savingsOf, seedOf, showWeeks, splitHouses, summarise, table, tally, WAYS, type ReleasePlan } from './releaseBots';
 
 const SEEDS = [1, 7920, 15839], SEASONS = 4;
 
@@ -67,5 +67,50 @@ describe('what is counted', () => {
     expect(rows).toHaveLength(8);
     expect(rows.flat().join()).not.toMatch(/NaN|undefined|Infinity/);
     expect(apart([0.5, 0.4, 0.45])).toBeCloseTo(0.2);
+  });
+});
+
+describe('matched land trials', () => {
+  it('keeps the old seeds and gives each plan the same complete holdout, even across a short final share', () => {
+    expect(seedOf(0)).toBe(1);
+    expect(seedOf(1)).toBe(7920);
+    const plans = ['family', 'strictFamily'] as const, shares = splitHouses(plans, 19, 10, 128);
+    for (const p of plans) {
+      const ids = shares.filter((s) => s.plan === p).flatMap(({ from, to }) => Array.from({ length: to - from }, (_, i) => from + i));
+      expect(ids).toEqual(Array.from({ length: 19 }, (_, i) => 128 + i));
+    }
+    for (const bad of [-1, 0.5, NaN]) expect(() => splitHouses(plans, 1, 10, bad)).toThrow(RangeError);
+  });
+
+  it('keeps the upper middle unrounded and reports houses without a bill separately', () => {
+    const result = savingsOf([{ weeks: [4, 9.2] }, { weeks: [8] }, { weeks: [null] }]);
+    expect(result).toEqual({ weeks: 9.2, noBill: 1 });
+    expect(showWeeks(result)).toBe('9.2 (1 without payroll)');
+    expect(savingsOf([{ weeks: [null] }])).toEqual({ weeks: null, noBill: 1 });
+  });
+
+  it('reconciles offers, eligible skips, starts and results each season', () => {
+    const c = play(1, 2, PLANS.sensible), t = tally(c);
+    expect(t.beforeRollover).toHaveLength(2);
+    expect(t.netCash.reduce((a, b) => a + b, t.openingCash)).toBe(t.cash[1]);
+    expect(t.questRecruits + c.game.house.waiting.length).toBe(t.questRewards);
+    t.competitions.forEach((byKind, year) => {
+      const rows = Object.values(byKind);
+      for (const r of rows) {
+        expect(r.eligible).toBeLessThanOrEqual(r.offered);
+        expect(r.skipped + r.started).toBe(r.eligible);
+      }
+      for (const [key, totals] of [['started', t.events], ['wins', t.won], ['riders', t.entries], ['firsts', t.firsts]] as const) {
+        expect(rows.reduce((n, r) => n + r[key], 0)).toBe(totals[year]);
+      }
+      const net = c.rode.filter((r) => r.season === year + 1).reduce((n, r) => n + r.crowns - r.fee, 0);
+      expect(rows.reduce((n, r) => n + r.netPrizes, 0)).toBeCloseTo(net);
+    });
+  });
+
+  it('stays off the board even after losing a starter', () => {
+    const c = play(1, 1, PLANS.strictFamily, undefined, (h) => h.week === 5 ? { ...h, knights: h.knights.filter((k) => k.id !== 'cael') } : h);
+    expect(tally(c).boardHires).toBe(0);
+    expect(PLANS.strictFamily).toEqual({ ...PLANS.family, noBoard: true });
   });
 });
