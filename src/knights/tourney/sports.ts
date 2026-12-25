@@ -11,7 +11,7 @@ import { MELEE_TUNING, muster, MUSTER_CALLS, musterCall, musterCalls, TEAM, type
 import { joustEffects, moveEffects, wayWon, type Way } from '../people';
 import { SIEGE_TUNING, siegecraft, storm, STORM_CALLS, stormCall, stormCalls, TEAM as STORMERS, type Storm } from '../siege';
 import { styleEffects } from '../rivals/styles';
-import { lasting, outOfTheTent } from './tent';
+import { kitOn, lasting, outOfTheTent } from './tent';
 import { twistEffects } from './twists';
 import type { Bout, Competition, Entrant, Offer, Standing, Toll } from './types';
 
@@ -111,8 +111,8 @@ const joust: PairSport<JoustMatch, FullCall> = {
   start: (seed, [left, right], today) => {
     // Gear against none would be no contest, so an entrant from before there was any takes it off both.
     const geared = left!.kit !== undefined && right!.kit !== undefined;
-    const ready = ({ kit, ...rider }: Entrant): Jouster => {
-      const jouster = asJouster(geared ? { ...rider, kit: kit! } : rider, today?.offer, usedBy(today, rider.id));
+    const ready = ({ kit: came, ...rider }: Entrant): Jouster => {
+      const kit = today ? kitOn(today, rider.id) : came, jouster = asJouster(geared ? { ...rider, kit: kit! } : rider, today?.offer, usedBy(today, rider.id));
       return today ? outOfTheTent(today, { left: left!.id, right: right!.id }, jouster) : jouster;
     };
     return startJoust({ seed, left: ready(left!), right: ready(right!) });
