@@ -1,7 +1,7 @@
 // src/knights/village/build.ts — putting buildings up, moving them and taking them down.
 import { BUILDING_IDS, building, type BuildingId } from '../../art/knights/village/catalogue';
 import { bonusesOf, findBonuses, type Bonus } from './bonuses';
-import { footprint, isRoad, makePlan, onLand, planOf, routeTo } from './land';
+import { footprint, isRoad, makePlan, onLand, planOf, routeTo, townBox } from './land';
 import { TRADES, VILLAGE } from './tuning';
 import type { Cell, Placed, Village } from './types';
 
@@ -96,7 +96,8 @@ export function bonusesAt(v: Village, id: BuildingId, gx: number, gy: number, mo
 /** Every corner tile a building could stand on, money aside. */
 export function openSpots(v: Village, id: BuildingId, moving?: number): Cell[] {
   const out: Cell[] = [];
-  for (let y = 0; y < v.land.h; y++) for (let x = 0; x < v.land.w; x++) { const c = checkSpot(v, id, x, y, moving); if (c.ok || c.why === 'coins') out.push({ x, y }); }
+  const { x0, y0, x1, y1 } = townBox(v.land);
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const c = checkSpot(v, id, x, y, moving); if (c.ok || c.why === 'coins') out.push({ x, y }); }
   return out;
 }
 

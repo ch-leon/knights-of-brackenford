@@ -9,33 +9,56 @@ import { SIDES, type Side } from '../../grounds/tiles';
 import { building, type BuildingId } from './catalogue';
 import type { DecorId } from './decor';
 
-export const VILLAGE_W = 18;
-export const VILLAGE_H = 16;
+/** The whole map: the town in the middle, and the land around it. */
+export const VILLAGE_W = 38;
+export const VILLAGE_H = 32;
+/** Where the town stands on it. This is the only ground a building can go on. */
+export const TOWN = { gx: 10, gy: 7, w: 18, h: 16 } as const;
+/** A spot in the town, counted from the town's own corner, as a spot on the map. Everything in the town is placed this way. */
+export const inTown = <T extends { gx: number; gy: number }>(p: T): T => ({ ...p, gx: p.gx + TOWN.gx, gy: p.gy + TOWN.gy });
 
-export type Ground = 'grass' | 'dirt' | 'cobble';
+export type Ground = 'grass' | 'dirt' | 'cobble' | 'water';
 
-// '=' dirt road, '#' cobbles, '.' grass. One character a tile; gx across, gy down.
-export const VILLAGE_ROADS = [
-  '..................',
-  '..................',
-  '..................',
-  '..................',
-  '=======####=======',
-  '.......####.......',
-  '........==........',
-  '........=.........',
-  '........=.........',
-  '==================',
-  '........=.........',
-  '........=.........',
-  '........=.........',
-  '........=.........',
-  '........=.........',
-  '........=.........',
-] as const;
+// One character a tile; gx across, gy down. In the town: '.' grass that can be built on, '=' dirt road, '#' cobbles.
+// Around it: ',' open country, '-' a lane, '~' the river, '+' the bridge. Knights at home keep to the town's own
+// roads, so the country changes nothing about how long anybody takes to get anywhere.
+export const VILLAGE_ROADS: readonly string[] = [
+  ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,-----------------------,,,,,,~~,',
+  ',,,,,,-,,,..................-,,,,,,~~,',
+  ',,,,,,-,,,..................-,,,,,,~~,',
+  ',,,,,,-,,,..................-,,,,,~~~,',
+  ',,,,,,-,,,..................-,,,,,~~,,',
+  ',,,,,,----=======####=======-,,,,,~~,,',
+  ',,,,,,-,,,.......####.......-,,,,,~~,,',
+  ',,,,,,-,,,........==........-,,,,,~~,,',
+  ',,,,,,-,,,........=.........-,,,,,~~~,',
+  ',,,,,,-,,,........=.........-,,,,,,~~,',
+  '----------==================-------++-',
+  ',,,,,,-,,,........=.........-,,,,,,~~,',
+  ',,,,,,-,,,........=.........-,,,,,,~~,',
+  ',,,,,,-,,,........=.........-,,,,,,~~,',
+  ',,,,,,-,,,........=.........-,,,,,,~~,',
+  ',,,,,,-,,,........=.........-,,,,,,~~,',
+  ',,,,,,-,,,........=.........-,,,,,~~~,',
+  ',---------------------------------~~,,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,~~,,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,~~,,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,~~~,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,,~~,',
+  ',,,,,,,,,,,,,,,,,,-,,,,,,,,,,,,,,,,~~,',
+];
 
 export interface Placement { id: BuildingId; gx: number; gy: number }
-export const PLACEMENTS: readonly Placement[] = [
+const TOWN_PLACEMENTS: readonly Placement[] = [
   { id: 'keep', gx: 7, gy: 0 },
   { id: 'infirmary', gx: 1, gy: 2 }, { id: 'chapel', gx: 4, gy: 1 },
   { id: 'barracks', gx: 12, gy: 2 }, { id: 'armoury', gx: 15, gy: 2 },
@@ -45,11 +68,12 @@ export const PLACEMENTS: readonly Placement[] = [
   { id: 'smithy', gx: 9, gy: 7 }, { id: 'stables', gx: 12, gy: 7 }, { id: 'fletcher', gx: 15, gy: 7 },
   { id: 'tiltyard', gx: 10, gy: 11 }, { id: 'mill', gx: 1, gy: 11 }, { id: 'field', gx: 4, gy: 11 }, { id: 'sparringRing', gx: 5, gy: 13 },
 ];
+export const PLACEMENTS: readonly Placement[] = TOWN_PLACEMENTS.map(inTown);
 
 export interface DecorPlacement { id: DecorId; gx: number; gy: number; variant: number }
 const spot = (id: DecorId, gx: number, gy: number, variant = 0): DecorPlacement => ({ id, gx, gy, variant });
-/** Hand-placed scenery, in tile coordinates; fractions sit things off the grid. */
-export const DECOR_PLACEMENTS: readonly DecorPlacement[] = [
+/** Hand-placed scenery, in the town's tiles; fractions sit things off the grid. */
+const TOWN_DECOR: readonly DecorPlacement[] = [
   spot('tent', 11.5, 10.6), spot('tentCream', 13.5, 10.6), spot('tent', 15.5, 10.6),
   spot('tentCream', 11.5, 14.9), spot('tent', 14.5, 14.9),
   spot('well', 3.6, 5.8), spot('cart', 3.6, 10.6), spot('cart', 9.5, 10.5), spot('signpost', 7.6, 10.4), spot('signpost', 8.7, 3.99 + 3.3),
@@ -59,26 +83,48 @@ export const DECOR_PLACEMENTS: readonly DecorPlacement[] = [
   spot('oak', 0.4, 10.6, 7), spot('oak', 0.5, 13.5, 1), spot('pine', 1.5, 14.6, 2), spot('oak', 2.8, 13.8, 3), spot('oak', 3.6, 15.4, 4), spot('pine', 7.4, 12.5, 5), spot('bush', 7.4, 15.3, 3), spot('oak', 9.6, 15.3, 7), spot('pine', 12.9, 15.4, 1), spot('oak', 16.6, 15.2, 5), spot('oak', 17.4, 10.5, 2), spot('rock', 5.4, 15.5), spot('bush', 16.6, 14.5, 2),
 ];
 
+/** Woods behind the keep and round the edge of the map, thinning out towards the town. Nothing stands on a lane, or where the old horses graze. */
+function country(): DecorPlacement[] {
+  const out: DecorPlacement[] = [], open = (x: number, y: number): boolean => VILLAGE_ROADS[y]?.[x] === ',';
+  for (let y = 0; y < VILLAGE_H; y++) for (let x = 0; x < VILLAGE_W; x++) {
+    if (!open(x, y) || (x > 6 && x < TOWN.gx && y > 6 && y < 23)) continue;
+    const edge = Math.min(x, y, VILLAGE_W - 1 - x, VILLAGE_H - 1 - y), thick = y < 6 ? 0.62 : edge < 1 ? 0.6 : edge < 3 ? 0.32 : 0.2, n = noise2(x, y, 403);
+    const gx = x + 0.2 + noise2(x, y, 401) * 0.6, gy = y + 0.2 + noise2(x, y, 402) * 0.6;
+    if (n < thick) out.push(spot(noise2(x, y, 404) < (y < 6 ? 0.6 : 0.3) ? 'pine' : noise2(x, y, 405) < 0.2 ? 'bush' : 'oak', gx, gy, Math.floor(noise2(x, y, 406) * 8)));
+    else if (n > 0.96) out.push(spot('rock', gx, gy));
+  }
+  return out;
+}
+export const DECOR_PLACEMENTS: readonly DecorPlacement[] = [...TOWN_DECOR.map(inTown), ...country()];
+
 /** A string of bunting, on poles at both ends. `stage` is the first of buntingOf()'s stages it goes up in. */
 export interface BuntingPlacement { gx: number; gy: number; along: 'x' | 'y'; tiles: number; stage: number }
 const strings = (stage: number, gy: number, ...from: number[]): BuntingPlacement[] => from.map((gx) => ({ gx, gy, along: 'x', tiles: 2, stage }));
 /** All of it hangs over roads, where nothing can be built: the square, then the main street, then the rest. */
-export const BUNTING_PLACEMENTS: readonly BuntingPlacement[] = [
+export const BUNTING_PLACEMENTS: readonly BuntingPlacement[] = ([
   ...strings(1, 4.08, 7, 9), ...strings(1, 5.92, 7, 9), { gx: 7.06, gy: 4.08, along: 'y', tiles: 1.75, stage: 1 }, { gx: 10.94, gy: 4.08, along: 'y', tiles: 1.75, stage: 1 },
   ...strings(2, 4.08, 1, 3, 5, 11, 13, 15),
   ...strings(3, 9.08, 0, 2, 4, 6, 9, 11, 13, 15), ...[7.5, 10.7, 12.4, 14.1].map((gy): BuntingPlacement => ({ gx: 8.02, gy, along: 'x', tiles: 0.94, stage: 3 })),
-];
+] satisfies BuntingPlacement[]).map(inTown);
 
 export function groundAt(gx: number, gy: number): Ground {
   const c = VILLAGE_ROADS[gy]?.[gx];
-  return c === '=' ? 'dirt' : c === '#' ? 'cobble' : 'grass';
+  return c === '=' || c === '-' || c === '+' ? 'dirt' : c === '#' ? 'cobble' : c === '~' ? 'water' : 'grass';
 }
 
+/** Rough ground round the edge of the map, so that it frays into the wild instead of stopping in a straight line. */
+export function isRough(gx: number, gy: number): boolean {
+  const edge = Math.min(gx, gy, VILLAGE_W - 1 - gx, VILLAGE_H - 1 - gy);
+  return VILLAGE_ROADS[gy]?.[gx] === ',' && noise2(gx, gy, 411) < ([0.75, 0.4, 0.15][edge] ?? 0);
+}
+
+export const isBridge = (gx: number, gy: number): boolean => VILLAGE_ROADS[gy]?.[gx] === '+';
+
 const STEP: Readonly<Record<Side, readonly [number, number]>> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
-/** Sides of a paved tile that meet something else, and so need a curb or a grass fringe. `at` lets footpaths join in. */
+/** Sides of a paved tile that meet something else, and so need a curb or a grass fringe, or of the river that meet its bank. `at` lets footpaths join in. */
 export function groundEdges(gx: number, gy: number, at: (gx: number, gy: number) => Ground = groundAt): Side[] {
   const here = at(gx, gy);
-  if (here === 'grass') return [];
+  if (here === 'grass' || isBridge(gx, gy)) return [];
   return SIDES.filter((s) => {
     const next = at(gx + STEP[s][0], gy + STEP[s][1]);
     // Roads run on past the edge of the map, and dirt runs straight up to the cobbles' curb.

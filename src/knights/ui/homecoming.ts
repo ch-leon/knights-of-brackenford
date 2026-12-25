@@ -1,7 +1,7 @@
 // src/knights/ui/homecoming.ts — knights riding out and coming home through the village, and the prizes that stay.
 // A win is a ride up the south road with the prize on a cart; a beating is a muddy walk with the horse in tow. It
 // looks for new rides itself each time the village comes back into view, so every quest and competition gets them.
-import { dressed, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, type KeepsakePose } from '../../art/knights';
+import { dressed, inTown, TOWN, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, type KeepsakePose } from '../../art/knights';
 import { noise2, type PixelBuffer } from '../../art/pixel';
 import { el } from '../../ui/dom';
 import { gridToScreen } from '../../world/iso';
@@ -10,7 +10,7 @@ import { frameAt, standing, type Actor } from '../../labs/knights/villageCast';
 import { Critters, roam, type Critter } from '../../labs/knights/villageCritters';
 import type { Company, VillageStage } from '../../labs/knights/villageStage';
 import { asSeen, CHEESE_BITES, cheeseBites, keepsakesIn, ridesIn, type Desk, type Game, type Ride } from '../game';
-import { processionAt, type Cargo, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
+import { BEYOND, headStart, processionAt, ROAD_HOME, SQUARE, type Cargo, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
 import { knightIn, turnOf } from '../house';
 import { fieldAbout } from './horses';
 import { isCalm } from './motion';
@@ -18,14 +18,16 @@ import { button } from './parts';
 import { houseAudio } from './settings';
 import { list } from './words';
 
-/** Where each prize lives. All of it is road, where nothing can be built. The middle of a goose's or a pig's rounds. */
-export const HOMES: Readonly<Record<KeepsakeId, { gx: number; gy: number; roams?: number }>> = {
+/** Where each prize lives, in the town. All of it is road, where nothing can be built. The middle of a goose's or a pig's rounds. */
+type Home = { gx: number; gy: number; roams?: number };
+const IN_TOWN: Readonly<Record<KeepsakeId, Home>> = {
   cup: { gx: 10.1, gy: 4.38 }, mask: { gx: 7.35, gy: 4.4 }, cheese: { gx: 7.5, gy: 5.6 }, goose: { gx: 9.9, gy: 5.3, roams: 0.55 }, pig: { gx: 5.6, gy: 9.5, roams: 0.4 }, goat: { gx: 10.7, gy: 9.35 },
   // Along the back of the north road, out of the way of whoever is walking down the middle.
   bust: { gx: 1.9, gy: 4.25 }, roses: { gx: 3.3, gy: 4.25 }, plaque: { gx: 4.6, gy: 4.25 }, bigcup: { gx: 5.9, gy: 4.3 }, colours: { gx: 11.6, gy: 4.2 }, boots: { gx: 12.9, gy: 4.25 }, fort: { gx: 14.2, gy: 4.3 }, plank: { gx: 15.7, gy: 4.3 },
   // And of the main street.
   scarecrow: { gx: 1.5, gy: 9.25 }, chair: { gx: 2.9, gy: 9.25 }, hedge: { gx: 4.2, gy: 9.25 }, pie: { gx: 6.8, gy: 9.25 }, egg: { gx: 11.6, gy: 9.3 }, mudflag: { gx: 13.3, gy: 9.3 }, parrot: { gx: 15.9, gy: 9.25 },
 };
+export const HOMES = Object.fromEntries(Object.entries(IN_TOWN).map(([id, at]) => [id, inTown(at)])) as Readonly<Record<KeepsakeId, Home>>;
 
 const pictures = new Map<string, HTMLCanvasElement>();
 /** Painted once and kept: there are only a couple of dozen. */
@@ -59,7 +61,12 @@ export function keepsakesAbout(game: Game, ms: number, hens: Critters['hens'], l
 }
 
 /** This far down the south road, a rider is off the bottom of a phone. */
-const OUT_OF_SIGHT = 12;
+const OUT_OF_SIGHT = TOWN.gy + 12;
+/** Where the south road leaves the town. */
+const TOWN_END = { gx: ROAD_HOME[0]![0], gy: ROAD_HOME[0]![1] - BEYOND };
+
+/** What to look at while they ride. */
+const SQUARE_AT = inTown({ gx: 8.7, gy: 6 });
 
 interface Playing { party: Homecoming; ms: number; still: boolean; lead: string; next?: Ride['next']; now: Procession; hoof: number; cheered: boolean }
 
@@ -95,14 +102,16 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
     words.textContent = `${names} ${party.words}`;
     // On the way to a tourney, a hurried tap on Next week would leave it behind.
     node.classList.toggle('is-off', !!next); node.hidden = false;
-    stage.reveal(8.7, 6);
+    stage.reveal(SQUARE_AT.gx, SQUARE_AT.gy);
+    // Nobody watches an empty square while they ride up a road that is out of the picture.
+    if (!still && !stage.sees(TOWN_END.gx, TOWN_END.gy)) on.ms += headStart(party.mood);
   }
 
   function frame(passed: number): void {
     if (!on) return;
     const p = on; p.ms += passed; p.now = processionAt(p.party, p.ms, p.still);
-    // Nobody waits for the last tail to leave the map when there is a tourney to get to.
-    if (p.now.done || (p.next && p.now.marchers.length > 0 && p.now.marchers.every((m) => m.gy > OUT_OF_SIGHT))) { over(); return; }
+    // Nobody waits for the last tail to leave the map when there is a tourney to get to, or when it can't be seen.
+    if (p.now.done || (p.party.mood === 'out' && p.now.marchers.length > 0 && p.now.marchers.every((m) => m.gy > OUT_OF_SIGHT && (p.next || !stage.sees(m.gx, m.gy))))) { over(); return; }
     if (p.still) return;
     const won = p.party.mood !== 'lost', audio = houseAudio();
     if (p.now.marchers.some((m) => m.moving) && p.ms - p.hoof > (won ? 170 : 420)) { p.hoof = p.ms; audio.playSfx('hoof', { gain: won ? 0.22 : 0.14, vary: true, gap: 0 }); }
@@ -149,7 +158,7 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
       else { ctx.save(); ctx.translate(x, y - 66); if (!lead.right) ctx.scale(-1, 1); ctx.drawImage(picture(`flag/${colours}/${f}`, () => flagArt(c, f).buf), -23, -4); ctx.restore(); }
     }
     if (!p.now.gathered) return;
-    const mid = gridToScreen(8.9, 5.1), since = Math.max(...p.now.marchers.map((m) => m.cheering ?? 0)), paint = [c.cloth[3], c.trim[3], 0xfff6c8, c.cloth[4]].map((n) => `#${n.toString(16).padStart(6, '0')}`);
+    const mid = gridToScreen(SQUARE[0]![0], SQUARE[0]![1]), since = Math.max(...p.now.marchers.map((m) => m.cheering ?? 0)), paint = [c.cloth[3], c.trim[3], 0xfff6c8, c.cloth[4]].map((n) => `#${n.toString(16).padStart(6, '0')}`);
     for (let i = 0; i < 70; i++) {
       const born = noise2(i, 1, 321) * 1100, age = since - born;
       if (age < 0 || age > 1500) continue;

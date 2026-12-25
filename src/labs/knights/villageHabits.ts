@@ -2,6 +2,7 @@
 // rules never ask, so nobody trains, earns or arrives any differently. Nothing here is saved.
 //
 // Most of it is one trick: a follower keeps to the path its leader took, so nothing cuts through a building.
+import { inTown } from '../../art/knights/village/layout';
 import type { Village } from '../../knights/village';
 import type { Actor, Manner } from './villageCast';
 
@@ -38,7 +39,7 @@ const ASTRAY_MS = 750, PUZZLED_MS = 700;
 /** Tiles still to go before it is worth getting lost. */
 const LOST_FROM = 5;
 /** Where the goose waits when there isn't one already: the crossroads, so everybody has to pass it. */
-export const CROSSROADS: Point = { gx: 8.5, gy: 9.5 };
+export const CROSSROADS: Point = inTown({ gx: 8.5, gy: 9.5 });
 const SIDES = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
 
 /** The path somebody has taken, measured along the ground. */

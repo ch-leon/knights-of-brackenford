@@ -45,7 +45,8 @@ if (!auto.now().ok) return;                         // before each joust pass: s
 
 ## Changing the format
 
-Raise `SAVE_VERSION` in `upgrades.ts` and add one step there. None is written yet. A system can
+Raise `SAVE_VERSION` in `upgrades.ts` and add one step there. There is one so far: version 2 moved the
+village to the bigger map ([land.md](land.md)). A system can
 add new fields without a new version if its check allows them to be missing.
 
 ## Limits

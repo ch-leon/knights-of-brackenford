@@ -1,6 +1,6 @@
 // Where the village meets the house (src/knights/house/villaging.ts): one purse, one set of stats, and a week's training at a week's pace.
 import { describe, expect, it } from 'vitest';
-import { VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
+import { inTown, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
 import { STAT_IDS } from '../../src/art/knights/roster';
 import {
   buildAt, checkTown, endWeek, giveXp, hurt, knightIn, letGo, moveBuilding, newHouse, openTown, passTime, send, sendTo, takeDown, TRAINING, villageOf, villageStep, WAGES, weekPart,
@@ -13,7 +13,7 @@ function deepFreeze<T>(x: T): T {
   return x;
 }
 const LAND = { w: VILLAGE_W, h: VILLAGE_H, rows: VILLAGE_ROADS };
-const SITES = [{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'field', gx: 1, gy: 5 }, { id: 'pellYard', gx: 11, gy: 5 }, { id: 'sparringRing', gx: 13, gy: 5 }] as const;
+const SITES = ([{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'field', gx: 1, gy: 5 }, { id: 'pellYard', gx: 11, gy: 5 }, { id: 'sparringRing', gx: 13, gy: 5 }] as const).map(inTown);
 /** Everything is frozen, so any rule that edits the house's knights or the kept town throws. */
 const start = (over: Partial<HouseState> = {}, seed = 7): HasTown => {
   const fresh = newHouse({ seed, name: 'Brackenford', colours: 'lastlight-teal' });

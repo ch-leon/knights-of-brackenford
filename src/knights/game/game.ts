@@ -12,6 +12,7 @@ import type { HouseChange, SectionChecks } from '../save';
 import { armsText, type Banner } from './banner';
 import { firstProblem, isRecord } from './system';
 import { SYSTEMS, type Game } from './systems';
+import { onThisLand } from './village';
 
 /** Every section but the house, from a save where it has one and fresh where it hasn't. */
 function furnish(house: HouseState, saved: Readonly<Record<string, unknown>>): Game {
@@ -68,5 +69,5 @@ export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | nu
   const house = aged({ ...NO_SPOILS, ...(sections.house as HouseState) });
   const game = furnish(settled(contracted(house, turnOf(house))), sections);
   // The first saves with rival houses in them had no books for them.
-  return { ...game, houses: withBooks(game.houses, game.house.seed, turnOf(game.house)) };
+  return { ...game, village: onThisLand(game.village), houses: withBooks(game.houses, game.house.seed, turnOf(game.house)) };
 }

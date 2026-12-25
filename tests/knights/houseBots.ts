@@ -2,7 +2,7 @@
 // see whether the money works. Each has a village: a keep, a barracks, a field and a pell yard to begin with, and whoever
 // isn't riding uses it. Crowns come from there and from riding, and go on wages, entry fees, hiring and building. Used by house.test.ts; for the tables, run:
 //   HOUSE_SURVEY=200 npx vite-node tests/knights/houseBots.ts
-import { VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
+import { inTown, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
 import { newContract, signingFee } from '../../src/knights/contracts';
 import { applyResult, askingWage, atHome, buildAt, change, endWeek, hire, letGo, newHouse, openTown, overallOf, questsStep, resign, send, sendOnQuest, spend, turnOf, villageOf, villageStep, wageBill, type HasTown, type HouseKnight, type HouseState, type Outcome, type Town } from '../../src/knights/house';
 import { addRoom, homeEarly, hosted, keepSteps, newKeep, whyNotRoom, hasRoom, roomCost, type HasKeep, type Keep, type Rode, type RoomId } from '../../src/knights/keep';
@@ -48,7 +48,7 @@ export const STYLES = {
 interface Game extends HasTown { quests: QuestState }
 const LAND = { w: VILLAGE_W, h: VILLAGE_H, rows: VILLAGE_ROADS };
 /** The first town from the storyboard, then one of everything, yards beside their partners. */
-const FIRST: readonly { id: BuildingId; gx: number; gy: number }[] = [{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'field', gx: 1, gy: 5 }, { id: 'pellYard', gx: 11, gy: 5 }];
+const FIRST: readonly { id: BuildingId; gx: number; gy: number }[] = ([{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'field', gx: 1, gy: 5 }, { id: 'pellYard', gx: 11, gy: 5 }] as const).map(inTown);
 const NEXT: readonly BuildingId[] = ['sparringRing', 'market', 'mill', 'armoury', 'smithy', 'tiltyard', 'stables', 'archeryButts', 'fletcher', 'tavern', 'messHall', 'chapel', 'statue', 'banner', 'garden'];
 
 function build<G extends HasTown>(game: G, { builds }: Style): G {

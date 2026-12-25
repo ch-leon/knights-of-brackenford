@@ -1,5 +1,6 @@
 // src/knights/homecoming/homecoming.ts — who rides out, who comes home from a competition or a quest, in what mood
 // and with what, and the order they do it in. Pure: the drawing is in src/knights/ui/homecoming.ts.
+import { inTown } from '../../art/knights/village/layout';
 import { COMPETITION_NUMBERS, type CompetitionId, type CompetitionResult } from '../tourney';
 import type { Expedition, News, RewardItem } from '../quests';
 import { ANY_WIN, LOSSES, OFF_QUESTING, OFF_TO, PRIZE_OF, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, WINS, type Cargo } from './content';
@@ -58,16 +59,20 @@ export interface Marcher {
 export interface Procession { marchers: Marcher[]; /** Everybody is in the square. */ gathered: boolean; done: boolean }
 
 type Point = readonly [number, number];
+/** A spot in the town, counted from the town's own corner. */
+const town = (x: number, y: number): Point => { const { gx, gy } = inTown({ gx: x, gy: y }); return [gx, gy]; };
 /** Up the south road from off the map, to the square. */
-export const ROAD_HOME: readonly Point[] = [[8.5, 16.8], [8.5, 6.4]];
+export const ROAD_HOME: readonly Point[] = [town(8.5, 25.8), town(8.5, 6.4)];
+/** Tiles of that road beyond the town. A phone can't see down there, so on one the ride starts from the town's end of it. */
+export const BEYOND = 9;
 /** Where riders pull up, the winner in the middle, and where the cart does. */
-export const SQUARE: readonly Point[] = [[8.9, 5.1], [10.2, 5.1], [7.6, 5.1], [9.55, 4.4]];
-export const CART_STOP: Point = [8.6, 6.3];
+export const SQUARE: readonly Point[] = [town(8.9, 5.1), town(10.2, 5.1), town(7.6, 5.1), town(9.55, 4.4)];
+export const CART_STOP: Point = town(8.6, 6.3);
 /** The keep's door. */
-export const GATE: Point = [9, 4.1];
+export const GATE: Point = town(9, 4.1);
 
 /** From the keep's door, across the square and away down the south road. */
-export const ROAD_OUT: readonly Point[] = [GATE, [8.9, 5.1], [8.5, 6.4], [8.5, 16.8]];
+export const ROAD_OUT: readonly Point[] = [GATE, town(8.9, 5.1), town(8.5, 6.4), town(8.5, 25.8)];
 
 export const MARCH = {
   /** Tiles a second. */
@@ -95,6 +100,11 @@ function along(route: readonly Point[], tiles: number): { gx: number; gy: number
   }
 }
 
+/** The beaten, stood in a row across the square. */
+const lineUp = (k: number): { gx: number; gy: number } => inTown({ gx: 9.9 - k * 0.8, gy: 5.1 });
+/** How long the part of the road beyond the town takes, for a ride that starts at the town's end of it. */
+export const headStart = (mood: Homecoming['mood']): number => (mood === 'out' ? 0 : (BEYOND / MARCH[mood]) * 1000);
+
 /** Everyone in the procession `ms` after it set off. `still` skips the marching and has them stand in the square. */
 export function processionAt(h: Pick<Homecoming, 'mood' | 'cargo'> & { knights: { length: number } }, ms: number, still = false): Procession {
   const n = Math.min(h.knights.length, h.mood === 'lost' ? MARCH.walkers : SQUARE.length), marchers: Marcher[] = [];
@@ -110,7 +120,7 @@ export function processionAt(h: Pick<Homecoming, 'mood' | 'cargo'> & { knights: 
   }
   if (h.mood === 'lost') {
     const order = [...Array.from({ length: n }, (_, i) => [['walker', i], ['horse', i]] as const).flat(), ['hen', 0] as const];
-    if (still) return { marchers: order.map(([kind, i], k) => ({ kind, n: i, gx: 9.9 - k * 0.8, gy: 5.1, right: true, moving: false, cheering: null })), gathered: true, done: ms >= MARCH.stillMs };
+    if (still) return { marchers: order.map(([kind, i], k) => ({ kind, n: i, ...lineUp(k), right: true, moving: false, cheering: null })), gathered: true, done: ms >= MARCH.stillMs };
     const route = [...ROAD_HOME, GATE], end = long(route);
     let back = 0, done = true;
     for (const [kind, i] of order) {

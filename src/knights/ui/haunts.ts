@@ -1,5 +1,5 @@
 // src/knights/ui/haunts.ts — where the strange lodgers stand about in the village, and their pictures.
-import { building, lodgerArt, LODGER_FRAMES, VILLAGE_W, type BuildingId } from '../../art/knights';
+import { building, lodgerArt, LODGER_FRAMES, inTown, TOWN, type BuildingId } from '../../art/knights';
 import type { Guest } from '../../labs/knights/villageStage';
 import type { Game } from '../game';
 import { toCanvas } from '../joust/canvas';
@@ -30,9 +30,9 @@ export function lodgerFrame(id: LodgerId, ms: number): HTMLCanvasElement {
 /** In front of the building it haunts, each on its own side of the door so two never stand in one place. */
 export function hauntOf(buildings: readonly Placed[], id: LodgerId): { gx: number; gy: number } {
   const p = HAUNTS[id].map((b) => buildings.find((o) => o.id === b)).find((b) => b !== undefined);
-  if (!p) return { gx: 8.5, gy: 4.5 };
+  if (!p) return inTown({ gx: 8.5, gy: 4.5 });
   const { w, h } = building(p.id), along = p.id === 'keep' ? 0.4 + LODGER_IDS.indexOf(id) * 1.05 : w * 0.3;
-  return { gx: Math.min(VILLAGE_W - 0.3, p.gx + along), gy: p.gy + h + 0.3 };
+  return { gx: Math.min(TOWN.gx + TOWN.w - 0.3, p.gx + along), gy: p.gy + h + 0.3 };
 }
 
 /** For the stage: who is about this frame. Anyone waiting for an answer stands on the cobbles below the keep. */
@@ -41,7 +41,7 @@ export function lodgersAbout(game: () => Game): (ms: number) => Guest[] {
     const { lodgers: { here, gate }, village: { buildings } } = game();
     return [
       ...here.map(({ id }): Guest => ({ id, ...hauntOf(buildings, id), right: true, image: lodgerFrame(id, ms) })),
-      ...gate.map(({ id }, i): Guest => ({ id, gx: 8.6 + i, gy: 5.7, right: true, image: lodgerFrame(id, ms), calls: true })),
+      ...gate.map(({ id }, i): Guest => ({ id, ...inTown({ gx: 8.6 + i, gy: 5.7 }), right: true, image: lodgerFrame(id, ms), calls: true })),
     ];
   };
 }
