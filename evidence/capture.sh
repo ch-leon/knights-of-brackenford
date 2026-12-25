@@ -62,6 +62,16 @@ case "$issue" in
     mv "$mode"/*.mp4 "$mode"/*.json proof/
     exit 0
     ;;
+  220)
+    git rev-parse HEAD^{tree} > proof/tree.txt
+    node full.mjs "$mode" 54203
+    mv 203/*.mp4 proof/
+    VISUAL=1 node joust.cjs "$mode" 54203
+    mv "$mode"/hud proof/
+    node recruit.cjs "$mode" 54203
+    mv "$mode"/recruit-* proof/
+    exit 0
+    ;;
   216)
     node siege.cjs "$mode" 54203
     mv "siege-$mode"/*.mp4 "siege-$mode"/*.json proof/

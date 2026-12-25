@@ -12,9 +12,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - issue: 213
-            base: b951532a0c8ae1fe04e9aee8aa73577e2e3fa84e
-            tip: 012fa6bdb3bfe9ca13fef2812ac7206e8b5fca63
+          - issue: 220
+            base: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
+            tip: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,14 +31,37 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ matrix.tip }}
+          fetch-depth: 0
           path: after
           persist-credentials: false
+      - name: Reconstruct the reviewed game locally and verify its complete file tree
+        working-directory: after
+        run: |
+          git config user.name "Comparison runner"
+          git config user.email "comparison@localhost"
+          git merge --no-edit 36803d78421ca22a4b36b7ae631ecbc3cc8acadc
+          git merge --no-edit 61851d410aa18a4fb1d93a3253bb95271f3a1295
+          git merge --no-edit 3a0fc962fa47419e263073390c791c6a4a45ff9d
+          git merge --no-edit 7a5b1b03f16da8c2466476dff2334658a4868c23
+          git merge --no-edit 7ca6632b8e3cc11134852d25317fba1bd4ac51e2
+          git merge --no-edit c69a54f9c47b691708125a8e31f9cfd98a1d24d3
+          git merge --no-edit 4cd66416f485e14c17f55b34a0803bfa513ce5b6
+          git merge --no-edit 40b32734671b9b1d97560fed0ccdb874de62e19e
+          git merge --no-edit 004a25430a89591550040b7f655f6597249a16ad
+          git merge --no-edit ed85dc49597f193dd3bae19b9fb9a7e87018dbf9
+          git merge --no-edit f84b5d6b1d51cab071a0c8247d2c3cf9cada33e5
+          git merge --no-edit fbe5170d5d718afb2716492cfd569796ab1d2b99
+          git merge --no-edit d8d1bfcfbc45cdcd4ada8087796a81dc75241deb
+          git merge --no-edit b951532a0c8ae1fe04e9aee8aa73577e2e3fa84e
+          git merge --no-edit 615b1dedb0588d9a1edcfb497c68763cb2039172
+          git merge --no-edit 012fa6bdb3bfe9ca13fef2812ac7206e8b5fca63
+          test "$(git rev-parse HEAD^{tree})" = 71ced77c1845395d05a0892dfe4e3134502ac817
       - name: Set up film tools
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           cd before
           npm ci --no-fund --no-audit
-          npx playwright-core install chromium
+          npx playwright-core install --with-deps chromium webkit
       - name: Record the two revisions at 844 by 390
         run: |
           for revision in before after; do
