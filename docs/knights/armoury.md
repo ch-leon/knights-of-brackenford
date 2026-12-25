@@ -2,7 +2,7 @@
 
 What the whole thing is meant to be, and at the end what is built. Rules: `src/knights/armoury/`, numbers in `tuning.ts` there, words in
 `content.ts`. In the house game: `src/knights/game/armoury.ts`. What gear does in a joust: `src/match/joust/kit.ts`, numbers in `kitTuning.ts`.
-**Built so far:** pieces 1 to 5 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
+**Built so far:** pieces 1 to 6, and 8 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
 
 Your house owns horses, armour, shields, weapons, saddles and carts, and every event draws on them. You buy them, upgrade them, break them and mend them.
 
@@ -120,7 +120,7 @@ The one spare is there because a cup has three rivals in a row. Swapping one thi
 
 ## Things from quests
 
-Today a find adds 3 to a knight’s stat and is forgotten. New finds become real things in the armoury.
+A find used to add 3 to a knight’s stat and be forgotten. New finds are real things in the armoury ([how](#finds)).
 
 - **Each has a name and one odd rule.** For example, a shield that never cracks on the first pass, or a horn that only works when you’re losing.
 - **There’s only one of each.** It can’t be bought, but it can be upgraded like anything else. If it breaks it takes three weeks to mend, and it’s never lost for good unless you sell it.
@@ -251,7 +251,7 @@ Making your own gear, painting it, breeding horses, horses dying on quests, stea
 
 ## What is built
 
-Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. Piece 4: [the Armoury page](#the-armoury-page). Piece 5: [horses as animals](#horses-as-animals). Piece 6: [the rivals' things](#the-rivals-things).
+Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. Piece 4: [the Armoury page](#the-armoury-page). Piece 5: [horses as animals](#horses-as-animals). Piece 6: [the rivals' things](#the-rivals-things). Piece 8: [finds](#finds) and [knights who mind](#knights-who-mind).
 A new house has Bramble, Pudding and the old set.
 
 - **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
@@ -380,6 +380,52 @@ The gear columns are how often its set would beat its rival's with equal riders,
 - **Strangers passing through** still ride in Plain gear, and they are now the easiest to beat: 58% in a smaller run of 8 houses. Lord Oddwick was next (56%), since a whim is rarely an answer.
 - **Nobody goes broke from gear.** Houses sell somebody for want of money 1.3 times a season between them, as they did before they bought anything.
   An income of 84 crowns couldn't stand it: the purse now gets 112.
+
+### Finds
+
+There are nine, one for each quest that pays gear. Rules and words are in `src/knights/armoury/finds.ts`, and bringing one home is `src/knights/game/finds.ts`.
+Two are shields. The other seven go in a place of their own, "For luck", so a rider has one treasure at most and it never replaces armour.
+
+| Find | Its odd rule when Plain | Plain | Fine | Master |
+|---|---|---:|---:|---:|
+| Griffin-feather helm | Spurring never tires the horse, and once at each event a miss on a spur scrapes instead | +2.3 | +2.4 | +2.4 |
+| Second-best sword | Against somebody better, a tenth of the difference stops mattering | +1.1 | +2.1 | +3.3 |
+| Spare chalice | Once at each event, a miss in the last pass scrapes instead | +2.3 | +2.4 | +2.4 |
+| Opinionated key | They can't brace. Out-calling somebody is worth a quarter more | +0.9 | +1.5 | +2.8 |
+| Horn that waits its turn | Once at each event, while they're behind, a scrape breaks the lance | +1.1 | +1.2 | +1.2 |
+| Hat nobody will own up to | Being out-called matters a tenth less | +0.7 | +1.4 | +2.2 |
+| Griffin's claw | Once at each event, a lance that breaks in the last pass cracks their shield as well | +2.1 | +2.3 | +2.3 |
+| Shield under the X | Curved, and never cracks on the first pass | +3.2 | +3.3 | +3.2 |
+| Eggshell shield | Small. Once at each event, while they're ahead, a lance that should break on it slides off | +1.3 | +1.4 | +1.4 |
+
+The numbers are more wins in a hundred jousts between equal knights, against the same set without the rule. The sword's are against a rival 8 points better.
+`npx vite-node tests/knights/findBots.ts` measures them, and has to be run again if a rule changes. About 3 is the most any may add.
+
+- **The rules are effects** ([how they work](competitions.md#traits-in-the-joust)), so the caller says so when one decides something. A better step makes the rule happen more often, or matter more.
+- **Only one of each.** `bringIn()` is the only way in. Find one you own and it was a copy: it pays half the find's price, and the quest board says so before you send anybody. Sell yours, and the quest can bring it home again.
+- **Never lost.** A Plain one that breaks is mended, not gone. A treasure breaks when its rider falls. Mending takes three weeks, doesn't use one of the smith's places, and costs 8 crowns for a treasure.
+- **A find from before** keeps its 3 points, still goes with its knight, and is never turned into a thing. No new one adds to a stat.
+- **Selling prices are drafts,** like every other price until piece 7.
+
+### Knights who mind
+
+`src/knights/game/minds.ts`. Each of these is one fact in the [long memory](memory.md), so it shows under "Why?", and each is written on the page before you do it.
+
+| What you do | Fact | Loyalty |
+|---|---|---:|
+| Send somebody else out on a horse they know, or one you promised them | `horseGiven` | −3 |
+| Sell a horse they know | `horseSold` | −8 |
+| Send them out in a set at least three points worse than a rival's, at the same event | `worseGear` | −2 |
+
+- **Nobody minds a friend having it,** or somebody the horse knows as well, unless you promised it to them.
+- **They mind once,** when the horse changes hands, and not again each week it stays with the same rider.
+- **A set's points** are one for each thing the house owns and one for each step (`finery()`).
+- **"Get them ready" never lends a horse** that knows somebody.
+- **Four matters at the [morning court](court.md)** are about the armoury: two knights who want one horse, a smith with time for one job, an offer for a horse somebody knows, and an old horse's last season.
+  Say whose a horse is there and it is a promise until the season ends (`horse.promised`).
+
+**Measured** with `releaseBots.ts`, 32 houses for ten seasons, before and after: a sensible house's first places go from 44% to 43% over a career and stay at 40% in
+season ten, and its knights' loyalty from 75 to 74. The bots dress nobody by hand yet, so piece 7 has to look again.
 
 ### Measured in the game's own joust
 

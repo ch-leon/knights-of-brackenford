@@ -3,8 +3,8 @@
 import { gearArt, stallArt, type Badge } from '../../../art/knights';
 import { dressed as patterned } from '../../../art/knights/arms';
 import { el, hintScroll } from '../../../ui/dom';
-import { ARMOURY_TUNING as T, dealerBack, FOR_SALE, horseLegs, horseWords, KIND_TEXT, knowsRider, mendQueue, nameOf, OLD_SET, priceOf, roomFor, STEP_NAMES, thingIn, upgradeOf, whyNotUse, worth, type ForSale, type Outing, type Step, type Thing, type ThingSlot } from '../../armoury';
-import { atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendThing, seeDealer, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf, type Desk, type Game, type OpenScreen } from '../../game';
+import { ARMOURY_TUNING as T, dealerBack, FOR_SALE, horseLegs, horseWords, KIND_TEXT, knowsRider, mendQueue, mendTakes, nameOf, OLD_SET, priceOf, roomFor, STEP_NAMES, textOf, thingIn, upgradeOf, whyNotUse, worth, type ForSale, type Outing, type Step, type Thing, type ThingSlot } from '../../armoury';
+import { atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendThing, promisedTo, seeDealer, sellingText, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf, type Desk, type Game, type OpenScreen } from '../../game';
 import { SEASON, turnOf } from '../../house';
 import { toCanvas } from '../../joust/canvas';
 import { crowns } from '../faces';
@@ -38,7 +38,7 @@ type Page = 'yours' | 'shop' | 'dealer';
 type Horse = Pick<ForSale, 'kind' | 'horse'> & { step: Step };
 const SHELVES: Readonly<Record<(typeof FOR_SALE)[number], string>> = { armour: 'Armour', shield: 'Shields', saddle: 'Saddles' };
 const inWeeks = (n: number): string => (n === 1 ? 'next week' : `in ${n} weeks`);
-const kindText = (slot: ThingSlot, kind: string): { name: string; about: string } => (KIND_TEXT[slot] as Readonly<Record<string, { name: string; about: string }>>)[kind]!;
+const kindText = (slot: ThingSlot, kind: string): { name: string; about: string } => textOf({ slot, kind });
 /** The house has one of these already, for nothing, however many it needs. */
 const likeOld = (slot: ThingSlot, kind: string): boolean => (OLD_SET as Readonly<Record<string, { kind: string }>>)[slot]?.kind === kind;
 const BROKE = { damaged: 'came home needing the smith', dropped: 'came home a step worse', lost: 'never came home' } as const;
@@ -58,7 +58,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   // ── Pictures ───────────────────────────────────────────────────────────
   const hush = (c: HTMLCanvasElement): HTMLCanvasElement => { c.setAttribute('aria-hidden', 'true'); return c; };
   const thingArt = (slot: string, kind: string, step: Step): HTMLCanvasElement => hush(toCanvas(gearArt(slot, kind, step, livery, badge)));
-  const artOf = (t: Thing): HTMLCanvasElement => thingArt(t.slot, t.horse?.coat ?? t.kind, t.step);
+  const artOf = (t: Thing): HTMLCanvasElement => thingArt(t.slot, t.horse?.coat ?? t.find ?? t.kind, t.step);
   const frames = new Map<string, HTMLCanvasElement>();
   const stall = (horse: { coat: Horse['horse']['coat']; step: Step } | undefined, frame: number): HTMLCanvasElement => {
     const key = horse ? `${horse.coat}${horse.step}${frame}` : '', had = frames.get(key), made = had ?? toCanvas(stallArt(livery, horse, frame, badge));
@@ -119,7 +119,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const row = (art: HTMLCanvasElement, name: string, words: string): HTMLElement => el('li', {}, art, el('div', {}, el('b', { text: name }), el('small', { text: words })));
     const bench = [
       ...jobs.map(({ where, until }) => { const t = a.things.find((o) => o.away?.why === 'upgrading' && o.away.until === until && (o.slot === 'horse') === (where === 'stables')); return where === 'fletcher' || !t ? row(thingArt('lance', 'long', Math.min(2, a.lances + 1) as Step), 'Better lances', `At the fletcher’s, ready ${inWeeks(until - turn)}`) : row(artOf(t), nameOf(t), `${where === 'stables' ? 'Learning manners' : 'Being made better'}, back ${inWeeks(until - turn)}`); }),
-      ...mending.map((t) => row(artOf(t), nameOf(t), 'Being mended, back next week')),
+      ...mending.map((t) => row(artOf(t), nameOf(t), `${t.find ? 'With somebody who knows about these things' : 'Being mended'}, back ${inWeeks(t.away!.until - turn)}`)),
       ...queue.map((t) => row(artOf(t), nameOf(t), `Waiting for the smith, back ${inWeeks(mendedIn(game, t.id))}`)),
     ];
     shelves.replaceChildren(
@@ -133,22 +133,24 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const t = thingIn(a, shown.yours ?? undefined);
     if (shown.yours === 'lances') { lancesCard(game); return; }
     if (!t) { card.replaceChildren(el('p', { text: 'All of this belongs to the house. Tap something to see it, mend it, or have it made better.' }), el('p', { class: 'kn-soft', text: 'Behind it all is the old set: a borrowed horse, a padded coat, a big shield and a low saddle. It’s free, there’s always enough of it, and it never breaks.' })); return; }
-    const s = state(game, t), who = riderOf(game, t), knows = house.knights.filter((k) => knowsRider(t, k.id)).map((k) => k.name), gets = worth(t, turn), text = kindText(t.slot, t.kind), past = [...t.outings].reverse(), broken = !!t.mend;
+    const s = state(game, t), who = riderOf(game, t), knows = house.knights.filter((k) => knowsRider(t, k.id)).map((k) => k.name), gets = worth(t, turn), text = textOf(t), finer = textOf({ ...t, step: Math.min(2, t.step + 1) as Step }), past = [...t.outings].reverse(), broken = !!t.mend, word = promisedTo(game, t), felt = sellingText(game, t);
     card.replaceChildren(
       top(artOf(t), nameOf(t), ...(t.horse ? [el('small', { text: text.name })] : []), steps(t.step)),
       ...(s ? [toned('bad', `${s}.`)] : tired(t) ? [toned('bad', 'Tired. A week at home will do it good.')] : []), ...(t.horse ? [lifeOf(t.horse, turn)] : []), el('p', { text: text.about }),
       ...(knows.length ? [toned('good', `Knows ${list(knows)}.`)] : []),
       ...(who.length ? [el('p', { class: 'kn-soft', text: t.horse ? `${list(who)} usually rides this one.` : `${list(who)} usually takes it out.` })] : []),
       ...(broken && !whyNotMend(game, t) ? [el('p', { class: 'kn-soft', text: 'The smith starts with whatever was used last. Mend this now to put it first.' })] : []),
-      ...(upgradeOf(t) ? [el('p', { class: 'kn-soft', text: `${STEP_NAMES[(t.step + 1) as Step]} is better at what it’s good at. The weak side stays.${t.slot !== 'horse' && yard.smithy ? ` The smithy earns up to ${T.smithyLoses} less in each week it works on it.` : ''}` })] : []),
+      ...(upgradeOf(t) ? [el('p', { class: 'kn-soft', text: `${text.about !== finer.about ? `${STEP_NAMES[(t.step + 1) as Step]}: ${finer.about}` : `${STEP_NAMES[(t.step + 1) as Step]} is better at what it’s good at. The weak side stays.`}${t.slot !== 'horse' && yard.smithy ? ` The smithy earns up to ${T.smithyLoses} less in each week it works on it.` : ''}` })] : []),
+      ...(t.find ? [el('p', { class: 'kn-soft', text: `${t.found ? `${t.found.name} brought it home. ` : ''}There’s only one. It can’t be lost, but Wat won’t touch it: mending it takes ${plural(T.findWeeks, 'week')}.` })] : []),
+      ...(word ? [el('p', { text: `You promised ${nameOf(t)} to ${word.name}, until the season ends.` })] : []), ...(sure && felt ? [toned('bad', `${felt}.`)] : []),
       el('h3', { text: 'What it has seen' }), past.length ? el('ul', { class: 'ar-past' }, ...past.map((o) => el('li', { text: pastText(o, turn) }))) : el('p', { class: 'kn-soft', text: t.horse ? 'Nothing yet, except the inside of a stall.' : 'Nothing yet. Not a scratch on it.' }),
     );
     // Nothing can be done with it until it's back, and the card has said when that is.
     if (isOut(game, t.id) || (t.away && t.away.until > turn)) return;
-    const part = button(sure ? (gets ? `Sure? ${gets} crowns` : 'Sure? For nothing') : t.horse ? 'Find a new home' : 'Sell', () => { if (!sure) { sure = true; draw(); return; } shown.yours = null; act(sellThing(desk.game(), t.id), t.horse ? `${t.horse.name} left without looking back.` : gets ? `Sold for ${gets} crowns.` : 'Gone. Nobody would pay for it.'); }, { kind: 'careful', note: gets ? `Brings in ${gets}` : 'Brings in nothing' });
+    const part = button(sure ? (gets ? `Sure? ${gets} crowns` : 'Sure? For nothing') : t.horse ? 'Find a new home' : 'Sell', () => { if (!sure) { sure = true; draw(); return; } shown.yours = null; act(sellThing(desk.game(), t.id), t.horse ? (felt ? `${t.horse.name} looked back, all the way down the road.` : `${t.horse.name} left without looking back.`) : gets ? `Sold for ${gets} crowns.` : 'Gone. Nobody would pay for it.'); }, { kind: 'careful', note: `${gets ? `Brings in ${gets}` : 'Brings in nothing'}${knows.length ? `. ${list(knows)} will mind` : ''}` });
     part.block(whyNotSell(game, t));
     right.append(part.node);
-    if (broken) { const fix = button('Mend it now', () => act(mendThing(desk.game(), t.id), 'With the smith. Back next week.'), { kind: 'main', note: `${t.mend} crowns` }); fix.block(whyNotMend(game, t)); right.append(fix.node); } else right.append(...better(game, t));
+    if (broken) { const fix = button('Mend it now', () => act(mendThing(desk.game(), t.id), t.find ? `Sent away to be mended. Back ${inWeeks(mendTakes(t))}.` : 'With the smith. Back next week.'), { kind: 'main', note: `${t.mend} crowns` }); fix.block(whyNotMend(game, t)); right.append(fix.node); } else right.append(...better(game, t));
   }
   function lancesCard(game: Game): void {
     const { armoury: a, house } = game, next = upgradeOf('lances', a.lances);

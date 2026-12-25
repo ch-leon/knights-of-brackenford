@@ -60,7 +60,7 @@ function titleOf({ what, about = '' }: Fact): string {
   const promise = promiseIn(about);
   if (promise) return PROMISE_TEXT[promise].about;
   // Whoever it reached them through, or the horse's name.
-  if (what === 'felt' || what === 'horseDied' || what === 'horseRisked' || what === 'rivalHorse') return about;
+  if (what === 'felt' || what === 'horseDied' || what === 'horseRisked' || what === 'rivalHorse' || what === 'horseGiven' || what === 'horseSold') return about;
   // A quest's title can be a whole sentence, so it goes in quotes.
   const quest = about.startsWith('quest:') ? QUESTS[about.slice(6) as QuestId] : undefined;
   return quest ? `\u201c${quest.title}\u201d` : COMPETITIONS[about as CompetitionId]?.title ?? MATTER_NAMES[about as MatterId] ?? '';

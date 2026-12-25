@@ -6,6 +6,7 @@
 // Effects ride in on the `Jouster` and are plain data, so a match is still plain data. The joust never
 // asks where one came from. To bend a new rule, add it to `Rule` and read it in the one place that rule
 // lives. No effect may throw a die: it changes what the dice mean, as a call does.
+import { isSplit } from './kit';
 import { JOUST_TUNING as T } from './tuning';
 import { CALLS, other, type Call, type JoustMatch, type JoustStats, type Outcome, type Side } from './types';
 
@@ -44,6 +45,8 @@ export interface When {
   last?: 'won' | 'lost';
   /** They made one of these calls. */
   calls?: readonly Call[];
+  /** Their shield is still in one piece, cracked or not. */
+  shield?: 'whole';
 }
 
 export interface Effect {
@@ -80,7 +83,8 @@ function holds(m: JoustMatch, side: Side, w: When, call?: Call): boolean {
     && (!w.rival || (w.rival === 'better' ? better > 0 : better < 0))
     && (!w.score || (w.score === 'behind' ? lead < 0 : w.score === 'ahead' ? lead > 0 : lead === 0))
     && (!w.last || (edge !== null && (edge === side) === (w.last === 'won')))
-    && (!w.calls || (call !== undefined && w.calls.includes(call)));
+    && (!w.calls || (call !== undefined && w.calls.includes(call)))
+    && (!w.shield || !isSplit(m.condition[side]));
 }
 const unspent = (m: JoustMatch, side: Side, { id, uses }: Effect): boolean =>
   uses === undefined || (m.condition[side].used ?? []).filter((u) => u === id).length < uses;

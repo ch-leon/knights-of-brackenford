@@ -1,4 +1,5 @@
 // src/knights/quests/types.ts — the shapes the quest rules work in. Plain data only, so a save can hold it later.
+import type { FindId } from '../armoury/finds';
 import type { GearId, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
 import type { QuestId } from './content';
@@ -18,7 +19,7 @@ export interface QuestKnight { id: string; name: string; stats: Readonly<Record<
 export interface Pay { coins: number; renown: number; gear: number; land: number; patron: number; knight: number }
 
 /** A piece of gear brought home. `like` is the sort of thing it is, for its picture. */
-export interface GearFind { name: string; like: GearId }
+export interface GearFind { name: string; like: GearId; /** Which of the armoury's finds it is. */ find: FindId }
 
 /** One thing in a reward, ready to show. */
 export type RewardItem =

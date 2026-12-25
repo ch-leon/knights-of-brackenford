@@ -3,9 +3,10 @@
 import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { toCanvas } from '../../../labs/knights/canvas';
 import { el, hintScroll } from '../../../ui/dom';
-import { asSeen, candidates, homeThisWeek, legsIn, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
+import { alreadyHas, asSeen, candidates, homeThisWeek, legsIn, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
 import { bondReasons, bondText } from '../../bonds';
-import { knightIn, whereabouts, type HouseKnight } from '../../house';
+import { theFind, type Thing } from '../../armoury';
+import { knightIn, turnOf, whereabouts, type HouseKnight } from '../../house';
 import { afterBaths, type Keep } from '../../keep';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { questPostcard } from '../../postcard';
@@ -43,16 +44,19 @@ const SCROLLERS = ['.kn-body', '.qs-list', '.qs-one'] as const;
 
 const FITS: Readonly<Record<Fit, string>> = { ideal: 'Ideal', good: 'Good', fair: 'Fair', poor: 'Poor' };
 const weeks = (n: number): string => plural(n, 'week');
-export function rewardWords(r: RewardItem): string {
+/** What it pays, in words. With `copy`, you have that find already, and this is what comes instead. */
+export function rewardWords(r: RewardItem, copy: number | null = null): string {
   switch (r.kind) {
     case 'coins': return `${r.amount} crowns`;
     case 'renown': return `${r.amount} renown`;
     case 'land': return r.amount === 1 ? '1 field' : `${r.amount} fields`;
     case 'knight': return r.amount === 1 ? 'a new knight' : `${r.amount} new knights`;
-    case 'gear': return r.gear.name;
+    case 'gear': return copy === null ? r.gear.name : `${copy} more crowns, because you already have ${r.gear.name}`;
     case 'patron': return `a patron: ${r.patron}`;
   }
 }
+/** The same for what is still to come. */
+const paysWords = (game: Game, pays: readonly RewardItem[]): string => pays.map((r) => rewardWords(r, r.kind === 'gear' ? alreadyHas(game, r.gear) : null)).join(', ');
 const partyWords = ([fewest, most]: readonly [number, number]): string => (fewest === most ? (most === 1 ? '1 knight' : `${most} knights`) : `${fewest} to ${most} knights`);
 
 type Pick = { what: 'home'; news: Homecoming } | { what: 'offer'; offer: Offer } | { what: 'out'; trip: Expedition };
@@ -156,7 +160,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     return [
       heading(offer.questId), el('p', { text: pitch }),
       ...(recall ? [el('p', { class: 'qs-recall' }, el('b', { text: 'Last time: ' }), recall)] : []),
-      facts(['Takes', `${partyWords(def.party)}, away for ${weeks(terms.away)}`], ['Pays', terms.pays.map(rewardWords).join(', ')], ['Or else', `${terms.hurt}. Nothing to show for it`]),
+      facts(['Takes', `${partyWords(def.party)}, away for ${weeks(terms.away)}`], ['Pays', paysWords(game, terms.pays)], ['Or else', `${terms.hurt}. Nothing to show for it`]),
       el('div', { class: 'qs-party', attrs: { role: 'group', 'aria-label': 'Who goes' } }, ...tiles),
     ];
   }
@@ -187,7 +191,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   }
 
   /** What the pay comes to in crowns and renown, short enough for a button. */
-  const inShort = (pays: readonly RewardItem[]): string => pays.filter((r) => r.kind === 'coins' || r.kind === 'renown').map(rewardWords).join(', ');
+  const inShort = (pays: readonly RewardItem[]): string => pays.filter((r) => r.kind === 'coins' || r.kind === 'renown').map((r) => rewardWords(r)).join(', ');
 
   function away(game: Game, trip: Expedition): HTMLElement[] {
     const m = mail(game).find((o) => o.trip === trip), how = trip.called ? 'Called home' : trip.answer ? (trip.answer === 'push' ? 'Told to push on' : 'Told to play it safe') : null;
@@ -198,14 +202,16 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     }
     const { questId } = trip.offer, gone = game.quests.week - trip.leftWeek, all = trip.backWeek - trip.leftWeek;
     return [heading(questId), el('div', { class: 'qs-tale' }, postcard(game, questId, 'away', trip.party), el('div', {},
-      facts(['Gone', nameList(trip.party.map((k) => k.name))], ['Back', `In ${weeks(trip.backWeek - game.quests.week)}${gone ? `, after ${gone} of ${all}` : ''}`], ...(trip.called ? [] : [['Chance', percent(trip.chance)] as const]), ...(how ? [['You said', how] as const] : []), ['Pays', trip.called ? 'Nothing' : payFor(questId, trip.answer, trip.extraCoins).map(rewardWords).join(', ')])))];
+      facts(['Gone', nameList(trip.party.map((k) => k.name))], ['Back', `In ${weeks(trip.backWeek - game.quests.week)}${gone ? `, after ${gone} of ${all}` : ''}`], ...(trip.called ? [] : [['Chance', percent(trip.chance)] as const]), ...(how ? [['You said', how] as const] : []), ['Pays', trip.called ? 'Nothing' : paysWords(game, payFor(questId, trip.answer, trip.extraCoins))])))];
   }
 
+  /** What they brought home for the armoury this time, if it is still there. */
+  const foundOn = (game: Game, n: Homecoming): Thing | undefined => (n.success ? n.reward.flatMap((r) => (r.kind === 'gear' ? theFind(game.armoury, r.gear.find) ?? [] : [])).find((t) => t.found?.by === n.party[0]?.id && turnOf(game.house) - t.found!.turn <= 1) : undefined);
   function returned(game: Game, n: Homecoming): HTMLElement[] {
     const names = nameList(n.party.map((k) => k.name)), still = n.party.filter((k) => whereabouts(game.house, k.id).at === 'hurt');
     return [heading(n.questId), el('div', { class: 'qs-tale' }, postcard(game, n.questId, n.success ? 'won' : 'lost', n.party), el('div', {},
       el('h2', { text: n.success ? `${names} did it` : `${names} came home hurt` }), el('p', { text: n.story }),
-      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r)))) : [el('li', {}, toned('bad', still.length ? hurtWords(still.map((k) => ({ name: k.name, weeks: afterBaths(game.keep, k.hurtWeeks ?? n.hurtWeeks) }))) : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
+      el('ul', { class: 'qs-spoils' }, ...(n.success ? n.reward.map((r) => el('li', {}, toned('good', rewardWords(r, r.kind === 'gear' && !foundOn(game, n) ? alreadyHas(game, r.gear) : null)))) : [el('li', {}, toned('bad', still.length ? hurtWords(still.map((k) => ({ name: k.name, weeks: afterBaths(game.keep, k.hurtWeeks ?? n.hurtWeeks) }))) : 'Hurt, and mended since')), el('li', { text: 'Nothing to show for it' })])),
       ...(n.more ? [el('p', { class: 'qs-more', text: 'You haven\'t heard the last of this.' })] : [])))];
   }
 
@@ -220,7 +226,11 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
       const go = button(party.length > 1 ? `Send ${party.length}` : 'Send', () => send(now.offer), { kind: 'main' });
       go.block(whyNotSend(game, now.offer.id, party)); right.push(go.node); left.push(odds(game, now.offer));
     }
-    if (now?.what === 'home') right.push(questPostcard(game, now.news));
+    if (now?.what === 'home') {
+      const find = foundOn(game, now.news);
+      if (find) left.push(button('Look at it in the armoury', () => desk.go('armoury', find.id)).node);
+      right.push(questPostcard(game, now.news));
+    }
     const m = now?.what === 'out' ? mail(game).find((o) => o.trip === now.trip) : undefined;
     if (m) {
       left.push(button(sure ? 'Sure? No prize' : 'Call them home', () => answer(m, 'home'), { kind: 'careful' }).node);

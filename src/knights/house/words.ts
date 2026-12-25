@@ -46,7 +46,6 @@ export const WORDS = {
   patron: (who: string, gift: number): string => `Your house has a patron: ${who}. ${gift} crowns at the end of every season.`,
   patronAgain: (who: string, gift: number): string => `Your patron thinks even more of you: ${who}. ${gift} crowns a season from now on.`,
   gift: (who: string): string => `A gift from your patron: ${who}`,
-  found: (name: string, find: string): string => `${name} kept ${find}`,
   left: (title: string): string => `${title} packed a bag and left`,
   retired: (title: string): string => `${title} has ridden a last season and gone home for good`,
   village: 'Work in the village',

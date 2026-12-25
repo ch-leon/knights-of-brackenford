@@ -82,7 +82,7 @@ of it, and a point earned in the pell yard is on the knight who rides. One villa
 | Age | What happens |
 |---|---|
 | Up to 27 | They learn, from training, yards, lessons, wins and books |
-| 28 to 34 | They hold. Nothing teaches them any more, but gear from a quest still counts |
+| 28 to 34 | They hold. Nothing teaches them any more |
 | From 35 | Speed and Strength lose 1 to 3 points each, every season. From 40, Defense, Melee and Archery lose 1 or 2 as well. Piety never fades |
 | From 46 | Each season they may say that the next is their last. The odds are 25%, 35%, 50%, 70%, and then certain |
 
@@ -109,7 +109,7 @@ promises what the game can't give. The numbers are drafts, under `SPOILS` in `tu
 | Prize | What it does |
 |---|---|
 | A new knight | Joins the house, free, and draws a wage from then on. They are as good as an ordinary knight off the hiring board, and match the story: the duchess's niece is always a Dame. If all 12 beds are taken they wait, unpaid, until one is free. They come even if you owe wages |
-| Gear | The knight who led keeps it. It adds 3 to one stat for good, and to that stat's ceiling. A sword is Melee, a shield or helm Defense, a chalice Piety, a key or horn Speed. If they leave, it goes with them |
+| Gear | A thing with a name and one odd rule, for [the armoury](armoury.md#finds). It belongs to the house. There is only one of each, so another pays crowns. In a house saved before this, a find already on a knight still adds its 3 to one stat, and goes with them if they leave |
 | Land | 6 crowns a week in rent from each field |
 | A patron | 50 crowns at the end of every season. Win the same patron again and their gift goes up by 50 |
 
@@ -181,7 +181,7 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
   `villageOf(game)`. Call `passTime()` every frame until it says the week is `over`, use `buildAt()`, `moveBuilding()` and
   `takeDown()` to build, and hand `villageStep()` to `endWeek()`. `checkTown()` checks a saved one.
 - **Quests:** `sendOnQuest()` and `questsStep()` connect them. Everything won comes to the house: `house.land`,
-  `house.patrons`, `house.waiting`, and `finds` on a knight. The quests' own purse is only for the lab. A quest that pays a
+  `house.patrons`, `house.waiting`, and the armoury. `finds` on a knight are only from older saves. The quests' own purse is only for the lab. A quest that pays a
   knight needs a `joins` in `content.ts`, saying who turns up.
 - **Names:** the New names screen asks. Show `knownAs()` ("Torra the Unbudged") wherever there is room, or `byname` under the title.
 - **Later:** a horse's stats go on the knight's `mount`. A change of class only has to change `order`.
@@ -193,4 +193,3 @@ Rerun it with `HOUSE_SURVEY=100 npx vite-node tests/knights/houseBots.ts`.
 - Is "nobody trains, nobody joins and a little renown goes until they are paid" the right price for missing wages?
 - Should riding take the place of that week's training? Now it does.
 - Is each prize worth the right amount? Quests leave a house with about the same crowns as staying home, so prizes could pay more.
-- Should a knight who leaves take their finds with them? Now they do.

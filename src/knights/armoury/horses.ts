@@ -87,6 +87,10 @@ function gone(a: Armoury, t: HorseThing, turn: number, died: boolean): Armoury {
   }
   return { ...a, wearing, things: a.things.filter((o) => o.id !== t.id), field: [...(a.field ?? []), { id: t.id, name, coat, turn, ...(died ? { died } : {}) }] };
 }
+/** Out to grass before its time, because you said so. */
+export function toGrass(a: Armoury, id: string, turn: number): Armoury { const t = a.things.find((o) => o.id === id); return isHorse(t) ? gone(a, t, turn, false) : a; }
+/** This one is that knight's, up to and including the turn `until`. */
+export const promiseHorse = (a: Armoury, id: string, to: string, until: number): Armoury => { const t = a.things.find((o) => o.id === id); return isHorse(t) ? put(a, t, {}, { promised: { to, until } }) : a; };
 const put = (a: Armoury, t: HorseThing, change: Partial<Thing>, horse: Partial<HorseSelf> = {}): Armoury => ({ ...a, things: a.things.map((o) => (o.id === t.id ? { ...o, ...change, horse: { ...t.horse, ...horse } } : o)) });
 
 const LOUD: readonly string[] = ['quarterday', 'grand'];

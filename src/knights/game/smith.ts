@@ -1,11 +1,12 @@
 // src/knights/game/smith.ts — the Armoury page's half of the armoury: what the house can buy, sell, mend and make better, what stands in
 // the way, and what the smith, the fletcher and the horses do as a week ends. The rules are in src/knights/armoury/shop.ts and dealer.ts.
 import {
-  ARMOURY_TUNING as T, buy, dealerAt, FOR_SALE, horsesOn, improve, lookedAt, mend, mendQueue, nameOf, priceOf, roomFor, sell, takes, thingIn, upgradeOf,
+  ARMOURY_TUNING as T, buy, dealerAt, FOR_SALE, horsesOn, improve, lookedAt, mend, mendQueue, mendTakes, nameOf, priceOf, roomFor, sell, takes, thingIn, upgradeOf,
   type Deal, type ForSale, type Kinds, type Thing, type ThingSlot, type Yard,
 } from '../armoury';
 import { change, spend, turnOf, WAGES, type WeekStep } from '../house';
 import { WORDS } from '../house/words';
+import { soldTheirs } from './minds';
 import type { Game } from './systems';
 
 type Sees = Pick<Game, 'house' | 'village' | 'armoury' | 'competitions'>;
@@ -27,12 +28,14 @@ const poor = (g: Pick<Game, 'house'>, crowns: number): string | null => (crowns 
 
 /** Mending places left with the smith this week. */
 export const mendsLeft = (g: Sees): number => {
-  const turn = turnOf(g.house), taken = g.armoury.things.filter((t) => isAway(t, turn) && t.away!.why === 'mending').length;
+  const turn = turnOf(g.house), taken = g.armoury.things.filter((t) => isAway(t, turn) && t.away!.why === 'mending' && !t.find).length;
   return Math.max(0, (yardOf(g).smithy ? T.mends.withSmithy : T.mends.village) - taken);
 };
 /** How many weeks until the smith has done this one, if nobody tells him anything. */
 export function mendedIn(g: Sees, id: string): number {
-  const at = mendQueue(g.armoury).findIndex((t) => t.id === id), left = mendsLeft(g), each = yardOf(g).smithy ? T.mends.withSmithy : T.mends.village;
+  const all = mendQueue(g.armoury), find = all.find((t) => t.id === id && t.find);
+  if (find) return mendTakes(find);
+  const at = all.filter((t) => !t.find).findIndex((t) => t.id === id), left = mendsLeft(g), each = yardOf(g).smithy ? T.mends.withSmithy : T.mends.village;
   return at < left ? 1 : 2 + Math.floor((at - left) / each);
 }
 
@@ -65,7 +68,7 @@ export function whyNotImprove(g: Sees, what: Thing | 'lances'): string | null {
 }
 export function whyNotMend(g: Sees, t: Thing): string | null {
   if (!t.mend) return 'Nothing wrong with it';
-  return handsOff(g, t) ?? (mendsLeft(g) ? poor(g, t.mend) : 'The smith is full up this week');
+  return handsOff(g, t) ?? (t.find || mendsLeft(g) ? poor(g, t.mend) : 'The smith is full up this week');
 }
 export const whyNotSell = (g: Sees, t: Thing): string | null => handsOff(g, t);
 
@@ -108,7 +111,7 @@ export function sellThing(game: Game, id: string): Done {
   if (!t) return GONE;
   if (why) return { ok: false, message: why };
   const { armoury, crowns } = sell(game.armoury, id, turnOf(game.house));
-  return { ok: true, game: { ...game, armoury, house: crowns ? change(game.house, { crowns }, `Sold: ${lower(nameOf(t))}`) : game.house } };
+  return { ok: true, game: soldTheirs({ ...game, armoury, house: crowns ? change(game.house, { crowns }, `Sold: ${t.horse ? t.horse.name : lower(nameOf(t))}`) : game.house }, game, t) };
 }
 
 // ── The week ───────────────────────────────────────────────────────────────
@@ -117,13 +120,14 @@ export function sellThing(game: Game, id: string): Done {
 function smithsWeek(game: Game, turn: number): Game {
   const { smithy } = yardOf(game);
   let { armoury, house } = game;
-  // Whatever nobody sent, he starts on by himself.
-  for (const t of mendQueue(armoury).slice(0, mendsLeft(game))) {
+  // Whatever nobody sent, he starts on by himself. A find he only wraps up and sends on, so it takes none of his time.
+  const queue = mendQueue(armoury);
+  for (const t of [...queue.filter((o) => o.find), ...queue.filter((o) => !o.find).slice(0, mendsLeft(game))]) {
     if (t.mend! > house.crowns - WAGES.leave) continue;
     const done = mend(armoury, t.id, turn);
     armoury = done.armoury; house = change(house, { crowns: -done.crowns }, `Mending ${said(t)}`);
   }
-  const jobs = armoury.things.filter((t) => isAway(t, turn) && takes(t) === 'smithy' && t.away!.why !== 'lame').length;
+  const jobs = armoury.things.filter((t) => isAway(t, turn) && takes(t) === 'smithy' && t.away!.why !== 'lame' && !(t.find && t.away!.why === 'mending')).length;
   const made = house.diary.lines.reduce((n, l) => n + (l.what === 'crowns' && l.text === WORDS.village ? l.crowns ?? 0 : 0), 0), less = Math.min(jobs * T.smithyLoses, made, house.crowns);
   if (smithy && less > 0) house = change(house, { crowns: -less }, 'The smithy was busy with your things');
   return { ...game, house, armoury };

@@ -58,8 +58,8 @@ export interface HouseKnight extends Figure {
   oath?: Sworn;
   /** What you have promised them, until you keep it or break it (game/promises.ts). */
   promise?: GivenWord;
-  /** What they found on quests and kept. What it did for them is already in their stats. Missing means nothing. */
-  finds?: readonly GearFind[];
+  /** What they found on quests and kept, before finds went in the armoury. What it did for them is already in their stats. Missing means nothing. */
+  finds?: readonly Pick<GearFind, 'name' | 'like'>[];
   /** The hired ones turn up with one. Anyone can earn a new one: see naming.ts. */
   byname?: string;
   age?: number;

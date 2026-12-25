@@ -4,7 +4,7 @@ import { dressed as livery, figureFrame, gearArt, HOUSES, type Figure, type Hous
 import { SLOTS, type Slot } from '../../match/joust';
 import { el } from '../../ui/dom';
 import { kitWords } from '../armoury';
-import { asDressed, choicesFor, getReady, gotSince, horseWarnings, lastSeen, packsSpares, putOn, SCREENS, unready, type Asked, type Choice, type Desk, type Game, type Place, type Rider } from '../game';
+import { asDressed, choicesFor, dressPlaces, getReady, gotSince, horseWarnings, lastSeen, putOn, SCREENS, unready, type Asked, type Choice, type Desk, type Game, type Place, type Rider } from '../game';
 import { knightIn, turnOf } from '../house';
 import { gotText } from '../houses';
 import { toCanvas } from '../joust/canvas';
@@ -31,12 +31,13 @@ export interface ReadyOpts {
 
 const PLACES: Readonly<Record<Place, { name: string; ask: string }>> = {
   horse: { name: 'Horse', ask: 'Which horse?' }, armour: { name: 'Armour', ask: 'Which armour?' }, shield: { name: 'Shield', ask: 'Which shield?' },
-  lance: { name: 'Lances', ask: 'Which lances?' }, saddle: { name: 'Saddle', ask: 'Which saddle?' }, spare: { name: 'Spare', ask: 'One spare thing, to swap between jousts' },
+  lance: { name: 'Lances', ask: 'Which lances?' }, saddle: { name: 'Saddle', ask: 'Which saddle?' }, treasure: { name: 'For luck', ask: 'Something odd, for luck?' }, spare: { name: 'Spare', ask: 'One spare thing, to swap between jousts' },
 };
 const pictures = new Map<string, HTMLCanvasElement>();
 /** A thing on its own, in the house's colours. */
-function picture({ slot, kind, coat, step }: Choice, house: HouseId, { emblem, pattern }: Figure['look']): HTMLElement {
-  const what = coat ?? kind, key = `${slot} ${what} ${step} ${house} ${emblem} ${pattern ?? ''}`, from = pictures.get(key) ?? toCanvas(gearArt(slot, what, step, livery(house, pattern), emblem));
+function picture({ slot, kind, coat, find, step }: Choice, house: HouseId, { emblem, pattern }: Figure['look']): HTMLElement {
+  if (!kind) return el('span', { class: 'kh-thing', attrs: { 'aria-hidden': 'true' } });
+  const what = coat ?? find ?? kind, key = `${slot} ${what} ${step} ${house} ${emblem} ${pattern ?? ''}`, from = pictures.get(key) ?? toCanvas(gearArt(slot, what, step, livery(house, pattern), emblem));
   pictures.set(key, from);
   const copy = from.cloneNode() as HTMLCanvasElement;
   copy.getContext('2d')!.drawImage(from, 0, 0);
@@ -44,7 +45,7 @@ function picture({ slot, kind, coat, step }: Choice, house: HouseId, { emblem, p
 }
 
 export function readyPage({ desk, offer, ids, others, asked: before, onAsked, onBack, onRide }: ReadyOpts): HTMLElement {
-  const game = desk.game(), { colours } = game.house, places: readonly Place[] = [...SLOTS, ...(packsSpares(offer) ? ['spare' as const] : [])];
+  const game = desk.game(), { colours } = game.house, places = dressPlaces(game, offer);
   /** With the house's own badge and pattern on. */
   const drawn = (c: Choice): HTMLElement => picture(c, colours, asDressed(game, offer, ids, {}, ids[0]!).look);
   let asked = before, rider = ids[0]!, place: Place | null = null;

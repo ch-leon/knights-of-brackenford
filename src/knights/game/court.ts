@@ -27,9 +27,11 @@ const isVillager = (id: string): id is VillagerId => Object.keys(VILLAGERS).incl
 // ── Who is there ───────────────────────────────────────────────────────────
 
 /** Whether everybody in it is still in the house. */
-const holds = (game: Game, v: Pick<Visit, 'who' | 'about'>): boolean => (isVillager(v.who) || !!knightIn(game.house, v.who)) && v.about.every((id) => knightIn(game.house, id));
+const here = (game: Game, v: Pick<Visit, 'who' | 'about'>): boolean => (isVillager(v.who) || !!knightIn(game.house, v.who)) && v.about.every((id) => knightIn(game.house, id));
+/** And whether there is anything left to say about it. */
+const holds = (game: Game, v: Visit): boolean => { const m = matterOf(v.matter); return m !== undefined && here(game, v) && (m.stands?.(game, v) ?? true); };
 /** Everybody still waiting for an answer, first come first. */
-export const waitingAtCourt = (game: Game): Visit[] => game.court.waiting.filter((v) => matterOf(v.matter) !== undefined && holds(game, v));
+export const waitingAtCourt = (game: Game): Visit[] => game.court.waiting.filter((v) => holds(game, v));
 /** Whoever the paper sends you to this morning. In the week of a main event, only somebody whose last week it is. */
 export const atCourt = (game: Game): Visit[] => waitingAtCourt(game).filter((v) => !COURT.mainEvents.includes(game.house.week) || v.until <= turnOf(game.house));
 export const personAt = (game: Game, { who }: Pick<Visit, 'who'>): Person => (isVillager(who) ? { villager: who } : { knight: knightIn(game.house, who)! });
@@ -44,7 +46,7 @@ function morning(game: Game): Game {
   const since = (key: string): number => turn - (came[key] ?? -Infinity);
   // Each has their own dice, so adding a matter doesn't reshuffle who else comes.
   const all = MATTERS.flatMap((m) => m.callers(game).map((c) => ({ m, c, roll: diceFor(house.seed, turn, `court:${m.id}:${c.who}`).next() })))
-    .filter(({ m, c }) => holds(game, { who: c.who, about: c.about ?? [] }) && (c.ends || (since(c.who) >= COURT.away && since(m.id) >= (m.again ?? (m.silly ? COURT.sillyAgain : COURT.again)))));
+    .filter(({ m, c }) => here(game, { who: c.who, about: c.about ?? [] }) && (c.ends || (since(c.who) >= COURT.away && since(m.id) >= (m.again ?? (m.silly ? COURT.sillyAgain : COURT.again)))));
   type One = (typeof all)[number];
   const ends = all.filter(({ c }) => c.ends), feel = all.filter(({ m, c, roll }) => !c.ends && !m.silly && roll < COURT.comes).sort((a, b) => (b.c.pull ?? 0) - (a.c.pull ?? 0) || a.roll - b.roll);
   const silly = dice.next() < COURT.silly ? all.filter(({ m, c }) => !c.ends && m.silly).sort((a, b) => a.roll - b.roll) : [];

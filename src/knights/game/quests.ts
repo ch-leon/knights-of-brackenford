@@ -5,6 +5,7 @@ import { callOffQuest, questsStep, SEASON, sendOnQuest, whereabouts, type HouseK
 import {
   answerLetter, chanceAfter, fitOf, isQuest, letterFrom, payFor, pitchFor, previewQuest, questDef, reasonFor, recallFor, startQuests, type Expedition, type Fit, type Letter, type News, type Offer as QuestOffer, type QuestPreview, type QuestState, type RewardItem, type RoadAnswer,
 } from '../quests';
+import { bringHome } from './finds';
 import { legsIn } from './legs';
 import { turnUp } from './lodgers';
 import { sentSpent } from './memory';
@@ -100,6 +101,8 @@ export const quests: System<Game, 'quests'> = {
   check: checkQuests,
   steps: [
     questsStep<Game>(),
+    // What they found goes in the armoury, unless it is there already.
+    { id: 'quests-found', when: 'quests', run: (game) => homeThisWeek(game).filter((n) => n.success && n.party[0]).reduce((now, n) => n.reward.reduce((g, r) => (r.kind === 'gear' ? bringHome(g, r.gear, n.party[0]!) : g), now), game) },
     // Some of what they meet out there follows them home.
     { id: 'quests-followed', when: 'quests', run: (game) => homeThisWeek(game).filter((n) => n.success).reduce((now, n) => turnUp(now, n.questId), game) },
   ],
