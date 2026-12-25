@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { cashBySeason } from './lateCash.ts';
+const books = (rooms, crowns, bill, prizes = 0) => ({rooms, crowns, bill, earned:prizes, ledger:{prizes}});
+const rows = cashBySeason([books(3,600,100),books(4,600,50),books(4,700,50,100),books(4,700,0)],600,4);
+assert.deepEqual(rows.map(r=>r.phase),['before','completion','after','after']);
+assert.deepEqual(rows.map(r=>r.weeks),[6,12,14,null]);
+assert.deepEqual(rows.map(r=>r.cashEffect),[null,0,2,0]);
+assert.deepEqual(rows.map(r=>r.payrollEffect),[null,6,0,null]);
+assert.ok(rows.every(r=>r.unreconciled===0 && r.firstFull===2));
+const [never] = cashBySeason([books(2,400,50)],600,4);
+assert.equal(never.firstFull,null);
+assert.equal(never.phase,'unfinished');
+assert.equal(never.unreconciled,-200);
+const [spent] = cashBySeason([{ ...books(4, 320, 40), ledger: { 'A feast: supper': -30, 'Holding a tourney': -250, wages: -100, gate: 100 } }], 600, 4);
+assert.deepEqual([spent.feasts, spent.hosting, spent.unreconciled], [30, 250, 0]);
+const [debt] = cashBySeason([{ ...books(0, 60, 100), ledger: { 'A bad start': -340, prizes: 60 } }], 0, 4);
+assert.deepEqual([debt.net, debt.setup, debt.unreconciled], [60, -340, 0]);
+console.log('ledger checks passed');
