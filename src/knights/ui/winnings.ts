@@ -25,7 +25,7 @@ export function winnings(crowns: number, renown: number): HTMLElement[] {
     addEventListener('pointerdown', all, true);
     timer = window.setInterval(() => {
       // Off the screen before it was done.
-      if (down && !pile.isConnected) { stop(); return; }
+      if (!pile.isConnected) { stop(); return; }
       show(down + 1);
       const last = down >= coins;
       houseAudio().playSfx('coins', { gain: last ? 0.9 : 0.45, pitch: 0.9 + 0.35 * (down / coins), gap: 0 });

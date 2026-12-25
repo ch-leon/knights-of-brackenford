@@ -20,11 +20,11 @@ export interface Looks {
   wide?: number;
   spear?: boolean; pack?: boolean;
 }
-export const VILLAGER_ACTS = ['idle', 'walk', 'hoe', 'hammer', 'carry', 'cheer', 'spear', 'sit'] as const;
+export const VILLAGER_ACTS = ['idle', 'walk', 'hoe', 'hammer', 'carry', 'cheer', 'spear', 'sit', 'wince'] as const;
 export type VillagerAct = (typeof VILLAGER_ACTS)[number];
 /** Frames in each, and how long one lasts in milliseconds. */
 export const VILLAGER_CLIPS: Readonly<Record<VillagerAct, { frames: number; ms: number }>> = {
-  idle: { frames: 2, ms: 620 }, walk: { frames: 6, ms: 95 }, hoe: { frames: 4, ms: 210 }, hammer: { frames: 4, ms: 170 }, carry: { frames: 6, ms: 105 }, cheer: { frames: 4, ms: 130 }, spear: { frames: 4, ms: 190 }, sit: { frames: 2, ms: 900 },
+  idle: { frames: 2, ms: 620 }, walk: { frames: 6, ms: 95 }, hoe: { frames: 4, ms: 210 }, hammer: { frames: 4, ms: 170 }, carry: { frames: 6, ms: 105 }, cheer: { frames: 4, ms: 130 }, spear: { frames: 4, ms: 190 }, sit: { frames: 2, ms: 900 }, wince: { frames: 4, ms: 130 },
 };
 
 const INK = 0x191629, MOUTH: Ramp = [0x5a1f2c, 0x5a1f2c, 0x7a2b3c, 0x7a2b3c, 0x7a2b3c];
@@ -47,8 +47,9 @@ function paint(b: Brush, k: Looks, act: VillagerAct, f: number): void {
   const { kid, long, hat = 'none' } = k, skin = SKIN_TONES[k.skin ?? 'fair'], cloth = dye(k.gown), locks = dye(k.hair ?? 0x5a3826), felt = dye(k.hatColour ?? k.gown);
   const sits = act === 'sit', w = (k.wide ?? 1) * (kid ? 0.72 : 1), leg = sits ? 2 : kid ? 6 : 9, tall = kid ? 11 : 20;
   const moving = act === 'walk' || act === 'carry', step = (f / 6) * Math.PI * 2, swing = moving ? Math.sin(step) : 0;
-  const bob = moving ? -Math.abs(Math.cos(step)) * 1.6 : act === 'cheer' ? [0, -4, -6, -3][f]! : (act === 'idle' || sits) && f ? 0.6 : 0;
-  const lean = act === 'hoe' ? [0, 4, 7, 4][f]! : act === 'spear' ? [0, 1, 4, 2][f]! : 0, top = -leg - tall + bob, head = kid ? 7.4 : 8.6;
+  const flinch = act === 'wince' ? [1, 4, 5, 3][f]! : 0;
+  const bob = flinch || (moving ? -Math.abs(Math.cos(step)) * 1.6 : act === 'cheer' ? [0, -4, -6, -3][f]! : (act === 'idle' || sits) && f ? 0.6 : 0);
+  const lean = flinch ? -flinch : act === 'hoe' ? [0, 4, 7, 4][f]! : act === 'spear' ? [0, 1, 4, 2][f]! : 0, top = -leg - tall + bob, head = kid ? 7.4 : 8.6;
   // Legs, with boots.
   if (sits) { b.limb(cloth, [2, -3], [11 * w, -3], 3.4, 2.8); b.limb(LEATHER, [11 * w, -2.4], [15 * w, -2.6], 2.4, 2); }
   else for (const [i, x] of [-4, 4].entries()) {
@@ -59,6 +60,7 @@ function paint(b: Brush, k: Looks, act: VillagerAct, f: number): void {
   b.stamp();
   const sx = lean * 0.6, hip = top + (kid ? 11 : 17), arm = (side: 1 | -1, to: Vec): void => { b.limb(cloth, [side * 5.6 * w + sx, top + 4], to, kid ? 2.4 : 3.1, kid ? 2 : 2.7); b.stamp(); b.ball(skin, to[0], to[1], kid ? 2.2 : 2.7); b.stamp(); };
   let near: Vec = [8 * w - swing * 6, sits ? hip - 3 : hip], far: Vec = [-8 * w + swing * 6, hip];
+  if (act === 'wince') { near = [6, top + 4 - flinch]; far = [3, top + 3]; }
   if (act === 'hoe') { near = HOE[f]!; far = [near[0] - 7, near[1] + 5]; }
   if (act === 'hammer') near = HAMMER[f]!;
   if (act === 'cheer') { near = [11 * w, top - 14]; far = [-11 * w, top - 14]; }
@@ -79,7 +81,10 @@ function paint(b: Brush, k: Looks, act: VillagerAct, f: number): void {
   b.stamp(); b.ball(skin, x, y, head, head - 0.4); b.stamp();
   if (k.beard) { b.ball(locks, x + 1.6, y + 6.4, 7, 5); b.stamp(); b.ball(skin, x + 3.4, y + 2.2, 4.2, 2.4); b.stamp(null); }
   hatOn(b, hat, felt, x, y);
-  for (const e of kid ? [1.4, 5.4] : [1.6, 6]) for (const d of [-0.4, 0.6, 1.4]) b.dot(INK, x + e, y + d);
+  for (const e of kid ? [1.4, 5.4] : [1.6, 6]) {
+    if (flinch) b.line(INK, x + e - 1, y + 1, x + e, y, x + e + 1, y + 1);
+    else for (const d of [-0.4, 0.6, 1.4]) b.dot(INK, x + e, y + d);
+  }
   b.stamp(null);
   if (act === 'cheer') { b.ball(MOUTH, x + 4, y + 4.4, 2, 1.8); b.stamp(null); }
   if (act === 'hoe' || act === 'hammer') {
