@@ -34,6 +34,7 @@ export const LINES = {
   pip: 'Your funeral. Not Pip\u2019s, Pip bounces.',
   post: 'Letters. The neighbours have learnt our address. I blame the goose.',
   court: 'There are people to see you. I have told them to form a queue. The goose is first.',
+  land: 'Your land. The families are the ones waving. Some of them mean it.',
   liege: 'His lordship has had an idea. Sit down before you read it.',
   rooms: 'Four empty rooms. I kept them empty on purpose. It took years.',
   banner: "Paint's cheap. It's the laughing you pay for.",

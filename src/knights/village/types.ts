@@ -32,6 +32,9 @@ export interface Quirk { id: BuildingId; name: string; effect: Effect }
 /** A building nobody can use for now, and why. */
 export interface Shut { uid: number; why: string }
 
+/** A building somebody from the land runs this week, so no knight has to. `visits` is what a week of theirs pays, in visits. */
+export interface Run { uid: number; by: string; visits: number }
+
 export type Doing =
   | { kind: 'idle'; left: number }
   /** `to` is a building's uid, or null for a wander. `route` is the tiles still to cross. */
@@ -70,6 +73,7 @@ export interface Village {
   nextUid: number;
   quirks?: readonly Quirk[];
   shut?: readonly Shut[];
+  runs?: readonly Run[];
   residents: Resident[];
   /** Since dawn. */
   today: { coins: number; stats: number };

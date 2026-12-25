@@ -113,7 +113,7 @@ export const askedBack = (game: Game, id: FamilyId): Game => set(game, { askedBa
 export function turnAway(game: Game, id: FamilyId, why: GoneWhy): Game {
   if (game.families.gone.some((g) => g.id === id)) return game;
   const now = turnOf(game.house), to = wouldTake(game, id), lived = !!settlerIn(game, id), { badly, gladly } = minds(game, id);
-  const gone = news(set(game, { here: game.families.here.filter((s) => s.id !== id), gone: [...game.families.gone, { id, since: settlerIn(game, id)?.since ?? now, left: now, to: to?.house ?? null, why }] }), FAMILY_WORDS.left(FAMILIES[id], to?.lord ?? null));
+  const gone = news(set(game, { here: game.families.here.filter((s) => s.id !== id), gone: [...game.families.gone, { id, since: settlerIn(game, id)?.since ?? now, left: now, to: to?.house ?? null, why }] }), (why === 'unhappy' ? FAMILY_WORDS.unhappy : FAMILY_WORDS.left)(FAMILIES[id], to?.lord ?? null));
   const felt = (what: 'friendGone' | 'foeGone', who: readonly FamilyId[]): Parameters<typeof putOnRecord>[1] => (who.length ? [{ what, by: ours(game), to: ours(game, ...who), other: ours(game, id), ...(lived ? {} : { about: 'askWork' }), weight: lived ? WEIGHTS[what] : Math.sign(WEIGHTS[what]) * T.atGate }] : []);
   return putOnRecord(gone, [...felt('friendGone', badly), ...felt('foeGone', gladly)]);
 }

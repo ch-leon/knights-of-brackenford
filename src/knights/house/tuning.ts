@@ -48,8 +48,6 @@ export const WAGES = {
 
 /** What a quest's prizes are worth once they are home. Drafts: Leon hasn't priced land or patrons. */
 export const SPOILS = {
-  /** Crowns a week from each plot won. The three you begin with pay none. A war wins one or two, so a house that fights a lot pays a knight or two out of it. */
-  rent: 6,
   /** Crowns a patron sends at each season's end. Winning the same one over again adds this much to their gift. */
   gift: 50,
   /** A promised knight is as good as an ordinary one off the hiring board, and no older than this. */

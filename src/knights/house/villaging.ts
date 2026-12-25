@@ -154,7 +154,7 @@ function isDoing(d: unknown, uids: ReadonlySet<unknown>): boolean {
 /** What is wrong with a saved village, or null. Enough to be sure that it will draw and tick. */
 export function checkTown(value: unknown): string | null {
   if (!isObject(value)) return 'is not a village';
-  const { tick, rng, land, buildings, nextUid, quirks, shut, residents, practice, today } = value;
+  const { tick, rng, land, buildings, nextUid, quirks, shut, runs, residents, practice, today } = value;
   if (!isCount(tick) || !Number.isInteger(rng) || !isCount(nextUid)) return 'has lost count of its days';
   if (!isObject(today) || !Number.isFinite(today['coins']) || !Number.isFinite(today['stats'])) return 'has lost count of today';
   if (!isObject(land) || !isCount(land['w']) || !Array.isArray(land['rows']) || land['rows'].length !== land['h'] || !land['rows'].every((r) => typeof r === 'string' && r.length === land['w'])) return 'has no land';
@@ -165,6 +165,7 @@ export function checkTown(value: unknown): string | null {
     if (uids.has(b['uid']) || b['uid'] >= nextUid) return 'has two buildings with one number';
     uids.add(b['uid']);
   }
+  if (runs !== undefined && !(Array.isArray(runs) && runs.every((r: unknown) => isObject(r) && isCount(r['uid']) && typeof r['by'] === 'string' && isCount(r['visits'])))) return 'has somebody working nowhere';
   if (![quirks, shut].every((l) => l === undefined || (Array.isArray(l) && l.every(isObject)))) return 'has something odd in it that makes no sense';
   if (!Array.isArray(residents)) return 'has nobody in it';
   for (const r of residents as unknown[]) {

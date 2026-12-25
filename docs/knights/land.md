@@ -42,8 +42,8 @@ Damp Meadow and Crooked Wood. The others are wild until a quest wins them, in th
 
 - A cleared plot has pennants in its owner's colours at the corners, and furrows, rails, or stumps and logs. A wild
   one is scrub. Tap either for its name, its ground and whose it is.
-- You can hold twelve. Land won after that is paid in crowns: 72, a season's rent.
-- Each plot you win pays 6 crowns a week. The three you began with pay none. Dues replace this in piece 4.
+- You can hold twelve. Land won after that is paid in crowns: 72.
+- A plot pays nothing by itself. A family living on it pays [dues](#dues-food-and-moods).
 - Each rival house has five plots round its own village, kept as a number. Nothing uses them yet.
 
 **What to call**
@@ -139,6 +139,44 @@ Once families live here they come to court about each other, and about you. They
 A sensible house meets 4 of these in its first four seasons and 13 in ten, and 4 or 5 come back. Nobody is at court in 32% of weeks, as before.
 That is 40 bot houses over four seasons and 8 over ten.
 
+## Dues, food and moods
+
+The Land page opens in week 8, with the court. The numbers are in `src/knights/estate/tuning.ts` and `src/knights/families/moods.ts`.
+
+| Thing | How it works |
+|---|---|
+| **Dues** | Light 3, fair 6 or heavy 9 crowns a week from each family with a plot. One rate for everybody, changed once a season. They replace the rent. Hobb pays nothing, and neither does an empty plot or anybody furious |
+| **Work in town** | A settled family runs the field, the mill or the market. A devoted one can run two, and makes more. Knights stop working there, and train |
+| **Harvest** | Week 9. 11 sacks from a family on good soil, 2 from each grown pair of hands, 5 from each field in town. Happier families bring in more. One year in four is wet, and one in four is golden |
+| **Winter** | Weeks 10 to 12. Everybody eats a sack a week, knights too. Grain costs 3 crowns a sack before the harvest, 4 after it and 6 in the snow |
+| **Running out** | What is left is shared, and every family drops about a step. Once a winter |
+| **Harvest supper** | Uses a sack a mouth, out of whatever the winter doesn't need. Every family remembers it |
+| **Leaving** | A furious family says so at court, and that is the warning. They go at the end of a season, at least three weeks later, if they are still furious. Hobb never leaves |
+
+**A mood is never saved.** `moodOf(game, id)` adds it up from how things stand and from the long memory, so the reasons under "Why?" always
+come to exactly the number. Five words, 20 points each: furious, grumbling, content, settled, devoted.
+
+**Each rate is the best one for somebody.** Crowns from dues and town work, less grain, with everybody housed from the start:
+
+| House | Light | Fair | Heavy |
+|---|---|---|---|
+| Two families, a busy town, three seasons | **1182** | 1020 | 474 |
+| Six families, a busy town, three seasons | 1980 | **2286** | 1113 |
+| Eleven families, a busy town, one season | 720 | 1062 | **1215** |
+| The same, three seasons | 2520 | **3366** | 780 |
+
+So heavy dues are for one hard season. After that they cost more than they bring, and by season three they have cost about one family.
+A test keeps it that way.
+
+| To | Use |
+|---|---|
+| Know how a family feels, and why | `moodOf(game, id)`: `now`, `word` and `reasons` |
+| Move a mood | `putOnRecord(game, facts)` with the family in `to`, and a row for that kind of fact in `MOOD_MOVES` |
+| Show it | `moodOfThem` in `src/knights/ui/moods.ts` |
+| Know what the store holds and what it needs | `larder(game)` |
+| Know who is about to go | `leavesOn(game, id)`, or null |
+| Know who runs a building | `game.village.runs` |
+
 ## Saves
 
 A save keeps its own copy of the ground. `onThisLand` swaps in today's as a house opens, so new lanes and woods need no
@@ -156,22 +194,10 @@ place and every field became a plot, and play six weeks beside the same village 
 **A family has** a reason they came, a kind of ground they need, one thing they want from you, one thing they bring that
 crowns can't buy, one family they are friends with and one they can't stand. No game shows all of them.
 
-| Thing | How it works |
-|---|---|
-| Work | Families run the fields, mill and market. Knights stop doing it and train instead. The village earns the same |
-| Harvest | Week 9. Hands, soil and your answers at court decide its size |
-| Winter | Weeks 10 to 12 eat the store. If it runs short, buy grain, or share it out and everybody's mood drops a step |
-| Dues | Light 3, fair 6 or heavy 9 crowns a plot each week. One rate for everybody, set once a season. They replace the rent |
-| Mood | Furious, grumbling, content, settled or devoted, with the reasons shown |
-| Leaving | A furious family warns you at court. If nothing changes by the season's end they go to a rival |
-
-- Drive a family out and their friends drop a step in mood, while their enemies rise one. The button says who will mind.
 - An unhappy family brings nothing. Settled ones stand in the crowd at your home events.
 - A knight who retires on good terms may ask for a plot, and trains one beginner a week. So may a rival rider nobody will sign.
 - Families share the one village place at court each week, and go in the long memory as knights do.
 - Nobody dies and nobody rises up in the first version. They only leave.
-- Tap a cottage for the family's card. One new page, Land, holds the dues, the store and the list of families. It opens
-  in week 8, with the court.
 
 **Done when**
 

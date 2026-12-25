@@ -37,6 +37,9 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   horseGiven: ({ by, to, other, about }) => `${by} gave ${about} to ${other ?? 'somebody else'}, and ${to} thought of ${about} as theirs.`,
   horseSold: ({ by, to, about }) => `${by} sold ${about}, who knew ${to}.`,
   worseGear: ({ by, to, other, about }) => `${by} sent ${to} to ${about} in much worse than you gave ${other ?? 'somebody else'}.`,
+  hungry: ({ to }) => `The grain ran out in the snow, and ${to} went hungry.`,
+  wintered: ({ to }) => `${to} had enough to eat all winter.`,
+  harvestSupper: ({ by, to }) => `${by} gave a harvest supper, and ${to} had seconds.`,
   // A family who went, and another who lives here. With an `about`, they were turned away before they had lived on your land.
   friendGone: ({ by, to, other, about }) => `${by} ${about ? `turned ${other ?? 'somebody'} away` : `let ${other ?? 'somebody'} go`}, and ${to} liked them.`,
   foeGone: ({ by, to, other, about }) => `${by} ${about ? `turned ${other ?? 'somebody'} away` : `let ${other ?? 'somebody'} go`}, and ${to} never could stand them.`,

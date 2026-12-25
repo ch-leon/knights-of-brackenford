@@ -2,9 +2,10 @@
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, HOUSES, PLOTS, STAT_IDS, STAT_NAMES, TOWN, type BuildingId } from '../../../art/knights';
 import { el, hintScroll } from '../../../ui/dom';
+import { DUES, ESTATE_WORDS } from '../../estate';
 import { FAMILIES, FAMILY_WORDS, isFamilyId, type FamilyId } from '../../families';
-import { aboutToBreak, asSeen, canEnter, familyOn, finishedIn, hasEarned, hasSaid, homeOf, onThisWeek, SCREENS, settle, settlerIn, suits, waitingAtCourt, type Desk, type Game } from '../../game';
-import { buildAt, knightIn, moveBuilding, passTime, SEASON, SPOILS, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
+import { aboutToBreak, asSeen, canEnter, familyOn, finishedIn, hasEarned, hasSaid, homeOf, isOpen, moodOf, onThisWeek, runPays, SCREENS, settle, settlerIn, suits, waitingAtCourt, type Desk, type Game } from '../../game';
+import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { GROUND_WORDS, groundOf, LAND_WORDS, nextPlot, PLOT_NAMES, WHY_WORDS, type PlotId } from '../../land';
 import { textOf } from '../../tourney';
 import {
@@ -14,6 +15,7 @@ import type { Ghost } from '../../../labs/knights/villageStage';
 import { crowns, face, statIcon } from '../faces';
 import { Daily, homesIn } from '../daily';
 import { homecomings } from '../homecoming';
+import { moodOfThem, type Asked } from '../moods';
 import { button, iconButton, picker, thumbs, toned } from '../parts';
 import { lodgersAbout } from '../haunts';
 import { list } from '../words';
@@ -40,7 +42,7 @@ type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'kni
 
 export function openVillage(desk: Desk<Game>): VillageScreen {
   const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building, a knight, a family or a plot of land.'), { stage } = town, daily = new Daily();
-  let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, warned = '', panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
+  let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, warned = '', panel: Open = null, sureUntil = 0, drawn = '', asked: Asked = 'nothing', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
 
   // ── The corners ──────────────────────────────────────────────────────────
   const purse = el('span'), week = el('span'), sun = el('i'), speeds = picker('Speed', PACES, (p) => { pace = Number(p); speeds.show(p); });
@@ -76,7 +78,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   });
 
   function show(to: Open): void {
-    panel = to; sureUntil = 0; drawn = ''; stage.selected = to && to.kind !== 'build' ? to : null;
+    panel = to; asked = 'nothing'; sureUntil = 0; drawn = ''; stage.selected = to && to.kind !== 'build' ? to : null;
     side.hidden = to === null; node.classList.toggle('is-open', to !== null);
     if (to) fill();
     body.scrollTop = 0; stage.cover(to ? side.offsetWidth : 0);
@@ -100,12 +102,12 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     } else if (panel?.kind === 'building') {
       const p = placedOf(v, panel.uid);
       if (!p) { show(null); return; }
-      const o = offerOf(v, p.uid), shut = v.shut?.find((s) => s.uid === p.uid), odd = (v.quirks ?? []).filter((q) => q.id === p.id), who = visitorsOf(v, p.uid).inside.map((r) => knightIn(game.house, r.id)?.name ?? r.id), sure = real < sureUntil, now = JSON.stringify([p, o, odd, shut, who, sure, v.buildings.length]);
+      const o = offerOf(v, p.uid), shut = v.shut?.find((s) => s.uid === p.uid), odd = (v.quirks ?? []).filter((q) => q.id === p.id), who = visitorsOf(v, p.uid).inside.map((r) => knightIn(game.house, r.id)?.name ?? r.id), sure = real < sureUntil, run = v.runs?.find((r) => r.uid === p.uid), now = JSON.stringify([p, o, odd, shut, who, sure, run, v.buildings.length]);
       if (now === drawn) return;
       drawn = now; heading.textContent = nameOf(p.id);
       const bonuses = bonusesOf(v.buildings).get(p.uid)!, wants = friendsOf(p.id).filter((f) => !bonuses.some((b) => b.name === f.name));
       body.replaceChildren(el('p', { text: building(p.id).blurb }),
-        ...(shut ? [el('p', {}, toned('bad', shut.why))] : TRADES[p.id].places ? [el('p', { text: `Each visit: ${gainWords(o.gives).join(', ')}.` }), el('p', { class: 'kn-soft', text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [el('p', { text: `Pays ${VILLAGE.dawnCoins} crowns as each week ends.` })] : []),
+        ...(shut ? [el('p', {}, toned('bad', shut.why))] : run ? [el('p', {}, toned('good', (FAMILIES[run.by as FamilyId].one ? ESTATE_WORDS.runsOne : ESTATE_WORDS.runs)(FAMILY_WORDS.up(FAMILIES[run.by as FamilyId].name), runPays(game, run))))] : TRADES[p.id].places ? [el('p', { text: `Each visit: ${gainWords(o.gives).join(', ')}.` }), el('p', { class: 'kn-soft', text: `${who.length} of ${o.places} places taken${who.length ? `: ${who.join(', ')}` : ''}.` })] : p.id === 'keep' ? [el('p', { text: `Pays ${VILLAGE.dawnCoins} crowns as each week ends.` })] : []),
         ...(bonuses.length ? [el('h3', { text: 'Helped by' }), el('ul', {}, ...bonuses.map((b) => el('li', {}, toned('good', `${b.name}: ${effectWords(b.effect)}`))))] : []),
         ...(odd.length ? [el('h3', { text: 'Lodgers' }), el('ul', {}, ...odd.map((q) => el('li', {}, toned(q.effect.coins! < 0 || q.effect.rest! < 0 ? 'bad' : 'good', `${q.name}: ${effectWords(q.effect)}`))))] : []),
         ...(wants.length ? [el('h3', { text: 'Put it next to' }), el('ul', {}, ...wants.map((f) => el('li', { text: `${f.who[0]!.toUpperCase()}${f.who.slice(1)}: ${f.effect}` })))] : []));
@@ -129,15 +131,15 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       const { id } = panel, { land } = game.house, { owner, why } = land.plots[id], ground = GROUND_WORDS[groundOf(id)], lives = familyOn(game, id), looking = owner === 'you' && !lives ? game.families.here.filter((s) => !homeOf(game, s.id) && suits(s.id, id)) : [], now = JSON.stringify([id, land.plots[id], nextPlot(land), lives, looking, turnOf(game.house)]);
       if (now === drawn) return;
       drawn = now; heading.textContent = PLOT_NAMES[id];
-      const whose = owner === 'wild' ? [LAND_WORDS.wild, ...(nextPlot(land) === id ? [LAND_WORDS.next] : [])] : owner === 'you' ? [why ? WHY_WORDS[why] : '', ...(why === 'start' ? [] : [`Pays ${SPOILS.rent} crowns a week in rent.`])] : [LAND_WORDS.theirs(HOUSES[owner].name)];
+      const whose = owner === 'wild' ? [LAND_WORDS.wild, ...(nextPlot(land) === id ? [LAND_WORDS.next] : [])] : owner === 'you' ? [why ? WHY_WORDS[why] : '', lives && lives !== 'hobb' ? ESTATE_WORDS.each(moodOf(game, lives).word === 'furious' ? 0 : DUES.rate[game.estate.dues]) : ''] : [LAND_WORDS.theirs(HOUSES[owner].name)];
       const who = owner !== 'you' ? [] : lives ? [el('h3', { text: 'Who lives here' }), el('p', { text: FAMILY_WORDS.up(FAMILIES[lives].name) })]
         : [el('p', { text: FAMILY_WORDS.empty }), el('h3', { text: FAMILY_WORDS.suits }), ...(looking.length ? [el('ul', {}, ...looking.map((s) => el('li', { text: hasEarned(game, s) ? FAMILY_WORDS.asksNow(FAMILIES[s.id]) : FAMILY_WORDS.asksLater(FAMILIES[s.id]) })))] : [el('p', { class: 'kn-soft', text: FAMILY_WORDS.noOne })])];
-      body.replaceChildren(el('p', {}, toned('good', ground.name)), el('p', { text: ground.about }), ...who, ...whose.map((text) => el('p', { class: 'kn-soft', text })));
+      body.replaceChildren(el('p', {}, toned('good', ground.name)), el('p', { text: ground.about }), ...who, ...whose.filter(Boolean).map((text) => el('p', { class: 'kn-soft', text })));
       foot.replaceChildren(...(lives ? [button('Meet them', () => show({ kind: 'family', id: lives })).node] : looking.filter((s) => hasEarned(game, s)).slice(0, 2).map((s) => button(FAMILY_WORDS.give(FAMILIES[s.id]), () => { desk.set(settle(desk.game(), s.id, id)); show({ kind: 'family', id: s.id }); }).node)));
     } else if (panel?.kind === 'family') {
       const { id, soul } = panel, f = FAMILIES[id], s = settlerIn(game, id), home = homeOf(game, id), asking = waitingAtCourt(game).some((v) => v.who === id);
       if (!s && !asking) { show(null); return; }
-      const now = JSON.stringify([id, soul, s, home, asking, turnOf(game.house)]);
+      const mood = s && isOpen(game, 'court') ? moodOf(game, id) : null, now = JSON.stringify([id, soul, s, home, asking, turnOf(game.house), mood, asked]);
       if (now === drawn) return;
       drawn = now;
       const them = soul === undefined ? undefined : f.souls[soul], friend = f.friend && FAMILIES[f.friend], foe = f.foe && FAMILIES[f.foe], fact = (name: string, text: string): HTMLElement => el('p', {}, el('b', { text: name }), ` ${text}`);
@@ -145,9 +147,10 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       body.replaceChildren(
         el('div', { class: 'kh-who' }, face(familyLook(id), game.house.colours, 64), el('div', {}, el('p', { text: f.role }), el('p', { class: 'kn-soft', text: asking && !s ? FAMILY_WORDS.atCourt : home ? (s!.settled === turnOf(game.house) && id !== 'hobb' ? FAMILY_WORDS.building(home) : FAMILY_WORDS.lives(home)) : FAMILY_WORDS.barn }))),
         ...(them ? [el('div', { class: 'kn-card kn-paper' }, el('p', {}, el('b', { text: them.name })), el('p', { class: 'kn-soft', text: them.job }), el('p', { text: `\u201c${them.says}\u201d` }))] : []),
+        ...(mood ? [moodOfThem(game, id, asked, (next) => { asked = next; fill(); body.querySelector<HTMLElement>('.kh-loyal .kn-btn')?.focus({ preventScroll: true }); body.querySelector('.kh-loyal')?.scrollIntoView({ block: 'start' }); })] : []),
         el('p', { text: f.from }), fact('Bring:', f.brings), fact('Want:', f.wants), ...(home ? [] : [fact('Need:', `${FAMILY_WORDS.up(FAMILY_WORDS.ground(f.ground))}.`)]),
         fact('Like:', friend ? `${FAMILY_WORDS.up(friend.name)}.` : `${FAMILY_WORDS.noFriend}.`), fact('Can\u2019t stand:', foe ? `${FAMILY_WORDS.up(foe.name)}.` : `${FAMILY_WORDS.noFoe}.`));
-      foot.replaceChildren(...(asking ? [button('See them at court', () => desk.go('court')).node] : []));
+      foot.replaceChildren(...(asking ? [button('See them at court', () => desk.go('court')).node] : mood ? [button('Your land', () => desk.go('land')).node] : []));
     }
   }
 
