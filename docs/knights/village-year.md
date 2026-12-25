@@ -27,3 +27,17 @@ Nothing is saved: it is all worked out from the week.
 The colours, weeks and sunset times are in `src/art/knights/village/seasons.ts`. To look at any week,
 open `#knightslab?view=village&town=full&week=12&hour=night` (`hour` is `clock`, `day`, `dusk` or
 `night`), or press **Lab** in the village tab.
+
+## Work in the open yards
+
+At the archery butts each visitor draws, looses and hits the straw in their lane. The extra archer shares the
+middle target. At the smithy the visitors lift their hammers in turn over the same hot iron. Each stable hand
+offers a carrot at a different half-door. Two knights in the ring trade a strike and a block. A lone knight
+or a third visitor works on their guard instead.
+
+These actions run on village time. Pause holds the pose, 3× speeds up the whole visit and reduced motion
+holds a single working pose without flying arrows or sparks. Walking, sleep and a procession take priority.
+The rules still decide the visit, its duration and any gains. The pictures add nothing to the save.
+
+Try `#knightslab?view=village&town=full&folk=hired&week=5&hour=day&seed=4` for two stable hands and
+two smiths in the first few seconds. Use seed 6 for a pair in the ring or seed 3 for a busy archery range.

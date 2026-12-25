@@ -27,6 +27,12 @@ to spend on. Each one changes a rule, and only four fit, so two houses play diff
 - **A room works from the moment it is bought.** A guest wing built after week 6 waits for next season.
 - **The renown a competition still asks for** is not waived by the dressing-up room. Beards only go so far.
 
+## Outside the keep
+
+The [open yards](village-year.md#work-in-the-open-yards) show visitors working as soon as the house has the
+building and a knight goes there. They cost no room slot. A knight sent away or asleep leaves their partner
+practising alone. Training and pay still come from finishing the visit.
+
 ## Does it use up the money?
 
 **Measured at the old prices, before there was an armoury.** For today's, see [balance.md](balance.md#after-the-armoury).

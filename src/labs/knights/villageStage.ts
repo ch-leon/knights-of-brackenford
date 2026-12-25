@@ -14,10 +14,12 @@ import { noise2, type PixelBuffer } from '../../art/pixel';
 import { gridToScreen } from '../../world/iso';
 import { applyFit, loadImage, toCanvas, trimmed, type Fit } from './canvas';
 import { personOf } from './folk';
-import { Cast, feet, outdoors, Sprites, type Actor } from './villageCast';
+import { Cast, outdoors, Sprites, type Actor } from './villageCast';
 import { Critters, type Critter } from './villageCritters';
 import { CROSSROADS, FEAR, Habits } from './villageHabits';
 import { Homes, type Home } from './villageHomes';
+import { workSize } from '../../art/knights/village/work';
+import { drawWork, workAt, type Work } from './villageWork';
 import { drawFalling, Dusk } from './villageYear';
 
 /** Milliseconds of painting allowed per frame. */
@@ -116,6 +118,7 @@ export class VillageStage {
   /** Asked once a frame, with the village's time. */
   company: (ms: number) => Company = () => NOBODY;
   readonly cast = new Cast();
+  private readonly motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private readonly habits: Habits;
   private readonly critters = new Critters();
   private fit: Fit = { zoom: 2, w: 1, h: 1, cssW: 1, cssH: 1 };
@@ -460,9 +463,10 @@ export class VillageStage {
     this.strips = Array.from({ length: Math.ceil(w / STRIP) + 1 }, () => []);
     for (const i of this.near) { const s = this.stills[i]!; for (let k = Math.max(0, Math.floor((s.left - o.x) / STRIP)), to = Math.min(this.strips.length - 1, Math.floor((s.right - o.x) / STRIP)); k <= to; k++) this.strips[k]!.push(i); }
     const inView = (a: { gx: number; gy: number }): boolean => { const p = gridToScreen(a.gx, a.gy); return Math.abs(p.x - o.x - w / 2) < w / 2 + 60 && p.y > o.y - 20 && p.y < o.y + h + 90; };
+    const work = workAt(actors, this.village.buildings, ms, !!this.motion?.matches, shown.away, g?.moving);
     const people = new Map<number, ReturnType<typeof this.person>[]>();
     for (const a of [...this.cast.actors.filter((a) => !a.indoors && !shown.away.has(a.id)), ...shown.actors, ...about, ...loose].filter(inView).sort((a, b) => a.gx + a.gy - b.gx - b.gy)) {
-      const p = 'image' in a ? this.critter(a, o) : this.person(a, o), same = people.get(p.after);
+      const p = 'image' in a ? this.critter(a, o) : this.person(a, o, work.get(a)), same = people.get(p.after);
       if (same) same.push(p); else people.set(p.after, [p]);
     }
     const dusk = this.dusk, dark = dusk.begin(duskAt(this.week, this.part), w, h);
@@ -481,7 +485,6 @@ export class VillageStage {
       if (dark && s.lamp) dusk.lamp(x + s.lamp.x, y + s.lamp.y);
       for (const p of people.get(i) ?? []) { p.draw(ctx); if (dark) dusk.hide(p.draw); }
     });
-    this.drawArrows(ctx, o, ms);
     this.drawMarks(ctx, o, shown.away);
     for (const b of this.critters.birds(ms, w, h)) ctx.drawImage(b.image, b.x, b.y);
     drawFalling(ctx, this.week, ms, w, h, o);
@@ -531,8 +534,9 @@ export class VillageStage {
     } };
   }
 
-  private person(a: Actor, o: { x: number; y: number }): { after: number; draw: (ctx: CanvasRenderingContext2D) => void } {
-    const image = this.sprites.get(a), size = SIZES[a.mode], foot = feet(a.mode), mounted = a.mode === 'mounted';
+  private person(a: Actor, o: { x: number; y: number }, work?: Work): { after: number; draw: (ctx: CanvasRenderingContext2D) => void } {
+    const image = work ? this.sprites.work(a.id, work.task, work.frame) : this.sprites.get(a);
+    const size = work ? workSize(work.task) : SIZES[a.mode], mounted = a.mode === 'mounted';
     const g = gridToScreen(a.gx, a.gy), x = Math.round(g.x), y = Math.round(g.y);
     // On a building's own lot they stand in front of it.
     const lot = a.at === null ? -1 : this.stills.findIndex((s) => s.uid === a.at), after = lot >= 0 ? lot : this.depthOf(a.gx, a.gy, size.x / 2, size.y / 2);
@@ -541,7 +545,9 @@ export class VillageStage {
       ctx.save(); ctx.translate(x - o.x, y - o.y); if (!a.right) ctx.scale(-1, 1);
       ctx.fillStyle = 'rgba(30, 40, 24, 0.3)'; const half = mounted ? 16 : 7; ctx.fillRect(-half, -1, half * 2, 3);
       if (this.selected?.kind === 'knight' && this.selected.id === a.id) { ctx.fillStyle = GOLD; ctx.fillRect(-half - 1, 2, half * 2 + 2, 1); }
-      ctx.drawImage(image, -foot.x, -foot.y); ctx.restore();
+      ctx.drawImage(image, -Math.floor(size.x / 2), -Math.floor(size.y / 2));
+      if (work) drawWork(ctx, a, work);
+      ctx.restore();
     } };
   }
 
@@ -552,19 +558,6 @@ export class VillageStage {
       ctx.globalAlpha = Math.max(0, m.alpha); ctx.drawImage(image, Math.round(p.x + m.dx - image.width / 2) - o.x, Math.round(p.y - m.up - image.height) - o.y);
     }
     ctx.globalAlpha = 1;
-  }
-
-  /** Arrows in the air at the butts. */
-  private drawArrows(ctx: CanvasRenderingContext2D, o: { x: number; y: number }, ms: number): void {
-    for (const a of this.cast.actors) {
-      const p = a.at === null || a.state !== 'idle' || a.asleep ? undefined : this.village.buildings.find((b) => b.uid === a.at);
-      if (p?.id !== 'archeryButts') continue;
-      const t = ((ms + a.spot * 420) % 1300) / 360;
-      if (t > 1) continue;
-      const row = [0.375, 1, 1.625][Math.min(2, Math.floor(a.gy - p.gy))], from = gridToScreen(a.gx, a.gy), to = gridToScreen(p.gx + 0.55, p.gy + row);
-      const x = Math.round(from.x + (to.x - from.x) * t) - o.x, y = Math.round(from.y + (to.y - from.y) * t - 12 - Math.sin(t * Math.PI) * 7) - o.y;
-      ctx.fillStyle = '#5a3d28'; ctx.fillRect(x, y, 6, 1); ctx.fillRect(x - 1, y - 1, 3, 1); ctx.fillStyle = '#ffffff'; ctx.fillRect(x + 5, y, 2, 2);
-    }
   }
 
   private drawMoving(ctx: CanvasRenderingContext2D, m: Moving, x: number, y: number, ms: number, i: number): void {
