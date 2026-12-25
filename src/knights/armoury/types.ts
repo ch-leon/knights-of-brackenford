@@ -1,6 +1,6 @@
 // src/knights/armoury/types.ts — what a house keeps in its armoury, as plain data. The save's `armoury` section is an `Armoury`.
 import type { Coat } from '../../art/knights/roster';
-import type { KindOf, Step } from '../../match/joust';
+import type { KindOf, Kit, Slot, Step } from '../../match/joust';
 import type { HabitId } from './horseWords';
 import type { FootKind, CartKind, PartKind } from './content';
 
@@ -70,7 +70,12 @@ export interface Thing<S extends ThingSlot = ThingSlot> {
 }
 
 /** What one rider has on: things by id, and which lances. Anything left out comes from the old set. */
-export type Wearing = { readonly [S in 'horse' | 'armour' | 'shield' | 'saddle' | 'weapon']?: string } & { readonly lance?: KindOf<'lance'> };
+export type Wearing = { readonly [S in 'horse' | 'armour' | 'shield' | 'saddle' | 'weapon']?: string } & { readonly lance?: KindOf<'lance'>; readonly spare?: Packed; /** Nobody picked this horse for today: it is only their usual one, so if it's Tired it stays at home. */ readonly rests?: true };
+/** The one spare thing: which of the house's, or which lances. With neither, it is the old set's. */
+export interface Packed { slot: Slot; id?: string; lance?: KindOf<'lance'> }
+
+/** What a rival rode in the last time anybody of yours was there to see it. */
+export interface Seen { turn: number; at: string; kit: Kit }
 
 export interface Armoury {
   things: readonly Thing[];
@@ -80,6 +85,8 @@ export interface Armoury {
   wearing: Readonly<Record<string, Wearing>>;
   /** The field by the village, oldest first. Missing means empty. */
   field?: readonly FieldHorse[];
+  /** The rivals' gear, by rider, as it was last seen. */
+  seen?: Readonly<Record<string, Seen>>;
   /** For the next thing's id. */
   next: number;
 }

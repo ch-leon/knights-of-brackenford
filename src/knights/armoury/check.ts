@@ -18,10 +18,12 @@ function isThing(t: unknown): boolean {
     && (t.mend === undefined || count(t.mend)) && (t.away === undefined || (isRecord(t.away) && Number.isInteger(t.away.until)));
 }
 
+const isSeen = (s: unknown): boolean => isRecord(s) && Number.isInteger(s.turn) && isRecord(s.kit);
 export function checkArmoury(v: unknown): string | null {
   if (!isRecord(v)) return 'not an object';
   if (!Array.isArray(v.things) || !v.things.every(isThing)) return 'something in the armoury makes no sense';
   if (new Set(v.things.map((t) => (t as { id: string }).id)).size < v.things.length) return 'one thing is in there twice';
   if (v.field !== undefined && !(Array.isArray(v.field) && v.field.every(isAtGrass))) return 'something in the field makes no sense';
+  if (v.seen !== undefined && !(isRecord(v.seen) && Object.values(v.seen).every(isSeen))) return 'what the rivals wore makes no sense';
   return isStep(v.lances) && count(v.next) && isRecord(v.wearing) && Object.values(v.wearing).every(isRecord) ? null : 'nobody knows who was wearing what';
 }

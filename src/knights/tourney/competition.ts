@@ -16,9 +16,9 @@ import { legsHurt, onTheirLegs } from './legs';
 import { numbersOf } from './offer';
 import { RUNNING, type Pairing } from './shapes';
 import { sportOf, type FieldResult, type PairSport, type SportId, type SPORTS } from './sports';
-import { pointless, squiresJob, wearOf } from './tent';
+import { bagOf, pointless, squiresJob, wearOf } from './tent';
 import { TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
-import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Standing, TentJob, Wear } from './types';
+import type { Bout, Competition, CompetitionResult, Entrant, JoustRecord, Offer, Prize, Spare, Standing, TentJob, Wear } from './types';
 
 /** What the entry desk asks about the house. */
 export interface Applicant { house: HouseId; crowns: number; renown: number; /** Nobody asks these knights their class, or how good they are. */ disguised?: boolean }
@@ -114,7 +114,7 @@ export const isOver = (c: Competition): boolean => (shapeOf(c) ? nextJoust(c) ==
 function kept(c: Competition, p: Pairing | null, match: unknown): Competition {
   const sport = pairSport(c), done = p && sport?.result(match);
   if (!p || !done) return { ...c, calls: sportOf(rowOf(c)).callsOf(match) };
-  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen], ...(done.way ? { way: done.way } : {}), ...done.after };
+  const bout: Bout = { label: p.label, left: p.left, right: p.right, winner: p[done.winner], by: done.by, score: done.score, fallen: done.fallen && p[done.fallen], ...(done.way ? { way: done.way } : {}), ...done.after, ...(c.tent?.job === 'swap' ? { swapped: c.tent.knight } : {}) };
   const { tent: _done, ...rest } = c;
   return { ...rest, bouts: [...c.bouts, bout], calls: [] };
 }
@@ -128,6 +128,8 @@ export interface Tent {
   /** How each of them came back from their last joust, before any job is done. */
   wear: Wear;
   rivalWear: Wear;
+  /** What your knight could swap in, if they packed anything. */
+  bag: Spare | null;
   /** What the rival's squire is doing about it. */
   rivalJob: TentJob | null;
   /** The job already chosen. It can be changed until the first call. */
@@ -140,13 +142,13 @@ export function tentNow(c: Competition): Tent | null {
   const next = nextJoust(c);
   if (sportIn(c) !== 'joust' || !next?.yours || c.calls.length || !c.bouts.some((b) => b.left === next.left || b.right === next.left)) return null;
   const wear = wearOf(c, next.left), rivalWear = wearOf(c, next.right);
-  return { knight: find(c, next.left), rival: find(c, next.right), label: next.label, wear, rivalWear, rivalJob: squiresJob(rivalWear), chosen: c.tent?.job ?? null, squire: squiresJob(wear) };
+  return { knight: find(c, next.left), rival: find(c, next.right), label: next.label, wear, rivalWear, bag: bagOf(c, next.left), rivalJob: squiresJob(rivalWear), chosen: c.tent?.job ?? null, squire: squiresJob(wear) };
 }
 /** Spend the time on this. Save what comes back. If you never choose, the squire does the most pressing repair. */
 export function chooseJob(c: Competition, job: TentJob): Competition {
   const tent = tentNow(c);
   if (!tent) throw new Error('There is no time for that now');
-  const why = pointless(job, tent.wear);
+  const why = pointless(job, tent.wear, tent.bag);
   if (why) throw new Error(why);
   return { ...c, tent: { knight: tent.knight.id, job } };
 }

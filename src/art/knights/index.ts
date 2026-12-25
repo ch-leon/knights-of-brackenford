@@ -13,6 +13,7 @@ export { KNIGHT_IDS, KNIGHTS, STAT_IDS, STAT_NAMES, GEAR_IDS, isKnightId, figure
 export { figureFrame, horseFrame, knightFrame, knightStrip, MODES, SIZES, spriteKey, type Mode, type SpriteSpec } from './sprite';
 export { featherColour, PARROT_SIZE, parrotArt } from './parrot';
 export * from './village';
+export { GEAR_ART, gearArt, STALL_ART, stallArt } from './armoury';
 export { portraitArt } from './people/portrait';
 export { TELLTALES, telltalesOf, type Telltale } from './people/telltales';
 export { telltaleArt, telltalesOver, TELLTALE_SIZE } from './people/telltalesLarge';

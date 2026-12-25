@@ -9,7 +9,7 @@ export * from './legs';
 export { numbersOf, textOf } from './offer';
 export type { Pairing } from './shapes';
 export { rating, SPORT_IDS, sportOf, SPORTS, suitability, type FieldResult, type FieldSport, type PairResult, type PairSport, type Sport, type SportId } from './sports';
-export { pointless, putRight, squiresJob, TENT_JOBS, wearOf } from './tent';
+export { bagOf, kitOn, pointless, putRight, squiresJob, TENT_JOBS, wearOf } from './tent';
 export { COMPETITION_NUMBERS, TENT_TUNING, TOURNEY_TUNING, type CompetitionNumbers } from './tuning';
 export { TWIST_IDS, twistOf, TWISTS, type Twist, type TwistId } from './twists';
 export * from './types';

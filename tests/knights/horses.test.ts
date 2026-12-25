@@ -1,7 +1,7 @@
 // Horses as animals (src/knights/armoury/horses.ts), and what the house game does about them (src/knights/game/horses.ts).
 import { describe, expect, it } from 'vitest';
 import { ageOf, checkArmoury, dressFor, habitOf, HABITS, HORSE_TUNING, horseLegs, horseNotes, horsesAfter, horsesWeek, horseText, horseWords, inLastSeason, kitOf, knowsRider, moveIn, onlyKnow, rollHorse, whyNotUse, type Armoury, type HorseSelf, type Thing } from '../../src/knights/armoury';
-import { comingHome, enterCompetition, finish, gameFrom, horseWarnings, isOver, latest, leaveThemToIt, newGame, nextWeek, onThisWeek, rivalHorsesDied, rivalsOf, saveOf, toMine, whyLoyal, type Game } from '../../src/knights/game';
+import { choicesFor, comingHome, enterCompetition, finish, gameFrom, getReady, horseWarnings, isOver, latest, leaveThemToIt, newGame, nextWeek, onThisWeek, putOn, rivalHorsesDied, rivalsOf, saveOf, setsFor, toMine, whyLoyal, type Game } from '../../src/knights/game';
 import { knightIn, turnOf } from '../../src/knights/house';
 import { atSupper } from '../../src/knights/game';
 import type { Bout, Competition, Entrant } from '../../src/knights/tourney';
@@ -49,6 +49,17 @@ describe('who a horse is', () => {
 });
 
 describe('what riding does to a horse', () => {
+  it('counts each horse only for the jousts it was in, when a spare was swapped in', () => {
+    const one = stable(), two: Armoury = { ...one, things: [nell(one), { ...nell(one), id: 'thing-2', horse: { ...nell(one).horse!, name: 'Dot' } }, { ...nell(one), id: 'thing-3', horse: { ...nell(one).horse!, name: 'Moth' } }] };
+    const c = day(two, 0, 2), swapped: Competition = { ...c, entrants: [{ ...c.entrants[0]!, spare: { slot: 'horse', piece: kitOf(two, { horse: 'thing-2' }).horse! } }], bouts: [c.bouts[0]!, { ...c.bouts[1]!, swapped: 'ann' }] };
+    let seen = 0;
+    for (let seed = 0; seed < 40; seed++) {
+      const { armoury, news } = horsesAfter(two, { ...swapped, offer: { ...c.offer, seed } }, about);
+      if (news.length) continue;
+      seen++; expect(armoury.things.map((t) => [t.horse!.tired ?? 0, t.horse!.together?.['ann'] ?? 0])).toEqual([[30, 7], [30, 7], [0, 6]]);
+    }
+    expect(seen).toBeGreaterThan(20);
+  });
   it('tires it like a knight, and a week at home mends it', () => {
     let a = stable();
     const words: string[] = [];
@@ -151,10 +162,19 @@ describe('in the house game', () => {
     expect(atSupper(next)?.id ?? '').not.toMatch(/^(fell|won|mixed|lost)\./); expect(again(next).armoury).toEqual(next.armoury);
   });
   it('warns before a Tired or old horse goes, and says when one is staying at home', () => {
-    expect(horseWarnings(fresh(), ['torra'])).toEqual([{ tone: 'good', text: 'Bramble knows Torra.' }]);
-    expect(horseWarnings(tired, ['torra'])).toEqual([{ tone: 'bad', text: 'Bramble is Tired and stays at home. Torra has the village horse.' }]);
-    expect(horseWarnings(tired, ['torra'], { torra: tired.armoury.wearing['torra']! })[0]!.text).toMatch(/four times/);
-    expect(horseWarnings(withBramble(fresh(), { since: -80 }), ['torra'])[0]!.text).toMatch(/last season/);
+    const offer = onThisWeek(fresh())[0]!;
+    expect(horseWarnings(fresh(), offer, ['torra'])).toEqual([{ tone: 'good', text: 'Bramble knows Torra.' }]);
+    expect(horseWarnings(tired, offer, ['torra'])).toEqual([{ tone: 'bad', text: 'Bramble is Tired and stays at home. Torra has the village horse.' }]);
+    expect(horseWarnings(tired, offer, ['torra'], { torra: tired.armoury.wearing['torra']! })[0]!.text).toMatch(/four times/);
+    expect(horseWarnings(withBramble(fresh(), { since: -80 }), offer, ['torra'])[0]!.text).toMatch(/last season/);
+  });
+  it('keeps a Tired horse at home when only something else was changed', () => {
+    const offer = onThisWeek(fresh())[0]!, bramble = tired.armoury.wearing['torra']!.horse!, only = putOn(tired, offer, ['torra'], {}, 'torra', 'lance', { slot: 'lance', lance: 'long' });
+    expect(setsFor(tired, ['torra'], only)['torra']).toEqual({}); expect(only['torra']!.horse).toBe(bramble);
+    expect(setsFor(tired, ['torra'], getReady(tired, offer, ['torra']))['torra']!.horse).toBeUndefined();
+    const named = putOn(tired, offer, ['torra'], only, 'torra', 'horse', { slot: 'horse', id: bramble });
+    expect(setsFor(tired, ['torra'], named)['torra']!.horse).toBe(bramble); expect(horseWarnings(tired, offer, ['torra'], named)[0]!.text).toMatch(/four times/);
+    expect(choicesFor(tired, offer, ['torra'], {}, 'torra', 'horse').find((c) => c.id === bramble)!.notes[0]).toMatchObject({ tone: 'bad' });
   });
   it('lets a rival house remember who was at the other end', () => {
     const { game } = ride(fresh(), 1), them = rivalsOf(game)[0]!, rider = them.riders[0]!, c = { ...day(stable(), 1), mine: ['torra'], bouts: [{ ...day(stable(), 1).bouts[0]!, left: 'torra', right: rider.id }] };

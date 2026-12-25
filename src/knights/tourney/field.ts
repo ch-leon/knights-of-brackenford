@@ -116,8 +116,8 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats, traits, move, style, legs, kit }: Entrant): Entrant =>
-  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}), ...(legs ? { legs } : {}), ...(kit ? { kit } : {}) });
+const entrant = ({ id, name, house, order, stats, traits, move, style, legs, kit, spare }: Entrant): Entrant =>
+  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}), ...(legs ? { legs } : {}), ...(kit ? { kit } : {}), ...(spare ? { spare } : {}) });
 /** A rival as they turn up on the day, tired or not. */
 const turnsUp = (r: Rival): Entrant => onTheirLegs(entrant(r));
 /** How much further down the queue a rival's legs put them. */

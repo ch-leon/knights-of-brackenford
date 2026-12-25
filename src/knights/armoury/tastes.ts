@@ -10,7 +10,7 @@ import { COAT_KIND } from './tuning';
 
 type Taste = { readonly [S in Exclude<Slot, 'horse'>]: NonNullable<Kit[S]>['kind'] };
 /** What each lord or lady buys when left alone in a shop. Not Lord Oddwick (`moon`), who buys whatever the moon says. */
-const TASTES: Readonly<Partial<Record<StyleId, Taste>>> = {
+export const TASTES: Readonly<Partial<Record<StyleId, Taste>>> = {
   soup: { armour: 'plate', shield: 'tower', lance: 'hollow', saddle: 'straps' },
   hedge: { armour: 'mail', shield: 'tower', lance: 'long', saddle: 'low' },
   cows: { armour: 'light', shield: 'curved', lance: 'hollow', saddle: 'low' },
@@ -20,6 +20,12 @@ const TASTES: Readonly<Partial<Record<StyleId, Taste>>> = {
 };
 /** How often a rider brings what their house likes, thing by thing. Raise it and a house is easier to prepare for. */
 const LOYAL = 0.65;
+
+/** What you would guess they bring if you had never seen them: what their house likes, or nothing clever. */
+export const usualKit = (coat: Coat, style?: StyleId): Kit => {
+  const { armour, shield, lance, saddle } = (style && TASTES[style]) ?? { armour: 'mail', shield: 'tower', lance: 'long', saddle: 'low' } as const;
+  return { horse: { kind: COAT_KIND[coat] }, armour: { kind: armour }, shield: { kind: shield }, lance: { kind: lance }, saddle: { kind: saddle } };
+};
 
 /** One rider's Plain set. Their horse is the one they have always had, and its coat says what kind it is. */
 export function plainKit(seed: number, rider: string, coat: Coat, style?: StyleId): Kit {

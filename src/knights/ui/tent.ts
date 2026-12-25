@@ -2,6 +2,8 @@
 // one. The rules are in src/knights/tourney/tent.ts. This only shows a `Tent` and says what was tapped.
 import { HOUSES, type HouseId } from '../../art/knights/palette';
 import { el } from '../../ui/dom';
+import { kitWords, KIND_TEXT, pieceName } from '../armoury';
+import type { Kit } from '../../match/joust';
 import { pointless, TENT_JOBS, type Tent, type TentJob, type Wear } from '../tourney';
 import { button, screen, toned, type Button } from './parts';
 import { ensureHouseStyles } from './style';
@@ -10,6 +12,8 @@ import { TENT_CSS } from './tentStyle';
 export interface TentScreenOpts {
   /** From `tentNow(competition)`. */
   tent: Tent;
+  /** What each of them has on now, if there is any gear. */
+  kits?: () => Readonly<{ knight?: Kit | undefined; rival?: Kit | undefined }>;
   /** A job was tapped. Put it through `chooseJob()`, save, and return the new `tentNow()`. Null if it couldn't be saved: nothing changes. */
   onJob(job: TentJob): Tent | null;
   /** Time's up. If nothing was chosen, the squire sees to it. */
@@ -18,12 +22,14 @@ export interface TentScreenOpts {
   back?: { name: string; go(): void };
 }
 
+const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);
 /** Pip can't watch the rival practise while riding. */
 const spy = (knight: string): string => (knight === 'Pip' ? 'Send the cook to spy' : 'Send Pip to spy');
 const JOBS: Readonly<Record<TentJob, { label(t: Tent): string; note(t: Tent): string }>> = {
   mend: { label: () => 'Mend the shield', note: () => 'Good as new, if you like nails' },
   rest: { label: () => 'Rest the horse', note: () => 'Fresh again, and one scrape on a spur breaks the lance' },
   calm: { label: () => 'Calm the knight', note: (t) => `Being out-called bothers ${t.knight.name} less, once` },
+  swap: { label: ({ bag }) => (bag ? `Swap to the ${lower(pieceName(bag.slot, bag.piece))}` : 'Swap the spare'), note: ({ bag }) => (bag ? (KIND_TEXT[bag.slot] as Readonly<Record<string, { about: string }>>)[bag.piece.kind]!.about : '') },
   spy: { label: (t) => spy(t.knight.name), note: (t) => `${t.rival.name}'s first tell will be the truth` },
 };
 
@@ -44,19 +50,20 @@ function shield(house: HouseId, cracks: number): SVGSVGElement {
   return svg;
 }
 
-function rider(who: Tent['knight'], wear: Wear, more: string | null): HTMLElement {
+function rider(who: Tent['knight'], wear: Wear, kit: Kit | undefined, more: string | null): HTMLElement {
   const line = (bad: boolean, words: string): HTMLElement => el('li', {}, toned(bad ? 'bad' : 'good', words));
   return el('section', { class: 'kn-card kn-tent-rider' }, shield(who.house, wear.cracks), el('div', {},
-    el('h2', { text: who.name }), el('ul', {}, line(wear.cracks > 0, shieldWords(wear)), line(wear.spurs > 0 || who.kit?.horse?.tired === true, horseWords(wear, who.kit?.horse?.tired))), ...(more ? [el('small', { text: more })] : [])));
+    el('h2', { text: who.name }), el('ul', {}, line(wear.cracks > 0, shieldWords(wear)), line(wear.spurs > 0 || kit?.horse?.tired === true, horseWords(wear, kit?.horse?.tired))), ...(kit ? [el('small', { text: `${kitWords(kit)}.` })] : []), ...(more ? [el('small', { text: more })] : [])));
 }
 
 /** The whole screen. Put it on the page and take it away again when `onRide` is called. */
-export function tentScreen({ tent, onJob, onRide, back }: TentScreenOpts): HTMLElement {
+export function tentScreen({ tent, kits, onJob, onRide, back }: TentScreenOpts): HTMLElement {
   ensureHouseStyles();
   const { knight, rival, wear, rivalWear, rivalJob } = tent;
-  const jobs = TENT_JOBS.map((id): { id: TentJob; b: Button } => {
+  const on = kits?.() ?? {}, theirs = rivalJob === 'mend' ? 'Being mended now' : rivalJob === 'rest' ? 'Being rested now' : null;
+  const jobs = TENT_JOBS.filter((id) => id !== 'swap' || tent.bag).map((id): { id: TentJob; b: Button } => {
     const b = button(JOBS[id].label(tent), () => { const now = onJob(id); if (now) show(now.chosen); }, { note: JOBS[id].note(tent) });
-    b.block(pointless(id, wear));
+    b.block(pointless(id, wear, tent.bag));
     return { id, b };
   });
   const ride = el('div'), hint = el('span', { class: 'kn-soft kn-tent-hint', attrs: { 'aria-live': 'polite' } });
@@ -66,11 +73,10 @@ export function tentScreen({ tent, onJob, onRide, back }: TentScreenOpts): HTMLE
   }
   ride.append(button('Ride out', onRide, { kind: 'main' }).node);
   show(tent.chosen);
-  const theirs = rivalJob === 'mend' ? 'Being mended now' : rivalJob === 'rest' ? 'Being rested now' : null;
   return screen({
     ...(back ? { back } : {}), title: `The tent before the ${tent.label.charAt(0).toLowerCase()}${tent.label.slice(1)}`, status: [el('span', { class: 'kn-soft', text: 'Time for one job' })],
     body: [el('style', { text: TENT_CSS }), el('div', { class: 'kn-tent' },
-      el('div', { class: 'kn-tent-kit' }, rider(knight, wear, null), rider(rival, rivalWear, theirs)),
+      el('div', { class: 'kn-tent-kit' }, rider(knight, wear, on.knight, null), rider(rival, rivalWear, on.rival, theirs)),
       el('div', { class: 'kn-tent-jobs', attrs: { role: 'group', 'aria-label': 'Choose one job' } }, ...jobs.map((j) => j.b.node)))],
     left: [hint], right: [ride],
   });

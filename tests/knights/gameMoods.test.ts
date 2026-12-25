@@ -1,6 +1,6 @@
 // Rivals' moods in the house game: on the entry screen, in the lists, and under a hat they won.
 import { describe, expect, it } from 'vitest';
-import { enterCompetition, newGame, othersAt, riderIn, type Game } from '../../src/knights/game';
+import { enterCompetition, newGame, othersAt, riderIn, type Game, type Rider } from '../../src/knights/game';
 import { atHome } from '../../src/knights/house';
 import { hatOf } from '../../src/art/knights/people/trophy';
 import { newLedger, type RivalRecord } from '../../src/knights/rivals';
@@ -13,6 +13,8 @@ function week2(competition: CompetitionId, feels: Partial<RivalRecord>, seed = 5
   const ids = rivalHouses(seed, 1, 'lastlight-teal').flatMap((h) => h.riders.map((r) => r.id));
   return { offer, game: { ...fresh, house: { ...fresh.house, week: 2, crowns: 5000, renown: 500 }, competitions: { ...fresh.competitions, calendar: [offer] }, rivals: { ...newLedger(), rivals: Object.fromEntries(ids.map((id) => [id, record(feels)])) } } };
 }
+/** Without what they ride in: before the day, that is only what you would expect of them (tests/knights/ready.test.ts). */
+const bare = ({ look, ...r }: Rider): object => { const { armour: _a, shield: _s, lance: _l, saddle: _d, made: _m, ...self } = look; return { ...r, look: self }; };
 const named = (id: string): boolean => id.startsWith('rival-');
 
 describe('who else is going', () => {
@@ -25,7 +27,7 @@ describe('who else is going', () => {
         if (!done.ok) throw new Error(done.message);
         const c = done.game.competitions.running!, came = c.entrants.filter((e) => !ids.includes(e.id)).map((e) => riderIn(done.game, c, e.id));
         const byId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : 1);
-        expect([...told].sort(byId), `${competition} ${n}`).toEqual(came.sort(byId));
+        expect([...told].sort(byId).map(bare), `${competition} ${n}`).toEqual(came.sort(byId).map(bare));
         named_ += told.filter((r) => named(r.id)).length;
       }
     }
