@@ -1,7 +1,9 @@
 // src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
 import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { armouryOpen, chances, decreeNow, enterCompetition, feeFor, finishedIn, horseWarnings, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, wantsGear, whyNot, whyNotEnter, wouldBreak, asSeen, type Asked, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { armouryOpen, betterArrows, chances, decreeNow, enterCompetition, feeFor, finishedIn, horseWarnings, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, tipFor, unfit, prizesFor, seatsFor, toMine, wantsGear, whyNot, whyNotEnter, wouldBreak, asSeen, type Asked, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { kitWords } from '../../armoury';
+import { BRINGS_WORDS } from '../../families';
 import { turnOf, type HouseKnight } from '../../house';
 import { DECREES } from '../../liege';
 import { isStranger, numbersOf, textOf, type Offer } from '../../tourney';
@@ -23,6 +25,7 @@ export function firstPick(game: Game, offer: Offer): string[] {
   return (turnOf(game.house) === 1 && numbers.enter[0] === 1 && torra ? [torra] : best.slice(0, numbers.enter[0])).map((k) => k.id);
 }
 
+const lowerFirst = (s: string): string => s[0]!.toLowerCase() + s.slice(1);
 const HEAVY = ['spent', 'tired'] as const;
 
 /** Somebody else who will be there. Their face shows their mood, so it is said as well for anybody who can't see it at this size. */
@@ -75,7 +78,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     others.replaceChildren(...othersAt(start, offer!, picked).map(other));
     const going = cards.filter((c) => picked.includes(c.k.id)).map((c) => c.k);
     weary.replaceChildren(...legsNow(going), ...(onHorse ? horseWarnings(desk.game(), offer!, picked, asked).map(({ tone, text }) => toned(tone, text)) : []), ...legsNext(going));
-    oaths.replaceChildren(...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }),
+    oaths.replaceChildren(...unfit(desk.game(), picked).map((k) => toned('bad', BRINGS_WORDS.quinceWarns(k.name))), ...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }),
       ...leavesOut(desk.game(), offer!, picked).map((k) => toned('bad', `Leaves out ${k.name}, and breaks your word: you said they would ride in this.`)));
     total.replaceChildren(howMany(offer!.competition, seats), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));
   }
@@ -95,11 +98,11 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
 
   // Just the one of them fits under the notice, where nobody has to scroll to see it.
   const alone = shape === 'duel', rivals = [el('h2', { class: 'kh-others-title', text: alone || shape === 'house' || shape === 'bridge' || sport === 'melee' || sport === 'castle' ? 'Who are you up against?' : 'Who else is going?' }), others];
-  const only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizesFor(start, offer).map((p) => el('li', {}, el('span', { text: p.for }), el('span', { class: 'kh-pay' }, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [`${p.renown} renown`] : [])))));
+  const arrows = betterArrows(start, sport), tip = tipFor(start, offer), only = whoFor(offer.competition), purse = el('ul', { class: 'kh-prizes' }, ...prizesFor(start, offer).map((p) => el('li', {}, el('span', { text: p.for }), el('span', { class: 'kh-pay' }, ...(p.crowns ? [crowns(p.crowns)] : []), ...(p.renown ? [`${p.renown} renown`] : [])))));
   const node = screen({
     title, back: { name: 'Back', go: () => (turnOf(house) === 1 ? desk.home() : desk.go('calendar')) }, status: [crowns(house.crowns)],
     body: [el('div', { class: 'kh-split' },
-      el('div', {}, el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])), ...(alone ? rivals : [])),
+      el('div', {}, el('div', { class: 'kn-card kn-paper kh-notice' }, el('p', { text: pitch }), ...twistNote(offer, true), el('p', { class: 'kn-soft', text: `${shapeOf(offer.competition)}.${only ? ` ${only}` : ''}` }), ...(decree?.answer === 'obey' ? [el('small', { text: `You are obeying ${DECREES[decree.id].title}. It is all counted here.` })] : []), ...(arrows ? [toned('good', BRINGS_WORDS.dunnock(arrows))] : []), ...(tip ? [el('p', {}, el('b', { text: `${BRINGS_WORDS.finch}. ` }), `${tip.name} is bringing ${lowerFirst(kitWords(tip.kit))}.${tip.habit ? ` ${tip.habit}` : ''}`)] : []), purse, ...(offer.competition === 'stranger' ? [caseButton(desk, `entry:${offer.id}`)] : [])), ...(alone ? rivals : [])),
       el('div', {}, el('h2', { text: onHorse ? 'Who rides?' : sport === 'melee' ? 'Who fights?' : 'Who goes?' }), oaths, el('div', { class: 'kh-picks', attrs: { role: 'group', 'aria-label': 'Your knights' } }, ...cards.map((c) => c.node)), ...(alone ? [] : rivals)))],
     left: [el('div', {}, weary, total)], right: [ride.node],
   });

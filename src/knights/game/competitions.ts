@@ -1,24 +1,25 @@
 // src/knights/game/competitions.ts — the season's competitions as the house lives them: what is on this
 // week, entering, riding one, and being paid once. The rules of each are in src/knights/tourney/.
 import { inTemper, type Figure, type HouseId } from '../../art/knights';
-import type { Call, JoustMatch } from '../../match/joust';
+import type { Call, JoustMatch, Kit } from '../../match/joust';
 import { applyResult, atHome, knightIn, send, spend, whereabouts, type HouseKnight, type HouseState } from '../house';
 import { hasRoom, homeEarly } from '../keep';
 import { enterUnder, feeUnder, fewestUnder, outlookUnder, prizesUnder, refusalUnder, resultUnder, seatsUnder } from '../liege';
 import { addWays, makeRecruit, type Ways } from '../people';
 import { branch } from '../people/roll';
-import { callOut, temperOf, type RivalNews } from '../rivals';
+import { callOut, STYLES, temperOf, type RivalNews } from '../rivals';
 import {
-  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, onTheirLegs, invite, isOver, isStranger, kitOn, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, seasonCalendar, settle, skipToMine, suitability, tentNow, tireFrom, textOf, uninvited, withMoves,
+  COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, onTheirLegs, invite, isOver, isPassing, isStranger, kitOn, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, seasonCalendar, settle, skipToMine, suitability, tentNow, tireFrom, textOf, uninvited, withMoves,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Legs, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import type { Bill, HorseNews } from '../armoury';
-import { geared, inTheirGear, sentOut, settleGear, type Asked } from './armoury';
+import { geared, inTheirGear, sentOut, settleGear, wantsGear, type Asked } from './armoury';
+import { betterArrows, calledUnfit, helps, ignoredHer } from './brings';
 import { asKnown } from './ready';
 import { afterThem, rivalsGeared } from './rivalGear';
 import { asSeen, settleHats } from './hats';
 import { settleHorses } from './horses';
-import { heavy, tiredRiders } from './legs';
+import { heavy, legsIn, tiredRiders } from './legs';
 import { rivalsOf } from './houses';
 import { rememberResult } from './memory';
 import { isOpen } from './opening';
@@ -57,9 +58,10 @@ type Done = { ok: true; game: Game } | { ok: false; message: string };
 const with_ = (game: Game, house: HouseState, change: Partial<CompetitionsState>): Game => ({ ...game, house, competitions: { ...game.competitions, ...change } });
 
 const applicant = ({ house: h, keep }: Game): Applicant => ({ house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') });
-const entrantOf = ({ house: h, legs }: Game, k: HouseKnight): Entrant => ({ id: k.id, name: k.name, house: h.colours, order: k.order, stats: k.stats, ...(k.traits.length ? { traits: k.traits } : {}), ...(k.move ? { move: k.move } : {}), ...heavy(legs, k.id) });
+/** One of yours at this event, on the legs they have, and with better arrows if somebody makes them. */
+const entrantOf = (game: Game, k: HouseKnight, offer: Offer): Entrant => { const { house: h, legs } = game, arrows = betterArrows(game, numbersOf(offer).sport); return { id: k.id, name: k.name, house: h.colours, order: k.order, stats: arrows ? { ...k.stats, archery: Math.min(99, k.stats.archery + arrows) } : k.stats, ...(k.traits.length ? { traits: k.traits } : {}), ...(k.move ? { move: k.move } : {}), ...heavy(legs, k.id) }; };
 /** How good they would be at this one today, on the legs they have. */
-export const ratedFor = (game: Game, offer: Offer, k: HouseKnight): number => suitability(numbersOf(offer), onTheirLegs(entrantOf(game, k)));
+export const ratedFor = (game: Game, offer: Offer, k: HouseKnight): number => suitability(numbersOf(offer), onTheirLegs(entrantOf(game, k, offer)));
 
 /** The seven rival houses as they ride today, with every signature move they have earned, on the legs they have, in what they own. */
 export const ridersNow = (game: Game): RivalHouse[] => rivalsGeared(game, tiredRiders(game.legs, withMoves(rivalsOf(game), game.competitions.rivalWays ?? {})));
@@ -106,7 +108,7 @@ export function whyNot(game: Game, offer: Offer, id: string): string | null {
   if (unplaced) return unplaced;
   if (!orders && noBetterThan === undefined) return null;
   // The entry desk's own words, asked with a full purse and a famous house so only the knight can be refused.
-  const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(game, k)]);
+  const why = refusal(offer, { ...applicant(game), crowns: Infinity, renown: Infinity }, [entrantOf(game, k, offer)]);
   return why && why.startsWith(k.name) ? why : null;
 }
 
@@ -118,7 +120,7 @@ export function whyNotEnter(game: Game, offer: Offer, ids: readonly string[]): s
   if (finishedIn(game, offer.id)) return 'That one is over';
   const knights = ids.map((id) => knightIn(house, id));
   for (const id of ids) { const why = whyNot(game, offer, id); if (why) return why; }
-  return noPlace(game, offer, ids) ?? refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(game, k!)));
+  return noPlace(game, offer, ids) ?? refusalUnder(game.liege, offer, applicant(game), knights.map((k) => entrantOf(game, k!, offer)));
 }
 
 /** Pay the fee, send them off and take the field. `asked` is what each of them was told to wear, for whoever was told. */
@@ -128,21 +130,41 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const message = whyNotEnter(game, offer, ids);
   if (message) return { ok: false, message };
   const { house } = game, { title } = textOf(offer);
-  const entry = enterUnder(game.liege, offer, applicant(game), geared(game, offer, ids.map((id) => entrantOf(game, knightIn(house, id)!)), asked), comers(game, offer, ids));
+  const entry = enterUnder(game.liege, offer, applicant(game), geared(game, offer, ids.map((id) => entrantOf(game, knightIn(house, id)!, offer)), asked), comers(game, offer, ids));
   if (!entry.ok) return entry;
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
   const paid = spend(sent.house, entry.fee, `Entry: ${title}`);
   if (!paid.ok) return paid;
   // Somebody at home may mind what they ride out in, so the house is whatever that leaves.
-  const out = sentOut({ ...game, house: paid.house }, offer, ids, asked);
+  const out = ignoredHer(sentOut({ ...game, house: paid.house }, offer, ids, asked), unfit(game, ids));
   return { ok: true, game: with_(out, out.house, { running: entry.competition }) };
+}
+
+/** Whoever Orla Quince has said shouldn't go, of these. */
+export const unfit = (game: Game, ids: readonly string[]): HouseKnight[] => calledUnfit(game, ids, (id) => legsIn(game, id) === 'spent');
+
+/** One rival at a joust, exactly as they will ride. */
+export interface Tip { id: string; name: string; house: HouseId; kit: Kit; /** How everybody in that house rides. */ habit: string | null }
+const tips = new WeakMap<Game, Map<string, Tip | null>>();
+/** What Jory Finch has found out: the best rival who will be there, and what they are really bringing. Null if he has nothing for this one. */
+export function tipFor(game: Game, offer: Offer): Tip | null {
+  if (!wantsGear(offer) || offer.competition === 'stranger' || !helps(game, 'finch')) return null;
+  let all = tips.get(game);
+  if (!all) tips.set(game, all = new Map());
+  const had = all.get(offer.id);
+  if (had !== undefined) return had;
+  const houses = comers(game, offer, []), numbers = numbersOf(offer), field = fieldFor(offer, houses, numbers.riders - seatsFor(game, offer)[0], game.house.colours).filter((e) => !isPassing(e) && e.kit);
+  const best = field.sort((a, b) => suitability(numbers, b) - suitability(numbers, a))[0], style = best && houses.find((h) => h.riders.some((r) => r.id === best.id))?.style;
+  const tip = best ? { id: best.id, name: best.name, house: best.house, kit: best.kit!, habit: style ? STYLES[style].habit : null } : null;
+  all.set(offer.id, tip);
+  return tip;
 }
 
 /** The odds for these knights, or null if they can't enter. The rivals are in what you would expect of them, not what they will bring. */
 export function chances(game: Game, offer: Offer, ids: readonly string[], tries = 100, asked?: Asked): Outlook | null {
   const { house } = game, knights = ids.map((id) => knightIn(house, id)).filter((k) => k !== undefined);
-  const entry = enterUnder(game.liege, offer, applicant(game), geared(game, offer, knights.map((k) => entrantOf(game, k)), asked), asKnown(game, comers(game, offer, ids)));
+  const entry = enterUnder(game.liege, offer, applicant(game), geared(game, offer, knights.map((k) => entrantOf(game, k, offer)), asked), asKnown(game, comers(game, offer, ids), tipFor(game, offer)?.id));
   return entry.ok ? outlookUnder(game.liege, entry.competition, tries) : null;
 }
 
@@ -213,7 +235,7 @@ function riderAs(game: Game, offer: Offer, e: Entrant, mine: boolean): Rider {
 /** Who else will be there if you send these knights: the same people, looking the same, that entering brings. */
 export function othersAt(game: Game, offer: Offer, ids: readonly string[]): Rider[] {
   const places = numbersOf(offer).riders - Math.max(ids.length, seatsFor(game, offer)[0]);
-  return fieldFor(offer, asKnown(game, comers(game, offer, ids)), places, game.house.colours).map((e) => riderAs(game, offer, e, false));
+  return fieldFor(offer, asKnown(game, comers(game, offer, ids), tipFor(game, offer)?.id), places, game.house.colours).map((e) => riderAs(game, offer, e, false));
 }
 
 export function checkCompetitions(v: unknown): string | null {

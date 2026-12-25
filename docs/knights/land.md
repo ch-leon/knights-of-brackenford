@@ -1,6 +1,6 @@
 # Land and villagers
 
-The land round the village, who holds it, and the people who live on it. Pieces 1 to 3 and 5 are built. The rest is the
+The land round the village, who holds it, and the people who live on it. Pieces 1 to 6 are built. The rest is the
 agreed plan for the first version. Every number and name is Draft, for the bots to correct.
 
 | Piece | Issue | State |
@@ -8,10 +8,10 @@ agreed plan for the first version. Every number and name is Draft, for the bots 
 | 1. The bigger map | #182 | Built |
 | 2. Plots | #183 | Built |
 | 3. Families at home | #184 | Built |
-| 4. Food, dues and moods | #185 | Next |
+| 4. Food, dues and moods | #185 | Built |
 | 5. Families at court | #186 | Built |
-| 6. What they bring | #187 | After 4, 5 and #174 |
-| 7. Balance | #188 | After 6 |
+| 6. What they bring | #187 | Built |
+| 7. Balance | #188 | Next |
 
 ## The map
 
@@ -83,7 +83,7 @@ Seventeen families, one of them Hobb's. He is on his acre from the first day, an
 - Who comes depends on which plots are free, what you have built, who lives here already and your renown. So two players
   with the same start meet different people.
 - If a plot stops being yours, whoever lives there goes back to the barn as the week ends.
-- **What a family brings does nothing yet.** It is a line on their card until piece 6.
+- **What each brings** is under [What they bring](#what-they-bring).
 
 | Where | What |
 |---|---|
@@ -177,6 +177,47 @@ A test keeps it that way.
 | Know who is about to go | `leavesOn(game, id)`, or null |
 | Know who runs a building | `game.village.runs` |
 
+## What they bring
+
+Each family does one thing crowns can't buy, and you can watch it happen. Nobody does it from the barn, in the week their roof goes up, or
+while they are grumbling or furious. The trouble goes on however they feel. All numbers are Draft, in `src/knights/families/brings.ts`.
+
+| Family | What they do | The trouble | Where you see it |
+|---|---|---|---|
+| Hobbs | 12 off the tiredness of your most tired knight at home, each week | | Over the cottage |
+| Tulls | 6 more sacks at harvest | | The week's news |
+| Bess Harrow | A foal in week 3, yours when the season ends if a stall is free. It leaves with her | | The foal in her yard, then your stable |
+| Vanes | A point a week or so for one knight. You choose who | | Their card |
+| Reeds | Cael's loyalty goes up 5 at the season's end | It goes down 8 if they are unhappy | Cael's "Why?" |
+| Marta Pike | Mends one thing a week for a quarter less, the same day. No finds | | The mend button |
+| Sallows | 8 sacks for their wool in week 8. A harvest supper takes half the grain | | News, and the Land page |
+| Jory Finch | What the best rider at a joust is really bringing, and that house's habit | | The entry page and Get ready |
+| Coles | 4 to every other family's mood, a season after they settle. Not while heavy dues are felt | | Every "Why?" |
+| Larches | 10% off anything built in the village | | The Build list |
+| Widow Crabb | The two plots beside hers bring in a quarter more | Her bees tire one of your horses once a season | News, and her card names the neighbours |
+| Brandts | Smithy upgrades a week sooner | Nobody beside them can be happier than Settled | The upgrade button |
+| Wat Dunnock | 8 archery at the Popinjay and the Wooden Castle | | The entry page |
+| Mossops | A feast costs a third less | One knight has a slow morning once a season | The feast page |
+| Orla Quince | Anybody hurt is up a week sooner, once a season each | Send a Spent knight and it costs 1 renown | News, and a warning before you send them |
+| Fennimores | 5 more renown from your own tourney | | The count afterwards |
+| Rook twins | They and the two families beside them eat no grain in winter | 2 off your liege's favour each year | News, and the Land page |
+
+- **Old knights.** One of yours who has said they are stopping, and is at least Content, may ask for a plot. It is kept until they retire. A rival
+  you have met, whose house has retired them, may turn up in Hobb's barley within four weeks. Either trains one beginner a week: somebody under
+  28, 60 overall or less, and not as good as their teacher. They pay no dues and eat a knight's share. Whoever the rival has unhorsed loses 4 loyalty.
+- **The crowd.** Every family that is Settled or better stands at the front of your own tourney, in their own clothes, and is named.
+- **Up to five things done last week** go up over the cottages when you are back in the village, with who did them. If the cottage is out of sight they stay at the edge of the view.
+
+| To | Use |
+|---|---|
+| Know whether a family does its thing today | `helps(game, id)`. `whyNoHelp(game, id)` has the reason they don't |
+| Add a trouble | Ask `livesHere(game, id)`, not `helps`: it doesn't stop when they are cross |
+| Know who is beside whom | `nextTo(game, id)`, or `beside(plot)` in `src/knights/land/` |
+| Charge the right price | `costOf(village, id)`, `spreadCost(game, spread)`, `mendPrice(game, thing)`, `improveWeeks(game, thing)`. Never the number in a tuning file |
+| Know who has a cottage and isn't a family | `oldHands(game)`, and `handOn(game, plot)`. `freePlots` already leaves theirs out |
+| Say that somebody did something | `did` in `src/knights/game/brings.ts`. With `pop` it goes up over their roof |
+| Know what each is doing in played games | `npx vite-node tests/knights/bringsBots.ts` |
+
 ## Saves
 
 A save keeps its own copy of the ground. `onThisLand` swaps in today's as a house opens, so new lanes and woods need no
@@ -194,8 +235,6 @@ place and every field became a plot, and play six weeks beside the same village 
 **A family has** a reason they came, a kind of ground they need, one thing they want from you, one thing they bring that
 crowns can't buy, one family they are friends with and one they can't stand. No game shows all of them.
 
-- An unhappy family brings nothing. Settled ones stand in the crowd at your home events.
-- A knight who retires on good terms may ask for a plot, and trains one beginner a week. So may a rival rider nobody will sign.
 - Families share the one village place at court each week, and go in the long memory as knights do.
 - Nobody dies and nobody rises up in the first version. They only leave.
 

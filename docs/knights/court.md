@@ -58,6 +58,8 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 | `horseOffer` | A neighbour wants to buy a horse that knows them |
 | `oldHorse` | A horse that knows them is in its last season |
 | `turnip`, `snoring`, `bellRope` | One of your knights has annoyed the village: pay, make them put it right, or stand by them |
+| `askCottage` | One of yours in their last season would like a [cottage](land.md#what-they-bring) to stop at |
+| `askHand` | A rival whose house has retired them is in Hobb's barley, and would teach for a roof |
 | `askWork` | A [family](land.md#families) has come up the road and wants work until the season ends |
 | `askShelter` | A family in trouble has come in the snow |
 | `askPlot` | A family has worked a season for you, and wants a plot |

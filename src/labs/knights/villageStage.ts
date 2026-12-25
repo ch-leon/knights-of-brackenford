@@ -29,6 +29,10 @@ const POP_MS = 1500;
 const STRIP = 48;
 /** Between one line of a visit's results and the next. */
 const POP_GAP = 260;
+/** Words over cottages wait for each other, because they can all end up at one edge of the screen. */
+const HOME_GAP = 1100;
+/** What the notice on the right covers, in CSS pixels. */
+const NOTICE = 225;
 const INK = '#2a1d2b', GOLD = '#ffe07a', FONT = '"Jersey 10", "Inter", sans-serif';
 
 interface Still extends Drawn {
@@ -43,7 +47,7 @@ interface Still extends Drawn {
   flutter?: HTMLCanvasElement[];
 }
 interface Picture { image: HTMLCanvasElement; glow: HTMLCanvasElement | null; art: PixelBuffer; x: number; y: number; moving: Moving[] }
-interface Pop { x: number; y: number; text: string; colour: string; stat?: StatId; age: number }
+interface Pop { x: number; y: number; text: string; colour: string; stat?: StatId; age: number; /** Over a cottage, so it stays on the screen. */ home?: true }
 
 export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'guest'; id: string } | { kind: 'plot'; id: PlotId } | { kind: 'family'; id: string; /** Which of them, if it wasn't their cottage. */ soul?: number };
 /** Plots somebody has cleared, and whose colours fly over each. The rest are wild. */
@@ -600,6 +604,13 @@ export class VillageStage {
     });
   }
 
+  /** Words over somebody's cottage. `after` is how many others are going up over it first. Returns whether they have one. */
+  popHome(family: string, text: string, after = 0): boolean {
+    const s = this.stills.find((k) => k.family === family);
+    if (s) this.pops.push({ x: (s.left + s.right) / 2, y: s.top + 4, text, colour: GOLD, age: -after * HOME_GAP, home: true });
+    return s !== undefined;
+  }
+
   private drawWords(o: { x: number; y: number }, past: number): void {
     const g = this.words.getContext('2d')!, z = this.fit.zoom, d = this.box.dpr;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.words.width, this.words.height);
@@ -675,7 +686,9 @@ export class VillageStage {
     for (const p of this.pops) {
       p.age += past;
       if (p.age < 0) continue;
-      const t = p.age / POP_MS, up = riseAt(p.age), [x, y] = on(p.x, p.y);
+      const t = p.age / POP_MS, up = riseAt(p.age), at = on(p.x, p.y);
+      // A cottage is often out of sight, so its words come as near as they can.
+      const { width, height } = this.words, half = p.home ? 130 * d : 0, x = p.home ? Math.max(half, Math.min(width - half - NOTICE * d, at[0])) : at[0], y = p.home ? Math.max(110 * d, Math.min(height - 120 * d, at[1])) : at[1];
       g.globalAlpha = Math.max(0, Math.min(1, (1 - t) * 4));
       this.label(g, p.text, x, y - up * d, p.colour, 20, p.stat && this.icons.get(p.stat));
     }

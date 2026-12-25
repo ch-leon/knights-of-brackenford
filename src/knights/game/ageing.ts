@@ -7,6 +7,7 @@ import { AGEING, birthday, hasHadEnough, yearsOf } from '../people';
 import { diceFor } from '../quests/dice';
 import { HAT_NAMES, recordOf } from '../rivals';
 import type { Rival } from '../tourney';
+import { atLooseEnds } from './brings';
 import { farewell } from './houses';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -64,9 +65,11 @@ function newYear(game: Game, { turn }: Moment): Game {
   const before = game.houses.houses.flatMap((h) => h.riders), going = before.filter((r) => (notices[r.id] ?? Infinity) <= turn && r.id !== game.stranger.who).map((r) => r.id);
   const { state: houses, swaps } = newSeason(game.houses, seed, going, [...knights, ...game.house.waiting].map((k) => k.name), birthdays), met = (r: Rival): boolean => recordOf(game.rivals, r.id).met > 0;
   let left = game;
-  for (const { gone, came } of swaps) {
+  // Whoever you met most speaks first, because only one of them will come asking for a cottage.
+  for (const { gone, came } of [...swaps].sort((a, b) => recordOf(game.rivals, b.gone.id).met - recordOf(game.rivals, a.gone.id).met)) {
     const { name } = HOUSES[gone.house];
     if (met(gone)) lines.push({ what: 'news', text: came ? SAY.swapped(gone.title, name, came.title, came.age) : SAY.retired(gone.title, name) });
+    if (met(gone)) left = atLooseEnds(left, gone);
     const done = farewell(left, [gone]);
     for (const { hat, owner } of done.back) { const k = knightIn(game.house, owner); if (k) lines.push({ what: 'news', knightId: owner, text: SAY.hatHome(HAT_NAMES[hat.headgear], k.name, gone.name) }); }
     left = done.game;

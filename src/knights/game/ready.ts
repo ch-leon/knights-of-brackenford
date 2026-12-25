@@ -159,6 +159,6 @@ export function lastSeen(game: Game, rider: string): LastSeen | null {
   const home = game.houses.houses.find((h) => h.riders.some((r) => r.id === rider));
   return home?.style && TASTES[home.style] ? { from: 'taste', kit: usualKit(home.riders.find((r) => r.id === rider)!.mount.coat, home.style), lord: NEIGHBOURS[home.style].name } : null;
 }
-/** The rival houses in what you would expect of them, for everything you're shown before you go. What they really bring is only known on the day. */
-export const asKnown = (game: Game, houses: readonly RivalHouse[]): RivalHouse[] =>
-  houses.map((h) => ({ ...h, riders: h.riders.map((r) => ({ ...r, kit: game.armoury.seen?.[r.id]?.kit ?? usualKit(r.mount.coat, h.style) })) }));
+/** The rival houses in what you would expect of them, for everything you're shown before you go. What they really bring is only known on the day, unless you have been `told`. */
+export const asKnown = (game: Game, houses: readonly RivalHouse[], told?: string): RivalHouse[] =>
+  houses.map((h) => ({ ...h, riders: h.riders.map((r) => (r.id === told ? r : { ...r, kit: game.armoury.seen?.[r.id]?.kit ?? usualKit(r.mount.coat, h.style) })) }));

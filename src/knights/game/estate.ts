@@ -3,12 +3,13 @@
 // moods.ts, and the page is src/knights/ui/screens/land.ts.
 import { building } from '../../art/knights/village/catalogue';
 import { DUES, DUES_IDS, eatenBy, ESTATE_WORDS as W, feltAfter, grainPrice, HARVEST, harvestOf, isWinter, LEAVING, TOWN, weatherOf, WEATHER_IDS, winterLeft, WINTER, WORK, type DuesId, type EstateState, type Harvest } from '../estate';
-import { FAMILIES, isFamilyId, type FamilyId } from '../families';
+import { BRINGS, FAMILIES, isFamilyId, type FamilyId } from '../families';
 import { change, note, SEASON, spend, turnOf } from '../house';
 import { groundOf } from '../land';
 import { WEIGHTS } from '../memory';
 import { diceFor } from '../quests/dice';
 import { offerOf, type Run } from '../village';
+import { beesHelp, fedByRooks, hasMutton, helps, oldHands } from './brings';
 import { homeOf, turnAway } from './families';
 import { ours, putOnRecord } from './memory';
 import { moodOf } from './moods';
@@ -61,16 +62,18 @@ const staffed = (game: Game): Game => {
 // ── The store ──────────────────────────────────────────────────────────────
 
 /** Everybody who has to eat: every family, down to the smallest, and your knights. */
-export const mouthsIn = (game: Game): number => everybody(game).reduce((n, id) => n + FAMILIES[id].souls.length, game.house.knights.length);
+export const mouthsIn = (game: Game): number => everybody(game).reduce((n, id) => n + FAMILIES[id].souls.length, game.house.knights.length + oldHands(game).length);
+/** Everybody the winter's grain has to feed, which is fewer if some of them eat something nobody mentions. */
+export const eatingGrain = (game: Game): number => mouthsIn(game) - fedByRooks(game).reduce((n, id) => n + FAMILIES[id].souls.length, 0);
 /** What the harvest would come to if it came in today, or did, whatever the weather. */
 export function harvestNow(game: Game, weather?: Harvest['weather']): Harvest {
-  const hands = everybody(game).map((id) => { const home = homeOf(game, id); return { mood: moodOf(game, id).word, grown: FAMILIES[id].souls.filter((s) => !s.look.kid).length, soil: home !== null && groundOf(home) === 'soil' }; });
+  const bees = beesHelp(game), hands = everybody(game).map((id) => { const home = homeOf(game, id); return { ...(id === 'tull' && helps(game, id) ? { extra: BRINGS.tull.sacks } : {}), ...(bees.includes(id) ? { bees: BRINGS.crabb.harvest } : {}), mood: moodOf(game, id).word, grown: FAMILIES[id].souls.filter((s) => !s.look.kid).length, soil: home !== null && groundOf(home) === 'soil' }; });
   return harvestOf(hands, game.village.buildings.filter((b) => b.id === 'field').length, weather);
 }
 
 export interface Larder { store: number; mouths: number; /** What this winter will still eat. */ needs: number; /** Sacks the harvest should add, or 0 once it is in. */ coming: number; /** Short of that, or 0. */ short: number; price: number; /** Whether the harvest is in, and the winter not yet over. */ winter: boolean }
 export function larder(game: Game): Larder {
-  const { house: { week }, estate: { store } } = game, mouths = mouthsIn(game), coming = week <= HARVEST.week ? harvestNow(game).sacks : 0, needs = eatenBy(mouths, winterLeft(week));
+  const { house: { week }, estate: { store } } = game, mouths = mouthsIn(game), coming = week <= HARVEST.week ? harvestNow(game).sacks : 0, needs = eatenBy(eatingGrain(game), winterLeft(week));
   return { store, mouths, needs, coming, short: Math.max(0, needs - store - coming), price: grainPrice(week), winter: week > HARVEST.week };
 }
 export function buyGrain(game: Game, sacks: number): Done {
@@ -80,16 +83,18 @@ export function buyGrain(game: Game, sacks: number): Done {
   return paid.ok ? { ok: true, game: { ...set(game, { store: game.estate.store + sacks }), house: paid.house } } : { ok: false, message: W.poor(cost, game.house.crowns) };
 }
 
+/** Sacks a harvest supper takes: a week of winter, or half as much with mutton. */
+export const supperTakes = (game: Game): number => Math.ceil(mouthsIn(game) * (hasMutton(game) ? BRINGS.sallow.supper : 1));
 /** Why there can't be a harvest supper, or null. It comes out of what the winter doesn't need. */
 export function whyNoSupper(game: Game): string | null {
-  const { house: { week, season }, estate } = game, cost = mouthsIn(game) + larder(game).needs;
+  const { house: { week, season }, estate } = game, cost = supperTakes(game) + larder(game).needs;
   return estate.supper === season ? W.supperDone : week <= HARVEST.week ? W.supperEarly : estate.store < cost ? W.supperShort(cost - estate.store) : null;
 }
 /** One evening when everybody eats too much, together. It takes a week of winter out of the store. */
 export function harvestSupper(game: Game): Done {
   const message = whyNoSupper(game);
   if (message) return { ok: false, message };
-  const eaten = set(game, { store: game.estate.store - mouthsIn(game), supper: game.house.season });
+  const eaten = set(game, { store: game.estate.store - supperTakes(game), supper: game.house.season });
   return { ok: true, game: news(toAll(eaten, 'harvestSupper'), W.supperNews) };
 }
 const toAll = (game: Game, what: 'hungry' | 'wintered' | 'harvestSupper'): Game => (game.families.here.length ? putOnRecord(game, [{ what, by: ours(game), to: ours(game, ...everybody(game)), weight: WEIGHTS[what] }]) : game);
@@ -123,7 +128,7 @@ function weekOf(start: Game): Game {
   }
   // A first winter with no harvest behind it is somebody else's: an older save, opened in the snow.
   if (isWinter(week) && game.estate.harvest?.season === season) {
-    const eats = eatenBy(mouthsIn(game), 1), { store, short } = game.estate, left = Math.max(0, store - eats);
+    const eats = eatenBy(eatingGrain(game), 1), { store, short } = game.estate, left = Math.max(0, store - eats);
     game = news(set(game, { store: left }), W.ate(Math.min(store, eats), left));
     if (store < eats && short !== season) game = news(toAll(set(game, { short: season }), 'hungry'), W.short);
   }

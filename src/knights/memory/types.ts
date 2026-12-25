@@ -2,7 +2,7 @@
 import type { HouseId } from '../../art/knights/palette';
 
 /** What happened. Each has one row in tuning.ts, one line in words.ts, and one place in the game that writes it. */
-export const FACT_KINDS = ['won', 'lost', 'leftOut', 'unpaid', 'letGo', 'sold', 'served', 'spent', 'wish', 'promised', 'kept', 'broke', 'couldnt', 'saw', 'granted', 'refused', 'unanswered', 'felt', 'heroLeft', 'stoodDown', 'followed', 'ranOut', 'noContract', 'underpaid', 'horseDied', 'horseRisked', 'rivalHorse', 'horseGiven', 'horseSold', 'worseGear', 'friendGone', 'foeGone', 'hungry', 'wintered', 'harvestSupper'] as const;
+export const FACT_KINDS = ['won', 'lost', 'leftOut', 'unpaid', 'letGo', 'sold', 'served', 'spent', 'wish', 'promised', 'kept', 'broke', 'couldnt', 'saw', 'granted', 'refused', 'unanswered', 'felt', 'heroLeft', 'stoodDown', 'followed', 'ranOut', 'noContract', 'underpaid', 'horseDied', 'horseRisked', 'rivalHorse', 'horseGiven', 'horseSold', 'worseGear', 'friendGone', 'foeGone', 'hungry', 'wintered', 'harvestSupper', 'wellKept', 'badlyKept', 'oldFoe'] as const;
 export type FactKind = (typeof FACT_KINDS)[number];
 
 /**

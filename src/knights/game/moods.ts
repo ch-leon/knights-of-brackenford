@@ -1,9 +1,10 @@
 // src/knights/game/moods.ts — how each family feels about living here, and why. Nothing sets a mood. It is added up each time
 // from how things stand and from the long memory, so to move one, write a fact with the family in `to` (`putOnRecord`) and give
 // its kind a row in MOOD_MOVES. The numbers and words are src/knights/families/moods.ts.
-import { FAMILIES, MOOD, MOOD_MOVES, MOOD_TEXT, MOOD_WORDS, type FamilyId, type MoodWord } from '../families';
+import { BRINGS, BRINGS_WORDS, FAMILIES, MOOD, MOOD_MOVES, MOOD_TEXT, MOOD_WORDS, type FamilyId, type MoodWord } from '../families';
 import { SEASON, turnOf } from '../house';
 import { involving, strength, tell } from '../memory';
+import { helps, livesHere, nextTo } from './brings';
 import { homeOf, settlerIn } from './families';
 import type { Game } from './systems';
 
@@ -31,6 +32,7 @@ function standing(game: Game, id: FamilyId): MoodReason[] {
   }
   if (friend && settlerIn(game, friend)) out.push({ text: MOOD_TEXT.friend(FAMILIES[friend].name), points: MOOD.friend });
   if (foe && settlerIn(game, foe)) out.push({ text: (FAMILIES[foe].one ? MOOD_TEXT.foeOne : MOOD_TEXT.foe)(FAMILIES[foe].name), points: MOOD.foe });
+  if (id !== 'cole' && game.estate.felt >= 0 && helps(game, 'cole') && Math.ceil(turn / SEASON.weeks) > Math.ceil((settlerIn(game, 'cole')?.settled ?? turn) / SEASON.weeks)) out.push({ text: BRINGS_WORDS.cole, points: BRINGS.cole.mood });
   return out;
 }
 
@@ -51,6 +53,8 @@ export function moodOf(game: Game, id: FamilyId): Mood {
   let mood = all.get(id);
   if (!mood) {
     const reasons = [...standing(game, id), ...remembered(game, id)].map((r) => ({ ...r, points: Math.round(r.points) })).filter((r) => r.points).sort((a, b) => Math.abs(b.points) - Math.abs(a.points));
+    const sum = reasons.reduce<number>((n, r) => n + r.points, MOOD.start), { smoke } = BRINGS.brandt;
+    if (sum > smoke && livesHere(game, 'brandt') && nextTo(game, 'brandt').includes(id)) reasons.push({ text: BRINGS_WORDS.smoke, points: smoke - sum });
     const now = Math.max(0, Math.min(100, reasons.reduce<number>((n, r) => n + r.points, MOOD.start)));
     all.set(id, mood = { now, word: moodWord(now), reasons });
   }

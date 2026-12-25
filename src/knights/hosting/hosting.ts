@@ -59,11 +59,11 @@ export const fameAfter = (fame: number, stars: number): number => fame + Math.si
 
 export interface Forecast { cost: number; crowd: number; takings: number; renown: number; stars: number; /** The chance the extra goes wrong. */ mishap: number }
 /** What to expect if nothing goes wrong and one of theirs wins. */
-export function forecast(plan: Plan, renown: number, fame: number): Forecast {
+export function forecast(plan: Plan, renown: number, fame: number, talked = 0): Forecast {
   const crowd = Math.round(crowdFor(plan, renown, fame)), { spend, renown: extra, mishap } = EXTRAS[plan.extra];
   return {
     cost: costOf(plan), crowd, takings: Math.round(crowd * GATES[plan.gate].each) + Math.round(crowd * spend), mishap, stars: starsFor(plan, false),
-    renown: Math.round(crowd / H.headsPerRenown) + extra + Math.round(PURSES[plan.purse].renown * H.generous),
+    renown: Math.round(crowd / H.headsPerRenown) + extra + Math.round(PURSES[plan.purse].renown * H.generous) + talked,
   };
 }
 
@@ -86,7 +86,7 @@ export function offerFor(plan: Plan, house: { seed: number; name: string; season
 }
 
 /** The count, once the last rider has gone home. The same day always comes to the same. `won` is what your own knights took out of the purse. */
-export function countUp(plan: Booked, offer: Pick<Offer, 'seed' | 'hosted'>, renown: number, fame: number, champion: Champion, won: number): Held {
+export function countUp(plan: Booked, offer: Pick<Offer, 'seed' | 'hosted'>, renown: number, fame: number, champion: Champion, won: number, /** Renown from whoever talks about it afterwards. */ talked = 0): Held {
   const { spend, renown: extra, mishap: risk, bad } = EXTRAS[plan.extra], { weather } = H.crowd, day = branch(offer.seed, 'the day');
   const mishap = chance(branch(offer.seed, 'mishap at the show'), risk), crowd = Math.round(crowdFor(plan, renown, fame) * (1 - weather + day.next() * 2 * weather));
   const gate = Math.round(crowd * GATES[plan.gate].each), stars = starsFor(plan, mishap);
@@ -94,7 +94,7 @@ export function countUp(plan: Booked, offer: Pick<Offer, 'seed' | 'hosted'>, ren
   return {
     event, purse, gate: price, extra: attraction, season, week, title: offer.hosted?.title ?? '', crowd, mishap, stars, won, cost: costOf(plan), champion, fame: [fame, fameAfter(fame, stars)],
     gateMoney: gate - (mishap ? Math.round(gate * (bad.refund ?? 0)) : 0), stall: mishap ? 0 : Math.round(crowd * spend), damage: mishap ? bad.crowns ?? 0 : 0,
-    renown: Math.max(0, Math.round(crowd / H.headsPerRenown) + (mishap ? -(bad.renown ?? 0) : extra) + (champion.mine ? 0 : Math.round(PURSES[plan.purse].renown * H.generous))),
+    renown: Math.max(0, Math.round(crowd / H.headsPerRenown) + (mishap ? -(bad.renown ?? 0) : extra) + (champion.mine ? 0 : Math.round(PURSES[plan.purse].renown * H.generous))) + talked,
   };
 }
 
