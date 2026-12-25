@@ -1,7 +1,7 @@
 # Land and villagers
 
-The land round the village, who holds it, and the people who live on it. Pieces 1 to 6 are built. The rest is the
-agreed plan for the first version. Every number and name is Draft, for the bots to correct.
+The land round the village, who holds it, and the people who live on it. All seven pieces of the first version are
+built. Every number and name is Draft.
 
 | Piece | Issue | State |
 |---|---|---|
@@ -11,7 +11,7 @@ agreed plan for the first version. Every number and name is Draft, for the bots 
 | 4. Food, dues and moods | #185 | Built |
 | 5. Families at court | #186 | Built |
 | 6. What they bring | #187 | Built |
-| 7. Balance | #188 | Next |
+| 7. Balance | #188 | Measured and tuned. Two targets are missed: see [Done when](#the-rest-of-the-first-version) |
 
 ## The map
 
@@ -145,8 +145,8 @@ The Land page opens in week 8, with the court. The numbers are in `src/knights/e
 
 | Thing | How it works |
 |---|---|
-| **Dues** | Light 3, fair 6 or heavy 9 crowns a week from each family with a plot. One rate for everybody, changed once a season. They replace the rent. Hobb pays nothing, and neither does an empty plot or anybody furious |
-| **Work in town** | A settled family runs the field, the mill or the market. A devoted one can run two, and makes more. Knights stop working there, and train |
+| **Dues** | Light 3, fair 5 or heavy 8 crowns a week from each family with a plot. One rate for everybody, changed once a season. They replace the rent. Hobb pays nothing, and neither does an empty plot or anybody furious |
+| **Work in town** | A settled family runs the field, the mill or the market. A devoted one can run two, and makes more. Two thirds of what they make comes to you. Knights stop working there, and train |
 | **Harvest** | Week 9. 11 sacks from a family on good soil, 2 from each grown pair of hands, 5 from each field in town. Happier families bring in more. One year in four is wet, and one in four is golden |
 | **Winter** | Weeks 10 to 12. Everybody eats a sack a week, knights too. Grain costs 3 crowns a sack before the harvest, 4 after it and 6 in the snow |
 | **Running out** | What is left is shared, and every family drops about a step. Once a winter |
@@ -160,10 +160,10 @@ come to exactly the number. Five words, 20 points each: furious, grumbling, cont
 
 | House | Light | Fair | Heavy |
 |---|---|---|---|
-| Two families, a busy town, three seasons | **1182** | 1020 | 474 |
-| Six families, a busy town, three seasons | 1980 | **2286** | 1113 |
-| Eleven families, a busy town, one season | 720 | 1062 | **1215** |
-| The same, three seasons | 2520 | **3366** | 780 |
+| Two families, a busy town, three seasons | **860** | 752 | 384 |
+| Six families, a busy town, three seasons | 1536 | **1740** | 962 |
+| Eleven families, a busy town, one season | 623 | 884 | **1073** |
+| The same, three seasons | 2087 | **2684** | 638 |
 
 So heavy dues are for one hard season. After that they cost more than they bring, and by season three they have cost about one family.
 A test keeps it that way.
@@ -242,8 +242,8 @@ crowns can't buy, one family they are friends with and one they can't stand. No 
 
 - Twelve families walk about smoothly on a real phone.
 - A full, happy village wins 5 to 10 more events in a hundred than an ignored one, and a sensible house still takes 35%
-  to 45% of first places in season ten.
-- Income over ten seasons stays within 10% of what it was before families.
+  to 45% of first places in season ten. **Neither yet:** about 4 more, and 49%. [Why, and what would fix it](balance.md#after-balancing-the-land).
+- Income over ten seasons stays within 10% of what it was before families. **Met:** 4% more.
 - Light, fair and heavy dues each suit some kind of house, and heavy loses at least one family by season three.
 - Nobody is at court in 25% to 40% of weeks, as now.
 - Two players with the same start have different families by season three.

@@ -41,7 +41,7 @@ export function setDues(game: Game, dues: DuesId): Done {
 // ── The town ───────────────────────────────────────────────────────────────
 
 /** What a week of somebody running this building pays. */
-export const runPays = ({ village }: Pick<Game, 'village'>, { uid, visits }: Run): number => (village.shut?.some((s) => s.uid === uid) ? 0 : (offerOf(village, uid).gives.coins ?? 0) * visits);
+export const runPays = ({ village }: Pick<Game, 'village'>, { uid, visits }: Run): number => (village.shut?.some((s) => s.uid === uid) ? 0 : Math.round((offerOf(village, uid).gives.coins ?? 0) * visits * TOWN.share));
 
 /** Who runs what in town this week. The keenest go where the money is, and Hobb always goes to a field. */
 function runsFor(game: Game): Run[] {
