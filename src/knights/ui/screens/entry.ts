@@ -1,7 +1,7 @@
 // src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
 import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { chances, decreeNow, enterCompetition, feeFor, finishedIn, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, whyNot, whyNotEnter, wouldBreak, asSeen, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { armouryOpen, chances, decreeNow, enterCompetition, feeFor, finishedIn, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, wantsGear, whyNot, whyNotEnter, wouldBreak, asSeen, type Asked, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { turnOf, type HouseKnight } from '../../house';
 import { DECREES } from '../../liege';
 import { isStranger, numbersOf, textOf, type Offer } from '../../tourney';
@@ -9,6 +9,7 @@ import { crowns, face } from '../faces';
 import { mark } from '../marks';
 import { isCalm } from '../motion';
 import { button, screen, toned } from '../parts';
+import { readyPage } from '../ready';
 import { MOOD_WORDS } from '../rivalMoods';
 import { twistNote } from '../twist';
 import { howMany, isBig, legsText, LEGS_WORDS, list, percent, plural, shapeOf, whoFor } from '../words';
@@ -36,10 +37,11 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   if (!offer || finishedIn(start, offer.id)) throw new Error(`Nothing to enter called ${about}`);
   const { house } = start, { title, pitch } = textOf(offer), seats = seatsFor(start, offer), [, most] = seats, fee = feeFor(start, offer), decree = decreeNow(start);
   const { shape, sport = 'joust' } = numbersOf(offer), onHorse = sport === 'joust';
-  let picked = firstPick(start, offer), closed = false;
+  const dresses = wantsGear(offer) && armouryOpen(start), root = el('div', { class: 'kh-fill' });
+  let picked = firstPick(start, offer), closed = false, asked: Asked = {};
 
   const enter = (): void => {
-    const done = enterCompetition(desk.game(), offer.id, picked);
+    const done = enterCompetition(desk.game(), offer.id, picked, asked);
     if (!done.ok) { desk.say(done.message); return; }
     desk.set(toMine(done.game));
     const saved = desk.saveNow();
@@ -47,7 +49,12 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     if (saved && (offer.hosted || isCalm())) desk.go('contest'); else if (saved) desk.home();
     if (picked.includes('pip')) desk.tell('pip');
   };
-  const ride = button(onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), weary = el('div', { class: 'kh-weary', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
+  /** What everybody wears, once it's known who is going. What was chosen is kept while they go back and forth. */
+  const dress = (): void => {
+    root.replaceChildren(readyPage({ desk, offer, ids: picked, others: othersAt(start, offer, picked), asked, onAsked: (now) => { asked = now; }, onBack: () => { root.replaceChildren(node); rate(); }, onRide: enter }));
+    desk.tell('ready');
+  };
+  const ride = button(dresses ? 'Get ready' : onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', dresses ? dress : enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), weary = el('div', { class: 'kh-weary', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
 
   const cards = house.knights.map((k) => {
     const why = whyNot(start, offer, k.id), legs = legsIn(start, k.id), word = LEGS_WORDS[legs], heavy = legs === 'tired' || legs === 'spent', odds = el('small', { class: 'kh-odds', text: why ?? 'Working out the odds' });
@@ -107,14 +114,18 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   else if (shape === 'contest') desk.tell('odd');
 
   // The odds take a moment, so they are worked out one knight at a time after the page is up.
-  const waiting = cards.filter((c) => !c.why), numbers = numbersOf(offer);
-  const next = (): void => {
-    const c = waiting.shift();
+  const numbers = numbersOf(offer);
+  let waiting: typeof cards = [], rated = 0;
+  const next = (run: number): void => {
+    const c = run === rated ? waiting.shift() : undefined;
     if (closed || !c) return;
     if (numbers.enter[0] > 1) c.odds.textContent = `Rated ${ratedFor(start, offer, c.k)}`;
-    else { const o = chances(desk.game(), offer, [c.k.id], 60); c.odds.textContent = o ? `${percent(o.win)} chance of winning` : `Rated ${ratedFor(start, offer, c.k)}`; }
-    setTimeout(next, 0);
+    else { const o = chances(desk.game(), offer, [c.k.id], 60, asked); c.odds.textContent = o ? `${percent(o.win)} chance of winning` : `Rated ${ratedFor(start, offer, c.k)}`; }
+    setTimeout(() => next(run), 0);
   };
-  setTimeout(next, 60);
-  return { node, close: () => { closed = true; } };
+  /** From the top, since what they wear changes it. */
+  function rate(): void { const run = ++rated; waiting = cards.filter((c) => !c.why); setTimeout(() => next(run), 60); }
+  rate();
+  root.append(node);
+  return { node: root, close: () => { closed = true; } };
 }

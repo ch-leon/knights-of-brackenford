@@ -15,7 +15,7 @@ import { JOB_INFO } from '../../siege';
 import { openSiege } from '../../siege/screen';
 import { openPopinjay } from '../../popinjay';
 import { competitionPostcard } from '../../postcard';
-import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, currentStorm, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
+import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, currentStorm, kitOn, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
 import { face } from '../faces';
 import { hatPage, hatStory } from '../hatDare';
 import { talkCard } from '../rivalTalk';
@@ -136,7 +136,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     const tent = tentIn(desk.game());
     if (!tent) { toLists(); return; }
     node.replaceChildren(tentScreen({
-      tent, back: { name: 'Back to the results', go: show }, onRide: toLists,
+      tent, kits: () => { const c = running(); return { knight: kitOn(c, tent.knight.id), rival: kitOn(c, tent.rival.id) }; }, back: { name: 'Back to the results', go: show }, onRide: toLists,
       onJob: (job) => {
         const old = desk.game();
         desk.keep(doJob(old, job));

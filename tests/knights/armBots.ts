@@ -76,7 +76,7 @@ export function arms(keep: number, yours: boolean, theirs: 'live' | 'plain'): Ar
     asked: (g, ids, foes) => {
       if (!yours) return undefined;
       const sets = dressed(g, ids, foes, last);
-      for (const id of ids) { const now = JSON.stringify(Object.entries(sets[id] ?? {}).map(([s, t]) => (s === 'lance' ? t : `${thingIn(g.armoury, t)?.kind}`))); changed.of++; if (wore.has(id) && wore.get(id) !== now) changed.times++; wore.set(id, now); }
+      for (const id of ids) { const now = JSON.stringify(SLOTS.map((s) => (s === 'lance' ? sets[id]?.lance : thingIn(g.armoury, sets[id]?.[s])?.kind))); changed.of++; if (wore.has(id) && wore.get(id) !== now) changed.times++; wore.set(id, now); }
       return sets;
     },
     after: (c) => {

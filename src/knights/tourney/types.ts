@@ -1,6 +1,6 @@
 // src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
 import type { StyleId } from '../rivals/styles';
-import type { Kit } from '../../match/joust';
+import type { Kit, Piece, Slot } from '../../match/joust';
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { Order, Way, Ways } from '../people';
@@ -30,7 +30,11 @@ export interface Entrant {
   legs?: Legs;
   /** What they ride with. Only the joust reads it, and only when both riders have some. See src/knights/armoury/. */
   kit?: Kit;
+  /** The one other thing they packed, to swap in between two jousts. */
+  spare?: Spare;
 }
+/** One thing out of a kit, on its own. */
+export interface Spare { slot: Slot; piece: Piece }
 
 export interface Prize {
   /** Paid to anyone who finishes here or better, unless a better prize got there first. */
@@ -59,8 +63,8 @@ export interface Toll {
   /** The armour took a bad hit, or the ground. */
   dented?: true;
 }
-/** The jobs there is time for between two jousts: one of them. See tent.ts. */
-export type TentJob = 'mend' | 'rest' | 'calm' | 'spy';
+/** The jobs there is time for between two jousts: one of them. `swap` is for a rider who packed a spare. See tent.ts. */
+export type TentJob = 'mend' | 'rest' | 'calm' | 'spy' | 'swap';
 
 /** One competition on the season's calendar. Its field and its dice are fixed the day it is announced. */
 export interface Offer {
@@ -95,6 +99,8 @@ export interface Bout {
   worn?: Readonly<Record<string, Wear>>;
   /** What it did to their things, by rider. Only for jousts ridden with some. */
   toll?: Readonly<Record<string, Toll>>;
+  /** Who swapped their spare in just before it. They keep it on until they swap again. */
+  swapped?: string;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */

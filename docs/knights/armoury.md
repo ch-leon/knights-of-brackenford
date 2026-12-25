@@ -2,7 +2,7 @@
 
 What the whole thing is meant to be, and at the end what is built. Rules: `src/knights/armoury/`, numbers in `tuning.ts` there, words in
 `content.ts`. In the house game: `src/knights/game/armoury.ts`. What gear does in a joust: `src/match/joust/kit.ts`, numbers in `kitTuning.ts`.
-**Built so far:** pieces 1 and 2 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
+**Built so far:** pieces 1, 2 and 3 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
 
 Your house owns horses, armour, shields, weapons, saddles and carts, and every event draws on them. You buy them, upgrade them, break them and mend them.
 
@@ -251,7 +251,7 @@ Making your own gear, painting it, breeding horses, horses dying on quests, stea
 
 ## What is built
 
-Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. There is nowhere to buy anything yet, so a new house has Bramble, Pudding and the old set.
+Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. There is nowhere to buy anything yet, so a new house has Bramble, Pudding and the old set.
 
 - **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
   can be waiting for the smith (`mend`, in crowns), `away` until a turn, and already `used` this turn. `whyNotUse()` says which, in words.
@@ -267,6 +267,23 @@ Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. 
   shield is gone for the next pass. Fine is trimmed in the house's colours and Master in gold.
 - **What you're told:** each pass is ridden again without each thing, on the same dice (`kitCredit.ts`). Whatever changed it most is named under its rider, green if it helped them and red if it didn't, and the end of the joust says what mattered over all of it.
 - **To try any two sets:** `#joustlab?gear=heavy.plate2.tower.oak1.low~fast.light.small.long.high`, in the order horse, armour, shield, lance, saddle. The number is the step.
+
+### Getting ready
+
+From week 4 (`ARMOURY_TUNING.opens`), the entry desk's gold button is **Get ready** before any joust. The rules are in
+`src/knights/game/ready.ts` and the page is `src/knights/ui/ready.ts`.
+
+- **Everybody starts in what they last wore.** Tap a thing to change it. Whatever can't go is greyed out with the reason: a teammate has it, it's
+  been out this week, it needs mending, or it's away. `choicesFor()` has the list and `notesOn()` has anything to know about a thing first.
+- **`putOn()` gives back `asked`,** which goes to `enterCompetition` and `chances`. It only has riders somebody changed, so nobody forgets a horse that is lame today.
+- **"Get them ready"** is one tap for every rider, by rule of thumb (`ARMOURY_TUNING.squire`): the better steps, plate, a high saddle, their own
+  horse, and a second shield if there is one. Whoever was picked first chooses first. It never looks at who is coming, so a player who does can beat it.
+- **One spare each,** wherever a rider could joust twice. It goes in `Entrant.spare`, and **swapping it in is a fifth job in the tent**, so it costs the mend or
+  the rest. It stays on until it's swapped back. Each shield keeps its own cracks and each horse its own tiredness. Anything packed has had its use for the week.
+- **`entrant.kit` is only what they arrived in.** Ask `kitOn(competition, id, bout)` what they had on in a joust. The bill does.
+- **The rivals are shown as you last saw them.** `armoury.seen` keeps what each named rival had on, whenever one of yours was there. Before that you see what their
+  lord or lady likes (`TASTES`), which is right about two times in three. The odds at the entry desk go by the same guess (`asKnown()`), and only the day itself uses what they really bring.
+- **Not built:** anything for foot fights or carts, since no event reads them yet.
 
 ### Measured in the game's own joust
 
