@@ -17,6 +17,10 @@ case "$issue" in
     cp frames/*/*.json proof/
     cp frames/*/*-impact.png frames/*/*-release.png proof/
     ;;
+  208)
+    node fall.cjs "$mode" proof
+    exit 0
+    ;;
   210)
     node gesture.cjs "$mode" http://127.0.0.1:54203/
     if [[ "$mode" == after ]]; then node first.cjs; fi
