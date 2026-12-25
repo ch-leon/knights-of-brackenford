@@ -121,14 +121,17 @@ export function gearWeek(gear: HouseGear, h: Pick<RivalHouse, 'house' | 'style' 
   for (const t of mendQueue(a).slice(0, ARMOURY_TUNING.mends.withSmithy)) if (left >= t.mend!) pay(mend(a, t.id, turn));
   left -= Math.min(Math.max(0, left), a.things.filter((t) => t.slot === 'horse').length * ARMOURY_TUNING.eats);
   if (left < bill * T.sellsAt) for (const t of spares(a, h.riders.length).slice(0, 1)) { const sold = sell(a, t.id, turn); a = sold.armoury; left += sold.crowns; }
-  const spare = (): number => left - bill * T.keeps[plan];
+  // Nothing here is worth having to sell a rider for: whatever they keep back, it has to carry the wages for as long as it would for a new rider.
+  const spare = (weeks: number = T.keeps[plan]): number => left - Math.max(bill * weeks, (bill - HOUSES_TUNING.purse.income) * HOUSES_TUNING.carries);
   if (buys && dice.next() < T.busy.buys) {
-    const want = shopping({ ...gear, armoury: a }, h, plan, seed, turn).find(({ slot }) => !isFull(a, slot));
-    if (want) {
-      const horse = want.slot === 'horse', price = horse ? dice.int(ARMOURY_TUNING.horse.from, ARMOURY_TUNING.horse.to) : undefined;
-      const done = buy(a, { slot: want.slot, kind: want.kind as never, ...(horse ? { horse: rollHorse(dice, turn, namesIn(a), COATS.filter((c) => COAT_KIND[c] === want.kind)) } : {}) }, price);
-      // A house will go to the bottom of the purse to put somebody on a horse, but not for anything else.
-      if (spare() >= done.crowns) { pay(done); got.push({ turn, how: 'bought', name: nameOf(a.things[a.things.length - 1]!), slot: want.slot }); }
+    const price = dice.int(ARMOURY_TUNING.horse.from, ARMOURY_TUNING.horse.to), wants = shopping({ ...gear, armoury: a }, h, plan, seed, turn).filter(({ slot }) => !isFull(a, slot));
+    // If the first thing on the list is too dear, they come home with the next. For a horse they dig deeper into the purse than for anything else.
+    for (const { slot, kind } of wants) {
+      const horse = slot === 'horse', weeks = horse ? Math.min(T.horseKeeps, T.keeps[plan]) : T.keeps[plan];
+      const done = buy(a, { slot, kind: kind as never, ...(horse ? { horse: rollHorse(diceFor(seed, turn, `dealer ${h.house}`), turn, namesIn(a), COATS.filter((c) => COAT_KIND[c] === kind)) } : {}) }, horse ? price : undefined);
+      if (spare(weeks) < done.crowns) continue;
+      pay(done); got.push({ turn, how: 'bought', name: nameOf(a.things[a.things.length - 1]!), slot });
+      break;
     }
   }
   if (buys && dice.next() < T.busy.improves) {

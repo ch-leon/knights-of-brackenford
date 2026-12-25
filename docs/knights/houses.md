@@ -14,8 +14,9 @@ without you. Every number is a first guess that the bots have corrected.
 | | |
 |---|---|
 | **Riders** | Two to five. Three to start with, the same ones as before |
-| **A purse** | 84 crowns a week, unless it has 1,000 already, and 55% of any prize its riders win. Out of it come wages and fees. It never goes below nothing: a house that can't pay everybody pays what it has |
+| **A purse** | 112 crowns a week, unless it has 1,000 already, and 55% of any prize its riders win. Out of it come wages, fees and [gear](armoury.md#the-rivals-things). It was 84 before there were horses and gear to pay for. It never goes below nothing: a house that can't pay everybody pays what it has |
 | **Contracts** | Each rider's last season, in `houses.until`. New ones are for one to three seasons, or one for anybody of 40 or more |
+| **Horses and gear** | Its own, bought, mended and made better from the purse. See [the rivals' things](armoury.md#the-rivals-things) |
 | **A plan** | Picked on the first morning of each season |
 
 | Plan | When | What it does |
@@ -56,7 +57,7 @@ It comes near the end of yours, in the `season` steps. Each house is paid, pays 
 - **A price** is the hiring fee times 1.2, and half that with one season left on the contract (`worthOf()`).
 - **The safety rail:** if all the riders average more than five points from 59, the strangers these houses send for are the better or the worse of
   four. It never touches your board, or a rider who already exists.
-- **They never look at you.** Your results and your knights change nothing here. That comes with bids (#147) and poaching (#149).
+- **They never look at you,** except at what your riders wore when theirs were there. Your results and your knights change nothing here. That comes with bids (#147) and poaching (#149).
 
 ## Comings and goings
 
@@ -76,13 +77,13 @@ all seven are full, a house lets its least wanted go for somebody better. A knig
 
 | | Target | Came to |
 |---|---|---|
-| Houses with the best squad at some point | At least 5 | 6.1 on average, and 5 or more in 124 games of 128 |
-| Seasons that any one house ends as the best | At most 5 | 3.9 on average, and 5 or fewer in 117 games of 128 |
+| Houses with the best squad at some point | At least 5 | 6.6 on average, and 5 or more in all 128 games |
+| Seasons that any one house ends as the best | At most 5 | 3.7 on average, and 5 or fewer in 120 games of 128 |
 | Fewest riders in a house, and the poorest purse | 2, and 0 | 2, and 0 |
 | A week for all seven, on a mid-range phone | Under 50 ms | About 2 ms on a computer. Not measured on a phone |
 | Riders' average, seasons one to ten | 54 to 64 | 52 rising to 58. It was 53 rising to 59 when they never changed |
 
-In a season about 9 riders are sold, 8 sign again, 3 strangers are signed, 3 leave for good, and the best squad changes hands once. Six weeks in ten have
+In a season about 10 riders are sold, 6 sign again, 2 strangers are signed, 4 leave for good, and the best squad changes hands twice. Six weeks in ten have
 something to print. Before this, 1.8 houses had the best squad at some point in ten seasons.
 
 What it does to your own house is in [balance.md](balance.md#after-the-seven-houses): almost nothing yet.

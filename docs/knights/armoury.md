@@ -251,7 +251,7 @@ Making your own gear, painting it, breeding horses, horses dying on quests, stea
 
 ## What is built
 
-Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. Piece 4: [the Armoury page](#the-armoury-page). Piece 5: [horses as animals](#horses-as-animals).
+Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. Piece 4: [the Armoury page](#the-armoury-page). Piece 5: [horses as animals](#horses-as-animals). Piece 6: [the rivals' things](#the-rivals-things).
 A new house has Bramble, Pudding and the old set.
 
 - **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
@@ -261,7 +261,7 @@ A new house has Bramble, Pudding and the old set.
 - **Who wears what:** `setsFor(game, ids, asked)`. Everybody puts on what they last had, each thing goes to one rider, and the old set fills
   the gaps. Pass `asked` to `enterCompetition` or `chances` to choose for them. Being lame for a week doesn't make anybody forget their horse.
 - **On the day:** each `Entrant` has a `kit`, kept with the competition. Gear counts only when both riders have some, so a joust from an older save goes the way it always would have.
-- **Rivals** bring a Plain set each, to their lord or lady's taste two times in three (`tastes.ts`). It stands in for piece 6, which replaces `rivalsGeared()`.
+- **Rivals** bring a Plain set each, to their lord or lady's taste two times in three (`tastes.ts`). From there each house buys, breaks and learns for itself: [the rivals' things](#the-rivals-things).
 - **Wear:** each finished `Bout` keeps its `toll`. `afterEvent()` turns the tolls into a bill and applies it once. Lances are paid for out of
   the prize. The rest is left on each thing as `mend`. A crack put right in the tent costs nothing, and a split shield that drops a step still needs mending.
 - **What you see:** padded coat, mail or plate, the shield, the lance, the saddle and the horse are drawn on the rider (`dress.ts`). A split
@@ -329,7 +329,7 @@ details are in `thing.horse`: who it knows (`together`), how `tired` it is, its 
 | `rollHorse(dice, turn, taken)`, `horseWords(horse, turn)` | A new horse for the dealer or a rival, and its age and habit in words |
 | `horseNotes(thing, rider, turn)`, `horseWarnings(game, ids, asked)` | What to say before somebody takes it out. Any new way of sending a horse has to show these |
 | `horsesAfter(armoury, competition, …)`, `horsesWeek(armoury, …)` | What an event and a week do to any armoury's horses, yours or a rival's |
-| `rivalHorsesDied(game, competition, news)` | A rival's horse died against you, and that house remembers. Nothing calls it until rivals own horses |
+| `rivalHorsesDied(game, competition, news)` | A rival's horse died against you, and that house remembers. |
 
 **Measured** with `releaseBots.ts`, 24 houses for ten seasons each. The bots don't buy horses until piece 7, so the two full stables are given new ones as they need them:
 
@@ -338,6 +338,48 @@ details are in `thing.horse`: who it knows (`together`), how `tired` it is, its 
 | Sensible, with only its first two horses | 0.3 | 1.8 | 52% | 44% |
 | A full stable, resting them | 1.1 | 9.7 | 51% | 45% |
 | A full stable, riding them Tired | 1.3 | 9.6 | 53% | 45% |
+
+### The rivals' things
+
+Each of the seven houses has an armoury of its own in `houses.books[house].gear`, the same type as yours, and pays for it from its purse. The rules are in
+`src/knights/houses/gear.ts`, every number in `HOUSES_TUNING.gear`, and the house game's side in `src/knights/game/rivalGear.ts`. The numbers are drafts.
+
+- **They start** with the Plain set their riders were always seen in, and the horses they came on. An older save gets the same.
+- **Their week** comes after wages: horses rest and eat, the smith mends up to three things, then a house may buy one thing and have one made
+  better. It pays your prices, waits as long as you do, and has the same room. The best rider dresses first.
+- **They keep wages back.** A house buys only with what it has beyond one and a half to five weeks of wages, by its plan, and never if that would
+  leave it unable to carry its riders for ten weeks. For a horse it goes down to one week.
+- **What breaks is gone or worse.** The same breakages as yours, on the same dice. Until the smith is paid, that rider has the old one.
+- **Their horses** tire, go lame, grow old and die by your rules. A Tired one stays at home. A house remembers one that died against you.
+- **They learn only from events their own riders were at.** The same set is any with three of its five kinds unchanged. A house after glory has
+  the answer the next time, and the others after seeing it twice running. They forget after a season.
+- **Lord Grubb** wears what he last saw you in. **Lord Oddwick** decides again every week.
+- **What you see:** "New at Silverwind since: fine low saddle" under a rider you have met, when choosing gear. Their page under Your rivals has the latest things they got.
+
+| Call | For |
+|---|---|
+| `rivalsGeared(game, houses)` | What everybody rides out in this week |
+| `afterThem(game, competition)` | An event is over: breakages, horses, lances and lessons for every house that was there |
+| `gotSince(game, rider, turn)` | What that rider's house has bought or improved since |
+| `edgeOf(mine, theirs)` | How often one set beats another between equal riders, worked out without riding. Close to what real jousts give (correlation 0.92) |
+| `bestAgainst(choices, foes, from)` | The best set to be had against those |
+
+**Measured** with `ARM_HOUSES=96 npx vite-node tests/knights/armBots.ts`, ten seasons each. The house spends sensibly, and dresses for what each rival wore last time.
+The gear columns are how often its set would beat its rival's with equal riders, so 50% means the gear cancels out.
+
+| Your house and the rivals | Gear alone, seasons 1 to 3 | 4 to 7 | 8 to 10 | Career | First places, season ten | First places, career |
+|---|---:|---:|---:|---:|---:|---:|
+| The old set, against rivals who never buy | 50% | 50% | 50% | 50% | 42% | 38% |
+| Gear, against rivals who never buy | 53% | 58% | 59% | 57% | 47% | 41% |
+| Gear, against these rivals | 50% | 51% | 52% | 51% | 40% | 37% |
+| The old set, against these rivals | 47% | 44% | 43% | 44% | 34% | 34% |
+
+- **Rivals cancel 82% of what gear gives you** over ten seasons: 80% in seasons 4 to 7, and 73% in the last three, a little short of three quarters.
+  Counting places won, they take back more than gear ever gave, because gear also takes crowns from your house's rooms.
+- **Going without is worse than it was.** The old set wins 44% against rivals who have upgraded.
+- **Strangers passing through** still ride in Plain gear, and they are now the easiest to beat: 58% in a smaller run of 8 houses. Lord Oddwick was next (56%), since a whim is rarely an answer.
+- **Nobody goes broke from gear.** Houses sell somebody for want of money 1.3 times a season between them, as they did before they bought anything.
+  An income of 84 crowns couldn't stand it: the purse now gets 112.
 
 ### Measured in the game's own joust
 

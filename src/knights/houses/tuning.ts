@@ -12,7 +12,7 @@ export const HOUSES_TUNING = {
   /** The best this many of a house's riders are what people mean by its squad. An empty place counts as `nobody`. */
   squad: { counts: 3, nobody: 25 },
   /** Crowns to start with, crowns every week whatever happens, and the share of a prize that reaches the house. With `full` in the purse, a lord spends the week's income on himself, so nobody buys the whole valley. */
-  purse: { opens: [250, 500], income: 102, prizes: 0.55, full: 1000 },
+  purse: { opens: [250, 500], income: 112, prizes: 0.55, full: 1000 },
   /** The weeks of a season when anybody with a contract can be bought. */
   fairs: [[1, 3], [7, 10]] as readonly (readonly [from: number, to: number])[],
   /** From this week a house can sign its own riders again before their contract is up. */
@@ -40,7 +40,9 @@ export const HOUSES_TUNING = {
   /** What a house does about its horses and gear. Prices, the smith and the breakages are the ones you have (src/knights/armoury/tuning.ts). */
   gear: {
     /** Weeks of wages a house keeps back before it buys or upgrades anything, by its plan. Lower any of it and that house arms itself faster. */
-    keeps: { glory: 2, build: 2.5, again: 2.5, sell: 8 } satisfies Record<PlanId, number>,
+    keeps: { glory: 1.5, build: 2, again: 2, sell: 5 } satisfies Record<PlanId, number>,
+    /** The same for a horse, which nobody likes to be without. */
+    horseKeeps: 1,
     /** The chance each week that somebody goes shopping, and that somebody calls on the smith about making things better. */
     busy: { buys: 0.5, improves: 0.8 },
     /** With fewer weeks of wages than this, a house sells what nobody is wearing. */
