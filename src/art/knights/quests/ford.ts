@@ -2,6 +2,7 @@
 import { noise2 } from '../../pixel';
 import { drawBanner } from '../gear';
 import { CREAM, livery, WOOD, type Ramp } from '../palette';
+import { beat } from './beat';
 import { goose } from './beasts';
 import { stars } from './props';
 import { enter, type Scene } from './scene';
@@ -29,13 +30,19 @@ export const ford: Scene = {
     s.water(0x3f86a6, 0xb0dfe6, 86, 106); for (let i = 0; i < 26; i++) s.out.set(i * 10 + (i % 3) * 3, 86 + (i % 2), 0xe9f7f5);
     s.ground(MEADOW, s.hill(0, 106, 2, 9), 53);
     // Back rows first, all the way to the reeds.
-    const flock = (rows: number, from: (r: number) => number, step: number, y0: number, left: boolean): void => {
-      for (let r = 0; r < rows; r++) for (let x = from(r); x < 262; x += step) { const i = Math.round(x + r * 31); goose(b, x + noise2(i, 1, 54) * 5, y0 + r * 7 + noise2(i, 2, 54) * 4, noise2(i, 3, 54) < (lost ? 0.7 : won ? 0.25 : 0.4), left !== noise2(i, 4, 54) < 0.08, won ? c : undefined); }
+    const flock = (rows: number, from: (r: number) => number, step: number, y0: number, left: boolean, ms = 0): void => {
+      for (let r = 0; r < rows; r++) for (let x = from(r); x < 262; x += step) {
+        const i = Math.round(x + r * 31);
+        // The new recruits salute one after another, scarves and all.
+        const hop = beat(ms - 3 * x, 100, 280, 550);
+        goose(b, x + noise2(i, 1, 54) * 5, y0 + r * 7 + noise2(i, 2, 54) * 4 - Math.round(10 * hop),
+          hop > 0.3 || noise2(i, 3, 54) < (lost ? 0.7 : won ? 0.25 : 0.4), left !== noise2(i, 4, 54) < 0.08, won ? c : undefined);
+      }
     };
     if (won) {
       flock(3, (r) => 4 + r * 4, 15, 112, false);
       enter(s, cast, [{ x: 124, y: 148, pose: 'cheer' }, { x: 174, y: 146, pose: 'cheer', flip: true }, { x: 76, y: 146, pose: 'cheer' }, { x: 218, y: 149, pose: 'cheer', flip: true }]);
-      flock(1, () => 10, 17, 158, false);
+      s.action((ms) => flock(1, () => 10, 17, 158, false, ms));
       return;
     }
     flock(lost ? 4 : 6, (r) => (lost ? 4 : 142) + ((r * 7) % 12), 13, lost ? 94 : 98, true);
@@ -43,9 +50,22 @@ export const ford: Scene = {
       ? [{ x: 128, y: 148, pose: 'flat' }, { x: 66, y: 147, pose: 'flat' }, { x: 196, y: 149, pose: 'flat', flip: true }, { x: 28, y: 141, pose: 'sit' }]
       : [{ x: 104, y: 149, pose: 'ready' }, { x: 64, y: 146, pose: 'ready' }, { x: 28, y: 150, pose: 'stand' }, { x: 84, y: 156, pose: 'point' }]);
     if (lost) {
-      for (const [i, p] of at.entries()) if (p && i !== 3) { const d = i === 2 ? -1 : 1; goose(b, p.head[0] + 24 * d, 127, true, true); goose(b, p.head[0] + 38 * d, 130, false, d > 0); if (i === 0) goose(b, p.head[0] + 2, 126, true, true); }
-      for (let x = 14; x < 250; x += 26) goose(b, x + noise2(x, 1, 55) * 9, 159, noise2(x, 2, 55) < 0.6, noise2(x, 3, 55) < 0.6);
-      if (!at[0]) return; stars(s, at[0].head[0] - 8, at[0].head[1] - 14);
-    } else for (const [x, y] of [[132, 150], [142, 158], [156, 154], [170, 159], [186, 152], [202, 159], [220, 153], [238, 158]] as const) goose(b, x, y, x % 4 === 0, true);
+      s.action((ms) => {
+        for (const [i, p] of at.entries()) if (p && i !== 3) {
+          const d = i === 2 ? -1 : 1, hop = beat(ms - i * 140, 100, 380, 640);
+          goose(b, p.head[0] + 24 * d, 127 - Math.round(9 * hop), hop < 0.45, true);
+          goose(b, p.head[0] + 38 * d, 130, hop > 0.5, d > 0);
+          if (i === 0) goose(b, p.head[0] + 2, 126 - Math.round(13 * beat(ms, 600, 860, 1090)), true, true);
+        }
+        for (let x = 14; x < 250; x += 26) goose(b, x + noise2(x, 1, 55) * 9, 159, noise2(x, 2, 55) < 0.6, noise2(x, 3, 55) < 0.6);
+        if (at[0]) stars(s, at[0].head[0] - 8, at[0].head[1] - 14 - Math.round(5 * beat(ms, 1080, 1190, 1470)));
+      });
+    } else s.action((ms) => {
+      for (const [x, y] of [[132, 150], [142, 158], [156, 154], [170, 159], [186, 152], [202, 159], [220, 153], [238, 158]] as const) {
+        const t = ms - 6 * (x - 132), rush = beat(t, 120, 450, 930);
+        const hop = beat(t, 130, 280, 430) + beat(t, 600, 720, 900);
+        goose(b, x - Math.round((x === 132 ? 18 : 7) * rush), y - Math.round(6 * hop), hop > 0.3 ? false : rush > 0.4 || x % 4 === 0, true);
+      }
+    });
   },
 };

@@ -1,7 +1,7 @@
 // src/knights/ui/screens/quests.ts — the quest board: who is home and what they brought, what is on offer
 // and who should go, and who is still out there. One list on the left, the chosen one on the right.
-import { postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
-import { toCanvas } from '../../../labs/knights/canvas';
+import { postcardAlt, sceneFor, type Ending } from '../../../art/knights/quests';
+import { showPostcard } from '../showPostcard';
 import { el, hintScroll } from '../../../ui/dom';
 import { alreadyHas, asSeen, candidates, homeThisWeek, legsIn, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
 import { bondReasons, bondText } from '../../bonds';
@@ -82,21 +82,24 @@ export const questList = (game: Game): Pick[] => [
 
 export function open(desk: Desk<Game>, about?: string): OpenScreen {
   if (!document.getElementById(STYLE_ID)) document.head.append(el('style', { text: QUESTS_CSS, attrs: { id: STYLE_ID } }));
-  const node = el('div', { attrs: { style: 'display:contents' } }), painted = new Map<string, HTMLCanvasElement>();
+  const node = el('div', { attrs: { style: 'display:contents' } });
+  let picture: ReturnType<typeof showPostcard> | undefined, pictureKey = '';
   let sure = false, chosen = about ?? null, party: string[] = [], lastTapped: string | null = null, unhint: (() => void)[] = [];
 
-  /** Kept while the screen is up, so tapping about doesn't paint it again. */
+  // Keep just the current card across redraws. A different party must get a fresh picture.
   function postcard(game: Game, id: QuestId, ending: Ending, who: readonly { id: string; name: string }[]): HTMLElement {
-    const key = `${id}/${ending}`, scene = sceneFor({ id, kind: questDef(id).kind });
-    let canvas = painted.get(key);
-    if (!canvas) {
-      // Somebody who has left the house since isn't there to be painted, but the picture still names them.
-      const there = who.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined);
-      canvas = toCanvas(postcardArt({ scene, ending, house: game.house.colours, who: there.map((k) => asSeen(game, k)) }));
-      canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', postcardAlt(scene, ending, nameList(who.map((k) => k.name))));
-      painted.set(key, canvas);
+    const scene = sceneFor({ id, kind: questDef(id).kind });
+    const there = who.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined);
+    const card = { scene, ending, house: game.house.colours, who: there.map((k) => asSeen(game, k)) };
+    // Someone who has left is still named in the caption.
+    const alt = postcardAlt(scene, ending, nameList(who.map((k) => k.name)));
+    const key = JSON.stringify([card, alt]);
+    if (!picture || pictureKey !== key) {
+      picture?.stop();
+      picture = showPostcard(card, alt);
+      pictureKey = key;
     }
-    return el('div', { class: 'qs-card' }, canvas);
+    return el('div', { class: 'qs-card' }, picture.canvas);
   }
 
   function choose(key: string): void { chosen = key; party = []; sure = false; lastTapped = null; draw();
@@ -220,6 +223,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const back = { name: 'Back to the village', go: () => desk.home() };
     const now = all.find((p) => keyOf(p) === chosen) ?? all[0];
     if (now && keyOf(now) !== chosen) { chosen = keyOf(now); party = []; }
+    if (!now || now.what === 'offer') { picture?.stop(); picture = undefined; }
     const one = el('article', { class: 'qs-one' }, ...(!now ? [el('p', { text: 'The board is bare. Turn the week and see who needs something.' })] : now.what === 'offer' ? offered(game, now.offer) : now.what === 'out' ? away(game, now.trip) : returned(game, now.news)));
     const left: Node[] = [], right: Node[] = [];
     if (now?.what === 'offer' && questOffer(game, now.offer.id)) {
@@ -242,5 +246,5 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     if (focus) node.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true });
   }
   draw();
-  return { node, changed: () => draw(), close: () => unhint.forEach((off) => off()) };
+  return { node, changed: () => draw(), close: () => { picture?.stop(); unhint.forEach((off) => off()); } };
 }
