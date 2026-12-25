@@ -1,0 +1,63 @@
+name: Brackenford animation comparisons
+on:
+  push:
+    branches: [art/203-evidence]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - issue: 204
+            tip: 36803d78421ca22a4b36b7ae631ecbc3cc8acadc
+          - issue: 205
+            tip: c14a4d5f5763ecae37f306b60f7fc45040f90298
+          - issue: 214
+            tip: 3a0fc962fa47419e263073390c791c6a4a45ff9d
+          - issue: 217
+            tip: 7a5b1b03f16da8c2466476dff2334658a4868c23
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/checkout@v4
+        with:
+          ref: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.tip }}
+          path: after
+          persist-credentials: false
+      - name: Set up film tools
+        run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          cd before
+          npm ci --no-fund --no-audit
+          npx playwright-core install chromium
+      - name: Record the two revisions at 844 by 390
+        run: |
+          for revision in before after; do
+            cp evidence/* "$revision/"
+            cd "$revision"
+            if [ "$revision" = after ]; then mv ../before/node_modules .; fi
+            bash capture.sh ${{ matrix.issue }} "$revision"
+            cd ..
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animation-${{ matrix.issue }}
+          path: |
+            before/proof/
+            after/proof/
+          if-no-files-found: error
+          retention-days: 14
