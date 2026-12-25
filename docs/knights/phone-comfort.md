@@ -30,6 +30,22 @@ With Reduce motion on, the view stays wide and the contact light becomes a faint
 There is no shake, hit-stop, slow motion or airborne debris. Check the [double strike at 2×](joust-screen.md)
 with the phone setting on before opening the screen.
 
+## Checking a whole week of animation
+
+For [the combined pass](https://github.com/ch-leon/knights-of-brackenford/issues/220), record the
+build, phone, OS, browser and landscape size. Use the house controls as well as the labs. Compare
+the same riders, field, seed and call at normal speed, then with Larger text and reduced motion.
+Keep scoreboards and controls in the recordings. Record physical phone results separately from
+844 × 390 desktop browser runs.
+
+- Time a cold ride and 20 replays without recording video or taking screenshots. Record the median,
+  95th percentile and worst frame gap, plus the number and size of pictures still cached.
+- Mounted poses use a generous drawing area for a raised lance. The isometric view keeps the painted
+  rectangle of each pose and its daylight shadow, each relative to the original hoof position.
+  Count both sets of canvases. Width × height × 4 estimates RGBA bytes only.
+- Compare separate fixed-time frames at the approach, rider exchange, contact, fall and landing.
+  A one-pixel shift in the hooves or the lance tip is a failure even if the memory estimate drops.
+
 ## Starting a screen
 
 ```ts

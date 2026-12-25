@@ -135,3 +135,15 @@ The pattern, badge and motto are the `banner` system. How to draw your knights u
 - **The Grand Tourney is by invitation.** The first seven in the season's race ride, and a local hero
   ([competitions](competitions.md#the-race-to-the-grand-tourney)).
 - **The season's calendar is saved** when the season starts, so an update can't change it halfway.
+
+## Following one rider through a week
+
+For [the art review](https://github.com/ch-leon/knights-of-brackenford/issues/220), start a new house
+and repeat with an established one. Note the recruit's identity, colours and mount on the board.
+Find the same knight in town, equip a different horse and check the entry, ride and return. Compare
+the equipped horse with the entry record. The recruit's original horse stays on their profile data.
+
+Record the purse before and after the prize, then reload and check the saved event and knight.
+Replay, fast tapping, skipping a return, hiding the page or retrying a failed save must never settle
+the same prize twice. Use disposable saves for these checks. See [phone comfort](phone-comfort.md)
+for the motion and frame checks.
