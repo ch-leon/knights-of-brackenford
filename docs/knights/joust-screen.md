@@ -5,6 +5,18 @@ between any two riders and asks the player for a call before each pass. Nothing 
 yet: that is step A6. `#joustlab` opens the same screen, with buttons for choosing riders and camera. The named knights bring the traits
 they join the house with, and the Riders panel says what each does.
 
+## Mounted art
+
+In the isometric view, the rider tucks the lance under the arm as the horse stretches its neck.
+The rein runs from the bit to the shield hand. A narrow reflection crosses polished metal during
+the eight gallop frames. The tilt of the head and the trailing cloth follow the stride. These
+poses live in `src/art/knights/iso/` and leave side-view and on-foot movement alone.
+
+Torra’s gold visor and house plume are shared with her on-foot figure. The loose helm turns
+around the same centre on a 76 × 76 canvas so the tip of the plume clears all 16 turns.
+Use `#joustlab?left=torra&right=bram&seed=2` and aim high to check Bramble’s eye and
+muzzle at 0.6 seconds. Compare the [equipped riders](armoury.md#checking-the-mounted-art).
+
 ## Using it
 
 ```ts
@@ -53,18 +65,6 @@ const screen = openJoust(document.body, {
   See below.
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
   waiting, and when the screen closes (`JoustAudio`).
-
-## Mounted art
-
-In the isometric view, the rider tucks the lance under the arm as the horse stretches its neck.
-The rein runs from the bit to the shield hand. A narrow reflection crosses polished metal during
-the eight gallop frames. The tilt of the head and the trailing cloth follow the stride. These
-poses live in `src/art/knights/iso/` and leave side-view and on-foot movement alone.
-
-Torra’s gold visor and house plume are shared with her on-foot figure. The loose helm turns
-around the same centre on a 76 × 76 canvas so the tip of the plume clears all 16 turns.
-Use `#joustlab?left=torra&right=bram&seed=2` and aim high to check Bramble’s eye and
-muzzle at 0.6 seconds. Compare the [equipped riders](armoury.md#checking-the-mounted-art).
 
 ## Comparing the same pass in development (#204)
 
