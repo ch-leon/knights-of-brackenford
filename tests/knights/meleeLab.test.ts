@@ -1,8 +1,9 @@
 // #meleelab's address, and the film the melee screen plays each beat as. The screen itself is in meleeScreen.test.ts.
 import { describe, expect, it } from 'vitest';
-import { FALL_FRAMES, KNIGHT_IDS } from '../../src/art/knights';
+import { DRAWN, FALL_FRAMES, KNIGHT_IDS, KNIGHTS } from '../../src/art/knights';
+import { bowPose, SHAFT } from '../../src/art/knights/archer';
 import { fightBeat, musterCall, placingCall, rumourAt, type Melee } from '../../src/knights/melee';
-import { FIELD, filmFor, manAt, POLE, pullAt, shoutoutsAt, waitingAt, type Film } from '../../src/knights/melee/screen/film';
+import { arrowAt, FIELD, filmFor, FLIGHT, manAt, POLE, pullAt, shoutoutsAt, waitingAt, type Film } from '../../src/knights/melee/screen/film';
 import { boutFromHash, hashFor, musterFor, rivalsOf, type Bout } from '../../src/labs/knights/melee/state';
 import { meleeLabRequested } from '../../src/labs/knights/route';
 
@@ -84,6 +85,69 @@ describe('the film', () => {
   it('says so when somebody goes down', () => {
     const f = all.find((x) => x.hits.some((h) => h.blow.floored))!, hit = f.hits.find((h) => h.blow.floored)!;
     expect(shoutoutsAt(f, hit.at + 10).map((s) => s.text)).toContain('Down!');
+  });
+
+  it('hands each shaft from the drawn guard to its flight, facing the target on either side', () => {
+    const sides = new Set<string>();
+    for (const f of all) for (const hit of f.hits) {
+      if (hit.blow.kind !== 'arrow') continue;
+      const { by, on } = hit.blow, i = f.mid.findIndex((k) => k.who.id === by), loose = hit.at - FLIGHT;
+      const held = manAt(f, i, loose - 1), target = manAt(f, f.mid.findIndex((k) => k.who.id === on), hit.at);
+      sides.add(held.man.side);
+      expect(held.bow).toMatchObject({ nocked: true, draw: DRAWN });
+      expect(held.dir).toBe(Math.sign(target.x - held.x));
+      const { tip } = bowPose(KNIGHTS.cael, { ...held.bow!, house: 'emerald' });
+      expect(arrowAt(f, hit, loose - 1, tip)).toBeNull();
+      for (const ms of [0, 16, 32, 48]) {
+        const shooter = manAt(f, i, loose + ms), arrow = arrowAt(f, hit, loose + ms, tip)!;
+        expect(shooter.bow?.nocked).toBe(false);
+        const { nock } = bowPose(KNIGHTS.cael, { ...shooter.bow!, house: 'emerald' });
+        expect(arrow.x - shooter.dir * SHAFT * Math.cos(arrow.angle)).toBeCloseTo(shooter.x + shooter.dir * nock[0]);
+        expect(arrow.y - SHAFT * Math.sin(arrow.angle)).toBeCloseTo(shooter.y + nock[1]);
+      }
+      const end = arrowAt(f, hit, hit.at - 1, tip)!;
+      if (hit.blow.landed && !hit.late) {
+        expect(Math.abs(end.x - target.x)).toBeLessThan(12);
+        expect(Math.abs(end.y - target.y + 30)).toBeLessThan(2);
+      } else expect(end.y).toBeLessThan(target.y - 70);
+      expect(arrowAt(f, hit, hit.at, tip)).toBeNull();
+    }
+    expect([...sides].sort()).toEqual(['left', 'right']);
+  });
+
+  it('holds an effective strike briefly, never repeating a fall for a late blow', () => {
+    let late = 0, contacts = 0;
+    for (const f of all) for (const hit of f.hits) {
+      const { by, on, landed, kind } = hit.blow;
+      const i = f.mid.findIndex((k) => k.who.id === by), j = f.mid.findIndex((k) => k.who.id === on);
+      const target = manAt(f, j, hit.at), byNow = manAt(f, i, hit.at);
+      if (hit.late) {
+        late++;
+        expect(target.wind).toBe(0); expect(target.down).not.toBeNull();
+        expect(target.jolted).toBeFalsy();
+        continue;
+      }
+      if (kind !== 'blow' || byNow.down) continue;
+      expect(byNow.bow).toBeUndefined();
+      expect(byNow.state).toBe('slash'); expect(byNow.frame).toBe(4);
+      const after = manAt(f, i, hit.at + 65);
+      if (!after.down) expect(after.frame).toBe(landed ? 4 : 5);
+      if (landed) {
+        contacts++;
+        expect(Math.abs(byNow.x - target.x)).toBeLessThan(55);
+        expect(Math.abs(byNow.y - target.y)).toBeLessThan(1);
+      }
+    }
+    expect(late).toBeGreaterThan(0); expect(contacts).toBeGreaterThan(0);
+  });
+
+  it('keeps all four front fighters on separate marks at contact', () => {
+    const before = meleeFor(boutFromHash('#meleelab?place=ffff&seed=12', 1));
+    const f = filmFor(before, fightBeat(before, { left: null }));
+    for (const hit of f.hits) {
+      const positions = [0, 1, 2, 3].map((i) => manAt(f, i, hit.at)).filter((k) => !k.down);
+      expect(new Set(positions.map((k) => k.x)).size).toBe(positions.length);
+    }
   });
 
   it('has everyone breathing while they wait', () => {
