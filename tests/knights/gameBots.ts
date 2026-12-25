@@ -144,7 +144,7 @@ const spare = (h: HouseState, keep: number, more = 0): number => h.crowns - keep
 const potential = (k: Pick<HouseKnight, 'stats' | 'ceilings' | 'order' | 'age'>): number => overallOf({ ...k, stats: reachOf(k) });
 
 /** Somebody looking on, for a survey of its own. */
-export interface Watch { /** Each Monday, first thing. What it gives back is the game that is played. */ week(g: Game): Game; /** Once each competition is over. */ after(c: Competition): void }
+export interface Watch { entered?(before: Game, after: Game): Game; /** Each Monday, first thing. What it gives back is the game that is played. */ week(g: Game): Game; /** Once each competition is over. */ after(c: Competition): void }
 /** What each rider last wore to a joust, and how often that changed. */
 interface Sets { last: Record<string, string>; changed: number; of: number }
 
@@ -185,7 +185,7 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
     if (!went.ok) continue;
     for (const [id, now] of Object.entries(wears)) { const was = sets.last[id]; sets.last[id] = now; if (was !== undefined) { sets.of++; if (was !== now) sets.changed++; } }
     const fee = before.crowns - went.game.house.crowns;
-    game = went.game;
+    game = watch?.entered?.(game, went.game) ?? went.game;
     for (let i = 0; !G.isOver(game.competitions.running!); i++) {
       if (i > 400) throw new Error(`${offer.competition} never ends`);
       const next = G.nextJoust(game.competitions.running!), joust = next?.yours && plan.calls ? currentJoust(game.competitions.running!) : null;
