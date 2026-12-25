@@ -89,6 +89,30 @@ describe('making the calls', () => {
     expect(musterCalls(s.muster()).slice(1)).toEqual([WAIT, 'charge', WAIT]);
   });
 
+  it('accepts two shouts on successive beats and replaces either while queued', () => {
+    const s = show(); press(s, 'Sound the horn');
+    for (const [beat, choice] of [[2, 'charge'], [3, 'shields']] as const) {
+      shout(s, 'grab'); shout(s, choice);
+      for (let steps = 0; steps < 50 && musterCalls(s.muster()).length <= beat; steps++) run(100);
+      expect(musterCalls(s.muster())[beat]).toBe(choice);
+    }
+    expect(musterCalls(s.muster())).toEqual([expect.any(String), WAIT, 'charge', 'shields']);
+  });
+
+  it('marks the fall, then the rise, before the next headline in normal and calm play', () => {
+    for (const calm of [false, true]) {
+      vi.stubGlobal('matchMedia', () => ({ matches: calm }));
+      const s = show({ placing: ['front', 'front', 'flank', 'banner'] });
+      const pip = node(s).querySelectorAll('.ml-man')[2]!;
+      press(s, 'Sound the horn');
+      run(1700); expect(pip.getAttribute('aria-label')).toContain('still going');
+      run(100); expect(pip.getAttribute('aria-label')).toContain('on the floor');
+      run(900); expect(pip.getAttribute('aria-label')).toContain('on the floor');
+      run(100); expect(pip.getAttribute('aria-label')).not.toContain('on the floor');
+      s.close();
+    }
+  });
+
   it('holds everybody still when a save fails, and asks again', () => {
     let works = false;
     const s = show({ onCall: (call, m) => (works ? musterCall(m, call) : null) });
