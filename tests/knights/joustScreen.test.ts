@@ -158,6 +158,41 @@ describe('who can ride', () => {
   });
 });
 
+describe('the riders’ gestures', () => {
+  it('shows only our rider before the tell, yields on an early call and waits for a public verdict', () => {
+    const s = show(), panel = node(s).querySelector('.jl-salutes')!;
+    run(400);
+    expect(panel.hidden).toBe(false);
+    expect(panel.children.map((n) => n.hidden)).toEqual([false, true]);
+    call(s, 'high');
+    expect(s.phase()).toBe('ride');
+    expect(s.joust().verdict?.winner).toBe('left');
+    expect(panel.hidden).toBe(true);
+    run(4000);
+    expect(panel.hidden).toBe(true);
+    run(3200);
+    expect(s.phase()).toBe('after');
+    expect(panel.hidden).toBe(false);
+    expect(panel.children.map((n) => n.hidden)).toEqual([false, false]);
+    s.pause(true); expect(panel.hidden).toBe(true);
+    s.pause(false); press(s, 'Replay'); run(600);
+    expect(panel.hidden).toBe(true);
+  });
+
+  it('leaves the tell to the rival and skips celebrations between passes', () => {
+    const s = show({ joust: bout(1), words: true }), panel = node(s).querySelector('.jl-salutes')!;
+    run(1300);
+    expect(panel.hidden).toBe(true);
+    expect(said(s)).toBe(tellOf(s.joust(), 'right')!.line);
+    call(s, 'brace'); run(7500);
+    expect(s.joust().verdict).toBeNull();
+    expect(panel.hidden).toBe(true);
+    press(s, 'Next pass'); run(600);
+    expect(s.phase()).toBe('call');
+    expect(panel.hidden).toBe(true);
+  });
+});
+
 describe('reading the rival', () => {
   it('leaves the tell to be seen, and still says it to a screen reader', () => {
     const s = show(), { line } = tellOf(bout(), 'right')!;

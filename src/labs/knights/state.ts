@@ -3,12 +3,13 @@ import {
   CLIPS, HOUSE_IDS, isHouseId, isKnightId, KNIGHT_IDS, KNIGHTS, MODES, nextFrame, STATES, wrapFrame,
   type HouseId, type KnightId, type Mode, type State,
 } from '../../art/knights';
+import { GESTURES } from '../../art/knights/gesture';
 
 export const VIEWS = ['knights', 'village', 'roster'] as const;
 export type View = (typeof VIEWS)[number];
 export const SPEEDS = [0.25, 0.5, 1, 1.5] as const;
 export type Speed = (typeof SPEEDS)[number];
-export const SHEETS = ['cast', 'frames', 'horses', 'imported'] as const;
+export const SHEETS = ['cast', 'frames', 'horses', 'imported', ...GESTURES] as const;
 export type Sheet = (typeof SHEETS)[number];
 
 export interface LabState {

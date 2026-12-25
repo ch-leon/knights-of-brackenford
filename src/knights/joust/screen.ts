@@ -9,6 +9,7 @@ import { moveOf } from '../people/moves';
 import type { CompetitionId } from '../tourney/content';
 import { el } from '../../ui/dom';
 import { css } from './backdrop';
+import { salutes } from './salute';
 import { plate, tap } from './hud';
 import { JoustScene } from './scene';
 import { gearPops, gearSummary, type GearPop } from './gearTalk';
@@ -113,7 +114,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const top = el('header', { class: 'jl-top' }, ...(o.tools?.start ?? []), plates.left.node, el('div', { class: 'jl-mid' }, badge, sub), plates.right.node, speedButton, ...(o.tools?.end ?? []));
   /** What bent the rules this pass, each under the rider it belongs to. */
   const bent = { left: el('div', { class: 'jl-bent' }), right: el('div', { class: 'jl-bent' }) };
-  const head = el('div', { class: 'jl-head' }, top, el('div', { class: 'jl-fired', attrs: { 'aria-live': 'polite' } }, bent.left, bent.right));
+  const portraits = salutes(still);
+  const head = el('div', { class: 'jl-head' }, top, el('div', { class: 'jl-fired', attrs: { 'aria-live': 'polite' } }, bent.left, bent.right), portraits.node);
   // Two copies of the caller: one to look at, and one for a screen reader, which can't watch the rider.
   const caller = el('p', { class: 'jl-caller', attrs: { 'aria-hidden': 'true' } }), spoken = el('p', { class: 'jl-spoken', attrs: { 'aria-live': 'polite' } });
 
@@ -190,6 +192,9 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
 
   /** Bring the words up to date. Called every frame, so it only touches what has changed. */
   function speak(): void {
+    const opening = phase === 'call' && !match.passes.length && scene.time < INTRO;
+    const result = phase === 'after' && match.verdict;
+    portraits.show(match, figures, paused ? null : opening ? 'prepare' : result ? 'result' : null, scene.time - (scene.film?.length ?? 0));
     const pops = phase !== 'call' && scene.film !== null && (phase === 'after' || scene.time >= scene.film.contact + POP);
     const text = line(wordy), aloud = line(true), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${aloud}|${shown.length}|${settled()}|${phase}|${pops}`;
     if (key === said) return;

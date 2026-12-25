@@ -4,6 +4,8 @@ import {
   ASSETS, CLIPS, frameCount, HOUSES, horseFrame, KNIGHTS, livery, nextFrame, RECOLOUR_SOURCES, recolourCloth, STATE_NAMES, STATES,
   type AssetGroup, type Mode,
 } from '../../art/knights';
+import { GESTURE_CROP, gestureAt, gestureFrame, isGesture, PEAK, type Gesture } from '../../art/knights/gesture';
+import { makeRecruit } from '../../knights/people';
 import { PixelBuffer } from '../../art/pixel';
 import { loadImage, toCanvas, type FrameCache } from './canvas';
 import { button, h } from './controls';
@@ -41,6 +43,7 @@ export class RosterView {
 
   private build(s: LabState, dpr: number): HTMLElement[] {
     switch (s.sheet) {
+      case 'prepare': case 'victory': case 'defeat': return this.gestures(s, dpr, s.sheet);
       case 'cast': return this.cast(s, dpr);
       case 'frames': return this.strips(s, dpr);
       case 'horses': return this.horses(s, dpr);
@@ -52,6 +55,11 @@ export class RosterView {
   tick(s: LabState, ms: number): void {
     if (!s.playing || !this.moving.length) return;
     this.spent += Math.min(ms, 250) * s.speed;
+    if (isGesture(s.sheet)) {
+      const frame = gestureAt(this.spent % 1600, false);
+      if (this.frame !== frame) { this.frame = frame; this.paint(); }
+      return;
+    }
     const hold = CLIPS[s.state].hold[this.frame];
     if (this.spent < hold) return;
     this.spent -= hold; this.frame = nextFrame(s.state, this.frame); this.paint();
@@ -69,6 +77,20 @@ export class RosterView {
     const c = this.canvas(crop.w, crop.h, zoom, dpr), ctx = c.getContext('2d');
     if (ctx) this.moving.push({ ctx, paint, crop });
     return c;
+  }
+
+  private gestures(s: LabState, dpr: number, moment: Gesture): HTMLElement[] {
+    this.frame = s.playing ? 0 : PEAK;
+    const cast = [...KNIGHT_IDS.map((id) => KNIGHTS[id]), makeRecruit(19, { order: 'Archer' }), makeRecruit(27, { order: 'Berserker' })];
+    const crop = GESTURE_CROP[s.mode];
+    return [h('div', { class: 'kl-gestures' }, ...cast.map((who, i) => {
+      const house = who.id === s.knight ? s.house : who.house;
+      const art = this.animated(crop, dpr, dpr, (frame) => this.frames.get(
+        ['gesture', who.id, moment, s.mode, house, frame].join('/'), () => gestureFrame(who.id, who, house, s.mode, moment, frame),
+      ));
+      return h('figure', { attrs: { title: who.title } }, art,
+        h('figcaption', {}, h('b', { text: who.name }), h('small', { text: i < KNIGHT_IDS.length ? who.order : 'Recruit' })));
+    }))];
   }
 
   private cast(s: LabState, dpr: number): HTMLElement[] {

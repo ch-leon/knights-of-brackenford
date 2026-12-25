@@ -116,3 +116,36 @@ These answer three of the open questions in section 7 of the [bible](bible.md).
   joust ([how](competitions.md#traits-in-the-joust)). The ones about training, mending, quests, renown and
   wages work at home, and their numbers are in `src/knights/people/habits.ts`.
 - **Prices and how often a star turns up are first guesses.** Prices are set against each other, not against an economy.
+
+## How they salute
+
+In `#knightslab?view=roster&sheet=prepare`, choose **Prepare**, **Victory** or **Defeat**.
+Switch between **On foot** and **Mounted** to see the eight champions with Rowan and
+Marlow, two seeded recruits. Choose a knight and change house colours to check the same
+gesture in a different coat. The [joust screen](joust-screen.md#using-it) uses these same
+poses for its introductions and results.
+
+| Rider | Preparation | Victory | Defeat |
+|---|---|---|---|
+| Torra | Nod and tap the visor hinge | Tip back and punch one fist high | Dip the head into a glove |
+| Bram | Roll the shoulders up under the fur | Throw up both fists and roar | Spread both hands in disbelief |
+| Cael | Reach back towards the fletching | Draw a pretend bow, near glove at the cheek | Lean away with the far hand low |
+| Pip | Duck under the cap and straighten its brim | Shout and fling one arm back, hopping on foot | Pull the brim down over the eyes |
+| Iri | Check the cloak clasp at the collar | Stretch both arms out like the wings of the helm | Fold the arms high under a bowed head |
+| Hesper | Cover the sun on the surcoat | Bow from the waist, glove still at the chest | Lower both hands and hang the head |
+| Osric | Tuck the hands into the opposite sleeves | Raise the far hand in blessing, near hand at the chin | Clasp the sleeves and look skyward |
+| Aldous | Compose himself with both hands at the belt | Nod first and salute below the crown | Stand straight, hands down, chin tucked |
+
+At normal speed the hands start at rest, draw back at 110 ms and rise at 210 and
+310 ms. The defining pose holds from 430 to 720 ms. The hands ease back in three steps
+at 720, 840 and 970 ms and stay there. Only the gallery repeats, every 1.6 seconds.
+Reduced motion holds the defining pose. The horse stays at rest, with no hoof cue.
+
+`src/art/knights/gesture.ts` uses the entrant’s ID for a named knight, including one
+who changed houses or won a hat. For recruits, a furious rider takes Bram’s stance,
+a smug one takes Aldous’s and a nervous or bruised one takes Hesper’s. Otherwise
+expression, fur, quiver, robe, build and headgear guide the choice. Only the pose is
+borrowed. The rider keeps their own face, trait tokens, hat, armour trim, mount, name
+and title. Without a hat, the glove goes to hair or temple. Without a clasp, mantle,
+quiver or sleeves, the same reach ends at the neck, shoulder or forearm. Both hands
+are free throughout, with weapons and shield set aside in the salute.
