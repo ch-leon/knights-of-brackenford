@@ -124,7 +124,7 @@ export const SUPPER_LINES: Readonly<Record<SupperTopic, Readonly<Record<string, 
     daredevil: { by: ['daredevil'], say: '{name} would do it again. {name} tried to, on the way to the infirmary.' },
     glassJaw: { by: ['glass-jaw'], say: 'The infirmary keeps a bed made up for {name}. It has a little name plate now.' },
   },
-  /** An odd contest. The diary doesn't say how it went, and they may be hurt, so say nothing about either. */
+  /** Anything that isn't jousting. The diary doesn't say how it went, and they may be hurt, so say nothing about either. */
   contest: {
     looked: { say: '{name} says it went better than it looked. {event} looked like a lot.' },
     word: { on: ['pies'], say: '{name} would like everybody to stop saying "pie".' },
@@ -134,6 +134,8 @@ export const SUPPER_LINES: Readonly<Record<SupperTopic, Readonly<Record<string, 
     rhyme: { on: ['poetry'], say: '{name} rhymed "valour" with "more or less". It is still being discussed.' },
     encore: { on: ['poetry'], say: '{other} says that what {name} did at {event} is not to be done in the hall.' },
     ready: { on: ['hats'], say: '{name} says a scarecrow should be ready for anything.' },
+    parrot: { on: ['popinjay'], say: '{name} says the parrot looked at them first.' },
+    beams: { on: ['popinjay'], say: '{name} can\'t stop looking up. {other} has gone to check the beams for parrots.' },
     hats: { on: ['hats'], say: 'Since {event}, {other} keeps a hand on their hat whenever {name} is mentioned.' },
   },
   questWon: {
