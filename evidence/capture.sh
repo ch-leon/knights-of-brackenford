@@ -4,8 +4,8 @@ issue=$1
 mode=$2
 ./node_modules/.bin/vite --host 127.0.0.1 --port 54203 --strictPort > /tmp/vite.log 2>&1 &
 pid=$!
-trap 'kill "$pid" || true' EXIT
-curl -sSf --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:54203/ >/dev/null
+trap 'kill "$pid" || true; wait "$pid" || true' EXIT
+curl -sSf --retry 12 --retry-all-errors --retry-delay 1 http://127.0.0.1:54203/ >/dev/null
 echo "$issue $mode $(git rev-parse HEAD)" > "proof/$mode.txt"
 case "$issue" in
   204|205)
