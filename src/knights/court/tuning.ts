@@ -5,11 +5,11 @@ export const COURT = {
   /** How many of them can be there because of how they feel. The rest is left for somebody silly. */
   feelings: 2,
   /** Mornings when nobody new comes, unless something ends that week. */
-  quiet: 0.08,
+  quiet: 0.18,
   /** Whether each one with something on their mind comes this week, or waits for another. */
   comes: 0.8,
   /** Whether somebody silly comes, if there is room. */
-  silly: 0.8,
+  silly: 0.7,
   /** Weeks before the same person is back, unless something ends. */
   away: 3,
   /** The weeks of a main event, when only something that ends gets in. */

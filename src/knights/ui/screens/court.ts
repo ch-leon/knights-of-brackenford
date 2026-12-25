@@ -4,17 +4,18 @@ import type { HouseId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import { answerAtCourt, asSeen, atCourt, cantSay, personAt, priceOf, sceneAt, waitingAtCourt, type Desk, type Game, type OpenScreen, type Visit } from '../../game';
 import { COURT_WORDS, VILLAGERS } from '../../court';
+import { FAMILIES } from '../../families';
 import { turnOf } from '../../house';
 import { COURT_CSS } from '../courtStyle';
 import { face } from '../faces';
 import { button, screen } from '../parts';
-import { VILLAGER_LOOKS } from '../villagers';
+import { familyLook, VILLAGER_LOOKS } from '../villagers';
 
 const FACE = 128;
 /** Somebody's portrait, name and what they do. */
 function who(game: Game, v: Visit): HTMLElement {
   const p = personAt(game, v), colours: HouseId = game.house.colours;
-  const [figure, name, role] = 'knight' in p ? [asSeen(game, p.knight), p.knight.name, p.knight.order] as const : [VILLAGER_LOOKS[p.villager], VILLAGERS[p.villager].name, VILLAGERS[p.villager].role] as const;
+  const [figure, name, role] = 'knight' in p ? [asSeen(game, p.knight), p.knight.name, p.knight.order] as const : 'family' in p ? [familyLook(p.family), FAMILIES[p.family].head, FAMILIES[p.family].role] as const : [VILLAGER_LOOKS[p.villager], VILLAGERS[p.villager].name, VILLAGERS[p.villager].role] as const;
   return el('div', { class: 'kn-ct-who' }, face(figure, colours, FACE), el('h2', { text: name }), el('small', { text: role }));
 }
 

@@ -8,6 +8,7 @@
 export const MATTER_NAMES = {
   leftAtHome: 'being left at home', backPay: 'the wages', quarrel: 'the quarrel', tiredLegs: 'a week off', plaque: 'the plaque', enough: 'how things have been', thanks: 'returning a favour', lastSeason: 'the last season', contract: 'a new contract', follow: 'going after them', askWord: 'a promise',
   sameHorse: 'the horse', smithsTime: 'the smith\u2019s time', horseOffer: 'the offer for a horse', oldHorse: 'an old horse',
+  askWork: 'work on your land', askPlot: 'a plot of land', askShelter: 'shelter from the snow',
   turnip: 'the turnip', snoring: 'the snoring', bellRope: 'the bell rope', portrait: 'the portrait', wedding: 'the wedding', gooseBed: 'the goose',
 } as const;
 export type MatterId = keyof typeof MATTER_NAMES;

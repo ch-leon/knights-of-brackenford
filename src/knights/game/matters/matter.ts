@@ -9,7 +9,7 @@ import type { Game } from '../systems';
 
 /** Somebody who could come this morning. */
 export interface Caller {
-  /** The id of one of your knights, or of somebody in VILLAGERS. */
+  /** The id of one of your knights, of somebody in VILLAGERS, or of a family. */
   who: string;
   /** Any other knights it is about. If one of them leaves the house, nobody comes about it any more. */
   about?: readonly string[];
@@ -64,7 +64,7 @@ export interface Scene {
 
 export interface Matter {
   id: MatterId;
-  /** Village business comes last, one at a time, and goes home when the week ends. */
+  /** Village business comes last, one at a time, whoever has the most `pull` first, and goes home when the week ends. */
   silly?: true;
   /** Weeks before anybody else can come about it, if COURT's own number doesn't suit. What ends this week never waits. */
   again?: number;

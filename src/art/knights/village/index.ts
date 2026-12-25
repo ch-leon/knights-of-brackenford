@@ -16,7 +16,9 @@ export {
   BUNTING_STAGES, buntingOf, duskAt, duskTint, glowOf, groundTiles, haloArt, SEASON_NAMES, seasonOf, SEASONS, sunsetOf, weekOfYear, YEAR_WEEKS, type GroundTiles, type Season,
 } from './seasons';
 export { buildingArt, litColours } from './buildings';
+export * from './homes';
 export * from './lodgers';
+export * from './villagers';
 export type { LotArt, Moving } from './parts';
 
 /** Every building in a house's colours as { key, buf }, the same shape as groundsTextures(). */

@@ -4,7 +4,7 @@
 // Buildings and knights are painted a few at a time between frames, so opening the tab or changing
 // house never freezes the page; until a new colour is ready the old one stays up.
 import {
-  behind, BOUNDS, BRIDGE_UP, bridgeTile, isBridge, isRough, isTilled, plotAt, plotDecor, PLOT_IDS, PLOTS, tilledTile, TOWN, WATER_TILES, waterTile, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, dressed, drawOrder, figureOf, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
+  BARN, behind, BOUNDS, BRIDGE_UP, bridgeTile, isBridge, isRough, CROP_UP, cropTile, isHome, isTilled, isTrodden, plotAt, plotDecor, PLOT_IDS, PLOTS, tilledTile, TOWN, WATER_TILES, waterTile, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, dressed, drawOrder, figureOf, HOMESTEADS, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
   lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, frameCount, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
   type Arms, type BuildingId, type Drawn, type Figure, type Ground, type HouseId, type Livery, type Moving, type PlotId, type Season, type Someone, type StatId,
 } from '../../art/knights';
@@ -12,11 +12,12 @@ import type { Side } from '../../art/grounds/tiles';
 import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type Check, type Gains, type NewBonus, type Placed, type Village } from '../../knights/village';
 import { noise2, type PixelBuffer } from '../../art/pixel';
 import { gridToScreen } from '../../world/iso';
-import { applyFit, loadImage, toCanvas, type Fit } from './canvas';
+import { applyFit, loadImage, toCanvas, trimmed, type Fit } from './canvas';
 import { personOf } from './folk';
 import { Cast, feet, outdoors, Sprites, type Actor } from './villageCast';
 import { Critters, type Critter } from './villageCritters';
 import { CROSSROADS, FEAR, Habits } from './villageHabits';
+import { Homes, type Home } from './villageHomes';
 import { drawFalling, Dusk } from './villageYear';
 
 /** Milliseconds of painting allowed per frame. */
@@ -24,6 +25,8 @@ const PAINT_BUDGET = 9;
 /** How far a finger can wander and still count as a tap, in CSS pixels. */
 const TAP_SLOP = 8;
 const POP_MS = 1500;
+/** How wide each strip of the view is, in art pixels. */
+const STRIP = 48;
 /** Between one line of a visit's results and the next. */
 const POP_GAP = 260;
 const INK = '#2a1d2b', GOLD = '#ffe07a', FONT = '"Jersey 10", "Inter", sans-serif';
@@ -32,19 +35,21 @@ interface Still extends Drawn {
   image: HTMLCanvasElement;
   /** For buildings: which one, its solid pixels for tapping, and what moves on it. */
   uid?: number; art?: PixelBuffer; moving?: Moving[];
-  /** What shines after dark, and whether it is a lamp that lights the ground. */
-  glow?: HTMLCanvasElement | null; lamp?: boolean;
+  /** For a cottage or its yard: whose. */
+  family?: string;
+  /** What shines after dark, and for a lamp, the foot of it, where its light falls. */
+  glow?: HTMLCanvasElement | null; lamp?: { x: number; y: number };
   /** Bunting flutters: its pictures, in turn. */
   flutter?: HTMLCanvasElement[];
 }
 interface Picture { image: HTMLCanvasElement; glow: HTMLCanvasElement | null; art: PixelBuffer; x: number; y: number; moving: Moving[] }
 interface Pop { x: number; y: number; text: string; colour: string; stat?: StatId; age: number }
 
-export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'guest'; id: string } | { kind: 'plot'; id: PlotId };
+export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'guest'; id: string } | { kind: 'plot'; id: PlotId } | { kind: 'family'; id: string; /** Which of them, if it wasn't their cottage. */ soul?: number };
 /** Plots somebody has cleared, and whose colours fly over each. The rest are wild. */
 export type Cleared = Readonly<Partial<Record<PlotId, HouseId>>>;
 /** Somebody who isn't a knight, standing about. */
-export interface Guest extends Critter { id: string; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean }
+export interface Guest extends Critter { id: string; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean; /** One of a family, and which. */ soul?: { family: string; n: number }; /** Taps go through. */ mute?: boolean }
 /** A building being placed or moved: where it would go and what that would mean. */
 export interface Ghost { id: BuildingId; gx: number; gy: number; moving?: number; check: Check; bonuses: readonly NewBonus[]; open: readonly Cell[] }
 
@@ -119,18 +124,21 @@ export class VillageStage {
   private zoomStep = 0;
   private ground: HTMLCanvasElement | null = null;
   private surround: HTMLCanvasElement | null = null;
-  private tiles: { grass: HTMLCanvasElement[]; dirt: HTMLCanvasElement; path: HTMLCanvasElement; tilled: HTMLCanvasElement; water: HTMLCanvasElement[]; bridge: HTMLCanvasElement; curb: Map<Side, HTMLCanvasElement>; fringe: Map<Side, HTMLCanvasElement> } | null = null;
+  private tiles: { grass: HTMLCanvasElement[]; dirt: HTMLCanvasElement; path: HTMLCanvasElement; tilled: HTMLCanvasElement; crops: HTMLCanvasElement[]; water: HTMLCanvasElement[]; bridge: HTMLCanvasElement; curb: Map<Side, HTMLCanvasElement>; fringe: Map<Side, HTMLCanvasElement> } | null = null;
   private readonly pictures = new Map<string, Picture>();
   private readonly outlines = new Map<string, HTMLCanvasElement>();
-  private readonly small = new Map<string, { image: HTMLCanvasElement; glow: HTMLCanvasElement | null }>();
+  private readonly small = new Map<string, { image: HTMLCanvasElement; glow: HTMLCanvasElement | null; x: number; y: number }>();
   /** Which house and season each building was last painted for. */
   private readonly shown = new Map<BuildingId, string>();
   private readonly sprites: Sprites;
+  private readonly homes = new Homes();
   private readonly icons = new Map<StatId, HTMLImageElement>();
   private readonly stamps = { open: diamond('#c8ff9a', 0.3, 0.2), good: diamond('#7dff6a', 0.2), bad: diamond('#ff4a3d', 0.42), friend: diamond('#ffd84f', 0.32) };
   private stills: Still[] = [];
   /** Which of them are in view this frame, back to front. */
   private near: number[] = [];
+  /** The same, by which strip of the view they cross, so that nobody is compared with a house on the other side of town. */
+  private strips: number[][] = [];
   private arranged: readonly Placed[] | null = null;
   /** Tiles with a building or a footpath on them. */
   private taken: ReadonlySet<string> = new Set();
@@ -187,13 +195,16 @@ export class VillageStage {
     if (week === this.week) return;
     const season = seasonOf(week), turned = season !== this.season;
     this.week = week; this.season = season; this.arranged = null;
-    if (turned) { this.tiles = null; this.small.clear(); this.repaint(); }
+    if (turned) { this.homes.set(this.homeList, season); this.tiles = null; this.small.clear(); this.repaint(); }
   }
   /** Clear these plots, and let the others grow over. */
   setLand(cleared: Cleared): void {
     if (PLOT_IDS.every((id) => cleared[id] === this.cleared[id])) return;
     this.cleared = cleared; this.arranged = null;
   }
+  /** Who lives on the plots, or null for nobody and no barn. */
+  setHomes(list: readonly Home[] | null): void { this.homeList = list; if (this.homes.set(list, this.season)) this.arranged = null; }
+  private homeList: readonly Home[] | null = null;
   /** How much of the day has gone, 0 to 1. Dusk falls near the end of it, sooner in winter. */
   setTime(part: number): void { this.part = part; }
 
@@ -300,12 +311,16 @@ export class VillageStage {
       if (d < least) { best = a; least = d; }
     }
     if (best) return { kind: 'knight', id: best.id };
+    let guest: Guest | null = null; least = reach;
     for (const a of this.guests(this.lastMs)) {
-      const p = gridToScreen(a.gx, a.gy);
-      if (Math.hypot(p.x - x, p.y - a.image.height / 2 - y) < reach) return { kind: 'guest', id: a.id };
+      if (a.mute) continue;
+      const p = gridToScreen(a.gx, a.gy), d = Math.hypot(p.x - x, p.y - Math.min(14, a.image.height / 2) - y);
+      if (d < least) { guest = a; least = d; }
     }
+    if (guest) return guest.soul && !guest.calls ? { kind: 'family', id: guest.soul.family, soul: guest.soul.n } : { kind: 'guest', id: guest.id };
     const uid = pickBuilding(this.stills, x, y);
     if (uid !== null) return { kind: 'building', uid };
+    for (const s of this.stills) if (s.family && s.art!.get(Math.floor(x - s.left), Math.floor(y - s.top)).alpha > 0) return { kind: 'family', id: s.family };
     const t = worldToTile(x, y), plot = plotAt(Math.floor(t.gx), Math.floor(t.gy));
     return plot && { kind: 'plot', id: plot };
   }
@@ -314,17 +329,20 @@ export class VillageStage {
   private paintGround(): void {
     if (!this.tiles) {
       const t = groundTiles(this.season), edges = (all: Map<Side, PixelBuffer>): Map<Side, HTMLCanvasElement> => new Map([...all].map(([s, b]) => [s, toCanvas(b)]));
-      this.tiles = { grass: t.grass.map(toCanvas), dirt: toCanvas(t.dirt), path: toCanvas(t.path), tilled: toCanvas(tilledTile(this.season)), water: Array.from({ length: WATER_TILES }, (_, n) => toCanvas(waterTile(n, this.season))), bridge: toCanvas(bridgeTile(this.season)), curb: edges(t.curb), fringe: edges(t.fringe) };
+      this.tiles = { grass: t.grass.map(toCanvas), dirt: toCanvas(t.dirt), path: toCanvas(t.path), tilled: toCanvas(tilledTile(this.season)), crops: [0, 1].map((v) => toCanvas(cropTile(this.season, v))), water: Array.from({ length: WATER_TILES }, (_, n) => toCanvas(waterTile(n, this.season))), bridge: toCanvas(bridgeTile(this.season)), curb: edges(t.curb), fringe: edges(t.fringe) };
       this.surround = toCanvas(t.surround);
     }
-    const { grass, dirt, path, tilled, water, bridge, curb, fringe } = this.tiles, c = this.ground ?? document.createElement('canvas');
+    const { grass, dirt, path, tilled, crops, water, bridge, curb, fringe } = this.tiles, c = this.ground ?? document.createElement('canvas');
     c.width = BOUNDS.w; c.height = BOUNDS.h;
-    const ctx = c.getContext('2d')!, trodden = new Set(planOf(this.village).footpaths.map((f) => `${f.x},${f.y}`));
+    const ctx = c.getContext('2d')!, trodden = new Set([...planOf(this.village).footpaths, ...(this.homes.any ? BARN.path : [])].map((f) => `${f.x},${f.y}`));
+    for (const id of PLOT_IDS) if (this.cleared[id] && this.homes.isLived(id)) for (const { x, y } of HOMESTEADS[id].path) trodden.add(`${x},${y}`);
     const kindAt = (gx: number, gy: number): Ground => (trodden.has(`${gx},${gy}`) ? 'dirt' : groundAt(gx, gy));
     for (let gy = 0; gy < VILLAGE_H; gy++) for (let gx = 0; gx < VILLAGE_W; gx++) {
       const p = cornerOf({ gx, gy }), x = p.x + BOUNDS.originX - 32, kind = kindAt(gx, gy);
       const plot = plotAt(gx, gy), mine = plot !== null && this.cleared[plot] !== undefined;
-      if (mine && isTilled(gx, gy)) { ctx.drawImage(tilled, x, p.y); continue; }
+      const lived = plot !== null && mine && this.homes.isLived(plot);
+      // Barley stands up out of its tile, over the back of the one behind.
+      if (mine && isTilled(gx, gy) && !(lived && (isHome(plot, gx, gy) || isTrodden(plot, gx, gy)))) { if (lived) ctx.drawImage(crops[noise2(gx, gy, 463) < 0.45 ? 1 : 0]!, x, p.y - CROP_UP); else ctx.drawImage(tilled, x, p.y); continue; }
       if (!mine && isRough(gx, gy)) continue;
       if (isBridge(gx, gy)) { ctx.drawImage(water[gx % WATER_TILES]!, x, p.y); ctx.drawImage(bridge, x, p.y - BRIDGE_UP / 2); continue; }
       ctx.drawImage(kind === 'water' ? water[Math.floor(noise2(gx, gy, 412) * WATER_TILES)]! : kind === 'dirt' ? dirt : kind === 'cobble' ? path : grass[lawnVariant(gx, gy)], x, p.y);
@@ -339,6 +357,7 @@ export class VillageStage {
     if (!this.ground) { this.paintGround(); if (!this.shown.size) this.queue = [...BUILDING_IDS]; return true; }
     if (!this.queue.length) {
       if (this.arranged !== this.village.buildings) { this.paintGround(); this.arrange(); return true; }
+      if (this.homes.paint(until)) { this.arrange(); return true; }
       return this.sprites.paint(until);
     }
     do {
@@ -366,19 +385,21 @@ export class VillageStage {
       stills.push({ gx: p.gx, gy: p.gy, w, h, left, top, right: left + pic.art.w, bottom: top + pic.art.h, image: pic.image, glow: pic.glow, art: pic.art, moving: pic.moving, uid: p.uid });
     }
     this.built = new Set(busy);
+    for (const s of this.homes.stills) stills.push(s);
+    if (this.homes.any) { for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) busy.add(`${BARN.gx + x},${BARN.gy + y}`); for (const f of BARN.path) busy.add(`${f.x},${f.y}`); }
     for (const f of planOf(v).footpaths) busy.add(`${f.x},${f.y}`);
     const { cleared } = this, isCleared = (gx: number, gy: number): boolean => { const id = plotAt(Math.floor(gx), Math.floor(gy)); return id !== null && cleared[id] !== undefined; };
     // Building over a tree clears it; take the building away and it is back. The same goes for land.
     const wild = DECOR_PLACEMENTS.filter((d) => !busy.has(`${Math.floor(d.gx)},${Math.floor(d.gy)}`) && !isCleared(d.gx, d.gy)).map((d) => ({ ...d, of: this.house }));
-    for (const d of [...wild, ...PLOT_IDS.flatMap((id) => { const of = cleared[id]; return of ? plotDecor(id).map((p) => ({ ...p, of })) : []; })]) {
+    for (const d of [...wild, ...PLOT_IDS.flatMap((id) => { const of = cleared[id]; return of ? plotDecor(id, this.homes.isLived(id)).map((p) => ({ ...p, of })) : []; })]) {
       const key = `${d.id}/${d.variant}/${d.of}`;
       let pic = this.small.get(key);
       if (!pic) {
-        const { buf } = decorArt(d.id, d.of === this.house ? c : livery(d.of), d.variant, this.season), glow = d.id === 'lamp' ? glowOf(buf, LAMP_LIT) : null;
-        this.small.set(key, pic = { image: toCanvas(buf), glow: glow && toCanvas(glow) });
+        const { buf, x, y } = trimmed(decorArt(d.id, d.of === this.house ? c : livery(d.of), d.variant, this.season).buf), glow = d.id === 'lamp' ? glowOf(buf, LAMP_LIT) : null;
+        this.small.set(key, pic = { image: toCanvas(buf), glow: glow && toCanvas(glow), x, y });
       }
-      const o = gridToScreen(d.gx, d.gy), left = o.x - 32, top = o.y - 64;
-      stills.push({ gx: d.gx, gy: d.gy, w: 0, h: 0, left, top, right: left + 64, bottom: top + 72, ...pic, lamp: d.id === 'lamp' });
+      const o = gridToScreen(d.gx, d.gy), left = o.x - 32 + pic.x, top = o.y - 64 + pic.y, { image, glow } = pic;
+      stills.push({ gx: d.gx, gy: d.gy, w: 0, h: 0, left, top, right: left + image.width, bottom: top + image.height, image, glow, ...(d.id === 'lamp' ? { lamp: { x: 32 - pic.x, y: 64 - pic.y } } : {}) });
     }
     for (const b of BUNTING_PLACEMENTS) {
       if (b.stage > buntingOf(this.week)) continue;
@@ -421,6 +442,7 @@ export class VillageStage {
       sails: Array.from({ length: SAIL_FRAMES }, (_, f) => toCanvas(sailsArt(c, f).buf)),
     };
     const o = this.corner(), { w, h } = this.fit, g = this.ghost;
+    this.left = o.x;
     ctx.imageSmoothingEnabled = false;
     const n = this.surround.width, wrap = (v: number): number => ((v % n) + n) % n;
     for (let y = -wrap(o.y); y < h; y += n) for (let x = -wrap(o.x); x < w; x += n) ctx.drawImage(this.surround, x, y);
@@ -431,6 +453,8 @@ export class VillageStage {
     const pip = this.cast.actors.find((a) => a.id === 'pip');
     const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : []), ...this.guests(ms)];
     this.near = this.stills.flatMap((s, i) => (s.left < o.x + w && s.right > o.x && s.top < o.y + h && s.bottom > o.y ? [i] : []));
+    this.strips = Array.from({ length: Math.ceil(w / STRIP) + 1 }, () => []);
+    for (const i of this.near) { const s = this.stills[i]!; for (let k = Math.max(0, Math.floor((s.left - o.x) / STRIP)), to = Math.min(this.strips.length - 1, Math.floor((s.right - o.x) / STRIP)); k <= to; k++) this.strips[k]!.push(i); }
     const inView = (a: { gx: number; gy: number }): boolean => { const p = gridToScreen(a.gx, a.gy); return Math.abs(p.x - o.x - w / 2) < w / 2 + 60 && p.y > o.y - 20 && p.y < o.y + h + 90; };
     const people = new Map<number, ReturnType<typeof this.person>[]>();
     for (const a of [...this.cast.actors.filter((a) => !a.indoors && !shown.away.has(a.id)), ...shown.actors, ...about, ...loose].filter(inView).sort((a, b) => a.gx + a.gy - b.gx - b.gy)) {
@@ -448,9 +472,9 @@ export class VillageStage {
         ctx.globalAlpha = lifted ? 0.3 : 1; ctx.drawImage(image, x, y); ctx.globalAlpha = 1;
         if (dark && !lifted) dusk.add(image, s.glow, x, y);
       }
-      if (!lifted) for (const m of s.moving ?? []) this.drawMoving(ctx, m, x + m.x, y + m.y, ms, i);
+      if (!lifted && s.moving?.length && x < w + 40 && s.right > o.x - 40 && y < h + 60 && s.bottom > o.y - 60) for (const m of s.moving) this.drawMoving(ctx, m, x + m.x, y + m.y, ms, i);
       // A lamp just out of sight still throws its light in.
-      if (dark && s.lamp) dusk.lamp(x + 32, y + 64);
+      if (dark && s.lamp) dusk.lamp(x + s.lamp.x, y + s.lamp.y);
       for (const p of people.get(i) ?? []) { p.draw(ctx); if (dark) dusk.hide(p.draw); }
     });
     this.drawArrows(ctx, o, ms);
@@ -484,11 +508,14 @@ export class VillageStage {
     this.rim(ctx, { gx: g.gx, gy: g.gy, w: building(g.id).w, h: building(g.id).h }, ok ? '#b6ff8f' : '#ff6a5a', o);
   }
 
+  private left = 0;
   /** Which still something small standing on the map goes straight after. */
   private depthOf(gx: number, gy: number, halfW: number, tall: number): number {
     const g = gridToScreen(gx, gy), me: Drawn = { gx, gy, w: 0, h: 0, left: g.x - halfW, top: g.y - tall, right: g.x + halfW, bottom: g.y + 4 };
     let after = 0;
-    for (const i of this.near) { const s = this.stills[i]!; if (s.right > me.left && s.left < me.right && s.bottom > me.top && s.top < me.bottom && behind(s, me)) after = i; }
+    const from = Math.max(0, Math.floor((me.left - this.left) / STRIP)), to = Math.min(this.strips.length - 1, Math.floor((me.right - this.left) / STRIP));
+    // Each strip is back to front, so the last that fits is the only one that counts.
+    for (let k = from; k <= to; k++) { const strip = this.strips[k]!; for (let n = strip.length - 1; n >= 0 && strip[n]! > after; n--) { const s = this.stills[strip[n]!]!; if (s.right > me.left && s.left < me.right && s.bottom > me.top && s.top < me.bottom && behind(s, me)) { after = strip[n]!; break; } } }
     return after;
   }
 
@@ -593,7 +620,8 @@ export class VillageStage {
     const chosen = this.selected;
     if (chosen && !this.ghost) {
       const s = chosen.kind === 'building' ? this.stills.find((k) => k.uid === chosen.uid) : undefined, a = chosen.kind === 'knight' ? this.cast.actors.find((k) => k.id === chosen.id && !k.indoors) : undefined;
-      const at = s ? on((s.left + s.right) / 2, s.top - 12) : a ? on(gridToScreen(a.gx, a.gy).x, gridToScreen(a.gx, a.gy).y - 40) : null;
+      const them = chosen.kind === 'family' ? this.guests(this.lastMs).find((k) => k.soul?.family === chosen.id && k.soul.n === (chosen.soul ?? -1)) : undefined, home = chosen.kind === 'family' && !them ? this.stills.find((k) => k.family === chosen.id) : undefined;
+      const at = them ? on(gridToScreen(them.gx, them.gy).x, gridToScreen(them.gx, them.gy).y - 40) : home ? on((home.left + home.right) / 2, home.top + 6) : s ? on((s.left + s.right) / 2, s.top - 12) : a ? on(gridToScreen(a.gx, a.gy).x, gridToScreen(a.gx, a.gy).y - 40) : null;
       if (at) this.arrow(g, at[0], Math.max(12 * d, at[1]));
     }
     if (!this.ghost) for (const a of this.guests(this.lastMs)) if (a.calls) { const p = gridToScreen(a.gx, a.gy), [x, y] = on(p.x, p.y - a.image.height - 4); this.arrow(g, x, Math.max(12 * d, y)); }
