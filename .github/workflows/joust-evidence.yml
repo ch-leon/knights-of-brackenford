@@ -15,6 +15,11 @@ jobs:
           - issue: 220
             base: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
             tip: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
+            browser: chrome
+          - issue: 220
+            base: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
+            tip: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
+            browser: webkit
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,6 +69,8 @@ jobs:
           npm ci --no-fund --no-audit
           npx playwright-core install --with-deps chromium webkit
       - name: Record the two revisions at 844 by 390
+        env:
+          BROWSERS: ${{ matrix.browser }}
         run: |
           for revision in before after; do
             cp evidence/* "$revision/"
@@ -74,7 +81,7 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: animation-${{ matrix.issue }}
+          name: animation-${{ matrix.issue }}-${{ matrix.browser }}
           path: |
             before/proof/
             after/proof/

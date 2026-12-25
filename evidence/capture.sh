@@ -64,11 +64,17 @@ case "$issue" in
     ;;
   220)
     git rev-parse HEAD^{tree} > proof/tree.txt
-    node full.mjs "$mode" 54203
-    mv 203/*.mp4 proof/
-    VISUAL=1 node joust.cjs "$mode" 54203
+    if [[ "$BROWSERS" == chrome ]]; then
+      node full.mjs "$mode" 54203
+      mv 203/*.mp4 proof/
+      VISUAL=1 node joust.cjs "$mode" 54203
+    else
+      for field in tiltyard midnight bridge grand pigfair; do
+        VISUAL=1 ONLY="$field" node joust.cjs "$mode" 54203
+      done
+    fi
     mv "$mode"/hud proof/
-    BROWSERS=chromium,webkit node recruit.cjs "$mode" 54203
+    node recruit.cjs "$mode" 54203
     mv "$mode"/recruit-* proof/
     exit 0
     ;;

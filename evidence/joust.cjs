@@ -112,7 +112,12 @@ async function visuals(browser,kind,c,calm=false){
   let prev=0;const frames=[];
   for(const [key,ms] of Object.entries(marks)){
    const target=Math.ceil(ms/16)*16;
-   await p.clock.runFor(target-prev);prev=target;
+   // Keep real browser work in small batches while advancing the same 16 ms clock.
+   while(prev<target){
+    const dt=Math.min(target-prev,160);
+    await p.clock.runFor(dt);prev+=dt;
+    if(kind==='webkit')await p.waitForTimeout(30);
+   }
    const mark=await p.evaluate(()=>{
     const scene=window.joustScene,pass=scene.film.pass;
     return {time:scene.time,view:scene.looking,fallen:pass.fallen,result:pass.outcome,score:[...document.querySelectorAll('.jl-score')].map(el=>el.textContent).join('-'),header:document.querySelector('.jl-top').getBoundingClientRect().toJSON(),foot:document.querySelector('.jl-foot').getBoundingClientRect().toJSON()};
