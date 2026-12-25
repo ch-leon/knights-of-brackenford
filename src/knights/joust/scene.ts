@@ -3,7 +3,7 @@
 //
 // The world is drawn at one pixel per art pixel, then enlarged in a single step, so the camera can
 // push in and pull out without ever drawing an art pixel twice.
-import { frameCount, livery, type State } from '../../art/knights';
+import { CLIPS, frameCount, livery, type State } from '../../art/knights';
 import type { CompetitionId } from '../tourney/content';
 import { SIDES, type JoustMatch, type Side } from '../../match/joust';
 import { css } from './backdrop';
@@ -55,7 +55,9 @@ export class JoustScene {
   /** The riders are framed between `top` and `foot`, so they are always clear of the caller and the buttons. */
   resize(w: number, h: number, top: number, foot: number, dpr: number): void {
     this.w = w; this.h = h; this.top = top; this.foot = foot; this.density = Math.min(dpr, 2);
-    this.canvas.width = Math.max(1, Math.round(w * this.density)); this.canvas.height = Math.max(1, Math.round(h * this.density));
+    const width = Math.max(1, Math.round(w * this.density)), height = Math.max(1, Math.round(h * this.density));
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
   }
 
   /** Dress the yard and both riders for a match. */
@@ -75,7 +77,11 @@ export class JoustScene {
     const ahead = (state: State, worn: Worn = {}, from = 0, to = frameCount(state)): void => {
       for (let frame = from; frame < to; frame++) for (const side of SIDES) this.queue.push(() => view.rider(side, state, frame, worn));
     };
-    ahead('idle'); ahead('lanceCharge'); ahead('lanceCharge', { snapped: true }, 2); ahead('lanceCharge', { snapped: true, jolted: true }, 2); ahead('walk', { snapped: true }); ahead('walk'); ahead('cheer'); ahead('idle', { snapped: true });
+    ahead('idle');
+    // Cache the moving feet as well as the eight body drawings. The opening two
+    // holds and the many possible ride-outs can fill in on demand.
+    for (let step = 0; step < CLIPS.lanceCharge.travel.mounted; step++) ahead('lanceCharge', { step }, CLIPS.lanceCharge.loopFrom);
+    ahead('cheer'); ahead('idle', { snapped: true });
     // The stands on their feet, for a fall on either side. The slowest pictures here, so not left until the horses have set off.
     for (const side of SIDES) this.queue.push(...(view.aftermath?.(side) ?? []));
     if (this.script) this.expectFall(this.script); else this.expectFidget();

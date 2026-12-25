@@ -39,6 +39,8 @@ export interface Stance {
   ear: boolean;
 }
 
+/** Fractions of a gallop at which each hoof lands, in order. The soundtrack uses these too. */
+export const GALLOP_PLANTS = { nearHind: 0, farHind: 0.1, nearFore: 0.42, farFore: 0.54 } as const;
 /** A hoof's path. `duty` is the share of the cycle it is on the ground. */
 function hoof(phase: number, half: number, lift: number, duty: number): Leg {
   const p = ((phase % 1) + 1) % 1;
@@ -55,7 +57,7 @@ const TUCK: readonly Leg[] = [{ x: 2, y: 0 }, { x: 3, y: -3 }, { x: 5, y: -8 }, 
 const CHEST_UP = [-4, -12, -19, -21, -9, 3, 4, 1], TOSS = [2, 0, -3, -5, 0, 12, 12, 7];
 
 /** `pawing` is a waiting horse that won't stand still. */
-export function stanceAt(state: State, frame: number, pawing = false): Stance {
+export function stanceAt(state: State, frame: number, pawing = false, step = 0): Stance {
   const f = wrapFrame(state, frame), wave = Math.sin((f / 8) * 2 * Math.PI);
   if (pawing && GAITS[state] === 'stand') return { ...stanceAt(state, f), pitch: CHEST_UP[f]!, nearFore: PAW[f]!, farFore: TUCK[f]!, nod: TOSS[f]!, tail: wave * 5 - 3, sway: wave * 1.6, ear: false };
   switch (GAITS[state]) {
@@ -65,13 +67,15 @@ export function stanceAt(state: State, frame: number, pawing = false): Stance {
       return { y: [0, 0, 1, 0, 1, 1, 0, 0][f], pitch: [0, -2, -4, 2, 3, 2, 1, 0][f], nearHind: { x: -2, y: 0 }, farHind: { x: 1, y: 0 }, nearFore: { x: 2, y: 0 }, farFore: { x: 4, y: 0 }, nod: [0, -2, -4, 3, 4, 2, 1, 0][f], tail: [0, 1, 2, -1, -2, -1, 0, 0][f], sway: [0, 0.4, 0.8, -1, -1.4, -0.5, 0.4, 0][f], ear: f === 3 };
     case 'trot': {
       // Diagonal pairs move together.
-      const p = f / 8, half = CLIPS.walk.travel.mounted * 2, step = (o: number): Leg => hoof(p + o, half, 5, 0.5);
-      return { y: [0, 1, 0, -1][f % 4], pitch: 0, nearHind: step(0), farFore: step(0), farHind: step(0.5), nearFore: step(0.5), nod: [0, 2, 1, -1][f % 4], tail: wave * 1.4 - 1, sway: -0.5 + wave * 0.6, ear: false };
+      const p = (f + step / CLIPS.walk.travel.mounted) / 8, half = CLIPS.walk.travel.mounted * 2, plant = (o: number): Leg => hoof(p + o, half, 5, 0.5);
+      return { y: [0, 1, 0, -1][f % 4], pitch: 0, nearHind: plant(0), farFore: plant(0), farHind: plant(0.5), nearFore: plant(0.5), nod: [0, 2, 1, -1][f % 4], tail: wave * 1.4 - 1, sway: -0.5 + wave * 0.6, ear: false };
     }
     case 'gallop': {
-      const k = f < 2 ? f + 6 : f - 2, p = k / 8, step = (o: number): Leg => hoof(p + o, 13.5, 9, 0.375);
-      const s = Math.sin(p * 2 * Math.PI);
-      return { y: [1, 1, 0, -1, -3, -4, -3, -1][k], pitch: -4 * Math.cos(p * 2 * Math.PI + 0.6), nearHind: step(0), farHind: step(-0.1), nearFore: step(-0.42), farFore: step(-0.54), nod: s * 5, tail: -5 + s * 1.5, sway: -1.8 + s * 0.8, ear: false };
+      const k = f < 2 ? f + 6 : f - 2, travel = CLIPS.lanceCharge.travel.mounted;
+      // The body holds its drawing. The legs use the distance since then as well.
+      const plant = (o: number): Leg => hoof((k + step / travel) / 8 - o, 1.5 * travel, 9, 0.375);
+      const s = Math.sin(k / 8 * 2 * Math.PI);
+      return { y: [1, 1, 0, -1, -3, -4, -3, -1][k], pitch: -4 * Math.cos(k / 8 * 2 * Math.PI + 0.6), nearHind: plant(GALLOP_PLANTS.nearHind), farHind: plant(GALLOP_PLANTS.farHind), nearFore: plant(GALLOP_PLANTS.nearFore), farFore: plant(GALLOP_PLANTS.farFore), nod: s * 5, tail: -5 + s * 1.5, sway: -1.8 + s * 0.8, ear: false };
     }
     case 'rear': {
       const pitch = REAR[f], up = Math.max(0, -pitch) / 28, paw = f % 2 ? 3 : -2;
@@ -103,8 +107,8 @@ export interface Barding { colours: Livery; emblem: Emblem; saddle?: SaddleKind;
  * Draw a horse. `barding` dresses it for the lists in the house's colours: caparison, neck cloth,
  * steel chanfron and crest. Without it, only saddle and bridle.
  */
-export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, barding?: Barding, pawing = false): void {
-  const s = stanceAt(state, frame, pawing), { hide, mane, sock } = COATS[coat], back = dim(hide);
+export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, barding?: Barding, pawing = false, step = 0): void {
+  const s = stanceAt(state, frame, pawing, step), { hide, mane, sock } = COATS[coat], back = dim(hide);
 
   const leg = (root: Vec, home: number, foot: Leg, hind: boolean, far: boolean): void => {
     const r = far ? back : hide, top = turn(root, s.pitch, s.y);

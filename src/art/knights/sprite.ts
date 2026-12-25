@@ -33,6 +33,8 @@ export interface SpriteSpec {
   snapped?: boolean;
   /** Rocked back in the saddle by a hit. */
   jolted?: boolean;
+  /** Art pixels travelled since this drawing, for the moving legs only. */
+  step?: number;
   /** What a waiting rider is giving away. Only shows in the mounted idle. */
   fidget?: Fidget;
   /** Their nervous habit, if they have one. Shows while they wait, whatever they are giving away. */
@@ -40,7 +42,7 @@ export interface SpriteSpec {
 }
 
 export function spriteKey(s: SpriteSpec): string {
-  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
+  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.step !== undefined ? `-step${s.step}` : ''}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
 }
 
 /** Paint a frame. Sixty or so parts, so callers that animate should cache by spriteKey(). */
@@ -65,19 +67,19 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
   if (s.state === 'lanceCharge' && beat >= 0) {
     if (mounted) {
       drawSpeedLines(back, -34, -74, 62, beat, 30);
-      drawDust(back, -22, 0, ((beat + 6) % 8) / 8 + 0.1, 1.5); drawDust(back, -32, 0, ((beat + 3) % 8) / 8 + 0.1, 1.2);
+      if (s.step === undefined) { drawDust(back, -22, 0, ((beat + 6) % 8) / 8 + 0.1, 1.5); drawDust(back, -32, 0, ((beat + 3) % 8) / 8 + 0.1, 1.2); }
     } else {
       drawSpeedLines(back, -20, -50, 40, beat, 20);
       drawDust(back, -13, 0, ((beat + 4) % 4) / 4 + 0.15, 1);
     }
   }
-  if (s.state === 'walk' && f % 4 === 1) drawDust(back, mounted ? -20 : -8, 0, 0.25, 0.7);
+  if (s.state === 'walk' && f % 4 === 1 && s.step === undefined) drawDust(back, mounted ? -20 : -8, 0, 0.25, 0.7);
 
   if (tic === 'horse') drawTurf(back, (behind, up) => [-behind, -up], f);
 
   const seat = mounted ? seatAt(s.state, f, tic === 'horse') : undefined;
   const at = drawKnight(b, knight, colours, pose, seat, mounted
-    ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem, ...(knight.look.saddle ? { saddle: knight.look.saddle } : {}), ...(knight.look.made ? { made: knight.look.made } : {}) }, tic === 'horse')
+    ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem, ...(knight.look.saddle ? { saddle: knight.look.saddle } : {}), ...(knight.look.made ? { made: knight.look.made } : {}) }, tic === 'horse', s.step)
     : undefined);
 
   if (s.nerves && mounted && s.state === 'idle') { const what = s.nerves; b.at(at.head[0], at.head[1], 0, () => drawNerves(b, what, f)); }
@@ -93,9 +95,9 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
 }
 
 /** A horse on its own, in the same frame as a mounted knight. Without a house it wears only a saddle. */
-export function horseFrame(coat: Coat, state: State, frame: number, house?: HouseId, emblem: Emblem = 'cross', pattern?: Pattern): PixelBuffer {
+export function horseFrame(coat: Coat, state: State, frame: number, house?: HouseId, emblem: Emblem = 'cross', pattern?: Pattern, step = 0): PixelBuffer {
   const { w, h, x, y } = SIZES.mounted, b = new Brush(w, h, x, y);
-  drawHorse(b, coat, state, wrapFrame(state, frame), house ? { colours: dressed(house, pattern), emblem } : undefined);
+  drawHorse(b, coat, state, wrapFrame(state, frame), house ? { colours: dressed(house, pattern), emblem } : undefined, false, step);
   return b.out;
 }
 
