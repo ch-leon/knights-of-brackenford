@@ -1,6 +1,6 @@
 // The village tab in #knightslab: its starting towns, and the view's own arithmetic.
 import { describe, expect, it } from 'vitest';
-import { building, BUILDING_IDS } from '../../src/art/knights';
+import { building, BUILDING_IDS, TOWN } from '../../src/art/knights';
 import { BONUSES, bonusesAt, checkSpot, openSpots, planOf, suggestSpot, TRADES } from '../../src/knights/village';
 import { ACTS, frameAt } from '../../src/labs/knights/villageCast';
 import { clampView, pickBuilding } from '../../src/labs/knights/villageStage';
@@ -19,7 +19,7 @@ describe('the starting towns', () => {
   it('leave the small town room for every building, and an armoury by the smithy', () => {
     const v = startTown('small', 1);
     for (const id of BUILDING_IDS) if (id !== 'keep') expect(openSpots(v, id).length, id).toBeGreaterThan(0);
-    const s = suggestSpot(v, 'armoury', { x: 11, y: 7 })!;
+    const s = suggestSpot(v, 'armoury', { x: TOWN.gx + 11, y: TOWN.gy + 7 })!;
     expect(bonusesAt(v, 'armoury', s.x, s.y).map((b) => b.rule)).toContain('arms');
   });
   it('come from the address, ignoring bad values', () => {

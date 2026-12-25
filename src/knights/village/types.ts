@@ -4,7 +4,7 @@ import type { BuildingId } from '../../art/knights/village/catalogue';
 
 export interface Cell { x: number; y: number }
 
-/** The ground. One character a tile: '.' can be built on, anything else is road. */
+/** The ground. One character a tile: '.' can be built on, '=' and '#' are the town's roads, and anything else is country, which the town's rules leave alone. */
 export interface Land { w: number; h: number; rows: readonly string[] }
 
 export interface Placed { uid: number; id: BuildingId; gx: number; gy: number }

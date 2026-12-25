@@ -188,10 +188,10 @@ describe('how it looks', () => {
 
 describe('the money', () => {
   it('gives a house with a finished town something to spend on, without ruining it', { timeout: 60_000 }, () => {
-    const play = (style: Parameters<typeof playHouse>[2]) => Array.from({ length: 8 }, (_, i) => playHouse(i * 7919 + 1, 5, style));
+    const play = (style: Parameters<typeof playHouse>[2]) => Array.from({ length: 16 }, (_, i) => playHouse(i * 7919 + 1, 5, style));
     const plain = play(STYLES.sensible), roomy = play(STYLES.roomy), putBy = (all: typeof plain): number => middle(all.map((c) => c.seasons[4]!.crowns / c.seasons[4]!.bill));
     expect(putBy(roomy)).toBeLessThan(putBy(plain) * 0.75);
     expect(middle(roomy.map((c) => c.seasons[4]!.rooms))).toBeGreaterThanOrEqual(3);
-    expect(roomy.reduce((n, c) => n + c.owing, 0)).toBeLessThan(10);
+    expect(roomy.reduce((n, c) => n + c.owing, 0)).toBeLessThan(20);
   });
 });

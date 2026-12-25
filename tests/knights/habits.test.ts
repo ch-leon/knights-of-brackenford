@@ -1,7 +1,7 @@
 // Traits that work at home: training, mending, quests and renown (src/knights/people/habits.ts), and the named knights' own.
 import { describe, expect, it } from 'vitest';
 import { KNIGHT_IDS, STAT_IDS } from '../../src/art/knights/roster';
-import { VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
+import { inTown, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
 import {
   applyResult, endWeek, fussedOver, hurt, knightIn, NAMED_AGE, NAMED_TRAITS, namedKnight, newHouse, openTown, overslept, passTime, questsStep, send, sendOnQuest, TRAINING, trainingRate, villageStep, whereabouts,
   type CompetitionResult, type HouseState,
@@ -113,7 +113,7 @@ describe('training', () => {
 
   it('comes to the same with a village: the yards teach at the knight\'s own rate, and nobody trains in bed', () => {
     const land = { w: VILLAGE_W, h: VILLAGE_H, rows: VILLAGE_ROADS };
-    const buildings = [{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'pellYard', gx: 11, gy: 5 }] as const;
+    const buildings = ([{ id: 'keep', gx: 7, gy: 0 }, { id: 'barracks', gx: 12, gy: 2 }, { id: 'pellYard', gx: 11, gy: 5 }] as const).map(inTown);
     let taught = 0, missed = 0;
     for (const seed of seeds(20)) {
       const h = house({ torra: ['takes-notes'], cael: ['heavy-sleeper'] }, seed), game = { house: h, village: openTown(h, { land, buildings }) };

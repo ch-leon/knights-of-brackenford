@@ -26,7 +26,7 @@ export function refusalWords(v: Village, c: Check): string {
   if (c.ok) return '';
   const p = c.uid === undefined ? undefined : placedOf(v, c.uid), name = p ? building(p.id).name.toLowerCase() : 'building';
   switch (c.why) {
-    case 'offLand': return 'That runs off your land.';
+    case 'offLand': return 'Buildings have to stay in the village.';
     case 'road': return 'Keep the road clear.';
     case 'taken': return `The ${name} is already there.`;
     case 'noRoad': return `Too far from a road. It needs one within ${VILLAGE.maxFootpath} tiles.`;

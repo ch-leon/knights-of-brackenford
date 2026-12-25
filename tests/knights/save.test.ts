@@ -275,9 +275,8 @@ describe('house save: versions', () => {
     expect(storage.map).toEqual(before);
   });
 
-  it('is version 1, with no upgrades written', () => {
-    expect(SAVE_VERSION).toBe(1);
-    expect(UPGRADES).toEqual({});
+  it('has a way up from every older version', () => {
+    expect(Object.keys(UPGRADES).map(Number)).toEqual(Array.from({ length: SAVE_VERSION - 1 }, (_, i) => i + 1));
   });
 });
 

@@ -1,6 +1,6 @@
 // src/knights/ui/screens/village.ts — the village: where the game is played from. Building, who is about, what
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
-import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, type BuildingId } from '../../../art/knights';
+import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, TOWN, type BuildingId } from '../../../art/knights';
 import { el, hintScroll } from '../../../ui/dom';
 import { aboutToBreak, asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
@@ -23,7 +23,7 @@ const TICK_MS = 1000 / VILLAGE.ticksPerSecond;
 const NOTICE_MS = 20000;
 const SURE_MS = 3000;
 /** Where the first building sits best: against the pell yard. */
-const RING: Cell = { x: 13, y: 5 };
+const RING: Cell = { x: TOWN.gx + 13, y: TOWN.gy + 5 };
 
 export interface VillageScreen {
   node: HTMLElement;

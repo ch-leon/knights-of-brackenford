@@ -1,6 +1,6 @@
 // src/labs/knights/villageCritters.ts — hens, a dog and passing birds. Dressing only: the rules
 // don't know they exist, and they say nothing about who else lives here.
-import { horseFrame, keepsakeArt, type Coat } from '../../art/knights';
+import { horseFrame, keepsakeArt, TOWN, type Coat } from '../../art/knights';
 import { fromGrid, noise2, type PixelBuffer } from '../../art/pixel';
 import { toCanvas } from './canvas';
 import { frameAt, standing } from './villageCast';
@@ -26,7 +26,7 @@ const MARKS: Readonly<Record<Mark['kind'], readonly string[]>> = {
 const NOTE_INKS = [0xffe07a, 0x9df28a, 0xffb0c8] as const;
 
 /** Bare patches they scratch about in, if nothing has been built there. */
-const YARDS: readonly (readonly [number, number])[] = [[3.5, 6.4], [3.9, 6.8], [2.6, 10.6], [3.3, 10.8], [6.7, 10.6], [14.6, 10.5], [15.4, 10.3], [11.4, 6.9]];
+const YARDS: readonly (readonly [number, number])[] = [[3.5, 6.4], [3.9, 6.8], [2.6, 10.6], [3.3, 10.8], [6.7, 10.6], [14.6, 10.5], [15.4, 10.3], [11.4, 6.9]].map(([x, y]) => [x! + TOWN.gx, y! + TOWN.gy] as const);
 
 export interface Critter { gx: number; gy: number; right: boolean; image: HTMLCanvasElement; /** Half the width of its shadow, if not the picture's. */ shadow?: number; /** Some people mind. */ goose?: boolean }
 

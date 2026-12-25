@@ -1,8 +1,8 @@
 // Coming home: who gets a parade, who walks, how long it lasts, and the prizes that stay.
 import { describe, expect, it } from 'vitest';
-import { BADGES, dressed, FLAG_FRAMES, groundAt, keepsakeArt, muddied, paradeBannerArt, PATTERNS, prizeCartArt, type KeepsakePose } from '../../src/art/knights';
+import { BADGES, dressed, FLAG_FRAMES, groundAt, keepsakeArt, muddied, paradeBannerArt, PATTERNS, prizeCartArt, TOWN, VILLAGE_H, type KeepsakePose } from '../../src/art/knights';
 import { CHEESE_BITES, cheeseBites, comingHome, enterCompetition, finish, gameFrom, isOver, keepsakesIn, leaveThemToIt, newGame, nextWeek, onThisWeek, ridesIn, saveOf, sendParty, whyNotSend, SYSTEMS, type Game } from '../../src/knights/game';
-import { homecomingOf, KEEPSAKES, LOSSES, MARCH, offQuesting, offTo, PRIZE_OF, processionAt, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, questHomecoming, WINS, type Homecoming } from '../../src/knights/homecoming';
+import { homecomingOf, KEEPSAKES, LOSSES, MARCH, headStart, offQuesting, offTo, PRIZE_OF, processionAt, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, questHomecoming, WINS, type Homecoming } from '../../src/knights/homecoming';
 import { SEASON, turnOf } from '../../src/knights/house';
 import { COMPETITION_IDS, type CompetitionId } from '../../src/knights/tourney';
 import { HOMES } from '../../src/knights/ui/homecoming';
@@ -46,7 +46,8 @@ describe('who comes home how', () => {
 
 describe('the procession', () => {
   const most: Homecoming = { mood: 'won', knights: ['a', 'b', 'c', 'd'], cargo: 'chest', words: '' };
-  const lengthOf = (h: Homecoming, still = false): number => { let ms = 0; while (!processionAt(h, ms, still).done && ms < 60_000) ms += 50; return ms; };
+  /** From when it comes into a phone's view, which is not until the town's end of the road. */
+  const lengthOf = (h: Homecoming, still = false): number => { const from = still ? 0 : headStart(h.mood); let ms = 0; while (!processionAt(h, from + ms, still).done && ms < 60_000) ms += 50; return ms; };
   it('is short, even with four riders and a cart', () => {
     expect(lengthOf(most)).toBeLessThan(12_000);
     expect(lengthOf({ ...most, knights: ['a'], cargo: 'goose' })).toBeLessThan(9_500);
@@ -55,18 +56,25 @@ describe('the procession', () => {
   it('never jumps, and everybody ends up indoors', () => {
     for (const h of [most, { ...most, mood: 'lost', cargo: null } as Homecoming]) {
       const last = new Map<string, { gx: number; gy: number }>(), step = 20;
-      for (let ms = 0; ms < 20_000; ms += step) for (const m of processionAt(h, ms).marchers) {
+      for (let ms = 0; ms < 25_000; ms += step) for (const m of processionAt(h, ms).marchers) {
         const key = `${m.kind}${m.n}`, was = last.get(key);
         if (was) expect(Math.hypot(m.gx - was.gx, m.gy - was.gy), `${key} at ${ms}`).toBeLessThan((MARCH.won * step) / 1000 + 0.01);
         last.set(key, m);
       }
       expect(last.size).toBe(h.mood === 'won' ? 5 : 7);
-      for (const m of last.values()) expect(m.gy).toBeLessThan(4.3);
+      for (const m of last.values()) expect(m.gy).toBeLessThan(TOWN.gy + 4.3);
+    }
+  });
+  it('starts at the edge of the map, or at the town’s end of the road for a phone that can’t see that far', () => {
+    for (const mood of ['won', 'lost'] as const) {
+      expect(processionAt({ ...most, mood }, 20).marchers[0]!.gy).toBeGreaterThan(VILLAGE_H);
+      const [first, ...rest] = processionAt({ ...most, mood }, headStart(mood)).marchers;
+      expect(first!.gy).toBeCloseTo(TOWN.gy + 16.8); for (const m of rest) expect(m.gy).toBeGreaterThan(first!.gy);
     }
   });
   it('gathers and cheers before it goes in', () => {
     let cheered = 0;
-    for (let ms = 0; ms < 12_000; ms += 100) { const p = processionAt(most, ms); if (p.gathered) { cheered += 100; expect(p.marchers.every((m) => m.cheering !== null)).toBe(true); } }
+    for (let ms = 0; ms < 16_000; ms += 100) { const p = processionAt(most, ms); if (p.gathered) { cheered += 100; expect(p.marchers.every((m) => m.cheering !== null)).toBe(true); } }
     expect(cheered).toBeGreaterThan(2000);
   });
   it('stands still when the phone asks for less motion', () => {
@@ -91,8 +99,8 @@ describe('riding out', () => {
   it('leaves by the gate and is soon out of sight', () => {
     expect(processionAt(four, -300).marchers).toEqual([]);
     const first = processionAt(four, 20).marchers;
-    expect(first).toHaveLength(1); expect(first[0]!.gy).toBeLessThan(4.3);
-    const away = (n: number): number => { let ms = 0; while (!processionAt({ ...four, knights: four.knights.slice(0, n) }, ms).done && ms < 60_000) ms += 50; return ms; };
+    expect(first).toHaveLength(1); expect(first[0]!.gy).toBeLessThan(TOWN.gy + 4.3);
+    const away = (n: number): number => { let ms = 0; while (((p) => !p.done && !p.marchers.some((m) => m.n === n - 1 && m.gy > TOWN.gy + TOWN.h))(processionAt({ ...four, knights: four.knights.slice(0, n) }, ms)) && ms < 60_000) ms += 50; return ms; };
     expect(away(1)).toBeLessThan(3600); expect(away(4)).toBeLessThan(5000);
     expect(processionAt(four, 0, true).done).toBe(true);
   });
