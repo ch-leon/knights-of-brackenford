@@ -3,6 +3,7 @@
 // system adds up. For the tables, run (about a second for each house, and GAME_PLANS=family,plain picks some):
 //   GAME_SURVEY=32 GAME_SEASONS=10 npx vite-node tests/knights/gameBots.ts
 // The figures Release 1 is judged on have a command of their own, in releaseBots.ts.
+import { clearGearComparisons } from '../../src/knights/armoury';
 import type { DuesId } from '../../src/knights/estate';
 import { VILLAGE_H, VILLAGE_W } from '../../src/art/knights/village/layout';
 import type { BuildingId } from '../../src/art/knights/village/catalogue';
@@ -15,7 +16,7 @@ import { isRestless } from '../../src/knights/loyalty';
 import { answerName, atHome, buildAt, knightIn, nameOffers, overallOf, turnOf, villageOf, wageBill, whereabouts, type HouseKnight, type HouseState } from '../../src/knights/house';
 import { promiseIn, type PromiseId } from '../../src/knights/promises';
 import { plotsOf } from '../../src/knights/land';
-import { bestFirst, chanceFor, questDef } from '../../src/knights/quests';
+import { bestFirst, chanceFor, questDef, type RewardItem } from '../../src/knights/quests';
 import { currentJoust, numbersOf, rating, suitability, type Competition, type Legs, type Offer } from '../../src/knights/tourney';
 import { counterTo, tellOf, type Call } from '../../src/match/joust';
 import { suggestSpot, TRADES } from '../../src/knights/village';
@@ -247,7 +248,7 @@ function sign(game: Game, plan: Plan, unwanted: Set<string>, counts: Pick<Career
   }, game);
 }
 
-function grow(game: Game, plan: Plan): Game {
+export function grow(game: Game, plan: Plan): Game {
   const { house } = game;
   if (plan.noBoard || !G.isOpen(game, 'hiring')) return game;
   const income = incomeOf(house);
@@ -343,6 +344,10 @@ function chores(game: Game, plan: Plan): Game {
 }
 
 export interface Season { /** Loyalty, on average. */ loyalty: number; /** The share of the house that is Restless or worse, out of 1. */ restless: number; /** Knights who have ever got what they wanted, each time counted. */ wishes: number; knights: number; bill: number; crowns: number; overall: number; best: number; renown: number; rooms: number; buildings: number; earned: number; /** Families with a home, Hobb's too, and how many of them are Settled or better. */ homes: number; happy: number; /** Plots held. */ plots: number; ledger: Record<string, number> }
+/** A reward can send several knights. Count them before the house checks for spare beds. */
+export const knightsAwarded = (items: readonly RewardItem[]): number =>
+  items.reduce((n, r) => n + (r.kind === 'knight' ? r.amount : 0), 0);
+
 export interface Career {
   boardHires: number; renewals: number; questRecruits: number; questRewards: number;
   competitions: SeasonActivity[];
@@ -359,6 +364,7 @@ function source(text: string, what: string): string {
 }
 
 export function play(seed: number, seasons: number, plan: Plan, start: (g: Game) => Game = (g) => g, /** Something done to the house each Monday, to try a rule out. */ each: (h: HouseState) => HouseState = (h) => h, watch?: Watch): Career {
+  clearGearComparisons();
   let game = start(G.newGame({ seed, name: 'Bot', colours: 'lastlight-teal' })), ledger: Record<string, number> = {};
   const unwanted = new Set<string>(), sets: Sets = { last: {}, changed: 0, of: 0 };
   const out: Career = {
@@ -390,7 +396,7 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     game = G.nextWeek(friday);
     // A reward can wait for a bed. Only welcome() records a joined line with a knight ID.
     out.questRecruits += game.house.lastWeek!.lines.filter((l) => l.what === 'joined' && l.knightId !== undefined).length;
-    for (const n of game.quests.news) if (n.kind === 'returned') out.questRewards += n.reward.filter((r) => r.kind === 'knight').length;
+    for (const n of game.quests.news) if (n.kind === 'returned') out.questRewards += knightsAwarded(n.reward);
     const said = game.memory.facts.filter((f) => f.turn === turnOf(friday.house) && promiseIn(f.about) !== undefined);
     for (const f of said) if (f.what === 'promised' || f.what === 'kept' || f.what === 'broke' || f.what === 'couldnt') out.word[f.what]++;
     out.word.unwarned += said.filter((f) => f.what === 'broke' && !due.includes(f.to.people[0]!) && !friday.memory.facts.includes(f)).length;

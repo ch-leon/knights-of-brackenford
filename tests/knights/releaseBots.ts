@@ -10,12 +10,14 @@ import { fork } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { makeRng } from '../../src/utils/rng';
 import { mean, middle, PLANS, play, rides, type Career, type Plan } from './gameBots';
 
 /** The houses the table needs. `plain` never opens a screen it can ignore, so it will ignore the new ones too. */
 export const WAYS = ['raise', 'stars', 'veterans'] as const;
-export const RELEASE_PLANS = ['sensible', 'plain', 'family', ...WAYS] as const;
-export type ReleasePlan = (typeof RELEASE_PLANS)[number];
+const TABLE_PLANS = ['sensible', 'plain', 'family', ...WAYS] as const;
+export const RELEASE_PLANS = [...TABLE_PLANS, 'strictFamily', 'ignores'] as const;
+export type ReleasePlan = (typeof TABLE_PLANS)[number];
 /** By the end of this season, 60% of houses should have met somebody who used to ride for them. */
 const MET_BY = 3;
 
@@ -65,7 +67,7 @@ const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
 const luckOf = (won: readonly number[], of: readonly number[]): number => { const share = sum(won) / Math.max(1, sum(of)); return Math.sqrt(sum(won.map((w, i) => (w - share * of[i]!) ** 2))) / Math.max(1, sum(of)); };
 export interface Row { /** The share of events that one of yours won. */ wonAtTheEnd: number; won: number; knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number | null; noBill: number; lost: number; sentAway: number; retired: number; met: number; busiest: number; average: number; heavy: number; loyalty: number; restless: number; wishes: number; promised: number; kept: number; broke: number; unwarned: number; horses: number; grazing: number; rooms: number; owing: number; changed: number; income: number; homes: number; happy: number; plots: number; /** How far luck alone could move `wonAtTheEnd` and `won`: one standard error, counting by house. */ luckAtTheEnd: number; luck: number }
 export function savingsOf(all: readonly Pick<Tally, 'weeks'>[]): { weeks: number | null; noBill: number } {
-  const valid = all.map((t) => t.weeks.at(-1)).filter((n): n is number => n != null);
+  const valid = all.map((t) => t.weeks[t.weeks.length - 1]).filter((n): n is number => n != null);
   return { weeks: valid.length ? middle(valid) : null, noBill: all.length - valid.length };
 }
 
@@ -95,9 +97,9 @@ export const apart = (all: readonly number[]): number => (Math.max(...all) ? 1 -
 const pc = (n: number): string => `${Math.round(100 * n)}%`;
 
 /** The table in the spec: what is measured, what it came to, and what it should be. */
-export function table(r: Readonly<Record<ReleasePlan, Row>>, seasons: number): [what: string, now: string, target: string][] {
+export function table(r: Readonly<Record<ReleasePlan, Row> & Partial<Record<'strictFamily' | 'ignores', Row>>>, seasons: number): [what: string, now: string, target: string][] {
   const ways = (of: (row: Row) => string): string => WAYS.map((w) => `${w} ${of(r[w])}`).join(', ');
-  return [
+  const rows: [string, string, string][] = [
     [`First places in season ${seasons}, playing sensibly`, pc(r.sensible.firstsAtTheEnd), '35% to 45%'],
     ['Grand Tourneys won in a career, ignoring everything / sensibly', `${r.plain.grands.toFixed(1)} / ${r.sensible.grands.toFixed(1)}`, 'at most half as many'],
     ['Weeks saved, original family plan / sensibly', `${showWeeks(r.family)} / ${showWeeks(r.sensible)}`, 'Armoury ≤9, Release 1 no more than sensible'],
@@ -107,6 +109,43 @@ export function table(r: Readonly<Record<ReleasePlan, Row>>, seasons: number): [
     ['The same three: Grand Tourneys won in a career', `${ways((w) => w.grands.toFixed(1))}: ${pc(apart(WAYS.map((w) => r[w].grands)))} apart`, 'within 20% of each other'],
     ['Competitions a season, busiest knight / average knight, sensibly', `${r.sensible.busiest.toFixed(1)} / ${r.sensible.average.toFixed(1)}`, 'busiest 8 or fewer'],
   ];
+  if (r.strictFamily) rows.push(['Weeks saved, no board hires / sensibly', `${showWeeks(r.strictFamily)} / ${showWeeks(r.sensible)}`, 'Armoury ≤9, Release 1 no more than sensible']);
+  if (r.ignores) rows.push([`Events won in season ${seasons}, full village / ignored`, `${pc(r.sensible.wonAtTheEnd)} / ${pc(r.ignores.wonAtTheEnd)}`, '5 to 10 percentage points apart']);
+  return rows;
+}
+
+type House = Pick<Tally, 'won' | 'events' | 'weeks'> & { index: number };
+type Measure = 'last' | 'career' | 'savings';
+const RESAMPLES = 5000;
+
+/** Match seed indices before sampling. Keep both careers together, including seasons with no starts.
+ * For savings, each plan excludes its own zero payrolls exactly as in the table. */
+export function pairedDifference(left: readonly House[], right: readonly House[], measure: Measure) {
+  const other = new Map(right.map((t) => [t.index, t]));
+  if (!left.length || left.length !== right.length || other.size !== right.length) throw new Error('Expected matching houses');
+  const pairs = left.map((a) => {
+    const b = other.get(a.index);
+    if (!b || a.events.length !== b.events.length) throw new Error('Unmatched house ' + a.index);
+    other.delete(a.index);
+    return { a, b };
+  });
+  const total = (counts: number[]) => measure === 'last' ? counts[counts.length - 1]! : sum(counts);
+  function value(houses: House[]): number | null {
+    if (measure === 'savings') return savingsOf(houses).weeks;
+    const started = sum(houses.map((t) => total(t.events)));
+    return started ? 100 * sum(houses.map((t) => total(t.won))) / started : null;
+  }
+  function difference(sample: typeof pairs): number | null {
+    const a = value(sample.map((p) => p.a)), b = value(sample.map((p) => p.b));
+    return a === null || b === null ? null : a - b;
+  }
+  // A separate stream keeps the bootstrap independent of every game's dice.
+  const estimate = difference(pairs), rng = makeRng(228), draws: number[] = [];
+  if (estimate !== null && pairs.length > 1) for (let n = 0; n < RESAMPLES; n++) {
+    const d = difference(pairs.map(() => rng.pick(pairs)));
+    if (d !== null) draws.push(d);
+  }
+  return { estimate, low: draws.length ? middle(draws, 0.025) : null, high: draws.length ? middle(draws, 0.975) : null, valid: draws.length };
 }
 
 /** The same houses every other survey plays. */
@@ -136,6 +175,8 @@ async function playAll(shares: readonly Share[], atOnce: number): Promise<Tally[
 }
 
 export function splitHouses(plans: readonly (keyof typeof PLANS)[], houses: number, seasons: number, offset = 0): Share[] {
+  if (!Number.isSafeInteger(seasons) || seasons < 1) throw new RangeError('Expected positive RELEASE_SEASONS');
+  if (new Set(plans).size !== plans.length || plans.some((p) => !Object.prototype.hasOwnProperty.call(PLANS, p))) throw new Error('Expected distinct known plans');
   if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(houses) || houses < 1 || !Number.isSafeInteger(seedOf(offset + houses - 1))) {
     throw new RangeError('Expected a nonnegative RELEASE_OFFSET and positive RELEASE_HOUSES within the seed range');
   }
@@ -155,9 +196,23 @@ async function report(houses: number, seasons: number, only: readonly (keyof typ
     }));
     return;
   }
-  const rows = Object.fromEntries(plans.map((plan) => [plan, summarise(shares.flatMap((s, i) => (s.plan === plan ? done[i]! : [])))])) as Record<keyof typeof PLANS, Row>;
+  const byPlan = new Map(plans.map((plan) => [plan, shares.flatMap((s, i) => s.plan === plan
+    ? done[i]!.map((t, j) => ({ ...t, index: s.from + j })) : [])]));
+  const rows = Object.fromEntries(plans.map((plan) => [plan, summarise(byPlan.get(plan)!)])) as Record<keyof typeof PLANS, Row>;
   if (!only) console.log(`${houses} houses of each kind, ${seasons} seasons\n\n| Figure | Now | Target |\n|---|---|---|`);
   if (!only) for (const row of table(rows, seasons)) console.log(`| ${row.join(' | ')} |`);
+  const compare = (a: keyof typeof PLANS, b: keyof typeof PLANS, measure: Measure, label: string): void => {
+    const left = byPlan.get(a), right = byPlan.get(b);
+    if (!left || !right) return;
+    const { estimate, low, high, valid } = pairedDifference(left, right, measure);
+    const band = low === null || high === null ? 'unavailable' : `[${low.toFixed(3)}, ${high.toFixed(3)}]`;
+    console.log(`\n${label} (${a} minus ${b}) = ${estimate ?? 'n/a'}. Paired 95% bootstrap interval ${band} (${houses} houses, ${valid}/${RESAMPLES} valid samples).`);
+  };
+  compare('sensible', 'ignores', 'last', `Event win gap in season ${seasons}, percentage points`);
+  compare('sensible', 'ignores', 'career', 'Career event win gap, percentage points');
+  compare('family', 'sensible', 'savings', 'Median weeks saved');
+  compare('strictFamily', 'sensible', 'savings', 'Median weeks saved');
+  compare('strictFamily', 'family', 'savings', 'Median weeks saved');
   console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away / retired | Met a former knight | Rides, busiest / average | Rode Tired or Spent | Loyalty | Restless or worse | Wishes granted | Promises given / kept / broken / unwarned | Horses died / retired | Rooms | Owing | Sets changed | Income | Homes / happy / plots | Events won, season ${seasons} / career, and luck either way |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
   for (const plan of plans) {
     const r = rows[plan];
