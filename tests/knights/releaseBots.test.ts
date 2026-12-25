@@ -157,3 +157,12 @@ describe('matched land trials', () => {
     expect(PLANS.strictFamily).toEqual({ ...PLANS.family, noBoard: true });
   });
 });
+
+it('keeps the same ledger after another house has considered the same equipment', () => {
+  const seed = seedOf(4);
+  const fresh = play(seed, 1, PLANS.neglects).seasons[0]!;
+  play(seed, 1, PLANS.sensible, (g) => ({ ...g, house: { ...g.house, crowns: 60, owed: 172 } }));
+  const repeated = play(seed, 1, PLANS.neglects).seasons[0]!;
+  expect(repeated.ledger).toEqual(fresh.ledger);
+  expect(repeated.crowns).toBe(fresh.crowns);
+}, 60_000);

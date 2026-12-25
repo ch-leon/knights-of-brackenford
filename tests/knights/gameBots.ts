@@ -3,6 +3,7 @@
 // system adds up. For the tables, run (about a second for each house, and GAME_PLANS=family,plain picks some):
 //   GAME_SURVEY=32 GAME_SEASONS=10 npx vite-node tests/knights/gameBots.ts
 // The figures Release 1 is judged on have a command of their own, in releaseBots.ts.
+import { clearGearComparisons } from '../../src/knights/armoury';
 import type { DuesId } from '../../src/knights/estate';
 import { VILLAGE_H, VILLAGE_W } from '../../src/art/knights/village/layout';
 import type { BuildingId } from '../../src/art/knights/village/catalogue';
@@ -363,6 +364,7 @@ function source(text: string, what: string): string {
 }
 
 export function play(seed: number, seasons: number, plan: Plan, start: (g: Game) => Game = (g) => g, /** Something done to the house each Monday, to try a rule out. */ each: (h: HouseState) => HouseState = (h) => h, watch?: Watch): Career {
+  clearGearComparisons();
   let game = start(G.newGame({ seed, name: 'Bot', colours: 'lastlight-teal' })), ledger: Record<string, number> = {};
   const unwanted = new Set<string>(), sets: Sets = { last: {}, changed: 0, of: 0 };
   const out: Career = {
