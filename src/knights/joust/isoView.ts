@@ -10,6 +10,7 @@ import { measuredIso } from '../../art/knights/iso/sprite';
 import { ISO_LANCE } from '../../art/knights/iso/rider';
 import { SIDES, type Side } from '../../match/joust';
 import { FrameCache, toCanvas } from './canvas';
+import { trimFrame } from './trim';
 import { PixelBuffer } from '../../art/pixel';
 import { css } from './backdrop';
 import { ISO_LANE, IsoYard } from './isoYard';
@@ -68,12 +69,29 @@ export class IsoView implements JoustView {
   private cast!: Cast;
   private readonly shadows = new WeakMap<HTMLCanvasElement, HTMLCanvasElement>();
 
-  /** A shadow lives exactly as long as its cached pose. */
+  private readonly origins = new WeakMap<HTMLCanvasElement, Vec>();
+
+  /** Each trimmed picture keeps its original hoof position. Release both pictures on eviction. */
   private mounted(key: string, make: (cast?: (buf: PixelBuffer) => void) => PixelBuffer): HTMLCanvasElement {
-    let shadow: HTMLCanvasElement | undefined;
-    const art = this.frames.get(key, () => make(this.yard.daylight ? (buf) => { shadow = toCanvas(sunShadow(buf)); } : undefined));
-    if (shadow) this.shadows.set(art, shadow);
+    let origin: Vec | undefined, pending: HTMLCanvasElement | undefined;
+    const art = this.frames.get(key, () => {
+      const body = trimFrame(make(this.yard.daylight ? (buf) => {
+        const shade = trimFrame(sunShadow(buf));
+        const shadow = toCanvas(shade.pixels);
+        this.origins.set(shadow, [66 - shade.x, 50 - shade.y]);
+        pending = shadow;
+      } : undefined));
+      origin = [ISO_SIZE.x - body.x, ISO_SIZE.y - body.y];
+      return body.pixels;
+    });
+    if (origin) this.origins.set(art, origin);
+    if (pending) this.shadows.set(art, pending);
     return art;
+  }
+
+  private stamp(ctx: CanvasRenderingContext2D, art: HTMLCanvasElement, x: number, y: number): void {
+    const origin = this.origins.get(art)!;
+    ctx.drawImage(art, x - origin[0], y - origin[1]);
   }
 
   dress(cast: Cast): void { if (cast !== this.cast) this.frames.clear(); this.cast = cast; this.yard.dress(cast); }
@@ -154,9 +172,9 @@ export class IsoView implements JoustView {
     const at = isoSpot(r.x, ISO_LANE[side]), x = Math.round(ox + at.x), y = Math.round(oy + at.y);
     const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, { ...wornBy(r), ...strike });
     const shade = this.shadows.get(art);
-    if (shade) ctx.drawImage(shade, x - 66, y - 50);
+    if (shade) this.stamp(ctx, shade, x, y);
     this.shadow(ctx, x, y, 27, 8);
-    ctx.drawImage(art, x - ISO_SIZE.x, y - ISO_SIZE.y);
+    this.stamp(ctx, art, x, y);
   }
 
   private body(ctx: CanvasRenderingContext2D, side: Side, f: NonNullable<RiderAt['fall']>, ox: number, oy: number, head: Vec): void {
