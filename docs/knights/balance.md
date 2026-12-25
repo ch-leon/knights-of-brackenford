@@ -262,6 +262,9 @@ week's game with bots who never opened the Armoury, against rivals who already h
 | plays sensibly, but sends horses out Tired (`bold`) | 48% / 42% | 1.7 | 4 | 0.6% | 1.7 | 74 | 1.1 / 3.2 |
 | plays sensibly, but never opens the Armoury (`unarmed`) | 43% / 40% | 1.3 | 5 | 0.6% | 2.9 | 75 | 0 / 1.0 |
 
+**On the bigger village map,** which landed just after, the same 48 houses gave: sensibly, 49% first places in season ten, 2.1 rooms and 0.3% of weeks owing; never hiring, 9 weeks of
+wages saved. All of that is within the noise, but the first and the last now sit right on their targets, so look at them first when anything new brings in crowns.
+
 **What changed:**
 
 - **Every room in the keep costs half what it did** (`ROOM_COSTS`). At the old prices a house that bought gear built 0.6 of a room in ten seasons.
@@ -280,7 +283,7 @@ week's game with bots who never opened the Armoury, against rivals who already h
 **Still not right:**
 
 - **Six veterans still get rich,** with 12 weeks of wages. The house that never hires no longer does.
-- **Season ten is still a little too easy,** at 47%. That is knights growing while the competitions don't, and not the gear: against rivals with none, in the same jousts, the old set wins about as many
+- **Season ten is still a little too easy,** at 47% to 49%. That is knights growing while the competitions don't, and not the gear: against rivals with none, in the same jousts, the old set wins about as many
   first places as a full armoury does against these rivals ([the table](armoury.md#the-rivals-things)).
 - **Fewer horses die than the plan says:** 0.5 in ten seasons for a sensible house, where it says one to three. It only has three or four to lose, and rests them. Riding them Tired brings it to 1.1.
 
