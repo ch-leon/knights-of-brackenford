@@ -1,20 +1,25 @@
 // Run from the target checkout with Vite serving on localhost. Uses disposable contexts only.
+// GitHub Actions: BROWSERS=chromium,webkit node /path/to/recruit.cjs trimmed 54203
+// Install the matching Playwright browsers first. Set CHARGE_ONLY=1 for the separate first-pass frames.
 // fnm exec --using 22 node ../Brackenford-evidence/220/recruit.cjs combined 54201
 const {execFileSync}=require('node:child_process'), assert=require('node:assert/strict'), os=require('node:os'), fs=require('node:fs'), path=require('node:path');
 const pw=require(process.cwd()+'/node_modules/playwright-core'), label=process.argv[2],port=Number(process.argv[3]);
 if(!label||!port) throw Error('usage: node recruit.cjs LABEL PORT');
 const url='http://127.0.0.1:'+port+'/#house', viewport={width:844,height:390};
-const text=(...args)=>{try{return execFileSync(args[0],args.slice(1),{encoding:'utf8'}).trim()}catch{return ''}};
-const host={rev:text('git','rev-parse','HEAD'),changes:text('git','status','--porcelain','--untracked-files=no'),system:os.type()+' '+os.release(),macOS:text('sw_vers','-productVersion'),model:text('sysctl','-n','hw.model'),cpu:os.cpus()[0].model,viewport,dpr:1};
+const text=(...args)=>{try{return execFileSync(args[0],args.slice(1),{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch{return ''}};
+const host={rev:text('git','rev-parse','HEAD'),changes:text('git','status','--porcelain','--untracked-files=no'),system:os.type()+' '+os.release(),macOS:process.platform==='darwin'?text('sw_vers','-productVersion'):undefined,model:process.platform==='darwin'?text('sysctl','-n','hw.model'):os.arch(),cpu:os.cpus()[0]?.model,viewport,dpr:1};
 const name='Mabel';
 async function run(kind,browser){
- const dir=path.join(__dirname,label,'recruit-'+kind);
+ const charge=process.env.CHARGE_ONLY==='1',dir=path.join(__dirname,label,(charge?'charge-':'recruit-')+kind);
  fs.mkdirSync(dir,{recursive:true});
  const p=await browser.newPage({viewport,deviceScaleFactor:1,reducedMotion:'no-preference'});
- p.setDefaultTimeout(12000);
+ p.setDefaultTimeout(process.env.CI?30000:12000);
  const report={...host,kind,browser:browser.version(),url,method:'Playwright screen captures with ordinary browser clock. Disposable week 10 house, tips pre-heard, muted, regular text.',errors:[],shots:[],passes:[]};
  p.on('pageerror',e=>report.errors.push(e.message));
- const shot=async id=>{console.log(kind,id);await p.screenshot({path:path.join(dir,id+'.png')});report.shots.push(id)};
+ // Vite can stamp an already running server's imports. Observe the exact stage loaded by the UI.
+ let stageModule;
+ p.on('request',req=>{if(new URL(req.url()).pathname==='/src/labs/knights/villageStage.ts')stageModule=req.url()});
+ const shot=async id=>{if(charge&&!id.startsWith('11-')&&id!=='failure')return;console.log(kind,id);await p.screenshot({path:path.join(dir,id+'.png')});report.shots.push(id)};
  const wait=ms=>p.waitForTimeout(ms);
  const see=selector=>p.locator(selector).first().waitFor({state:'visible'});
  let last=0;
@@ -49,8 +54,9 @@ async function run(kind,browser){
    },name);
    await p.reload();await see('.kh-title');
    // Observe the current actor positions to find the same knight on the moving village canvas.
-   await p.evaluate(async()=>{
-     const {VillageStage}=await import('/src/labs/knights/villageStage.ts'),{gridToScreen}=await import('/src/world/iso.ts');
+   assert.ok(stageModule,'No village stage module loaded');
+   await p.evaluate(async moduleUrl=>{
+     const {VillageStage}=await import(moduleUrl),{gridToScreen}=await import('/src/world/iso.ts');
      const draw=VillageStage.prototype.draw;
      VillageStage.prototype.draw=function(...args){const value=draw.apply(this,args);window.town=this;return value};
      window.actorAt=id=>{
@@ -61,7 +67,7 @@ async function run(kind,browser){
        if(x<8||y<8||x>innerWidth-8||y>innerHeight-8||document.elementFromPoint(x,y)!==s.canvas)return null;
        return {x,y,id};
      };
-   });
+   },stageModule);
    await go(/^Carry on/);await see('.kh-village');await wait(380);
    await shot('01-town');await go(/^Knights$/);await go(/^Hire a knight/);
    await see('[aria-label="Knights for hire"] .kh-pick');
@@ -104,6 +110,15 @@ async function run(kind,browser){
    assert.equal(await p.locator('.jl-left .jl-name').textContent(),r.name);
    for(let pass=1;pass<=8;pass++){
      await tap('[data-call=high]');
+     if(charge){
+       report.elapsedMs={};
+       for(const t of [600,1050,2700]){
+         await wait(Math.max(0,t-(Date.now()-last)));
+         report.elapsedMs[t]=Date.now()-last;
+         await shot('11-'+t);
+       }
+       assert.deepEqual(report.errors,[]);assert.ok(report.town);return;
+     }
      if(pass===1){await wait(1040);await shot('11-charge')}
      await see('.jl-after');await wait(480);await shot('12-verdict-'+pass);
      const call=await p.locator('.jl-caller').textContent();
@@ -142,7 +157,8 @@ async function run(kind,browser){
  }catch(e){report.failure=e.message;console.error(e);await shot('failure');console.error((await p.locator('body').innerText()).slice(-550));process.exitCode=1}
  finally{fs.writeFileSync(path.join(dir,'report.json'),JSON.stringify(report,null,2));await p.close()}
 }
-(async()=>{for(const kind of (process.env.BROWSERS||'chrome,webkit').split(',')){
- const b=kind==='chrome'?await pw.chromium.launch({channel:'chrome'}):await pw.webkit.launch();
+(async()=>{for(const kind of (process.env.BROWSERS||(process.env.CI?'chromium':'chrome,webkit')).split(',')){
+ assert.ok(['chrome','chromium','webkit'].includes(kind),'Unknown browser '+kind);
+ const b=kind==='chrome'?await pw.chromium.launch({channel:'chrome'}):await pw[kind].launch();
  try{await run(kind,b)}finally{await b.close()}
 }})().catch(e=>{console.error(e);process.exitCode=1});

@@ -68,7 +68,7 @@ case "$issue" in
     mv 203/*.mp4 proof/
     VISUAL=1 node joust.cjs "$mode" 54203
     mv "$mode"/hud proof/
-    node recruit.cjs "$mode" 54203
+    BROWSERS=chromium,webkit node recruit.cjs "$mode" 54203
     mv "$mode"/recruit-* proof/
     exit 0
     ;;

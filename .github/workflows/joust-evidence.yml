@@ -55,7 +55,8 @@ jobs:
           git merge --no-edit b951532a0c8ae1fe04e9aee8aa73577e2e3fa84e
           git merge --no-edit 615b1dedb0588d9a1edcfb497c68763cb2039172
           git merge --no-edit 012fa6bdb3bfe9ca13fef2812ac7206e8b5fca63
-          test "$(git rev-parse HEAD^{tree})" = 71ced77c1845395d05a0892dfe4e3134502ac817
+          git merge --no-edit a7b2e18daca14d16492782bb89d7bfa0f6a36e5c
+          test "$(git rev-parse HEAD^{tree})" = 6593b5385876b7509404ecf01a1ba1e0c060d1f7
       - name: Set up film tools
         run: |
           command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
