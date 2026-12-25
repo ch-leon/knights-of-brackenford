@@ -39,6 +39,8 @@ const below = (z: number): number => 1 / (1 + Math.exp(-1.7 * z));
 
 /** The same few pairs are asked about over and over in one evening, by seven houses. */
 const worked = new Map<string, number>(), KEEP = 20_000;
+/** Start an independent survey career without kit comparisons left over from another house. */
+export function clearGearComparisons(): void { worked.clear(); }
 const nameFor = (kit: Kit): string => { let key = ''; for (const s of SLOTS) { const p = kit[s]; key += p ? `${p.kind}${p.step ?? 0}` : '-'; } return key; };
 /** About how often the first set beats the second: 0.5 is even. */
 export function edgeOf(mine: Kit, theirs: Kit): number {
