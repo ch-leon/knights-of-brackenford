@@ -2,6 +2,7 @@
 //
 // A "turn" is a week counted from the start of the game and never goes back to 1. Anything that lasts
 // (being hurt, being away) is kept as the first turn it is over, so a new season can't confuse it.
+import type { LandState } from '../land';
 import type { HouseId } from '../../art/knights/palette';
 import type { Figure, StatId } from '../../art/knights/roster';
 import type { Bond } from '../bonds';
@@ -110,8 +111,8 @@ export interface HouseState {
   owed: number;
   /** Experience each knight has had from the village's yards this week. It comes out of their week's training, so nobody is trained twice. */
   taught?: Readonly<Record<string, number>>;
-  /** Fields won in wars. Each pays rent every week. */
-  land: number;
+  /** Who holds the land round the village. Only `movePlot` changes it. */
+  land: LandState;
   /** Who backs the house, and the crowns each sends at a season's end. */
   patrons: Readonly<Record<string, number>>;
   /** Promised knights with no bed yet, first come first. They cost nothing until they move in. */

@@ -6,6 +6,7 @@ import { isContract } from '../contracts';
 import { aged, contracted, endWeek, newHouse, NO_SPOILS, SEASON, turnOf, type HouseState, type NewHouse } from '../house';
 import { isLoyalty, newLoyalty } from '../loyalty';
 import { withBooks } from '../houses';
+import { isLand, newLand } from '../land';
 import { isOathId } from '../people';
 import { isGivenWord } from '../promises';
 import type { HouseChange, SectionChecks } from '../save';
@@ -53,7 +54,7 @@ export function checkHouse(v: unknown): string | null {
     [Array.isArray(v.knights) && v.knights.filter((k) => isRecord(k) && k.captain !== undefined).length <= 1, 'two captains'],
     [isRecord(v.hurt) && isRecord(v.busy) && Array.isArray(v.applied) && isRecord(v.diary) && isRecord(v.tally) && Array.isArray(v.seasons), 'the books are missing'],
     // Missing altogether is fine: that house was saved before there were any.
-    [(v.land === undefined || isCount(v.land)) && (v.waiting === undefined || Array.isArray(v.waiting)) && (v.patrons === undefined || (isRecord(v.patrons) && Object.values(v.patrons).every(isCount))), 'what quests won makes no sense'],
+    [(v.land === undefined || isLand(v.land)) && (v.waiting === undefined || Array.isArray(v.waiting)) && (v.patrons === undefined || (isRecord(v.patrons) && Object.values(v.patrons).every(isCount))), 'what quests won makes no sense'],
   );
 }
 
@@ -66,7 +67,8 @@ const settled = (h: HouseState): HouseState => ({ ...h, knights: h.knights.map((
 /** The game a save holds, or null if it has no house in it. */
 export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | null {
   if (sections.house === undefined) return null;
-  const house = aged({ ...NO_SPOILS, ...(sections.house as HouseState) });
+  const found = sections.house as HouseState;
+  const house = aged({ ...NO_SPOILS, ...found, land: (found.land as unknown) ? found.land : newLand(found.colours) });
   const game = furnish(settled(contracted(house, turnOf(house))), sections);
   // The first saves with rival houses in them had no books for them.
   return { ...game, village: onThisLand(game.village), houses: withBooks(game.houses, game.house.seed, turnOf(game.house)) };

@@ -5,6 +5,7 @@ import {
   applyResult, askingWage, atHome, change, endWeek, giveStat, giveXp, HOUSE, hire, hurt, knightIn, letGo, namedKnight, newHouse, overallOf, questsStep, SEASON, send,
   sendOnQuest, spend, SPOILS, takeSpoils, TRAINING, turnOf, WAGES, wageBill, WEEK_ORDER, weekSteps, whereabouts, type CompetitionResult, type HouseState, type Line, type Outcome, type WeekStep,
 } from '../../src/knights/house';
+import { plotsOf, rentedPlots } from '../../src/knights/land';
 import { makeHousehold, makeRecruit } from '../../src/knights/people';
 import { QUEST_IDS, questDef, QUESTS, rewardFor, startQuests, type QuestId } from '../../src/knights/quests';
 import { makeRng } from '../../src/utils/rng';
@@ -318,7 +319,7 @@ describe('what quests bring home', () => {
       // What is found goes in the armoury, and finds.test.ts looks there.
       if (r.kind === 'coins' || r.kind === 'renown' || r.kind === 'gear') continue;
       const before = start(), after = deepFreeze(takeSpoils(before, id, [r]));
-      const did = { land: after.land - before.land, knight: after.knights.length - 4, patron: Object.keys(after.patrons).length };
+      const did = { land: plotsOf(after.land, 'you').length - plotsOf(before.land, 'you').length, knight: after.knights.length - 4, patron: Object.keys(after.patrons).length };
       expect(did[r.kind], `${id} ${r.kind}`).toBe(r.amount);
       expect(after.diary.lines.length, id).toBeGreaterThan(0);
     }
@@ -371,7 +372,7 @@ describe('what quests bring home', () => {
 
   it('collects rent on land every week', () => {
     const h = take(take(start(), 'geese'), 'duke');
-    expect(h.land).toBe(3);
+    expect(rentedPlots(h.land)).toBe(3);
     expect(week(h).crowns).toBe(week(start()).crowns + 3 * SPOILS.rent);
   });
 
@@ -413,7 +414,7 @@ describe('the money, over whole careers', () => {
   it('lets a house answer quests as well without going broke or running away with it', () => {
     const busy = careers('questing', 3), owing = busy.reduce((n, c) => n + c.owing, 0) / (SEEDS * 3 * 12);
     expect(owing).toBeLessThan(0.08);
-    expect(busy.reduce((n, c) => n + c.house.land, 0)).toBeGreaterThan(0);
+    expect(busy.reduce((n, c) => n + rentedPlots(c.house.land), 0)).toBeGreaterThan(0);
     expect(middle(busy.map((c) => c.seasons[2]!.crowns / c.seasons[2]!.bill))).toBeLessThan(18);
   }, 60_000);
 

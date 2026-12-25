@@ -4,6 +4,7 @@ export { fussedOver, healer, overslept, trainingRate } from './habits';
 export { aged, askingWage, contracted, hiredKnight, namedKnight, overallOf } from './knight';
 export { nameOffers, type NameOffer } from './naming';
 export * from './questing';
+export * from './holdings';
 export * from './spoils';
 export { overheard, type Overheard } from './supper';
 export { HOUSE, NAMED_AGE, NAMED_ROOM, NAMED_TRAITS, SEASON, SPOILS, SUPPER, TRAINING, WAGES } from './tuning';
