@@ -1,8 +1,10 @@
 // The bots that measure Release 1: the three ways to run a house play as they say they do, and the figures
 // count what they claim to. The figures themselves are in docs/knights/balance.md.
 import { describe, expect, it } from 'vitest';
-import { formerIn, PLANS, play, rides, type Career, type Rode } from './gameBots';
-import { apart, savingsOf, seedOf, showWeeks, splitHouses, summarise, table, tally, WAYS, type ReleasePlan } from './releaseBots';
+import { newGame } from '../../src/knights/game';
+import { change } from '../../src/knights/house';
+import { formerIn, grow, knightsAwarded, PLANS, play, rides, type Career, type Rode } from './gameBots';
+import { apart, pairedDifference, RELEASE_PLANS, savingsOf, seedOf, showWeeks, splitHouses, summarise, table, tally, WAYS, type ReleasePlan } from './releaseBots';
 
 const SEEDS = [1, 7920, 15839], SEASONS = 4;
 
@@ -42,7 +44,7 @@ describe('what is counted', () => {
     // Somebody walks out on the first Monday of the second month.
     const c = play(1, 1, PLANS.family, undefined, (h) => (h.week === 5 ? { ...h, knights: h.knights.filter((k) => k.id !== 'cael') } : h));
     expect(c.gone).toEqual([{ id: 'cael', season: 1, lost: true }]);
-    expect(tally(c)).toMatchObject({ lost: 1, sentAway: 0 });
+    expect(tally(c)).toMatchObject({ lost: 1, sentAway: 0, boardHires: 1 });
   });
 
   it('knows a former knight in the saddle, but not a stranger or one of your own', () => {
@@ -65,6 +67,9 @@ describe('what is counted', () => {
     const row = summarise([tally(play(1, 1, PLANS.plain))]), of = (firsts: number) => ({ ...row, firsts });
     const rows = table({ sensible: row, plain: row, family: row, raise: of(0.5), stars: of(0.4), veterans: of(0.45) } satisfies Record<ReleasePlan, typeof row>, 1);
     expect(rows).toHaveLength(8);
+    expect(RELEASE_PLANS).toEqual(expect.arrayContaining(['family', 'strictFamily', 'ignores']));
+    const extended = table({ sensible: row, plain: row, family: row, raise: row, stars: row, veterans: row, strictFamily: row, ignores: row }, 1);
+    expect(extended.slice(8).map(([label]) => label)).toEqual(['Weeks saved, no board hires / sensibly', 'Events won in season 1, full village / ignored']);
     expect(rows.flat().join()).not.toMatch(/NaN|undefined|Infinity/);
     expect(apart([0.5, 0.4, 0.45])).toBeCloseTo(0.2);
   });
@@ -80,6 +85,31 @@ describe('matched land trials', () => {
       expect(ids).toEqual(Array.from({ length: 19 }, (_, i) => 128 + i));
     }
     for (const bad of [-1, 0.5, NaN]) expect(() => splitHouses(plans, 1, 10, bad)).toThrow(RangeError);
+    expect(() => splitHouses(plans, 1, 0)).toThrow(RangeError);
+    expect(() => splitHouses(['family', 'family'], 1, 10)).toThrow();
+  });
+
+  it('pairs by index, pools distinct events, and resamples both plans together', () => {
+    const a = [{ index: 4, events: [1, 1], won: [0, 1], weeks: [9.2] }, { index: 5, events: [1, 3], won: [0, 0], weeks: [5] }];
+    const b = [{ index: 5, events: [1, 3], won: [1, 0], weeks: [3] }, { index: 4, events: [1, 1], won: [1, 1], weeks: [7.2] }];
+    expect(pairedDifference(a, b, 'last')).toMatchObject({ estimate: 0, low: 0, high: 0, valid: 5000 });
+    expect(pairedDifference(a, b, 'career').estimate).toBeCloseTo(-100 / 3);
+    const savings = pairedDifference(a, b, 'savings');
+    for (const n of [savings.estimate, savings.low, savings.high]) expect(n).toBeCloseTo(2);
+    expect(() => pairedDifference(a, b.slice(1), 'career')).toThrow();
+    expect(() => pairedDifference(a, [b[0]!, b[0]!], 'career')).toThrow();
+    expect(() => pairedDifference([a[0]!, a[0]!], b, 'career')).toThrow();
+  });
+
+  it('leaves undefined shares and savings out of the intervals', () => {
+    const empty = [{ index: 0, events: [0], won: [0], weeks: [null] }];
+    for (const measure of ['last', 'career', 'savings'] as const) {
+      expect(pairedDifference(empty, empty, measure)).toEqual({ estimate: null, low: null, high: null, valid: 0 });
+    }
+  });
+
+  it('uses each reward amount even when several knights arrive together', () => {
+    expect(knightsAwarded([{ kind: 'coins', amount: 40 }, { kind: 'knight', amount: 2 }])).toBe(2);
   });
 
   it('keeps the upper middle unrounded and reports houses without a bill separately', () => {
@@ -94,6 +124,7 @@ describe('matched land trials', () => {
     expect(t.beforeRollover).toHaveLength(2);
     expect(t.netCash.reduce((a, b) => a + b, t.openingCash)).toBe(t.cash[1]);
     expect(t.questRecruits + c.game.house.waiting.length).toBe(t.questRewards);
+    expect(t.competitions[1]!.castle).toMatchObject({ started: 1, riders: 5, firsts: 5, wins: 1, netPrizes: 395 });
     t.competitions.forEach((byKind, year) => {
       const rows = Object.values(byKind);
       for (const r of rows) {
@@ -106,6 +137,18 @@ describe('matched land trials', () => {
       const net = c.rode.filter((r) => r.season === year + 1).reduce((n, r) => n + r.crowns - r.fee, 0);
       expect(rows.reduce((n, r) => n + r.netPrizes, 0)).toBeCloseTo(net);
     });
+  });
+
+  it('only the historical family plan hires below four, even when both can afford it', () => {
+    const starters = ['cael', 'torra', 'pip', 'aldous', 'iri'] as const;
+    for (const count of [3, 4, 5]) {
+      const start = newGame({ seed: 1, name: 'Bot', colours: 'lastlight-teal', knights: starters.slice(0, count) });
+      const game = { ...start, house: change({ ...start.house, week: 6 }, { crowns: 10000 }, 'Windfall') };
+      const family = grow(game, PLANS.family), hired = Number(count === 3);
+      expect(family.house.knights).toHaveLength(count + hired);
+      expect(family.hiring.candidates).toHaveLength(game.hiring.candidates.length - hired);
+      expect(grow(game, PLANS.strictFamily)).toBe(game);
+    }
   });
 
   it('stays off the board even after losing a starter', () => {
