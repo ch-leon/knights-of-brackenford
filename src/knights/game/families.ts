@@ -3,7 +3,7 @@
 // for show, in src/knights/ui/daily.ts.
 import type { HouseId } from '../../art/knights';
 import { isPlotId } from '../../art/knights/village/plots';
-import { FAMILIES, FAMILIES_TUNING as T, FAMILY_IDS, FAMILY_WORDS, isFamilyId, type FamiliesState, type FamilyId, type GoneWhy, type Settler } from '../families';
+import { AFFAIR_IDS, FAMILIES, FAMILIES_TUNING as T, FAMILY_IDS, FAMILY_WORDS, isFamilyId, type AffairId, type FamiliesState, type FamilyId, type GoneWhy, type Settler } from '../families';
 import { knightIn, note, SEASON, turnOf } from '../house';
 import { groundOf, plotsOf, type PlotId } from '../land';
 import { WEIGHTS } from '../memory';
@@ -99,6 +99,16 @@ export function settle(game: Game, id: FamilyId, plot: PlotId): Game {
 /** They go back to the barn until the season ends. */
 export const askToWait = (game: Game, id: FamilyId): Game =>
   putOnRecord(set(game, { here: game.families.here.map((s) => (s.id === id ? { ...s, waited: turnOf(game.house) } : s)) }), [{ what: 'refused', by: ours(game), to: ours(game, id), about: 'askPlot', weight: T.wait }]);
+/** Somebody who had gone comes home, to the barn. A season's work earns them land, as it did before. */
+export function comeBack(game: Game, id: FamilyId): Game {
+  if (settlerIn(game, id) || !game.families.gone.some((g) => g.id === id)) return game;
+  return news(set(game, { here: [...game.families.here, { id, since: turnOf(game.house), plot: null }], gone: game.families.gone.filter((g) => g.id !== id) }), FAMILY_WORDS.back(FAMILIES[id]));
+}
+/** This has been settled at court, and may lead to something later. */
+export const settleAffair = (game: Game, id: AffairId, next: string | null): Game => set(game, { told: { ...game.families.told, [id]: { turn: turnOf(game.house), next } } });
+/** A friend has asked for them back, whatever you said. */
+export const askedBack = (game: Game, id: FamilyId): Game => set(game, { askedBack: [...(game.families.askedBack ?? []).filter((o) => o !== id), id] });
+
 /** They go, to whoever will have them. Whoever lives here and liked them, or didn't, remembers it. */
 export function turnAway(game: Game, id: FamilyId, why: GoneWhy): Game {
   if (game.families.gone.some((g) => g.id === id)) return game;
@@ -122,6 +132,7 @@ const isTurn = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 
 const maybe = (v: unknown): boolean => v === undefined || isTurn(v);
 const isSettler = (s: unknown): boolean => isRecord(s) && isFamilyId(s.id) && isTurn(s.since) && (s.plot === null || isPlotId(s.plot)) && maybe(s.settled) && maybe(s.waited);
 const isLeaver = (s: unknown): boolean => isRecord(s) && isFamilyId(s.id) && isTurn(s.since) && isTurn(s.left) && (s.to === null || typeof s.to === 'string') && typeof s.why === 'string';
+const isTold = (v: unknown): boolean => v === undefined || (isRecord(v) && Object.entries(v).every(([id, t]) => (AFFAIR_IDS as readonly string[]).includes(id) && isRecord(t) && isTurn(t.turn) && (t.next === null || typeof t.next === 'string')));
 const once = (all: readonly unknown[]): boolean => new Set(all).size === all.length;
 
 export const families: System<Game, 'families'> = {
@@ -130,7 +141,7 @@ export const families: System<Game, 'families'> = {
   check: (v) => {
     if (!isRecord(v) || !Array.isArray(v.here) || !Array.isArray(v.gone)) return 'nobody knows who lives here';
     const { here, gone } = v as { here: Settler[]; gone: { id: string }[] };
-    return firstProblem([here.every(isSettler), 'a family is missing something'], [gone.every(isLeaver), 'nobody knows where a family went'],
+    return firstProblem([here.every(isSettler), 'a family is missing something'], [gone.every(isLeaver), 'nobody knows where a family went'], [isTold(v.told), 'nobody knows what a family was told'], [v.askedBack === undefined || (Array.isArray(v.askedBack) && v.askedBack.every(isFamilyId)), 'nobody knows who was asked for'],
       [once([...here, ...gone].map((s) => s.id)), 'a family is in two places'], [once(here.flatMap((s) => (s.plot ? [s.plot] : []))), 'two families have one cottage']);
   },
   steps: [{ id: 'families', when: 'season', run: weekOver }],

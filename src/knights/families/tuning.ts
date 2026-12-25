@@ -17,6 +17,21 @@ export const FAMILIES_TUNING = {
   atGate: 1,
   /** How much it matters to them that you gave them land, and that you asked them to wait. */
   land: 3, wait: -1,
+  /** What a family wants, and what they fall out over (affairs.ts). */
+  affairs: {
+    /** Weeks somebody has been here before they ask for anything. Those who want something have a home first. */
+    here: 4,
+    /** Weeks between one family's business and the next. A chapter that follows from what you said doesn't wait. */
+    gap: 2,
+    /** Weeks until something comes back, and up to how many more. */
+    later: 10, spread: 10,
+    /** What an answer costs, in shares of a week's wages, and the least it can be. */
+    pay: 0.1, least: 6,
+    /** How keen each is to be seen, next to a stranger at the gate, who is 1: something that has come back, a quarrel, a wish, and asking for a friend. */
+    pull: { later: 1.4, quarrel: 0.8, wish: 0.6, home: 0.7 },
+  },
+  /** A family you sent away, once they have been gone this many weeks and a friend still lives here: what it costs to fetch them, in the shares above, or in renown if somebody goes at night. */
+  comeHome: { after: 14, pay: 3, renown: -2, remembers: 2 },
   /** Weeks until you hear how somebody you turned away is getting on. */
   hear: 4,
 } as const;

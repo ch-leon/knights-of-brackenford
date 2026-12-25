@@ -1,6 +1,6 @@
 # Land and villagers
 
-The land round the village, who holds it, and the people who live on it. Pieces 1 to 3 are built. The rest is the
+The land round the village, who holds it, and the people who live on it. Pieces 1 to 3 and 5 are built. The rest is the
 agreed plan for the first version. Every number and name is Draft, for the bots to correct.
 
 | Piece | Issue | State |
@@ -9,7 +9,7 @@ agreed plan for the first version. Every number and name is Draft, for the bots 
 | 2. Plots | #183 | Built |
 | 3. Families at home | #184 | Built |
 | 4. Food, dues and moods | #185 | Next |
-| 5. Families at court | #186 | Next, beside 4 |
+| 5. Families at court | #186 | Built |
 | 6. What they bring | #187 | After 4, 5 and #174 |
 | 7. Balance | #188 | After 6 |
 
@@ -90,7 +90,9 @@ Seventeen families, one of them Hobb's. He is on his acre from the first day, an
 | `src/knights/families/content.ts` | **Everything about each family:** words, faces, clothes, the ground they need, friends, door and yard. To change one, change it here |
 | `src/knights/families/tuning.ts`, `words.ts` | The numbers, and what the game says about any of them |
 | `src/knights/game/families.ts` | The rules, and their part of the save: `game.families` |
-| `src/knights/game/matters/families.ts` | What they ask at court |
+| `src/knights/game/matters/families.ts` | What they ask at court: work, shelter and land |
+| `src/knights/families/affairs.ts` | **Everything families want or fall out over once they live here:** what they say, your answers, and what each leads to |
+| `src/knights/game/matters/affairs.ts` | When each comes up, what it costs, and what is written down |
 | `src/art/knights/village/homes.ts`, `villagers.ts` | Cottages, yards and the barn. People, animals and the cart |
 | `src/knights/ui/daily.ts` | What they do all day. Only for show: it reads the game and never changes it |
 
@@ -115,6 +117,27 @@ Seventeen families, one of them Hobb's. He is on his acre from the first day, an
 - **Speed.** Twelve families took 3.5 thousandths of a second of script a frame at the usual zoom, against 2.6 before
   there were any, and 6.0 against 4.8 zoomed right out. The whole frame took as long as before, because pictures no longer
   carry empty space round them (`trimmed`). That was Chrome, slowed four times. No real phone has been timed.
+
+## Wants and quarrels
+
+Once families live here they come to court about each other, and about you. They share the one village place a week.
+
+| What | How many | When |
+|---|---|---|
+| **A quarrel** between two who can't stand each other | 8, one for each pair | Both have been here four weeks |
+| **Something they want** | 17, one each | Four weeks in, once they have a home |
+| **What came of it** | 36 of those answers and silences lead to one of 23 later scenes | 10 to 20 weeks after you answered |
+| **Asking for a friend back** | Once for each family you sent away | 14 weeks after they went |
+
+- **Both sides remember whose side you took.** Paying for peace costs a share of a week's wages, so it never becomes small change.
+- **The loser comes back.** Tell the Tulls that the dam is only one small pond, and one night it bursts. Say nothing, and it goes the way of whoever minds least.
+- **Some quarrels can end with one of them gone.** The button says who takes them in, who will mind and who will be glad. It is always the last answer.
+- **Nothing comes up twice.** `game.families.told` holds what was settled, when, and the chapter it leads to.
+- **To add one:** an entry in `AFFAIRS`, and its name in `MATTER_NAMES`. Tests check that every chapter fits a phone, costs something and can be reached.
+  A chapter's id is in saves, so it never changes.
+
+A sensible house meets 4 of these in its first four seasons and 13 in ten, and 4 or 5 come back. Nobody is at court in 32% of weeks, as before.
+That is 40 bot houses over four seasons and 8 over ten.
 
 ## Saves
 

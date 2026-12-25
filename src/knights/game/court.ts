@@ -1,7 +1,7 @@
 // src/knights/game/court.ts — the morning court: up to three people who come to see you after the week's paper. This
 // picks them, puts a price on every answer, and does what you chose. What they come about is in matters/.
 import { COURT, COURT_WORDS, MATTER_NAMES, VILLAGERS, type MatterId, type VillagerId } from '../court';
-import { FAMILIES, isFamilyId, type FamilyId } from '../families';
+import { FAMILIES, FAMILY_WORDS, isFamilyId, type FamilyId } from '../families';
 import { change, knightIn, letGo, note, send, turnOf, type HouseKnight } from '../house';
 import { WEIGHTS } from '../memory';
 import { diceFor } from '../quests/dice';
@@ -85,7 +85,7 @@ export const rememberedBy = (game: Game, marks: readonly Mark[] = []): string =>
 export function priceOf(game: Game, a: Answer): { does: readonly string[]; remembers: string | null } {
   const by = (n: number | undefined, what: string): string[] => (n ? [`${n > 0 ? '+' : '\u2212'}${Math.abs(n)} ${what}`] : []);
   const away = a.away?.who.map((id) => knightIn(game.house, id)?.name ?? '').join(' and '), who = rememberedBy(game, a.marks);
-  return { does: [...by(a.crowns, 'crowns'), ...by(a.renown, 'renown'), ...(away ? [COURT_WORDS.away(away)] : []), ...(a.leaves ? goesText(game, a.leaves.who) : []), ...(a.promise ? [COURT_WORDS.word] : []), ...(a.more ? [a.more] : [])], remembers: who ? COURT_WORDS.remembers(who) : null };
+  return { does: [...by(a.crowns, 'crowns'), ...by(a.renown, 'renown'), ...(away ? [COURT_WORDS.away(away)] : []), ...(a.leaves ? goesText(game, a.leaves.who) : []), ...(a.promise ? [COURT_WORDS.word] : []), ...(a.more ? [a.more] : [])], remembers: who ? COURT_WORDS.remembers(FAMILY_WORDS.up(who)) : null };
 }
 
 /** Who leaves, and what that does to everybody who looks up to them. */

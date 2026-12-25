@@ -1,9 +1,10 @@
 // src/knights/game/matters/village.ts — small matters from the village. Nobody will ever call them important, but one of
 // your knights is always in the middle of it, and they remember who you backed.
 import type { VillagerId } from '../../court';
+import { isFamilyId } from '../../families';
 import { rating } from '../../tourney';
 import { atHome } from '../../house';
-import { ignored, no, pickHome, PRICES, sided, the, yes, type Matter } from './matter';
+import { ignored, no, pickHome, PRICES, sided, the, yes, type Mark, type Matter } from './matter';
 
 /** One of yours has done something. Pay for it, make them put it right, or stand by them. */
 interface Complaint {
@@ -18,13 +19,14 @@ const complaint = (c: Complaint): Matter => ({
   id: c.id, silly: true,
   callers: (game) => { const about = pickHome(game, c.id, 1); return about.length ? [{ who: c.who, about }] : []; },
   scene(game, { about: [id] }) {
-    const { name } = the(game, id);
+    // Farmer Hobb is one of the families, and remembers it as they do.
+    const { name } = the(game, id), farmer = (how: (...who: string[]) => Mark): Mark[] => (isFamilyId(c.who) ? [how(c.who)] : []);
     return {
       says: c.says(name),
       answers: [
         { say: c.pay[0], crowns: -c.crowns, then: c.pay[1](name) },
-        { say: c.mend[0](name), renown: PRICES.mended, away: { who: [id!], title: c.mend[1] }, marks: [no(id!)], then: c.mend[2](name) },
-        { say: c.back[0](name), renown: -PRICES.backed, marks: [yes(id!)], then: c.back[1](name) },
+        { say: c.mend[0](name), renown: PRICES.mended, away: { who: [id!], title: c.mend[1] }, marks: [no(id!), ...farmer(yes)], then: c.mend[2](name) },
+        { say: c.back[0](name), renown: -PRICES.backed, marks: [yes(id!), ...farmer(no)], then: c.back[1](name) },
       ],
       never: { warning: 'The village will think less of you.', then: c.never, renown: -PRICES.backed },
     };
