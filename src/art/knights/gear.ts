@@ -1,7 +1,7 @@
 // src/art/knights/gear.ts — what they carry: weapons, shields, the lance, the banner, emblems.
 // Held things are drawn along +x from the grip at (0, 0); body.ts turns them to the pose's aim.
 import { clothOver } from './arms';
-import type { Brush } from './brush';
+import type { Brush, Vec } from './brush';
 import { CREAM, GOLD, IRON, LEATHER, STEEL, WOOD, type Livery } from './palette';
 import type { Emblem, LanceKind, Shield, Weapon } from './roster';
 
@@ -86,9 +86,21 @@ export function trimmed(b: Brush, c: Livery, made: 1 | 2, glint: readonly [numbe
   b.stamp(null);
 }
 
+export const lanceReach = (base: number, kind?: LanceKind): number => base + (kind === 'long' ? 13 : kind === 'oak' ? -5 : 0);
+
+/** Foreshorten the lowered shaft from its actual grip to a point on the receiving gear. */
+export function drawAimedLance(b: Brush, c: Livery, hand: Vec, tip: Vec, kind?: LanceKind, made?: 1 | 2): void {
+  const dx = tip[0] - hand[0], dy = tip[1] - hand[1];
+  b.at(hand[0], hand[1], Math.atan2(dy, dx) * 180 / Math.PI, () => shaft(b, c, Math.hypot(dx, dy), kind, made));
+}
+
 /** Barber-striped in house colours, with a steel hand guard. */
 export function drawLance(b: Brush, c: Livery, base: number, kind?: LanceKind, made?: 1 | 2): void {
-  const length = base + (kind === 'long' ? 13 : kind === 'oak' ? -5 : 0), fat = kind === 'oak' ? 1.75 : kind === 'long' ? 0.85 : 1.1;
+  shaft(b, c, lanceReach(base, kind), kind, made);
+}
+
+function shaft(b: Brush, c: Livery, length: number, kind?: LanceKind, made?: 1 | 2): void {
+  const fat = kind === 'oak' ? 1.75 : kind === 'long' ? 0.85 : 1.1;
   b.limb(WOOD, [-15, 0], [5, 0], 2, 1.7); b.stamp();
   const at = (x: number): number => (2.9 - 1.9 * ((x - 6) / (length - 6))) * fat;
   for (let x = 6, i = 0; x < length - 4; x += 6, i++) {
@@ -140,9 +152,15 @@ const RIMS: Readonly<Record<Shield, readonly number[]>> = {
   round: [-8, 0, -6, -6, 0, -8, 6, -6, 8, 0, 6, 6, 0, 8, -6, 6, -8, 0],
   buckler: [-7, 0, -5, -5, 0, -7, 5, -5, 7, 0, 5, 5, 0, 7, -5, 5, -7, 0],
 };
-export function drawShield(b: Brush, shield: Shield, c: Livery, emblem: Emblem, made?: 1 | 2): void {
+export function drawShield(b: Brush, shield: Shield, c: Livery, emblem: Emblem, made?: 1 | 2, cracked = false): void {
   plainShield(b, shield, c, emblem);
   if (made) trimmed(b, c, made, [-4, -6], RIMS[shield], ...(made === 2 ? [[-1.5, 0, 1.5, 0], [0, -1.5, 0, 1.5]] : []));
+  if (cracked) {
+    b.line(CREAM[3], 3, -6, 0, -1, 3, 0, 0, 6);
+    b.line(IRON[0], 2, -6, -1, -1, 2, 0, -1, 6);
+    b.line(IRON[0], -1, -1, -5, 1);
+    b.stamp(null);
+  }
 }
 function plainShield(b: Brush, shield: Shield, c: Livery, emblem: Emblem): void {
   switch (shield) {

@@ -11,7 +11,7 @@ import { REACH } from './gear';
 import { drawHorse, seatAt } from './horse';
 import { dressed, type Pattern } from './arms';
 import type { HouseId } from './palette';
-import { fidget, poseAt, SLASH_ARC } from './pose';
+import { contactKey, type ContactPose, fidget, poseAt, SLASH_ARC } from './pose';
 import { figureKey, figureOf, type Coat, type Emblem, type Figure, type Someone } from './roster';
 
 export type Mode = 'foot' | 'mounted';
@@ -23,7 +23,7 @@ export const SIZES: Readonly<Record<Mode, Size>> = {
   mounted: { w: 184, h: 140, x: 80, y: 132 },
 };
 
-export interface SpriteSpec {
+export interface SpriteSpec extends ContactPose {
   knight: Someone;
   house: HouseId;
   state: State;
@@ -42,7 +42,7 @@ export interface SpriteSpec {
 }
 
 export function spriteKey(s: SpriteSpec): string {
-  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.step !== undefined ? `-step${s.step}` : ''}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
+  return `knight-${figureKey(s.knight)}-${s.house}-${s.mode}-${s.state}-${wrapFrame(s.state, s.frame)}${s.step !== undefined ? `-step${s.step}` : ''}${contactKey(s)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
 }
 
 /** Paint a frame. Sixty or so parts, so callers that animate should cache by spriteKey(). */
@@ -52,11 +52,17 @@ export function knightFrame(s: SpriteSpec): PixelBuffer {
 
 /** The same frame for anyone with a look and a horse, such as a knight for hire. */
 export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): PixelBuffer {
+  return measuredFigure(knight, s).pixels;
+}
+
+export function measuredFigure(knight: Figure, s: Omit<SpriteSpec, 'knight'>) {
   const size = SIZES[s.mode], colours = dressed(s.house, knight.look.pattern);
   const mounted = s.mode === 'mounted', f = wrapFrame(s.state, s.frame);
   // Dust, streaks and blade trails go on their own layer behind the figure, so faces stay clear.
   const b = new Brush(size.w, size.h, size.x, size.y), back = new Brush(size.w, size.h, size.x, size.y);
   const tic = mounted && s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, mounted);
+  if (s.tip) pose.tip = s.tip;
+  if (s.cracked) pose.cracked = true;
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
@@ -91,7 +97,7 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
     drawSparkles(b, [[-26, top + 6], [27, top], [31, top + 20], [-30, top + 26]], f);
   }
   back.out.blit(b.out);
-  return back.out;
+  return { pixels: back.out, anchors: at };
 }
 
 /** A horse on its own, in the same frame as a mounted knight. Without a house it wears only a saddle. */

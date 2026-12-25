@@ -5,6 +5,8 @@ import type { CompetitionId } from '../tourney/content';
 import type { JoustMatch, Side } from '../../match/joust';
 import { css } from './backdrop';
 import { GOLD } from '../../art/knights/palette';
+import { contactKey, type ContactPose } from '../../art/knights/pose';
+import type { Contacts } from './impact';
 import type { Particles } from './particles';
 import { stanceAt } from '../../art/knights/horse';
 import { facing, motionTime, riderAt, type RiderAt, type Script } from './script';
@@ -26,18 +28,18 @@ export function castOf({ riders }: JoustMatch, figures: Cast['figures'], field: 
   return { figures, field, houses: { left: house('left'), right: house('right') } };
 }
 /** How the lance and the rider are after the hit, or what they give away before it. */
-export interface Worn { step?: number; snapped?: boolean; jolted?: boolean; fidget?: Fidget; nerves?: Nerves }
+export interface Worn extends ContactPose { step?: number; snapped?: boolean; jolted?: boolean; fidget?: Fidget; nerves?: Nerves }
 /** Where the camera looks, in the view's own world pixels, and how many of them fit above that point. */
 export interface Shot { x: number; y: number; tall: number }
 /** The world canvas: its size, and where the world's (0, 0) falls on it. */
-export interface Plate { ctx: CanvasRenderingContext2D; w: number; h: number; ox: number; oy: number; shot: Shot }
+export interface Plate { ctx: CanvasRenderingContext2D; w: number; h: number; ox: number; oy: number; shot: Shot; hits: Contacts; alpha: number }
 export interface Moment {
   riders: Readonly<Record<Side, RiderAt>>;
   /** The crowd's beat. */
   beat: 0 | 1;
   bits: Particles;
-  /** The star where the lances meet, while it lasts. `at` is along the lane. */
-  burst: { at: number; size: number } | null;
+  /** From the last beat of aiming through recoil. Zero on the last held frame. */
+  burst: { sinceRelease: number } | null;
 }
 
 export interface JoustView {
@@ -53,7 +55,7 @@ export interface JoustView {
   shootWaiting(t: number, opening: boolean, still: boolean): Shot;
   /** Dust off the hooves, and off a rider who has just landed. */
   kickUp(bits: Particles, side: Side, r: RiderAt, landing: boolean): void;
-  impact(bits: Particles, s: Script): void;
+  contacts(s: Script): Contacts;
   party(bits: Particles, s: Script, t: number, winner: Side): void;
   paint(p: Plate, m: Moment): void;
 }
@@ -62,10 +64,19 @@ export interface JoustView {
 export const wornBy = (r: RiderAt): Worn => ({ ...(r.step !== undefined ? { step: r.step } : {}), ...(r.snapped && r.state !== 'cheer' ? { snapped: true } : {}), ...(r.jolted ? { jolted: true } : {}), ...(r.fidget ? { fidget: r.fidget } : {}), ...(r.nerves ? { nerves: r.nerves } : {}) });
 
 /** What a view keeps a rider's picture under. A new cast empties the shelf, so the side is enough to say who. */
-export const riderKey = (side: Side, state: State, frame: number, w: Worn): string => `${side}-${state}-${frame}${w.step !== undefined ? `-step${w.step}` : ''}${w.snapped ? '-snapped' : ''}${w.jolted ? '-jolted' : ''}${w.fidget ? `-${w.fidget}` : ''}${w.nerves ? `-${w.nerves}` : ''}`;
+export const riderKey = (side: Side, state: State, frame: number, w: Worn): string => `${side}-${state}-${frame}${w.step !== undefined ? `-step${w.step}` : ''}${contactKey(w)}${w.snapped ? '-snapped' : ''}${w.jolted ? '-jolted' : ''}${w.fidget ? `-${w.fidget}` : ''}${w.nerves ? `-${w.nerves}` : ''}`;
 
-/** The white star where the lances meet. */
-export function drawBurst(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
+/** One shared flash envelope even when both lances land. */
+export function drawBurst(ctx: CanvasRenderingContext2D, ox: number, oy: number, hits: Contacts, alpha: number): void {
+  if (!alpha) return;
+  ctx.globalAlpha = alpha;
+  for (const { x, y, outcome } of Object.values(hits)) {
+    star(ctx, ox + x, oy + y, outcome === 'glance' ? 7 : outcome === 'unhorse' ? 15 : 11);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, size: number): void {
   for (const [r, color] of [[size, css(GOLD[3])], [size * 0.62, '#ffffff']] as const) {
     ctx.fillStyle = color;
     for (let row = -Math.floor(r); row <= r; row++) {
