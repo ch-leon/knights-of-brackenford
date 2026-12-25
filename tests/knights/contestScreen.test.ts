@@ -1,9 +1,11 @@
 // The odd contests as a game screen (src/knights/contest/screen): who it takes, what it reports, and picking up part way.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { figureKey, HOUSE_IDS } from '../../src/art/knights';
+import { figureKey, HOUSE_IDS, wearing } from '../../src/art/knights';
 import { CONTEST_IDS, contestOver, MOVES, playRound, prospect, ranking, startContest, type Contest, type ContestId, type Move } from '../../src/knights/contest';
 import { openContest, type ContestScreen, type ContestScreenOptions } from '../../src/knights/contest/screen';
-import { flight, meal } from '../../src/knights/contest/screen/acting';
+import { poet } from '../../src/knights/contest/screen/recital';
+import { trickShot } from '../../src/knights/contest/screen/trickShot';
+import { flight, meal, reading, shot } from '../../src/knights/contest/screen/acting';
 import { FILM, filmOf, shownAt } from '../../src/knights/contest/screen/film';
 import { ContestStage, type Pose } from '../../src/knights/contest/screen/stage';
 import { CONTEST_CSS } from '../../src/knights/contest/screen/style';
@@ -157,7 +159,7 @@ describe('the film', () => {
 
 describe('the pie table and the saddle', () => {
   const pose = (move: Move, at: number, mishap = false, strain = 0): Pose => ({
-    act: { move, at, mishap }, cue: null, strain, out: false, fell: false, scored: false, lead: 0, won: false,
+    act: { move, at, mishap }, last: null, cue: null, strain, out: false, fell: false, scored: false, lead: 0, won: false,
   });
 
   it('holds a pinch, takes two scoops, or lifts the whole pie, no matter how it ends', () => {
@@ -219,6 +221,66 @@ describe('the pie table and the saddle', () => {
     }
     expect(s.phase()).toBe('after');
     expect(s.contest()).toEqual(after);
+  });
+});
+
+describe('the poetry audience and the Hat Shoot targets', () => {
+  function staged(id: 'poetry' | 'hats', move: Move, seed: number) {
+    const game = openLab({ contest: id, knight: id === 'poetry' ? 'pip' : 'cael', seed });
+    const film = filmOf(currentContest(game)!, makeMove(game, move).contest), { cue, turn } = film.beats[0]!;
+    return (at: number): Pose => ({
+      act: { move, at, mishap: turn.mishap }, last: null, cue, strain: 0,
+      out: false, fell: false, scored: false, lead: 0, won: false,
+    });
+  }
+
+  it('holds the room until the line lands and throws a turnip only for the recorded turnip', () => {
+    for (const [move, seed, response] of [
+      ['safe', 12, 'moon'], ['solid', 12, 'pause'], ['bold', 12, 'cheers'],
+      ['safe', 16, 'ham'], ['solid', 45, 'heckle'], ['bold', 7, 'mother'], ['bold', 24, 'turnip'],
+    ] as const) {
+      const at = staged('poetry', move, seed);
+      for (const calm of [true, false]) {
+        expect(reading(at(FILM.lands - 0.001), calm)).toMatchObject({ response: null, flub: false });
+        expect(reading(at(FILM.lands), calm)).toMatchObject({ response, flub: seed !== 12 });
+      }
+      expect(reading(at(0.45), true)).toEqual(reading(at(0.81), true));
+    }
+  });
+
+  it('aims at separate rows and keeps the correct hats on every miss', () => {
+    const near = shot(staged('hats', 'safe', 12)(0.2), false);
+    const far = shot(staged('hats', 'solid', 12)(0.2), false);
+    expect(far.x).toBeGreaterThan(near.x);
+    expect(far.y).toBeLessThan(near.y);
+    for (const [move, seed, response] of [
+      ['safe', 105, 'root'], ['solid', 9, 'fence'], ['bold', 1, 'judge'], ['bold', 6, 'crack'],
+    ] as const) {
+      const at = staged('hats', move, seed);
+      for (const calm of [true, false]) {
+        expect(shot(at(0.25), calm)).toMatchObject({ back: move === 'bold', hit: false, response: null, fly: 0 });
+        expect(shot(at(0.72), calm)).toMatchObject({ hit: false, response, fly: 0 });
+      }
+    }
+    for (const [move, seed, count] of [['safe', 12, 1], ['solid', 3, 2], ['bold', 12, 3]] as const) {
+      const at = staged('hats', move, seed);
+      expect(shot(at(FILM.lands - 0.001), false)).toMatchObject({ count, hit: false, fly: 0 });
+      expect(shot(at(FILM.lands), false)).toMatchObject({ count, hit: true });
+      expect(shot(at(0.65), false).fly).toBeGreaterThan(0);
+      expect(shot(at(0.45), true)).toEqual(shot(at(0.81), true));
+    }
+  });
+
+  it('draws a generated face and a trophy hat without changing either', () => {
+    const recruit = figures[me.id]!, prize = wearing(recruit, { headgear: 'antlers', house: 'emerald', metal: 'silver' });
+    const ink = new Set<string>(), pose = staged('hats', 'bold', 12);
+    for (const who of [recruit, prize]) {
+      const original = JSON.stringify(who);
+      for (const move of MOVES) ink.add(poet(who, move, 2, null, false, 0).art.data.join());
+      for (const time of [0.2, 0.8]) ink.add(trickShot(who, shot(pose(time), false), true, 0).art.data.join());
+      expect(JSON.stringify(who)).toBe(original);
+    }
+    expect(ink.size).toBe(10);
   });
 });
 

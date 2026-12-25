@@ -14,7 +14,7 @@ import { dye } from '../../../labs/art/chibi/ink';
 
 /** A picture and the point in it that stands on the spot. */
 export interface Prop { art: PixelBuffer; x: number; y: number }
-const paint = (w: number, h: number, x: number, y: number, draw: (b: Brush) => void): Prop => {
+export const paint = (w: number, h: number, x: number, y: number, draw: (b: Brush) => void): Prop => {
   const b = new Brush(w, h, x, y);
   draw(b); b.stamp();
   return { art: b.out, x, y };
@@ -49,7 +49,7 @@ export const table = (cloth: Ramp): Prop => paint(TABLE.w, TABLE.h, 0, 0, (b) =>
 });
 
 /** Keep the rider's real armour and colours. Both hands are needed here. */
-function freeHands(who: Figure): Figure {
+export function freeHands(who: Figure): Figure {
   const { shield: _shield, ...look } = who.look;
   return { ...who, look };
 }
@@ -211,20 +211,13 @@ export const hat = (kind: Hat): Prop => paint(28, 22, 14, 18, (b) => {
 export const CROWN = 40;
 export const scarecrow = (coat: Ramp): Prop => paint(48, 58, 24, 54, (b) => {
   b.limb(WOOD, [0, 0], [0, -30], 1.6); b.stamp();
-  b.limb(WOOD, [-17, -22], [17, -22], 1.4); b.stamp();
+  b.limb(WOOD, [-14, -22], [14, -22], 1.4); b.stamp();
   b.poly(coat, (x) => (x < -2 ? 3 : 2), -6, -26, 6, -26, 9, -7, 5, -9, 1, -6, -4, -9, -9, -7); b.stamp();
-  for (const s of [-1, 1]) { b.limb(coat, [s * 5, -23], [s * 13, -22], 3.4, 3); b.stamp(); b.limb(GOLD, [s * 15, -22], [s * 19, -19], 1.4, 0.7); b.stamp(); }
+  for (const s of [-1, 1]) { b.limb(coat, [s * 5, -23], [s * 13, -22], 3.4, 3); b.stamp(); b.limb(GOLD, [s * 13, -22], [s * 15, -19], 1.4, 0.7); b.stamp(); }
   b.ball(TURNIP, 0, -32, 7, 7); b.stamp();
   b.dot(TURNIP[0], -3, -33); b.dot(TURNIP[0], 2, -33); b.line(TURNIP[0], -3, -29, 0, -28, 3, -29); b.stamp(null);
 });
 
-export const bow = (): Prop => paint(18, 40, 6, 20, (b) => {
-  b.limb(WOOD, [0, -16], [6, -6], 1.2, 1.6); b.limb(WOOD, [6, -6], [6, 6], 1.6); b.limb(WOOD, [6, 6], [0, 16], 1.6, 1.2); b.stamp();
-  b.line(CREAM[3], 0, -16, 0, 16); b.stamp(null);
-});
-export const arrow = (): Prop => paint(26, 9, 13, 4, (b) => {
-  b.line(WOOD[3], -10, 0, 9, 0); b.line(EMBER[1], -11, -1, -7, -1); b.line(EMBER[1], -11, 1, -7, 1); b.line(STEEL[3], 9, -1, 11, 0); b.line(STEEL[3], 9, 1, 11, 0); b.stamp();
-});
 export const turnip = (): Prop => paint(22, 24, 11, 14, (b) => {
   b.limb(LEAF, [0, -5], [-4, -11], 1.6, 0.8); b.limb(LEAF, [0, -5], [4, -11], 1.6, 0.8); b.stamp();
   b.ball(TURNIP, 0, 0, 7, 6.5); b.stamp();
@@ -240,6 +233,8 @@ const SIGNS = {
   laugh: ['.ooooo.', 'oyyyyyo', 'oyoyoyo', 'oyyyyyo', 'oyoooyo', 'oyyyyyo', '.ooooo.'],
   shock: ['ooooo', 'orrro', 'orrro', 'orrro', 'orrro', 'ooooo', 'orrro', 'orrro', 'ooooo'],
   star: ['...o...', '..oyo..', 'oooyooo', 'oyyyyyo', '.oyyyo.', 'oyyoyyo', 'ooo.ooo'],
+  question: ['.ooooo.', 'owwwwwo', 'oo..owo', '...owo.', '..owo..', '..ooo..', '.......', '..owo..'],
+  moon: ['..ooo..', '.oyo...', 'oyo....', 'oyo....', 'oyyo..o', '.oyyyyo', '..oooo.'],
   sleep: ['ooooooooo', 'owwwwwwwo', 'oooooowwo', '...oowwo.', '..owwoo..', '.owwooooo', 'owwwwwwwo', 'ooooooooo'],
 } as const;
 export type Sign = keyof typeof SIGNS;
