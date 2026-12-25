@@ -25,7 +25,10 @@ const integer = (name: string, fallback: number, min = 1) => {
 const houses = integer('SUPPORT_HOUSES', 1), seasons = integer('SUPPORT_SEASONS', 10), from = integer('SUPPORT_FROM', 0, 0);
 const plans: Record<string, Plan> = { ...PLANS, fedNeglect: { ...PLANS.neglects, feeds: true } };
 const variants = [['decline', 2], ['now', 2], ['now', 4], ['hard', 2], ['hard', 4]] as const;
-for (const name of (process.env['SUPPORT_PLANS'] ?? 'sensible').split(',')) {
+const selected = (process.env['SUPPORT_PLANS'] ?? 'sensible').split(',');
+if (!Number.isSafeInteger((from + houses - 1) * 7919 + 1)) throw new RangeError('Seed range exceeds integer precision');
+if (new Set(selected).size !== selected.length) throw new Error('Duplicate support plan');
+for (const name of selected) {
   const plan = plans[name];
   if (!plan || !Object.prototype.hasOwnProperty.call(plans, name)) throw new Error('Unknown plan ' + name);
   for (let index = from; index < from + houses; index++) {
