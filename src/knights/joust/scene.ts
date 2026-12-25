@@ -30,13 +30,14 @@ export class JoustScene {
   private t = 0;
   private opening = true;
   private rival: Showing = {};
+  private seed = 0;
   private struck = false;
   private hooves = 0;
   private party = 0;
   private wipe: { at: number; then: (() => void) | null } | null = null;
   private w = 1; private h = 1; private foot = 1; private top = 0; private density = 1;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = DEFAULT_VIEW) { this.view = this.viewOf(view); }
+  constructor(readonly canvas: HTMLCanvasElement, private readonly still: boolean, view: ViewId = DEFAULT_VIEW, private readonly comparing = false) { this.view = this.viewOf(view); }
 
   /** Film time, and the film. */
   get time(): number { return this.t; }
@@ -102,7 +103,7 @@ export class JoustScene {
     for (let f = 0; f < 10; f++) this.queue.unshift(() => view.faller(fallen, f));
     this.queue.unshift(...(view.aftermath?.(fallen) ?? []));
   }
-  private begin(seed: number): void { this.bits.reset(seed); this.struck = false; this.hooves = 0; this.party = 0; }
+  private begin(seed: number): void { this.seed = seed; this.bits.reset(seed); this.struck = false; this.hooves = 0; this.party = 0; }
 
   /** Cut to `then` behind a sweep of cloth. A plain cut under reduced motion. */
   cut(then: () => void): void {
@@ -121,6 +122,29 @@ export class JoustScene {
       if (this.wipe.then && this.wipe.at >= WIPE) { const { then } = this.wipe; this.wipe.then = null; then(); }
       else if (this.wipe.at >= WIPE * 2) this.wipe = null;
     }
+    if (this.comparing && this.script) this.compareAt(this.t + ms);
+    else this.advance(ms);
+  }
+
+  /** The lab runs loose effects on the same 10 ms boundaries on a slow phone, on replay
+   * and when seeking. Riders and camera still follow the exact film clock. */
+  private compareAt(to: number): void {
+    const step = 10;
+    this.t -= this.t % step;
+    while (this.t + step <= to) this.advance(step);
+    this.t = to;
+  }
+
+  /** Rebuild only the picture. No new pass, curtain, sound or sprite warm-up. */
+  seek(ms: number): void {
+    if (!this.script || this.cutting || !Number.isFinite(ms)) return;
+    this.wipe = null;
+    this.begin(this.seed);
+    this.t = 0;
+    this.compareAt(Math.max(0, Math.min(ms, this.script.length)));
+  }
+
+  private advance(ms: number): void {
     const s = this.script, before = s ? motionTime(s, this.t) : this.t;
     this.t += ms;
     const moved = (s ? motionTime(s, this.t) : this.t) - before;
@@ -149,7 +173,12 @@ export class JoustScene {
     const zoom = Math.min(Math.max(80, this.foot - this.top) / cam.tall, this.w / (cam.tall * SHAPE));
     // Two spare pixels, so the part-pixel left over from the camera can slide at full resolution.
     const w = Math.ceil(this.w / zoom) + 2, h = Math.ceil(this.h / zoom) + 2;
-    if (this.world.width < w || this.world.height < h) { this.world.width = Math.max(w, this.world.width); this.world.height = Math.max(h, this.world.height); }
+    // WebKit rounds sampled pixels differently depending on the backing size. In the lab,
+    // size from this shot alone in chunks to avoid reallocating each frame of a zoom.
+    const width = this.comparing ? Math.ceil(w / 128) * 128 : Math.max(w, this.world.width);
+    const height = this.comparing ? Math.ceil(h / 64) * 64 : Math.max(h, this.world.height);
+    if (this.world.width !== width) this.world.width = width;
+    if (this.world.height !== height) this.world.height = height;
     ctx.imageSmoothingEnabled = false;
     const wantX = this.w / zoom / 2 - cam.x + shake.x, wantY = this.foot / zoom - cam.y + shake.y, ox = Math.ceil(wantX), oy = Math.ceil(wantY);
 

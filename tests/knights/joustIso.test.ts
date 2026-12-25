@@ -82,6 +82,30 @@ describe('one film, two cameras', () => {
     }
   });
 
+  it('rebuilds the same dust and impact after seeking either way, regardless of frame cadence', () => {
+    const scene = new JoustScene(fakeCanvas() as HTMLCanvasElement, false, 'iso', true);
+    const m = fall();
+    scene.dress(m, { left: KNIGHTS.torra, right: KNIGHTS.bram }); scene.play(m);
+    const read = vi.fn();
+    vi.spyOn(IsoView.prototype, 'paint').mockImplementation((_p, { bits }) => {
+      bits.draw({ fillRect: read } as unknown as CanvasRenderingContext2D, 0, 0, ['dust', 'spark', 'splinter']);
+    });
+    const picture = () => { read.mockClear(); scene.draw(); return read.mock.calls; };
+    const contact = scene.film!.contact;
+    scene.tick(1050, 16);
+    const charging = picture();
+    expect(charging.length).toBeGreaterThan(0);
+    for (let left = contact - scene.time; left > 0; left -= 17) scene.tick(Math.min(17, left), 17);
+    const impact = picture();
+    expect(impact.length).toBeGreaterThan(charging.length);
+    scene.seek(4600); scene.seek(1050);
+    expect(picture()).toEqual(charging);
+    scene.seek(contact);
+    expect(picture()).toEqual(impact);
+    scene.seek(0);
+    expect(picture()).toEqual([]);
+  });
+
   it('carries straight on when the camera is changed mid-pass', () => {
     const iso = watch(IsoView), scene = open('side');
     scene.tick(1800, 16);

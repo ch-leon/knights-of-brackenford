@@ -12,7 +12,7 @@ import { css } from './backdrop';
 import { plate, tap } from './hud';
 import { JoustScene } from './scene';
 import { gearPops, gearSummary, type GearPop } from './gearTalk';
-import { openCalls, type Script } from './script';
+import { landingTime, openCalls, type Script } from './script';
 import { JOUST_CSS } from './style';
 import { lesson, showing } from './tells';
 import type { ViewId } from './view';
@@ -33,6 +33,19 @@ export interface JoustAudio {
   ready(): void;
   /** The screen has closed. */
   leave(): void;
+}
+
+/** Read and move the film of the last resolved pass. Only the lab requests this. */
+export interface FilmControls {
+  readonly script: Script | null;
+  readonly time: number;
+  readonly landing: number | null;
+  readonly held: boolean;
+  match(): JoustMatch;
+  pause(): void;
+  resume(): void;
+  seek(ms: number): void;
+  replay(): void;
 }
 
 export interface JoustScreenOptions {
@@ -56,6 +69,8 @@ export interface JoustScreenOptions {
   view?: ViewId;
   /** Print what the rival gives away, as well as showing it. Off unless told otherwise; tellsInWords() has the rule. A screen reader always gets the words. */
   words?: boolean;
+  /** Follow the picture in the development lab. */
+  inspect?(film: FilmControls): void;
   /** Extra buttons either end of the scoreboard. */
   tools?: { start?: readonly Node[]; end?: readonly Node[] };
 }
@@ -133,7 +148,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const endings = o.endings.map(({ label, act }, i) => tap(label, () => { if (phase === 'after' && !scene.cutting) act(match); }, i === o.endings.length - 1 ? { class: 'jl-go' } : {}));
   const afterDock = el('div', { class: 'jl-dock jl-after' }, why, el('div', { class: 'jl-buttons' }, again, onward, ...endings));
 
-  const canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, o.view);
+  const canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'jl-stage' }, canvas), scene = new JoustScene(canvas, still, o.view, !!o.inspect);
   const root = el('main', { class: 'jl' }, stage, head, spoken, el('div', { class: 'jl-foot' }, caller, callDock, rideDock, afterDock)), style = el('style', { text: JOUST_CSS });
 
   // ── The joust ────────────────────────────────────────────────────────────
@@ -148,7 +163,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     const now = { left: bare('left'), right: bare('right') };
     if (SIDES.some((s) => now[s] !== figures[s])) { figures = now; dress(); }
   }
-  function wait(): void { dropShields(); before = match; spending = undefined; phase = 'call'; replaying = false; scene.ready(match, match.seed, showing(match, 'right')); o.audio?.ready(); sync(); }
+  function wait(): void { review = 'live'; dropShields(); before = match; spending = undefined; phase = 'call'; replaying = false; scene.ready(match, match.seed, showing(match, 'right')); o.audio?.ready(); sync(); }
   /** What the player could spend now. A knight has one signature move at most. */
   const offered = () => askable(match, 'left')[0];
   function arm(): void {
@@ -166,8 +181,38 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     before = match; match = ridden(match, call, spending, after); geared = gearPops(before, match); roll();
   }
   function roll(): void { phase = 'ride'; scene.play(match); o.audio?.play(scene.film!, match.seed + match.passes.length); sync(); }
-  function replay(): void { if (phase !== 'after' || scene.cutting) return; scene.cut(() => { replaying = true; roll(); }); }
+  function replay(): void {
+    if (phase !== 'after' || scene.cutting) return;
+    if (film) film.replay();
+    else scene.cut(() => { replaying = true; roll(); });
+  }
   function advance(): void { if (phase === 'after' && !match.verdict && !scene.cutting) scene.cut(wait); }
+
+  // Reviewing a pass leaves its HUD up. The Riders panel's pause is separate.
+  // Cancel cues already booked with the audio clock once, then stay silent until the next call.
+  let review: 'live' | 'held' | 'silent' = 'live';
+  function reviewAt(ms: number, hold: boolean): void {
+    if (!scene.film || closed || paused || scene.cutting || !Number.isFinite(ms)) return;
+    if (review === 'live') o.audio?.leave();
+    review = hold ? 'held' : 'silent';
+    scene.seek(ms);
+    phase = scene.time >= scene.film.length ? 'after' : 'ride';
+    last = performance.now();
+    sync();
+    if (wantsSize) resize();
+    scene.draw();
+  }
+  const film: FilmControls | null = o.inspect ? {
+    get script() { return scene.film; },
+    get time() { return scene.time; },
+    get landing() { return scene.film && landingTime(scene.film); },
+    get held() { return review === 'held'; },
+    match: () => match,
+    pause: () => reviewAt(scene.time, true),
+    resume() { if (review === 'held') reviewAt(scene.time, false); },
+    seek: (ms) => reviewAt(ms, true),
+    replay: () => reviewAt(0, false),
+  } : null;
 
   // ── What the screen says ─────────────────────────────────────────────────
   /** Has the pass been settled on screen yet? Until it has, the scoreboard keeps the old score. */
@@ -240,6 +285,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     onward.hidden = verdict !== null;
     for (const b of endings) b.hidden = verdict === null;
     said = ''; speak();
+    if (film) o.inspect!(film);
   }
 
   let band = { top: 82, foot: 290 };
@@ -258,10 +304,11 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     const real = Math.min(100, Math.max(0, now - last)); last = now;
     if (wantsSize) resize();
     const rate = phase === 'call' ? 1 : speed;
-    scene.tick(paused ? 0 : real * rate, real);
-    if (!paused) o.audio?.tick(scene.time, rate);
+    scene.tick(paused || review === 'held' ? 0 : real * rate, real);
+    if (!paused && review === 'live') o.audio?.tick(scene.time, rate);
     if (phase === 'ride' && scene.film && scene.time >= scene.film.length) { phase = 'after'; replaying = false; sync(); }
     speak(); scene.draw();
+    if (film) o.inspect!(film);
   }
 
   const onResize = (): void => { wantsSize = true; };
@@ -286,7 +333,10 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
       scene.cut(() => { match = before = joust; figures = looks; occasion = now; field = at; dress(); wait(); });
       return true;
     },
-    look: (view) => scene.look(view),
+    look(view) {
+      scene.look(view);
+      if (film && phase === 'ride') scene.seek(scene.time);
+    },
     words(on) { wordy = on; sync(); },
     pause(on) { paused = on; sync(); },
     close() {

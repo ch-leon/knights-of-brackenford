@@ -66,6 +66,55 @@ around the same centre on a 76 × 76 canvas so the tip of the plume clears all 1
 Use `#joustlab?left=torra&right=bram&seed=2` and aim high to check Bramble’s eye and
 muzzle at 0.6 seconds. Compare the [equipped riders](armoury.md#checking-the-mounted-art).
 
+## Comparing the same pass in development (#204)
+
+Run `npm run dev`, set the browser to 844 × 390 and open one of these hashes on the local server.
+Reload after changing the hash. Choose **Aim high** on pass one at 1× in Iso. The named riders use
+their current traits and default outfits. These addresses supply no extra kit or signature move.
+
+| Lab hash | Rival call | Score | First pass |
+|---|---|---|---|
+| `#joustlab?left=torra&right=bram&seed=2` | Spur on | 5–0 | Bram falls, Torra wins |
+| `#joustlab?left=iri&right=aldous&seed=2&field=stranger` | Spur on | 5–0 | Aldous falls, Iri wins |
+| `#joustlab?left=iri&right=aldous&seed=15&field=bridge` | Set shield | 2–5 | Iri lands in the river, Aldous wins |
+| `#joustlab?left=torra&right=bram&seed=1&field=grand` | Spur on | 0–2 | Shatter, still riding |
+| `#joustlab?left=torra&right=bram&seed=67&field=pigfair` | Aim high | 0–0 | Miss, still riding |
+
+During or after a pass, tap **Film**. **Hide** folds the controls away without moving the clock.
+The keyboard works with the controls hidden.
+
+| Control | Key | What to look for |
+|---|---|---|
+| Film / Hide | F | Show the clock and controls, or clear them for capture |
+| Pause / Resume | P | Hold the current frame with the scoreboard and caller visible |
+| −1 / +1 | ← / → | Move by 1/60 of a second of film, independent of playback speed |
+| Horse | H | Stride at 0.600 s |
+| Exchange | X | Camera between riders at 1.050 s |
+| Contact | C | Lance tips, burst and score change at 2.700 s |
+| Landing | L | First touch down, 4.560 s normally or 3.340 s with reduced motion. Disabled without a fall |
+| From start | R | Replay the resolved pass from zero, including the score before contact |
+
+A pause, seek or replay silences the rest of this pass. The next fresh call has sound again.
+In the lab, the same scene advances seeded dust and impacts in 10 ms steps, so jumping backwards
+and forwards gives the same picture. The house keeps its usual clock, controls and replay sound.
+There is no film save. Advancing to the next call or changing the bout clears the film.
+
+For a repeatable capture, load each revision in a fresh browser context. Record the first ride
+and then press **R** for a warm replay. Keep the HUD in frame. Repeat with reduced motion set
+**before** loading. Record the revision, hash, input, speed, browser, HUD bounds, frame intervals
+and result alongside the clips in the PR or CI artifact. Check the outcome again if the rules
+change. The house game is the reference for the shipping HUD.
+
+For exact timestamps a browser test can use the same controls directly after the call.
+
+```js
+const film = document.querySelector('.jl').film
+film.seek(1050)                // pauses and draws synchronously, in film milliseconds
+film.seek(film.script.contact)
+if (film.landing !== null) film.seek(film.landing)
+film.replay()
+```
+
 ## Fields
 
 `src/knights/joust/fields/` has one file for each kind of field. Each brings its ground, its crowd and
