@@ -27,6 +27,21 @@ export const FAMILY_WORDS = {
   minds: (badly: readonly Family[], gladly: readonly Family[]): string[] => [...badly.map((f) => `${f.name} will mind`), ...gladly.map((f) => `${f.name} will be glad`)].map(up),
   never: (f: Family, lord: string | null): string => `${f.name} will leave${lord ? ` for ${lord}\u2019s` : ', and nobody else has offered'}.`,
   moved: (f: Family, id: PlotId): string => `By supper there is a frame up on ${plot(id)}, and somebody is arguing about where the door goes. ${up(f.name)} ${has(f)} a home.`,
+  // What they want, what they fall out over, and asking for a friend to come home.
+  noAnswer: (names: readonly string[]): string => `${up(names.join(' and '))} will take it as a no.`,
+  home: {
+    says: (g: Family): string => `${up(g.name)} ${has(g)} written to us. It says they\u2019re very happy there. It says so four times, and somebody else has read it first. Could they come home?`,
+    pay: 'Fetch them. I\u2019ll pay whatever is asked.',
+    payThen: (g: Family): string => `It costs more to get ${g.name} back than it would have to keep them. They sleep in the barn, in the same corner, and nobody mentions it.`,
+    night: (k: string): string => `${k} can go and get them. After dark.`,
+    nightTitle: 'Fetching somebody home after dark',
+    nightThen: (g: Family, k: string): string => `${k} is back before dawn with ${g.name}, a cart, and one chicken that nobody can account for. A letter about the chicken arrives by noon.`,
+    more: 'They start again, in the barn',
+    no: 'They have a home. It isn\u2019t here.',
+    noThen: (f: Family, g: Family): string => `${up(f.name)} ${f.one ? 'says' : 'say'} that\u2019s what the letter will have to say, then. ${up(g.name)} won\u2019t be told who decided it. They will guess.`,
+    never: (f: Family): string => `${up(f.name)} wrote back without you. It was a short letter.`,
+  },
+  back: (f: Family): string => `${up(f.name)} ${has(f)} come home, and ${f.one ? 'is' : 'are'} sleeping in the barn.`,
   // In the week's news.
   came: (f: Family): string => `${up(f.name)} ${has(f)} come to work on your land, and ${f.one ? 'is' : 'are'} sleeping in the barn.`,
   settled: (f: Family, id: PlotId): string => `${up(f.name)} ${has(f)} settled on ${plot(id)}.`,

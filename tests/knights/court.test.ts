@@ -5,6 +5,7 @@ import {
 } from '../../src/knights/game';
 import { add, longTogether } from '../../src/knights/armoury';
 import { COURT, MATTER_NAMES, VILLAGERS, type MatterId } from '../../src/knights/court';
+import { affair, AFFAIR_IDS, FAMILY_IDS } from '../../src/knights/families';
 import { atHome, knightIn, turnOf, whereabouts } from '../../src/knights/house';
 import { involving, record, why } from '../../src/knights/memory';
 import { COMPETITIONS } from '../../src/knights/tourney';
@@ -37,6 +38,9 @@ function withBroken(g: Game): Game {
 }
 /** The Tulls have worked a season, and want land. */
 const withFamily = (g: Game): Game => ({ ...g, families: { ...g.families, here: [...g.families.here, { id: 'tull', since: turnOf(g.house) - 8, plot: null }] } });
+/** Everybody has come and stayed: the Tulls are gone, and the Coles miss them. */
+const withEverybody = (g: Game): Game => { const now = turnOf(g.house); return { ...g, families: { here: FAMILY_IDS.filter((id) => id !== 'tull').map((id) => ({ id, since: 1, plot: id === 'hobb' ? 'hobb' as const : null })), gone: [{ id: 'tull', since: 1, left: Math.max(1, now - 20), to: 'emerald', why: 'noPlot' }] } }; };
+const withTulls = (g: Game): Game => ({ ...withEverybody(g), families: { here: [...withEverybody(g).families.here, { id: 'tull', since: 1, plot: null }], gone: [] } });
 const must = (done: ReturnType<typeof answerAtCourt>): Game => { if (!done.ok) throw new Error(done.message); return done.game; };
 const kinds = (g: Game, id: string): string[] => involving(g.memory, { person: id }).filter((f) => ['granted', 'refused', 'unanswered'].includes(f.what)).map((f) => f.what);
 
@@ -104,14 +108,15 @@ describe('every matter', () => {
     leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], lastSeason: ['cael', ['pip']], contract: ['cael', []], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
     portrait: ['quill', ['cael', 'torra']], wedding: ['joan', ['pip']], gooseBed: ['cael', ['torra']],
     sameHorse: ['cael', ['torra']], smithsTime: ['wat', ['cael', 'torra']],
-    askWork: ['tull', []], askShelter: ['reed', []], askPlot: ['tull', []],
+    askWork: ['tull', []], askShelter: ['reed', []], askPlot: ['tull', []], comeHome: ['cole', ['pip']],
+    ...Object.fromEntries(AFFAIR_IDS.map((id) => [id, [affair(id).first.by, [affair(id).knight ?? 'pip']]])),
   };
   it('has a name for "why?", and no two things share one id', () => {
     expect(MATTERS.map((m) => m.id).sort()).toEqual(Object.keys(MATTER_NAMES).sort());
     for (const id of Object.keys(MATTER_NAMES)) expect(id in COMPETITIONS, id).toBe(false);
   });
   /** Two broken things, a horse somebody loves and one on its last legs: whatever the matter needs to be about. */
-  const stage: Partial<Record<MatterId, (g: Game) => Game>> = { sameHorse: withHorse(1), horseOffer: withHorse(1), oldHorse: withHorse(-100), smithsTime: withBroken, askPlot: withFamily };
+  const stage: Partial<Record<MatterId, (g: Game) => Game>> = { sameHorse: withHorse(1), horseOffer: withHorse(1), oldHorse: withHorse(-100), smithsTime: withBroken, askPlot: withFamily, comeHome: (g) => withEverybody(weeksOn(g, 16)), ...Object.fromEntries(AFFAIR_IDS.map((id) => [id, withTulls])) };
   for (const m of MATTERS) {
     const [who, others] = about[m.id] ?? ['cael', []];
     it(`${m.id}: two or three answers, each with a cost or somebody to remember it, and one an empty purse can give`, () => {

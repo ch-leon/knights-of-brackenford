@@ -6,6 +6,7 @@ import type { Looks } from '../../art/knights/village/villagers';
 import type { YardId } from '../../art/knights/village/homes';
 import type { BuildingId } from '../../art/knights/village/catalogue';
 import type { NeighbourId } from '../neighbours/content';
+import type { AffairId } from './affairs';
 import type { FamilyId } from './content';
 
 /** What somebody spends the day at. The village shows it: src/knights/ui/daily.ts. */
@@ -68,7 +69,7 @@ export interface Settler {
   /** The last turn you asked them to wait another season. */
   waited?: number;
 }
-export type GoneWhy = 'refused' | 'noPlot' | 'unheard';
+export type GoneWhy = 'refused' | 'noPlot' | 'unheard' | 'sentAway';
 export interface Leaver {
   id: FamilyId;
   /** The turn they first came, and the turn they went. */
@@ -82,4 +83,9 @@ export interface FamiliesState {
   /** Everybody on your land, first come first. */
   here: readonly Settler[];
   gone: readonly Leaver[];
+  /** What has been settled at court: when, and the chapter it leads to, if it leads to one. Nothing comes up twice. */
+  told?: Readonly<Partial<Record<AffairId, Told>>>;
+  /** Families a friend has already asked you to fetch home. */
+  askedBack?: readonly FamilyId[];
 }
+export interface Told { turn: number; next: string | null }
