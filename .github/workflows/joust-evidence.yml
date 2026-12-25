@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   compare:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -15,7 +15,7 @@ jobs:
           - issue: 204
             tip: 36803d78421ca22a4b36b7ae631ecbc3cc8acadc
           - issue: 205
-            tip: c14a4d5f5763ecae37f306b60f7fc45040f90298
+            tip: 61851d410aa18a4fb1d93a3253bb95271f3a1295
           - issue: 214
             tip: 3a0fc962fa47419e263073390c791c6a4a45ff9d
           - issue: 217
