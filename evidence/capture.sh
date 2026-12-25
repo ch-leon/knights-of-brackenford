@@ -19,6 +19,7 @@ case "$issue" in
     ;;
   210)
     node gesture.cjs "$mode" http://127.0.0.1:54203/
+    if [[ "$mode" == after ]]; then node first.cjs; fi
     for motion in '' 'calm-'; do
       dir="frames/210-$mode${motion:+-calm}"
       mkdir -p "$dir"
