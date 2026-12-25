@@ -48,6 +48,8 @@ export interface HorseSelf {
 
 /** A horse nobody rides any more: at grass, or under a stone. */
 export interface FieldHorse { /** What its id was in the stable. */ id: string; name: string; coat: Coat; /** When it left the stable. */ turn: number; died?: boolean }
+/** A horse the dealer has with him, and what he is asking. */
+export interface ForSale { id: string; kind: KindOf<'horse'>; horse: HorseSelf; crowns: number }
 
 export interface Thing<S extends ThingSlot = ThingSlot> {
   /** Never used twice in one house, even once the thing is gone. */
@@ -81,6 +83,8 @@ export interface Armoury {
   things: readonly Thing[];
   /** How good the house's lances are: the fletcher does them all at once. */
   lances: Step;
+  /** The fletcher is making them a step better, ready from this turn. Until then everybody has the ones they had. */
+  fletching?: number;
   /** What each knight last had on, by knight. It's what they put on again unless somebody says otherwise. */
   wearing: Readonly<Record<string, Wearing>>;
   /** The field by the village, oldest first. Missing means empty. */
@@ -89,6 +93,8 @@ export interface Armoury {
   seen?: Readonly<Record<string, Seen>>;
   /** For the next thing's id. */
   next: number;
+  /** The dealer's last visit that you looked at, by the turn he came, and the horses he has left. */
+  dealt?: { visit: number; horses: readonly ForSale[] };
 }
 
 /** One line of what an event cost. */

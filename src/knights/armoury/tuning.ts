@@ -9,7 +9,7 @@ const each = <K extends string>(kinds: readonly K[], price: number): Record<K, n
 export const ARMOURY_TUNING = {
   /** The first turn anybody is asked what to wear: the first Quarter-Day. Until then everybody rides in what they have. */
   opens: 4,
-  /** Plain ones. A horse from the dealer is asked for between `horse` from and to, by how good a name it has. Raise any of it and rooms in the keep are what suffers. */
+  /** Plain ones. A young horse from the dealer is asked for between `horse` from and to, by how good a name it has, and an older one for less (`horseAges`). Raise any of it and rooms in the keep are what suffers. */
   price: {
     armour: { light: 15, mail: 40, plate: 90 },
     shield: each(['tower', 'curved', 'small'], 25),
@@ -23,8 +23,16 @@ export const ARMOURY_TUNING = {
   lance: { long: 0, oak: 3, hollow: 3 } satisfies Record<KindOf<'lance'>, number>,
   /** Fine is this much of the price again, then Master this much. A horse is trained as if it had cost `horse`, and the house's lances as if they had cost `lances`. */
   upgrade: { share: [0.5, 1], weeks: [1, 3], horse: 90, lances: 60 },
-  /** Not used until the page that sells things opens. */
-  sellsFor: 0.5,
+  /** What you get back of everything you've put in. A horse then loses this much of that for each season it has been about. */
+  sellsFor: 0.5, horseAges: 1 / 6,
+  /** The horse dealer: his first week, how often he comes back, how many weeks he stays, and how many horses he brings. */
+  dealer: { from: 7, every: 4, stays: 2, brings: 3 },
+  /** How many things are mended in a week. */
+  mends: { village: 1, withSmithy: 3 },
+  /** What the smithy doesn't earn in a week, for each thing it is working on for you. Never more than the village made. */
+  smithyLoses: 10,
+  /** What each horse eats in a week. */
+  eats: 3,
   room: { horses: 3, withStables: 6, things: 8, withArmoury: 24 },
   /** What mending costs. `split` is for a Fine or Master shield, which comes back a step down. */
   mend: { cracked: 5, split: 5, saddle: 6, armour: { light: 0, mail: 5, plate: 6 } satisfies Record<KindOf<'armour'>, number> },

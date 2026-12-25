@@ -2,6 +2,7 @@
 export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
 export { armouryOpen, packsSpares, setsFor, wantsGear, type Asked } from './armoury';
 export { asDressed, choicesFor, getReady, lastSeen, notesOn, putOn, unready, type Choice, type LastSeen, type Note, type Place } from './ready';
+export { atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendsLeft, mendThing, seeDealer, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf } from './smith';
 export * from './competitions';
 export { horseWarnings, rivalHorsesDied } from './horses';
 export { latest, type CrierState } from './crier';

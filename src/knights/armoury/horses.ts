@@ -34,9 +34,10 @@ export const inLastSeason = (h: HorseSelf, turn: number): boolean => seasonsOf(h
 /** Its age and its habit, and whether it is nearly done. */
 export const horseWords = (h: HorseSelf, turn: number): string[] => [YEARS(ageOf(h, turn)), HABITS[habitOf(h)], ...(inLastSeason(h, turn) ? [LAST_SEASON] : [])];
 
+const COATS = Object.keys(COAT_KIND) as Coat[];
 /** Somebody new, for a dealer or a rival. An older one has an earlier `since`, which can be before the game began. */
-export function rollHorse(dice: Rng, turn: number, taken: readonly string[] = []): HorseSelf {
-  const free = HORSES.filter((n) => !taken.includes(n)), name = dice.pick(free.length ? free : HORSES), coat = dice.pick(Object.keys(COAT_KIND) as Coat[]);
+export function rollHorse(dice: Rng, turn: number, taken: readonly string[] = [], coats: readonly Coat[] = COATS): HorseSelf {
+  const free = HORSES.filter((n) => !taken.includes(n)), name = dice.pick(free.length ? free : HORSES), coat = dice.pick(coats);
   return { name, coat, since: turn - between(dice, T.dealer) * SEASON.weeks, habit: dice.pick(HABIT_IDS) };
 }
 
