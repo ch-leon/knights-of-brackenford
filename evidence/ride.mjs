@@ -20,7 +20,7 @@ const clip=mode==='clip'&&!field
 if(clip)fs.mkdirSync(key,{recursive:true})
 for(const t of clip?Array.from({length:Math.ceil(end/50)},(_,i)=>i*50):[600,1050,2700,calm?3340:4560]){
 if(t>end)continue;
-if (prefix.includes('204-after')) await p.evaluate(t=>{window.stopAt=t;document.querySelector('.jl').film.seek(t)},t)
+if (prefix.includes('204-after') || prefix.includes('206-')) await p.evaluate(t=>{window.stopAt=t;document.querySelector('.jl').film.seek(t)},t)
 else await p.evaluate(t=>window.stopAt=t,t)
 await p.waitForFunction(()=>window.scene.t>=window.stopAt)
 await p.screenshot({path:clip?key+'/'+String(t/50).padStart(3,'0')+'.png':key+'-'+t+'.png'})

@@ -12,14 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - issue: 204
-            tip: 36803d78421ca22a4b36b7ae631ecbc3cc8acadc
-          - issue: 205
-            tip: 61851d410aa18a4fb1d93a3253bb95271f3a1295
-          - issue: 214
-            tip: 3a0fc962fa47419e263073390c791c6a4a45ff9d
-          - issue: 217
-            tip: 7a5b1b03f16da8c2466476dff2334658a4868c23
+          - issue: 206
+            base: f609658847813e8c4e565c5fc32979196029c39d
+            tip: c69a54f9c47b691708125a8e31f9cfd98a1d24d3
+          - issue: 215
+            base: 3a0fc962fa47419e263073390c791c6a4a45ff9d
+            tip: 4cd66416f485e14c17f55b34a0803bfa513ce5b6
+          - issue: 218
+            base: 7a5b1b03f16da8c2466476dff2334658a4868c23
+            tip: 7ca6632b8e3cc11134852d25317fba1bd4ac51e2
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,7 +31,7 @@ jobs:
           cache: npm
       - uses: actions/checkout@v4
         with:
-          ref: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
+          ref: ${{ matrix.base }}
           path: before
           persist-credentials: false
       - uses: actions/checkout@v4
