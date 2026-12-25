@@ -11,7 +11,7 @@ export const FIELD = { half: 284, back: -56, front: 58 } as const;
 /** The castle: a wooden platform on legs, with the gate on its left side and nothing at all on its right. */
 export const CASTLE = { left: 24, right: 124, back: -22, front: 26, tall: 76 } as const;
 export const POLE = { x: 244, y: 2, tall: 92 } as const;
-export const LADDER = { x: -22, y: 40, top: 26 } as const;
+export const LADDER = { x: -22, y: 40, top: 26, rungs: 13 } as const;
 /** The nose of the ram when it is resting, and how long it is. */
 export const RAM = { x: 4, y: 6, long: 92, height: 24 } as const;
 
@@ -35,7 +35,7 @@ export function spotFor(men: readonly Man[], man: Man): Spot {
     case 'door': {
       // In pairs along the log, one each side of it.
       const n = men.filter((k) => k.camp === 'storm' && k.job === 'ram').findIndex((k) => k.who.id === man.who.id);
-      return spot(RAM.x - 44 - Math.floor(n / 2) * 30 - (n % 2) * 8, n % 2 ? RAM.y + 12 : RAM.y - 15);
+      return spot(RAM.x - [27, 76, 87, 44, 57][n]!, n % 2 ? RAM.y + 12 : RAM.y - 15);
     }
     case 'ladder': return spot(LADDER.x - 26 - i * 17, LADDER.y + 14 - i * 3);
     case 'wall': return spot(36 + i * 19, 2 + ((i * 2) % 5) * 4, CASTLE.tall);
@@ -47,10 +47,10 @@ export function spotFor(men: readonly Man[], man: Man): Spot {
 
 /** The way round, or through, or over. */
 function wayTo(from: Spot, to: Spot, move: { from: Man['at']; to: Man['at'] } | undefined): Spot[] {
-  const deck = CASTLE.tall, foot = spot(LADDER.x, LADDER.y), top = spot(LADDER.top, CASTLE.front - 6, deck), edge = spot(CASTLE.right - 4, CASTLE.front - 8, deck);
+  const deck = CASTLE.tall, edge = spot(CASTLE.right - 4, CASTLE.front - 8, deck);
   if (!move) return [from, to];
-  if (move.from === 'ladder' && move.to === 'yard') return from.x < CASTLE.left ? [from, foot, top, edge, spot(CASTLE.right + 12, CASTLE.front - 4), to] : [from, to];
-  if (move.to === 'yard' && (move.from === 'mound' || move.from === 'door')) return [from, spot(CASTLE.left - 14, 14), spot(CASTLE.right, 16), to];
+  // A ladder party entering an already open gate walks through like the ram crew.
+  if (move.to === 'yard' && (move.from === 'mound' || move.from === 'door' || move.from === 'ladder')) return [from, spot(CASTLE.left - 14, 14), spot(CASTLE.right, 16), to];
   if (move.from === 'gate' && move.to === 'yard') return [from, spot(CASTLE.right, 16), to];
   if (move.from === 'wall' && move.to === 'yard') return [from, edge, spot(CASTLE.right + 12, CASTLE.front - 4), to];
   if (move.to === 'wall') return [from, spot(CASTLE.right + 12, CASTLE.front - 4), edge, to];
@@ -100,12 +100,26 @@ export function filmFor(before: Siege, after: Siege): Film {
     if (blow.floored) gone.add(blow.on);
     return { start, at: start + (blow.kind === 'shove' ? 0 : blow.kind === 'arrow' ? DRAW + FLIGHT : blow.kind === 'thrown' ? STRIKE + FLIGHT : STRIKE), blow, late, missile: blow.kind === 'thrown' ? missileFor(beat.number, i) : null };
   });
+  // The rules resolve the volley simultaneously. If an arrow would floor
+  // a thrower first, wind up earlier and keep the recorded impact time.
+  for (const hit of hits) if (hit.missile) {
+    const fall = hits.find((x) => x.blow.floored && x.blow.on === hit.blow.by);
+    if (fall) hit.start = Math.min(hit.start, fall.at - STRIKE - GAP);
+  }
   const knocks = beat.gate > before.gate ? Array.from({ length: beat.shout === 'heave' || before.heeding?.shout === 'heave' ? 2 : 1 }, (_, k) => swingFrom + KNOCK.swing + k * KNOCK.every) : [];
   const last = Math.max(swingFrom, ...hits.map((x) => x.at), ...knocks), toldAt = last + 120;
   return { before, after, beat, mid, runFrom, swingFrom, hits, knocks, toldAt, length: Math.max(swingFrom + 300, last + TOPPLE, ...hits.filter((x) => x.blow.kind === 'blow').map((x) => x.start + SLASH)) + SETTLE + (after.verdict ? CHEER : 0) };
 }
 
+/** Hands and feet in local art pixels, independent of the build wearing the pose. */
+export type Work =
+  | { kind: 'ram'; reach: number; back: boolean; brace: boolean }
+  | { kind: 'climb'; rung: number }
+  | { kind: 'throw'; frame: number; held: Missile | null }
+  | { kind: 'push' | 'duck' };
+
 export interface ManAt extends Spot {
+  work?: Work;
   man: Man;
   dir: 1 | -1;
   state: State;
@@ -147,12 +161,39 @@ export function manAt(f: Film, i: number, t: number): ManAt {
     const x = there ? mix(from.x, beside.x, p) : mix(beside.x, from.x, p), y = there ? mix(from.y, beside.y, p) : mix(beside.y, from.y, p);
     return { ...base, x, y, h: 0, wind: share(was.wind), ...(still || k === i ? {} : { dir: (there ? beside.x - from.x : from.x - beside.x) >= 0 ? 1 as const : -1 as const, state: 'walk' as State, frame: clipFrame('walk', t * 1.9), running: true }) };
   }
-  const tried = f.beat.slips.includes(id) || f.hits.some((x) => x.blow.kind === 'shove' && x.blow.on === id), shoved = f.hits.find((x) => x.blow.kind === 'shove' && x.blow.on === id);
-  if (tried && t < f.swingFrom && t >= f.runFrom) {
-    // Half way up, and then not.
-    const q = (t - f.runFrom) / (f.swingFrom - f.runFrom), high = q < 0.5 ? smooth(q * 2) : 1 - smooth((q - 0.5) * 2.4), foot = spot(LADDER.x, LADDER.y), up = along([from, foot, spot(mix(LADDER.x, LADDER.top, 0.7), LADDER.y - 6, CASTLE.tall * 0.7)], high);
-    const after = shoved && t >= shoved.at ? share(mid.wind - shoved.blow.hurt) : base.wind;
-    return { ...base, x: up.x, y: up.y, h: up.h, wind: after, state: 'walk', frame: clipFrame('walk', t * 1.4), running: true, dir: 1 };
+  const shoved = f.hits.find((x) => x.blow.kind === 'shove' && x.blow.on === id);
+  const failed = f.beat.slips.includes(id) || !!shoved;
+  const crest = move?.from === 'ladder' && move.to === 'yard' && f.before.gate < 1;
+  if ((failed || crest) && t >= f.runFrom && t < f.swingFrom) {
+    const q = (t - f.runFrom) / CLIMB;
+    const second = f.before.men.slice(0, i).some((k) => k.at === 'ladder' && k.wind > 0);
+    const start = second ? 0.28 : 0.16, over = second ? 0.71 : 0.59;
+    const walk = (path: Spot[], p: number): ManAt => {
+      const { x, y, h, dx } = along(path, smooth(p));
+      return { ...base, x, y, h, dir: dx < 0 ? -1 : 1, state: 'walk', frame: clipFrame('walk', t * 1.7), running: true };
+    };
+    const foot = climbing(0);
+    if (q < start) return walk([from, foot], q / start);
+    const peak = failed ? (second ? 5 : 8) : 9;
+    if (q < (failed ? 0.5 : over)) {
+      const rung = failed ? peak * (q - start) / (0.5 - start) : peak * (q - start) / (over - start);
+      return { ...base, ...climbing(rung), work: { kind: 'climb', rung }, frame: 0 };
+    }
+    if (crest) {
+      const edge = spot(CASTLE.right - 4, CASTLE.front - 8, CASTLE.tall);
+      return walk([climbing(peak), climbing(12), edge, spot(CASTLE.right + 12, CASTLE.front - 4), to], (q - over) / (1 - over));
+    }
+    // Let go at the recorded shove (or a slip). Only a real hit costs wind.
+    const top = climbing(peak), p = Math.min(1, (q - 0.5) / 0.32);
+    const wind = shoved?.blow.landed ? share(mid.wind - shoved.blow.hurt) : base.wind;
+    const down = p < 1 ? { frame: Math.floor(p * 4), height: mix(26, LYING, p * p) } : flat(0);
+    return { ...base, x: mix(top.x, from.x, smooth(p)), y: mix(top.y, from.y, p), h: top.h * (1 - p * p),
+      down: q < 0.9 || shoved?.blow.floored ? down : null, wind };
+  }
+  const push = f.hits.find((x) => x.blow.kind === 'shove' && x.blow.by === id);
+  if (push && Math.abs(t - push.at) < 410) {
+    const p = smooth((410 - Math.abs(t - push.at)) / 310);
+    return { ...base, x: mix(from.x, LADDER.top + 10, p), work: { kind: 'push' } };
   }
   if (t < f.runFrom) return { ...base, ...from, ...(armed(was) ? { bow: { draw: 0, nocked: true } } : {}) };
   if (t < f.swingFrom && gap(from, to) > 4) {
@@ -172,10 +213,38 @@ export function manAt(f: Film, i: number, t: number): ManAt {
     const next = mine.find((x) => t < x.start + DRAW), draw = next && t >= next.start ? Math.min(DRAWN, Math.floor(((t - next.start) / DRAW) * (DRAWN + 1))) : 0;
     return { ...base, x: base.x + flinch, wind, bow: { draw, nocked: next !== undefined || t > f.toldAt } };
   }
+  if (mid.at === 'wall' && f.beat.shout === 'duck') return { ...base, work: { kind: 'duck' }, wind };
   const swing = mine[0];
+  if (swing?.missile && t >= swing.start && t < swing.at) {
+    const release = releasedAt(swing), frame = t >= release ? 4 : Math.min(3, Math.floor(4 * (t - swing.start) / STRIKE));
+    return { ...base, x: base.x + flinch, wind, work: { kind: 'throw', frame, held: t < release ? swing.missile : null } };
+  }
   if (swing && t >= swing.start && t < swing.start + SLASH) return { ...base, x: base.x + flinch, state: 'slash', frame: clipFrame('slash', t - swing.start), wind };
-  if (mid.at === 'door' && mid.wind > 0) return { ...base, x: base.x + flinch + ramAt(f, t), wind };
+  if (mid.at === 'door' && mid.wind > 0 && !mended?.up) {
+    // The feet take part of the travel, the reach of the arms takes the rest.
+    const slide = Math.round(ramAt(f, t)), reach = Math.round(slide * 0.38);
+    const brace = f.knocks.some((at) => t >= at && t < at + 90);
+    return { ...base, x: base.x + slide - reach, wind, work: { kind: 'ram', back: base.y < RAM.y, reach, brace } };
+  }
   return { ...base, x: base.x + flinch, wind };
+}
+
+/** Rung centres in the same projection as the ladder rails. */
+export function rungAt(rung: number): { x: number; y: number } {
+  const p = (rung + 0.5) / LADDER.rungs;
+  return { x: mix(LADDER.x, LADDER.top + 2, p), y: mix(LADDER.y, CASTLE.front - CASTLE.tall - 12, p) + 2 };
+}
+export function climbing(rung: number): Spot {
+  const at = rungAt(rung), y = mix(LADDER.y, CASTLE.front - 6, rung / 12);
+  return spot(at.x + 2, y, Math.min(CASTLE.tall, y - at.y));
+}
+
+/** A guard can tip the ladder off the wall only when nobody crests it this beat. */
+export function ladderTilt(f: Film, t: number): number {
+  const shove = f.hits.find((x) => x.blow.kind === 'shove');
+  if (!shove || f.beat.moves.some((m) => m.from === 'ladder' && m.to === 'yard')) return 0;
+  const p = (t - shove.at) / (f.swingFrom - shove.at);
+  return -0.85 * (smooth(p / 0.52) - smooth((p - 0.62) / 0.38));
 }
 
 /** How far the ram is from where it rests, right being into the gate. Its crew go with it. */
@@ -185,22 +254,25 @@ export function ramAt(f: Film, t: number): number {
     if (s < 0 || s >= KNOCK.every) continue;
     if (s < KNOCK.back) return -18 * smooth(s / KNOCK.back);
     if (s < KNOCK.swing) { const q = (s - KNOCK.back) / (KNOCK.swing - KNOCK.back); return mix(-18, 14, q * q); }
-    return 14 * (1 - smooth((s - KNOCK.swing) / (KNOCK.every - KNOCK.swing)));
+    const hold = 45;
+    return 14 * (1 - smooth((s - KNOCK.swing - hold) / (KNOCK.every - KNOCK.swing - hold)));
   }
   return 0;
 }
 /** How much of the gate has gone by now, a knock at a time. */
 export function gateAt(f: Film, t: number): number {
   const landed = f.knocks.filter((k) => t >= k).length;
-  return landed ? mix(f.before.gate, f.after.gate, landed / f.knocks.length) : f.before.gate;
+  if (!landed) return f.before.gate;
+  return landed === f.knocks.length ? f.after.gate : mix(f.before.gate, f.after.gate, landed / f.knocks.length);
 }
 export function flagAt(f: Film, t: number): number {
   return mix(f.before.flag, f.after.flag, smooth((t - f.swingFrom) / Math.min(800, f.length - f.swingFrom)));
 }
 
-export interface Flying { blow: Blow; missile: Missile | null; /** 0 to 1. */ p: number }
+export interface Flying { hit: Hit; /** 0 to 1. */ p: number }
+export const releasedAt = (x: Hit): number => x.start + (x.missile ? STRIKE : DRAW);
 export function flyingAt(f: Film, t: number): Flying[] {
-  return f.hits.filter((x) => (x.blow.kind === 'arrow' || x.blow.kind === 'thrown') && t >= x.at - FLIGHT && t < x.at).map((x) => ({ blow: x.blow, missile: x.missile, p: 1 - (x.at - t) / FLIGHT }));
+  return f.hits.filter((x) => (x.blow.kind === 'arrow' || x.blow.kind === 'thrown') && t >= releasedAt(x) && t < x.at).map((x) => ({ hit: x, p: (t - releasedAt(x)) / (x.at - releasedAt(x)) }));
 }
 
 export interface Shoutout extends Spot { text: string; age: number; loud: boolean }
@@ -210,7 +282,7 @@ export function shoutoutsAt(f: Film, t: number): Shoutout[] {
     const age = (t - at) / 800, man = men.find((k) => k.who.id === id)!;
     if (age >= 0 && age < 1) out.push({ ...(where ?? spotFor(men, man)), text, age, loud });
   };
-  for (const x of f.hits) if (!x.late) { if (x.blow.floored) say(x.blow.on, x.at, 'Out!', true); else if (x.blow.kind === 'shove') say(x.blow.on, x.at, 'Timber!', true, f.mid, spot(LADDER.x + 14, LADDER.y, 30)); else if (!x.blow.landed) say(x.blow.on, x.at, 'Miss'); }
+  for (const x of f.hits) if (!x.late) { if (x.blow.floored) say(x.blow.on, x.at, 'Out!', true); else if (x.blow.kind === 'shove') say(x.blow.on, x.at, 'Timber!', true, f.mid, spot(LADDER.x - 36, LADDER.y, 30)); else if (!x.blow.landed) say(x.blow.on, x.at, 'Miss'); }
   for (const m of f.beat.mends) say(m.on, FETCH * 0.45, m.up ? 'Up!' : 'Sponge', m.up, f.before.men);
   if (f.beat.shout === 'duck') for (const k of going(f.before.men, 'hold').filter((x) => x.at === 'wall').slice(0, 1)) say(k.who.id, f.runFrom + 100, 'Where?', false, f.before.men);
   return out;
