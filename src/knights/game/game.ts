@@ -68,5 +68,5 @@ export function gameFrom(sections: Readonly<Record<string, unknown>>): Game | nu
   const house = aged({ ...NO_SPOILS, ...(sections.house as HouseState) });
   const game = furnish(settled(contracted(house, turnOf(house))), sections);
   // The first saves with rival houses in them had no books for them.
-  return { ...game, houses: withBooks(game.houses, game.house.seed) };
+  return { ...game, houses: withBooks(game.houses, game.house.seed, turnOf(game.house)) };
 }

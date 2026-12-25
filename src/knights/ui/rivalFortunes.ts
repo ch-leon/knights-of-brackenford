@@ -6,7 +6,7 @@ import { ordinal } from '../../utils/ordinal';
 import type { Game, HousePage } from '../game';
 import { rivalsOf } from '../game';
 import { turnOf } from '../house';
-import { billOf, PLAN_WORDS, purseWord, standings, tellMove } from '../houses';
+import { billOf, gotText, PLAN_WORDS, purseWord, standings, tellMove } from '../houses';
 import { NEIGHBOURS } from '../neighbours';
 import type { Rival } from '../tourney';
 import type { RivalPart } from './rivalParts';
@@ -21,11 +21,12 @@ export function standingText(place: number, began: number): string {
 }
 
 /** Everything there is to say about how a house is doing. */
-export function fortunesOf(game: Game, { house }: Pick<HousePage, 'house'>): { lord: string; standing: string; wants: string; news: string[] } {
+export function fortunesOf(game: Game, { house }: Pick<HousePage, 'house'>): { lord: string; standing: string; wants: string; news: string[]; got: string | null } {
   const all = rivalsOf(game), h = all.find((o) => o.house === house)!, books = game.houses.books[house]!, now = turnOf(game.house), began = now - game.house.week + 1;
   // The Crier has news of the last week of a season on the first morning of the next, so that counts as this one's.
   const news = game.houses.moves.filter((m) => m.turn >= began - 1 && m.what !== 'plan' && m.what !== 'strongest' && (m.house === house || (m.from === house && (m.what === 'sold' || m.what === 'free'))));
   return {
+    got: gotText(books.gear.got.filter((g) => g.turn >= began - 1).slice(-SHOWN), 'New in their armoury'),
     lord: `${NEIGHBOURS[h.style].name} runs it.`, standing: standingText(standings(all)[house]!, books.began),
     wants: `${PLAN_WORDS[books.plan]}. ${purseWord(books.purse / Math.max(1, billOf(h)))}.`,
     news: news.slice(-SHOWN).reverse().map((m) => tellMove(m, all.find((o) => o.house === m.house)!.style, game.house.seed)),
@@ -39,8 +40,8 @@ export function riderNote(game: Game, { id, yours, house }: Pick<Rival, 'id' | '
 
 export const fortunes: RivalPart = {
   house: (game, page) => {
-    const { lord, standing, wants, news } = fortunesOf(game, page);
-    return el('div', { class: 'kh-fortunes' }, el('p', { text: `${lord} ${standing}` }), el('p', { text: wants }), ...(news.length ? [el('h3', { text: 'Comings and goings' }), el('ul', {}, ...news.map((text) => el('li', { text })))] : []));
+    const { lord, standing, wants, news, got } = fortunesOf(game, page);
+    return el('div', { class: 'kh-fortunes' }, el('p', { text: `${lord} ${standing}` }), el('p', { text: wants }), ...(got ? [el('p', { text: got })] : []), ...(news.length ? [el('h3', { text: 'Comings and goings' }), el('ul', {}, ...news.map((text) => el('li', { text })))] : []));
   },
   rider: (game, rider) => { const note = riderNote(game, rider); return note === null ? null : el('p', { class: 'kn-soft', text: note }); },
 };

@@ -1,10 +1,25 @@
 // src/knights/houses/types.ts — the seven rival houses as plain data, so a save can hold all of it.
 import type { HouseId } from '../../art/knights/palette';
+import type { Kit } from '../../match/joust';
+import type { Armoury, ThingSlot } from '../armoury';
 import type { RivalHouse } from '../tourney/field';
 
 /** What a house is trying to do this season. */
 export const PLAN_IDS = ['build', 'glory', 'sell', 'again'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
+
+/** One of your riders, as a house last saw them. */
+export interface Seen { turn: number; kit: Kit; /** Events running that they brought these same kinds of thing. */ times: number }
+/** Something a house has bought, or had made better. */
+export interface Got { turn: number; how: 'bought' | 'improved'; /** "Fine plate", or a horse's name. */ name: string; slot: ThingSlot | 'lance' }
+/** A house's things, and what it has seen of yours. */
+export interface HouseGear {
+  armoury: Armoury;
+  /** The latest few, oldest first. */
+  got: readonly Got[];
+  /** By your knight's id. Only what this house's own riders were there to see. */
+  saw: Readonly<Record<string, Seen>>;
+}
 
 /** A house's own books. */
 export interface Books {
@@ -15,6 +30,7 @@ export interface Books {
   lastWon: number;
   /** Where its squad stood among the seven as the season began. 1 is the best. */
   began: number;
+  gear: HouseGear;
 }
 
 /** What happened. `strongest` is a house whose squad has become the best of the seven, and `broke` is one that had to sell. */

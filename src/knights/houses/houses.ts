@@ -3,11 +3,13 @@
 //
 // A rider's id is theirs for life and says nothing about their house: look that up with `houseOf`.
 import { isHouseId, type HouseId } from '../../art/knights/palette';
+import { checkArmoury } from '../armoury';
 import { STAT_IDS } from '../../art/knights/roster';
 import type { Rng } from '../../utils/rng';
 import { between, branch } from '../people/roll';
 import { isPassing, newcomer, rivalHouses, yearOlder, type Rival, type RivalHouse } from '../tourney/field';
 import { STYLE_IDS } from '../rivals/styles';
+import { foundGear } from './gear';
 import { HOUSES_TUNING, PLANNING } from './tuning';
 import { MOVE_KINDS, PLAN_IDS, type Books, type HousesState, type PlanId } from './types';
 
@@ -43,12 +45,16 @@ export const signsUntil = (season: number, age: number, dice: Rng): number => se
 export const foundHouses = (seed: number, season: number, yours: HouseId): HousesState => withBooks({ season, houses: rivalHouses(seed, season, yours) }, seed);
 
 /** Give the houses books and contracts, if they were saved before they had any. */
-export function withBooks(s: Pick<HousesState, 'season' | 'houses'> & Partial<HousesState>, seed: number): HousesState {
-  if (s.books && s.until && s.moves) return s as HousesState;
+export function withBooks(s: Pick<HousesState, 'season' | 'houses'> & Partial<HousesState>, seed: number, turn = 1): HousesState {
+  if (s.books && s.until && s.moves) {
+    // Saved before the houses had any things of their own: they get what their riders were always seen in.
+    if (s.houses.every((h) => s.books![h.house]?.gear as unknown)) return s as HousesState;
+    return { ...s, books: Object.fromEntries(s.houses.map((h) => { const b = s.books![h.house]!; return [h.house, { ...b, gear: b.gear as unknown ? b.gear : foundGear(seed, h, turn) }]; })) } as HousesState;
+  }
   const place = standings(s.houses), books: Record<string, Books> = {}, until: Record<string, number> = {};
   for (const h of s.houses) {
     const dice = branch(seed, `books ${h.house}`), purse = between(dice, PURSE.opens);
-    books[h.house] = { purse, plan: planFor(h, purse, place[h.house]!), won: 0, lastWon: 0, began: place[h.house]! };
+    books[h.house] = { purse, plan: planFor(h, purse, place[h.house]!), won: 0, lastWon: 0, began: place[h.house]!, gear: foundGear(seed, h, turn) };
     // One in this season's last contract, one in next, so nobody loses everybody at once.
     h.riders.forEach((r, i) => { until[r.id] = s.season + ((i + place[h.house]!) % CONTRACT.seasons[1]); });
   }
@@ -90,7 +96,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typ
 const SEVEN = 7;
 
 const isCount = (n: unknown): boolean => Number.isInteger(n) && (n as number) >= 0;
-const isBooks = (b: unknown): boolean => isRecord(b) && [b.purse, b.won, b.lastWon, b.began].every(isCount) && PLAN_IDS.some((p) => p === b.plan);
+const isBooks = (b: unknown): boolean => isRecord(b) && [b.purse, b.won, b.lastWon, b.began].every(isCount) && PLAN_IDS.some((p) => p === b.plan) && (b.gear === undefined || isGear(b.gear));
+/** Missing from a house saved before the seven had any things of their own. */
+const isGear = (g: unknown): boolean => isRecord(g) && checkArmoury(g.armoury) === null && Array.isArray(g.got) && g.got.every((x) => isRecord(x) && isCount(x.turn) && typeof x.name === 'string') && isRecord(g.saw) && Object.values(g.saw).every((x) => isRecord(x) && isCount(x.turn) && isCount(x.times) && isRecord(x.kit));
 const isMove = (m: unknown): boolean => isRecord(m) && isCount(m.turn) && MOVE_KINDS.some((k) => k === m.what) && typeof m.house === 'string' && isHouseId(m.house)
   && (m.from === undefined || (typeof m.from === 'string' && isHouseId(m.from))) && (m.who === undefined || (isRecord(m.who) && typeof m.who.id === 'string' && typeof m.who.title === 'string'))
   && (m.crowns === undefined || isCount(m.crowns)) && (m.plan === undefined || PLAN_IDS.some((p) => p === m.plan));

@@ -10,6 +10,7 @@ import type { StyleId } from '../rivals/styles';
 import { joins, sentFor, type Rival, type RivalHouse } from '../tourney/field';
 import type { Rng } from '../../utils/rng';
 import { billOf, carries, planFor, rail, signsUntil, squadOf, standings } from './houses';
+import { gearWeek } from './gear';
 import { HOUSES_TUNING as T, MANNERS, PLANS, type Manner } from './tuning';
 import type { Books, HousesState, Move, PlanId } from './types';
 
@@ -209,6 +210,11 @@ export function weekOfHouses(s: HousesState, at: HousesWeek): AfterWeek {
     if (at.lastOfSeason) contractsEnd(v, at, stays);
     for (const h of v.houses) while (v.at(h.house).riders.length < T.riders.least) volunteer(v, h.house, at);
   }
+  // Their own armouries come last, once everybody knows who is riding for whom and what is left in the purse.
+  for (const h of v.houses) {
+    const b = v.books[h.house]!, { gear, crowns } = gearWeek(b.gear, h, { purse: b.purse, bill: billOf(h), plan: b.plan, seed: at.seed, turn: at.turn, buys: at.turn >= T.starts });
+    v.books[h.house] = { ...b, purse: b.purse + crowns, gear };
+  }
   const now = standings(v.houses), top = v.houses.find((h) => now[h.house] === 1)!.house, was = v.houses.find((h) => before[h.house] === 1)!.house;
   if (top !== was) v.tell('strongest', top, { from: was });
   return { state: v.after(s), taken, gone: v.gone };
@@ -220,7 +226,7 @@ export function newPlans(s: HousesState, turn: number): HousesState {
   const books = Object.fromEntries(s.houses.map((h) => {
     const b = s.books[h.house]!, began = place[h.house]!, plan = planFor(h, b.purse, began);
     if (plan !== b.plan) moves.push({ turn, what: 'plan', house: h.house, plan });
-    return [h.house, { purse: b.purse, plan, won: 0, lastWon: b.won, began }];
+    return [h.house, { ...b, plan, won: 0, lastWon: b.won, began }];
   }));
   return { ...s, books, moves: [...s.moves, ...moves].slice(-T.keeps) };
 }

@@ -2,9 +2,10 @@
 // The rules are in src/knights/armoury/, and what gear does in a joust is in src/match/joust/kit.ts.
 import type { Figure } from '../../art/knights';
 import type { Kit } from '../../match/joust';
-import { afterEvent, checkArmoury, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, plainKit, takeOut, thingIn, type Armoury, type Bill, type Wearing } from '../armoury';
+import { afterEvent, checkArmoury, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, takeOut, thingIn, type Armoury, type Bill, type Wearing } from '../armoury';
 import { change, turnOf } from '../house';
-import { numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer, type RivalHouse } from '../tourney';
+import { numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer } from '../tourney';
+import { theirThings } from './rivalGear';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -12,7 +13,7 @@ import type { Game } from './systems';
 export type Asked = Readonly<Record<string, Wearing>>;
 
 /** So far, only the joust reads any of it. */
-const wantsGear = (offer: Offer): boolean => (numbersOf(offer).sport ?? 'joust') === 'joust';
+export const wantsGear = (offer: Offer): boolean => (numbersOf(offer).sport ?? 'joust') === 'joust';
 
 /** What these knights would ride out in today, by knight: each thing on one of them, and nothing that's broken, away or already been out. */
 export const setsFor = (game: Pick<Game, 'armoury' | 'house'>, ids: readonly string[], asked: Asked = {}): Record<string, Wearing> =>
@@ -28,14 +29,10 @@ export function geared(game: Game, offer: Offer, riders: readonly Entrant[], ask
 export const sentOut = (game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game =>
   (wantsGear(offer) ? { ...game, armoury: takeOut(game.armoury, setsFor(game, ids, asked), turnOf(game.house), asked) } : game);
 
-/** What the rivals ride with this week. Piece 6 of docs/knights/armoury.md goes here: until then it's a Plain set each, to their house's taste. */
-export const rivalsGeared = (seed: number, houses: readonly RivalHouse[]): RivalHouse[] =>
-  houses.map((h) => ({ ...h, riders: h.riders.map((r) => ({ ...r, kit: plainKit(seed, r.id, r.mount.coat, h.style) })) }));
-
 /** Somebody at an event as they look in what they brought. */
 export function inTheirGear<F extends Figure>(game: Game, who: F, id: string, kit: Kit | undefined, mine: boolean): F {
   if (!kit) return who;
-  return dressed(who, kit, mine ? { coat: thingIn(game.armoury, kit.horse?.id)?.horse?.coat ?? lentCoat(game.house.seed, id) } : {});
+  return dressed(who, kit, { coat: thingIn(mine ? game.armoury : theirThings(game, id), kit.horse?.id)?.horse?.coat ?? lentCoat(game.house.seed, id) });
 }
 
 /** The event is over: break what broke, and pay for the lances as far as the purse goes. */

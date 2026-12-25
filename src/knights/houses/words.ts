@@ -4,7 +4,7 @@ import { NEIGHBOURS } from '../neighbours/content';
 import { diceFor } from '../quests/dice';
 import type { StyleId } from '../rivals/styles';
 import type { RivalHouse } from '../tourney/field';
-import type { Move, MoveKind, PlanId } from './types';
+import type { Got, Move, MoveKind, PlanId } from './types';
 
 /** Added when this lord or lady has bought somebody. */
 const BOUGHT: Readonly<Record<StyleId, readonly string[]>> = {
@@ -68,5 +68,10 @@ export const PLAN_WORDS: Readonly<Record<PlanId, string>> = {
   sell: 'Short of money, and selling',
   again: 'Starting again with new faces',
 };
+/** What a house has bought and had made better, the latest first, once each: "Lately: Fine plate, and a new horse called Gravy." Null for nothing. */
+export function gotText(got: readonly Got[], lead: string): string | null {
+  const names = [...new Set([...got].reverse().map(({ how, name, slot }) => (slot === 'lance' ? 'better lances' : slot === 'horse' ? (how === 'bought' ? `a horse called ${name}` : `${name}, back from training`) : `${name.charAt(0).toLowerCase()}${name.slice(1)}`)))];
+  return names.length ? `${lead}: ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}` : names[0]!}.` : null;
+}
 /** How full the purse looks from outside, by weeks of wages in it. */
 export const purseWord = (weeks: number): string => (weeks < 1 ? 'The purse is empty' : weeks < 4 ? 'The purse is thin' : weeks < 12 ? 'There is money in the purse' : 'The purse needs two people to lift it');

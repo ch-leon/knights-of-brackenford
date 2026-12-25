@@ -66,6 +66,8 @@ export interface Armoury {
   things: readonly Thing[];
   /** How good the house's lances are: the fletcher does them all at once. */
   lances: Step;
+  /** The turn the better lances are ready, if the fletcher is on them. */
+  fletching?: number;
   /** What each knight last had on, by knight. It's what they put on again unless somebody says otherwise. */
   wearing: Readonly<Record<string, Wearing>>;
   /** For the next thing's id. */
