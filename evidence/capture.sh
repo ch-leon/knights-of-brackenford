@@ -21,6 +21,12 @@ case "$issue" in
     node fall.cjs "$mode" proof
     exit 0
     ;;
+  209)
+    node yard.cjs "$mode" frames
+    mv frames/*.mp4 frames/*.json proof/
+    mv "frames/$mode" proof/stills
+    exit 0
+    ;;
   210)
     node gesture.cjs "$mode" http://127.0.0.1:54203/
     if [[ "$mode" == after ]]; then node first.cjs; fi
