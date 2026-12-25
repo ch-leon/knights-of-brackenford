@@ -1,6 +1,8 @@
 // The isometric camera on the joust: its switch, its art, and that it shows the same film as side-on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FALL_FRAMES, FIDGETS, frameCount, knightFrame, NERVES, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
+import { bareheaded, FIDGETS, frameCount, knightFrame, NERVES, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
+import { AIR_FRAMES, JOUST_DAZED, JOUST_FALL_FRAMES, joustFallFrame } from '../../src/art/knights/fall';
+import { HELMET_STEPS } from '../../src/art/knights/helmet';
 import { stanceAt } from '../../src/art/knights/horse';
 import { HEADINGS, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKey, isoKnightFrame, project, type IsoSpec } from '../../src/art/knights/iso';
 import { dressed } from '../../src/knights/armoury/dress';
@@ -10,7 +12,7 @@ import { LANE } from '../../src/knights/joust/backdrop';
 import { IsoView, isoSpot } from '../../src/knights/joust/isoView';
 import { ISO_LANE } from '../../src/knights/joust/isoYard';
 import { JoustScene } from '../../src/knights/joust/scene';
-import { facing, riderAt, scriptFor } from '../../src/knights/joust/script';
+import { facing, filmTime, landingTime, riderAt, scriptFor } from '../../src/knights/joust/script';
 import { SideView } from '../../src/knights/joust/sideView';
 import { boutFromHash, hashFor, kitsFrom, matchFor } from '../../src/labs/knights/joust/state';
 import { measuredIso } from '../../src/art/knights/iso/sprite';
@@ -214,6 +216,32 @@ describe('one film, two cameras', () => {
     }
   });
 
+  it('prepares the 30 mounted fall pictures and 16 helmet turns only for the fallen rider, and reuses them', () => {
+    const faller = vi.spyOn(IsoView.prototype, 'faller'), helm = vi.spyOn(IsoView.prototype, 'helmet');
+    const scene = open('iso');
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+    scene.tick(0, 0);
+    expect(faller.mock.calls).toEqual(Array.from({ length: 30 }, (_, i) => ['right', i]));
+    expect(helm).toHaveBeenCalledTimes(HELMET_STEPS);
+    const first = faller.mock.results.map((r) => r.value);
+    scene.play(fall()); scene.tick(0, 0);
+    for (const [i, frame] of first.entries()) expect(faller.mock.results[30 + i]!.value).toBe(frame);
+    expect(new Set(first).size).toBe(30);
+  });
+
+  it('keeps the crowd quiet until touchdown and the horse moving after separation', () => {
+    const seen = watch(IsoView), scene = open('iso'), film = scene.film!;
+    const start = film.contact + film.stop;
+    for (const t of [start, start + 80, start + 440, landingTime(film)! - 1, landingTime(film)!]) {
+      scene.seek(t); scene.draw();
+    }
+    expect(seen.slice(0, -1).map((m) => m.beat)).toEqual([0, 0, 0, 0]);
+    expect(seen[0]!.riders.right.fall).toBeNull();
+    expect(seen[4]!.riders.right.fall?.landed).toBe(true);
+    expect(seen[4]!.riders.right.x).toBeLessThan(seen[1]!.riders.right.x);
+    expect(seen[4]!.riders.right.fall!.x).toBeGreaterThan(seen[1]!.riders.right.fall!.x);
+  });
+
   it('carries straight on when the camera is changed mid-pass', () => {
     const iso = watch(IsoView), scene = open('side');
     scene.tick(1800, 16);
@@ -363,10 +391,40 @@ describe('the isometric riders', () => {
     expect(new Set(all.map((s) => isoKnightFrame(s).data.join())).size).toBe(all.length);
   });
 
-  it('draws the fall and the loose horse both ways', () => {
-    for (const heading of HEADINGS) {
-      for (const id of KNIGHT_IDS) for (let f = 0; f < FALL_FRAMES; f++) expect(opaque(isoFallFrame(id, 'emerald', heading, f).data), `${id} ${heading} ${f}`).toBeGreaterThan(500);
-      expect(opaque(isoHorseFrame('bay', heading, 'lanceCharge', 4, 'emerald', 'cross').data)).toBeGreaterThan(1500);
+  it.each(HEADINGS)('keeps all 24 poses, the bounce and four star frames inside the picture (%s)', (heading) => {
+    const fixed = { ...KNIGHTS.bram, look: { ...KNIGHTS.bram.look, keepsHat: true as const } };
+    expect(bareheaded(fixed)).toBe(fixed); expect(bareheaded('cael')).toBe(KNIGHTS.cael);
+    for (const rider of [...KNIGHT_IDS.map((id) => KNIGHTS[id]), personOf('r1z-solid-Archer')!, fixed]) {
+      const shown = bareheaded(rider), seen = new Set<string>();
+      for (let f = 0; f < JOUST_FALL_FRAMES; f++) {
+        const { data, w, h } = isoFallFrame(shown, 'emerald', heading, f);
+        expect(opaque(data)).toBeGreaterThan(500);
+        expect(inside(data, w, h), `${rider.id} ${heading} ${f}`).toBe(true);
+        if (heading === 'toward') {
+          const side = joustFallFrame(shown, 'emerald', f);
+          expect(inside(side.data, side.w, side.h)).toBe(true);
+        }
+        if (f < AIR_FRAMES) seen.add(data.join());
+      }
+      expect(seen.size).toBe(24);
+    }
+    expect(opaque(isoHorseFrame('bay', heading, 'lanceCharge', 4, 'emerald', 'cross').data)).toBeGreaterThan(1500);
+  });
+
+  it.each([false, true])('samples the same arc and four resting star frames on either clock (calm=%s)', (calm) => {
+    for (const seed of [2, 15]) {
+      const match = ridePass(matchFor({ left: 'iri', right: 'aldous', seed }), { left: 'high' });
+      const film = scriptFor(match, calm), side = film.pass.fallen!;
+      const at = (ms: number) => riderAt(film, side, filmTime(film, film.contact + ms)).fall!;
+      expect(landingTime(film)).toBe(calm ? 3340 : 4560);
+      for (let i = 0; i < 24; i++) {
+        const p = (i + 0.5) / 24, f = at(p * 640);
+        expect(f.frame).toBe(i); expect(f.landed).toBe(false);
+        expect(f.height).toBeCloseTo(52 - 39 * p + 72 * p * (1 - p));
+      }
+      expect(at(640)).toMatchObject({ frame: 24, landed: true, height: 13 });
+      expect(at(740)).toMatchObject({ frame: 25, height: 20 });
+      for (let i = 0; i < 12; i++) expect(at(841 + i * 130).frame).toBe(JOUST_DAZED + i % 4);
     }
   });
 });
