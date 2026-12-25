@@ -1,6 +1,16 @@
 // src/labs/knights/joust/style.ts — what the joust lab adds to the joust screen: its camera switch, and
 // the panel for choosing who rides. Goes between the art lab's stylesheet and the screen's own.
 export const JOUST_LAB_CSS = `
+.jl-top .kl-hop { width: 64px; }
+.jl button[aria-controls="jl-film"] { width: 64px; border-color: var(--gold); color: var(--gold); }
+.jl-film {
+  position: absolute; top: calc(var(--t) + 54px); left: max(4px, var(--l)); max-height: calc(100% - 56px - var(--t) - var(--b)); overflow: auto;
+  display: grid; grid-template-columns: repeat(2, 86px); gap: 2px;
+  padding: 3px; border-radius: 8px; background: var(--ink);
+}
+.jl-clock { align-self: center; text-align: center; font-variant-numeric: tabular-nums; color: var(--gold); }
+.jl .jl-film button { padding: 0 3px; }
+.jl-film button:disabled { opacity: .5; cursor: default; }
 .jl button.jl-view { padding: 0 5px; }
 .jl-views { display: flex; }
 .jl-views i { padding: 6px 7px; border-radius: 5px; font-style: normal; color: var(--soft); }
