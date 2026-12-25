@@ -7,6 +7,7 @@ import type { Season } from './seasons';
 
 export * from './catalogue';
 export * from './decor';
+export * from './field';
 export * from './keepsakes';
 export * from './layout';
 export {

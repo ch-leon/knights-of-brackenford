@@ -77,12 +77,12 @@ function fromQuest(n: News, house: string, lines: readonly WeekLine[]): Lead[] {
 function fromHouse(h: CrierHouse, lines: readonly WeekLine[]): Lead[] {
   const out: Lead[] = [], house = h.name;
   if (h.owed > 0) out.push(lead('unpaid', 'wages', null, { house, owed: String(h.owed) }));
-  for (const { what, text, knightId } of lines) {
-    if (what !== 'joined' && what !== 'left' && what !== 'retired' && what !== 'retiring' && what !== 'raise' && what !== 'fit' && what !== 'feast') continue;
+  for (const { what, text, knightId, at } of lines) {
+    if (what !== 'joined' && what !== 'left' && what !== 'retired' && what !== 'retiring' && what !== 'raise' && what !== 'fit' && what !== 'feast' && what !== 'horse') continue;
     // The line for a new knight has no id on it, only their name in full.
     const k = h.knights.find((o) => (knightId ? o.id === knightId : what === 'joined' && text.includes(o.title)));
     if (!k && (what === 'raise' || what === 'fit' || what === 'retiring')) continue;
-    out.push(lead(what, what, k?.id ?? null, { house, note: text, ...(k ? { name: k.name } : {}) }));
+    out.push(lead(what, at ?? what, k?.id ?? null, { house, note: text, ...(k ? { name: k.name } : {}) }));
   }
   return out;
 }

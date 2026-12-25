@@ -2,10 +2,12 @@
 // The rules are in src/knights/armoury/, and what gear does in a joust is in src/match/joust/kit.ts.
 import type { Figure } from '../../art/knights';
 import type { Kit } from '../../match/joust';
-import { afterEvent, ARMOURY_TUNING, checkArmoury, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, spareOf, takeOut, thingIn, type Armoury, type Bill, type Seen, type Wearing } from '../armoury';
+import { afterEvent, ARMOURY_TUNING, checkArmoury, dealerAt, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, spareOf, takeOut, thingIn, workDone, type Armoury, type Bill, type Seen, type Wearing } from '../armoury';
 import { change, turnOf } from '../house';
 import { isPassing, numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer } from '../tourney';
+import { horseWeek } from './horses';
 import { theirThings } from './rivalGear';
+import { armouryStep } from './smith';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -28,7 +30,7 @@ export const setsFor = (game: Pick<Game, 'armoury' | 'house'>, ids: readonly str
 export function geared(game: Game, offer: Offer, riders: readonly Entrant[], asked?: Asked): Entrant[] {
   if (!wantsGear(offer)) return [...riders];
   const sets = setsFor(game, riders.map((r) => r.id), asked, packsSpares(offer));
-  return riders.map((r) => { const spare = spareOf(game.armoury, sets[r.id]); return { ...r, kit: kitOf(game.armoury, sets[r.id]), ...(spare ? { spare } : {}) }; });
+  return riders.map((r) => { const spare = spareOf(game.armoury, sets[r.id], r.id); return { ...r, kit: kitOf(game.armoury, sets[r.id], r.id), ...(spare ? { spare } : {}) }; });
 }
 /** They have entered, so what they are wearing has gone with them. */
 export const sentOut = (game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game =>
@@ -63,5 +65,12 @@ export const armoury: System<Game, 'armoury'> = {
   // The same for a new house and an old save: the knights bring in the horses they already have, once. Nobody brings anything after that.
   fresh: (house): Armoury => moveIn(house.knights, turnOf(house)),
   check: checkArmoury,
-  morning: (game) => ({ ...game, armoury: onlyFor(game.armoury, game.house.knights.map((k) => k.id)) }),
+  steps: [horseWeek, armouryStep],
+  morning: (game) => ({ ...game, armoury: workDone(onlyFor(game.armoury, game.house.knights.map((k) => k.id)), turnOf(game.house)) }),
+  screens: [{
+    id: 'armoury', label: 'Armoury', place: 'home', at: ['armoury', 'stables', 'smithy', 'fletcher'], when: armouryOpen, hello: 'armoury',
+    // Only until you have been to look at them.
+    notice: (game) => (armouryOpen(game) && dealerAt(turnOf(game.house)) !== null && game.armoury.dealt?.visit !== dealerAt(turnOf(game.house)) ? 'Horses for sale' : null),
+    load: () => import('../ui/screens/armoury'),
+  }],
 };

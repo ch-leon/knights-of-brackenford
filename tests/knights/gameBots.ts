@@ -8,6 +8,8 @@ import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
 import { takeOn } from '../../src/knights/game/hiring';
 import type { Game } from '../../src/knights/game';
+import { add, COAT_KIND, horseLegs, isHorse, rollHorse, thingIn } from '../../src/knights/armoury';
+import { diceFor } from '../../src/knights/quests/dice';
 import { lengthsFor, type Length } from '../../src/knights/contracts';
 import { captainOf } from '../../src/knights/captain';
 import { isRestless } from '../../src/knights/loyalty';
@@ -71,6 +73,8 @@ export interface Plan {
   word: 'keeps' | 'forgets' | 'never';
   /** Make the calls by answering the rival's tell. Otherwise the knights ride for themselves. */
   calls: boolean;
+  /** Always this many horses, given to them free: what a full stable does, until the bots can buy one (piece 7 of docs/knights/armoury.md). `bold` rides a Tired horse sooner than borrow one. */
+  stable?: { horses: number; bold: boolean };
   /** Look after their knights: choose a captain, rest anybody Spent, from quests too, and let a name stick when it is what somebody wants most. */
   kind: boolean;
 }
@@ -83,6 +87,10 @@ export const PLANS = {
   liar: { ...SENSIBLE, word: 'forgets' },
   /** The same, but never promises anything. */
   silent: { ...SENSIBLE, word: 'never' },
+  /** The same, with a full stable, resting anybody Tired. */
+  stabled: { ...SENSIBLE, stable: { horses: 6, bold: false } },
+  /** And sending them out Tired. */
+  bold: { ...SENSIBLE, stable: { horses: 6, bold: true } },
   /** Never hires. */
   family: { ...SENSIBLE, most: 4 },
   /** Half a house: six good ones. */
@@ -141,7 +149,7 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
     let ids = able.map((k) => k.id);
     while (ids.length > fewest && G.whyNotEnter(game, offer, ids)) ids = ids.slice(0, -1);
     if (ids.length < fewest) continue;
-    const before = game.house, setOut = Object.fromEntries(ids.map((id) => [id, G.legsIn(game, id)])), joust = (n.sport ?? 'joust') === 'joust', asked = joust && arms?.asked(game, ids, G.othersAt(game, offer, ids).map((r) => r.id)), went = G.enterCompetition(game, offer.id, ids, asked || undefined);
+    const before = game.house, setOut = Object.fromEntries(ids.map((id) => [id, G.legsIn(game, id)])), tired = plan.stable?.bold ? Object.fromEntries(ids.flatMap((id) => { const on = game.armoury.wearing[id], t = thingIn(game.armoury, on?.horse); return on && t && horseLegs(t) === 'tired' ? [[id, on]] : []; })) : {}, joust = (n.sport ?? 'joust') === 'joust', asked = joust && arms?.asked(game, ids, G.othersAt(game, offer, ids).map((r) => r.id)), went = G.enterCompetition(game, offer.id, ids, asked || tired);
     if (!went.ok) continue;
     const fee = before.crowns - went.game.house.crowns;
     game = went.game;
@@ -164,6 +172,14 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
     }
   }
   return game;
+}
+
+/** Fill the empty stalls, for a plan that has them for nothing. */
+function stock(game: Game, { stable }: Plan): Game {
+  let { armoury } = game;
+  const dice = diceFor(game.house.seed, turnOf(game.house), 'bot stable');
+  while (stable && armoury.things.filter(isHorse).length < stable.horses) { const horse = rollHorse(dice, turnOf(game.house), armoury.things.flatMap((t) => (t.horse ? [t.horse.name] : []))); armoury = add(armoury, { slot: 'horse', kind: COAT_KIND[horse.coat], horse }).armoury; }
+  return armoury === game.armoury ? game : { ...game, armoury };
 }
 
 function quest(game: Game, plan: Plan): Game {
@@ -304,7 +320,7 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     // Somebody who has signed again starts afresh.
     for (const id of Object.keys(ending)) if (!game.house.knights.some((k) => k.id === id && (k.contract.over || G.inTalks(game, k)))) delete ending[id];
     if (arms) game = arms.week(game);
-    game = chores({ ...game, house: each(game.house) }, plan);
+    game = stock(chores({ ...game, house: each(game.house) }, plan), plan);
     game = ride(game, plan, out.rode, out.gone, out.met, arms);
     if (plan.quests) game = quest(game, plan);
     game = sign(game, plan, unwanted);

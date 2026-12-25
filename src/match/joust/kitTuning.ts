@@ -68,6 +68,8 @@ export const GEAR_TUNING = {
     lance: { long: { first: 0.0194, force: 0.0156 } },
     saddle: { high: { seat: -0.035 }, straps: { aim: 0.008 } },
   },
+  /** A horse who knows its rider: `off` is the share of its weak side that goes. A steady one has no weak side to speak of, so it tries a little harder instead. */
+  known: { off: 0.25, also: { steady: { force: 0.02 } } },
   /** A shield with this many cracks is firewood, and does nothing more. */
   broken: 2,
   /** Each time they are hurt without the armour for it, this comes off their aim and their force. It lasts the joust. */

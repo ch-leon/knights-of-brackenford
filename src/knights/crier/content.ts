@@ -3,7 +3,8 @@
 // Writing one: `head` is the headline and `under` is the line below it. The words in {braces} that each
 // kind may use are listed in TOKENS. Say only what the kind promises: a `loss` might not have been a joust,
 // and a `fall` might have hurt them (the Crier adds that itself). Any knight can be dropped in, so call
-// them "they". Nobody dies. Tone: docs/hub/tone.md, in armour.
+// them "they". No person ever dies, and
+// a horse who does (`horse`) is told plainly. Tone: docs/hub/tone.md, in armour.
 import type { CompetitionId } from '../tourney';
 import type { QuestKind } from '../quests';
 import type { StoryKind } from './types';
@@ -19,7 +20,7 @@ const RIDER = ['name', 'event', 'house'], RIDERS = [...RIDER, 'rival'], QUEST = 
 export const TOKENS: Readonly<Record<StoryKind, readonly string[]>> = {
   win: RIDER, runnerUp: RIDER, loss: RIDER, held: [...RIDER, 'count'], fall: RIDERS, unhorsing: RIDERS, ownSide: RIDERS,
   houseWin: ['event', 'house'], houseLoss: ['event', 'house'], questWon: QUEST, questLost: QUEST,
-  unpaid: ['house', 'owed'], feast: NOTE, joined: NOTE, left: NOTE, retired: NOTE, retiring: ['name', 'house', 'note'], raise: ['name', 'house', 'note'], fit: ['name', 'house'], quiet: ['house'],
+  unpaid: ['house', 'owed'], horse: NOTE, feast: NOTE, joined: NOTE, left: NOTE, retired: NOTE, retiring: ['name', 'house', 'note'], raise: ['name', 'house', 'note'], fit: ['name', 'house'], quiet: ['house'],
 };
 
 export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, CrierLine>>>> = {
@@ -110,6 +111,11 @@ export const HEADLINES: Readonly<Record<StoryKind, Readonly<Record<string, Crier
     monster: { on: ['monster'], head: 'Monster wins', under: 'It was said to be gracious about it. {lead} was not.' },
     plain: { head: 'Quest goes badly', under: '"{quest}" is over. {lead} would rather talk about something else.' },
     cart: { head: '{lead} comes home on cart', under: '"{quest}" did not go to plan. The cart did very well.' },
+  },
+  horse: {
+    hats: { head: 'A horse is lost', under: '{note}. The crowd took their hats off, and the lists were quiet.' },
+    stone: { head: '{house} loses a horse', under: '{note}. There will be a stone in the field.' },
+    walk: { head: 'The long walk home', under: '{note}. The saddle came back on a cart.' },
   },
   unpaid: {
     fence: { head: 'Knights not paid', under: '{house} owes {owed} crowns. The fence is full of people sitting on it.' },

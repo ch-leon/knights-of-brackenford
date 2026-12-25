@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import type { Game } from '../../src/knights/game';
 import { rivalsOf } from '../../src/knights/game';
 import { ridersNow } from '../../src/knights/game/competitions';
-import { ARMOURY_TUNING, bestAgainst, buy, COAT_KIND, dressFor, edgeOf, improve, kitOf, mend, mendQueue, OLD_SET, ready, rollHorse, thingIn, upgradeOf, workDone, type Armoury, type Choices, type Wearing } from '../../src/knights/armoury';
+import { ARMOURY_TUNING, bestAgainst, buy, COAT_KIND, dressFor, edgeOf, horseLegs, improve, kitOf, mend, mendQueue, OLD_SET, ready, rollHorse, thingIn, upgradeOf, workDone, type Armoury, type Choices, type Wearing } from '../../src/knights/armoury';
 import { turnOf, wageBill } from '../../src/knights/house';
 import type { Books } from '../../src/knights/houses';
 import { foundGear } from '../../src/knights/houses/gear';
@@ -50,7 +50,7 @@ function dressed(game: Game, ids: readonly string[], foes: readonly string[], la
   const { armoury: a } = game, turn = turnOf(game.house), known = foes.flatMap((id) => last.get(id) ?? []).slice(0, 3), taken = new Set<string>(), out: Record<string, Wearing> = {};
   if (!known.length) return dressFor(a, ids, turn, game.house.knights.map((k) => k.id));
   for (const id of ids) {
-    const free = (slot: Worn): unknown[] => [OLD_SET[slot], ...a.things.filter((t) => t.slot === slot && !taken.has(t.id) && ready(t, turn)).map(({ kind, step, id }) => ({ kind, step, id }))];
+    const free = (slot: Worn): unknown[] => [OLD_SET[slot], ...a.things.filter((t) => t.slot === slot && !taken.has(t.id) && ready(t, turn) && horseLegs(t) !== 'tired').map(({ kind, step, id }) => ({ kind, step, id }))];
     const choices = Object.fromEntries(SLOTS.map((s) => [s, s === 'lance' ? GEAR.lance.map((kind) => ({ kind, step: a.lances })) : free(s)])) as unknown as Choices;
     const kit = bestAgainst(choices, known, kitOf(a)), on: Record<string, string> = { lance: kit.lance!.kind };
     for (const s of WORN) { const thing = kit[s]?.id; if (thing) { on[s] = thing; taken.add(thing); } }

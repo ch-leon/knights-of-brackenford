@@ -27,10 +27,10 @@ export const CHEESE_BITES = 4;
 /** 0 for a whole cheese, up to CHEESE_BITES when it is gone. */
 export const cheeseBites = (won: number, turn: number): number => Math.min(CHEESE_BITES, Math.max(0, Math.floor((turn - won) / 2)));
 
-/** How your knights come home from this one, or null if they slip in quietly. */
+/** How your knights come home from this one, or null if they slip in quietly, as anybody would who has lost a horse. */
 export function comingHome(game: Game, f: Finished): Homecoming | null {
   const offer = offerIn(game, f.id);
-  return offer ? homecomingOf(offer.competition, f) : null;
+  return offer && !f.mourns ? homecomingOf(offer.competition, f) : null;
 }
 
 /** One outing or return, and a name for it that no other has. `next` is set when they are off to a competition, which opens once they are gone. */

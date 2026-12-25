@@ -83,7 +83,7 @@ it is in the football game's first load.
 - **Postcards** of a win, a quest or the front page are made by a button on that page ([Postcards](postcards.md)).
 - **Hiring** is reached from the barracks' panel or from Your knights ([Knights for hire](recruits.md)).
 - **[A tourney of your own](hosting.md),** once a season, is behind the keep from the second season.
-- **Not here yet:** gear. It has rules, but no screen in this game.
+- **[The Armoury](armoury.md#the-armoury-page)** is where horses and gear are bought, mended and made better.
 - **A melee or a castle is one screen from the entry desk to the prize-giving.** Every beat is saved before it is shown, and coming
   back to one part way waits for you to press Play.
 
@@ -97,10 +97,10 @@ liege's and the lodgers' own tuning files. A test keeps any two from landing in 
 | 1 | Building, and one competition: the goose |
 | 2 | The calendar, a knockout, and a second joust beside it |
 | 3 | Your knights, and competitions of every other kind |
-| 4 | The first Quarter-Day, and nothing else |
+| 4 | The first Quarter-Day, and the [armoury](armoury.md#the-armoury-page) to dress for it |
 | 5 | Quests |
 | 6 | Hiring |
-| 7 | The Post |
+| 7 | The Post. The horse dealer is on the notice too |
 | 8 | The [morning court](court.md) |
 | 9 | The liege's first decree |
 | 10 | Lodgers, unless a quest brings one home sooner |

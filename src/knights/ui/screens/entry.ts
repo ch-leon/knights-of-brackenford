@@ -1,7 +1,7 @@
 // src/knights/ui/screens/entry.ts — one competition and who to send. `about` is the offer's id.
 import { HOUSES } from '../../../art/knights';
 import { el } from '../../../ui/dom';
-import { armouryOpen, chances, decreeNow, enterCompetition, feeFor, finishedIn, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, wantsGear, whyNot, whyNotEnter, wouldBreak, asSeen, type Asked, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
+import { armouryOpen, chances, decreeNow, enterCompetition, feeFor, finishedIn, horseWarnings, leavesOut, legsAfter, legsIn, offerIn, othersAt, ratedFor, prizesFor, seatsFor, toMine, wantsGear, whyNot, whyNotEnter, wouldBreak, asSeen, type Asked, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { turnOf, type HouseKnight } from '../../house';
 import { DECREES } from '../../liege';
 import { isStranger, numbersOf, textOf, type Offer } from '../../tourney';
@@ -51,7 +51,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
   };
   /** What everybody wears, once it's known who is going. What was chosen is kept while they go back and forth. */
   const dress = (): void => {
-    root.replaceChildren(readyPage({ desk, offer, ids: picked, others: othersAt(start, offer, picked), asked, onAsked: (now) => { asked = now; }, onBack: () => { root.replaceChildren(node); rate(); }, onRide: enter }));
+    root.replaceChildren(readyPage({ desk, offer, ids: picked, others: othersAt(start, offer, picked), asked, onAsked: (now) => { asked = now; }, onBack: () => { root.replaceChildren(node); show(); rate(); }, onRide: enter }));
     desk.tell('ready');
   };
   const ride = button(dresses ? 'Get ready' : onHorse ? 'Ride' : sport === 'melee' || sport === 'castle' ? 'March out' : 'Enter', dresses ? dress : enter, { kind: 'main' }), total = el('p', { class: 'kh-total', attrs: { role: 'status' } }), oaths = el('div', { class: 'kh-warned', attrs: { role: 'status' } }), weary = el('div', { class: 'kh-weary', attrs: { role: 'status' } }), others = el('ul', { class: 'kh-others' });
@@ -74,7 +74,7 @@ export function open(desk: Desk<Game>, about = ''): OpenScreen {
     // Every knight you send takes somebody else's place.
     others.replaceChildren(...othersAt(start, offer!, picked).map(other));
     const going = cards.filter((c) => picked.includes(c.k.id)).map((c) => c.k);
-    weary.replaceChildren(...legsNow(going), ...legsNext(going));
+    weary.replaceChildren(...legsNow(going), ...(onHorse ? horseWarnings(desk.game(), offer!, picked, asked).map(({ tone, text }) => toned(tone, text)) : []), ...legsNext(going));
     oaths.replaceChildren(...going.flatMap((k) => { const rule = wouldBreak(desk.game(), k.id, { competition: offer!.competition }); return rule ? [toned('bad', `Breaks your word to ${k.name}: ${rule}`)] : []; }),
       ...leavesOut(desk.game(), offer!, picked).map((k) => toned('bad', `Leaves out ${k.name}, and breaks your word: you said they would ride in this.`)));
     total.replaceChildren(howMany(offer!.competition, seats), '. ', ...(fee ? [`${plural(picked.length, 'knight')} for `, crowns(cost)] : ['Free to enter']));

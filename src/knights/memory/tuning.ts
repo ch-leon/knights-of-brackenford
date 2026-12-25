@@ -12,7 +12,7 @@ export const MEMORY = {
 } as const;
 
 /** Scars never fade and are never dropped, so keep them to things that happen a few times in a career. */
-export const SCARS: Readonly<Record<FactKind, boolean>> = { won: false, lost: false, leftOut: false, unpaid: false, letGo: false, sold: true, served: false, spent: false, wish: true, promised: false, kept: false, broke: true, couldnt: false, saw: false, granted: false, refused: false, unanswered: false, felt: false, heroLeft: false, stoodDown: true, followed: false, ranOut: true, noContract: false, underpaid: false };
+export const SCARS: Readonly<Record<FactKind, boolean>> = { won: false, lost: false, leftOut: false, unpaid: false, letGo: false, sold: true, served: false, spent: false, wish: true, promised: false, kept: false, broke: true, couldnt: false, saw: false, granted: false, refused: false, unanswered: false, felt: false, heroLeft: false, stoodDown: true, followed: false, ranOut: true, noContract: false, underpaid: false, horseDied: true, horseRisked: true, rivalHorse: true };
 
 /** How much the main events matter to whoever won, lost or was left out. Nothing else on the calendar is remembered here. */
 export const MAIN_EVENTS: Readonly<Partial<Record<CompetitionId, Readonly<Record<'won' | 'lost' | 'leftOut', number>>>>> = {
@@ -20,4 +20,4 @@ export const MAIN_EVENTS: Readonly<Partial<Record<CompetitionId, Readonly<Record
   grand: { won: 3, lost: -1, leftOut: -2 },
 };
 /** The rest always matter the same. */
-export const WEIGHTS = { unpaid: -2, letGo: -2, sold: -3, served: 1, spent: -2, wish: 3, promised: 1, kept: 2, broke: -3, couldnt: -1, saw: -1, granted: 1, refused: -1, unanswered: -1, heroLeft: -2, stoodDown: -3, followed: -2, ranOut: -2, noContract: -2, underpaid: -1 } as const;
+export const WEIGHTS = { unpaid: -2, letGo: -2, sold: -3, served: 1, spent: -2, wish: 3, promised: 1, kept: 2, broke: -3, couldnt: -1, saw: -1, granted: 1, refused: -1, unanswered: -1, heroLeft: -2, stoodDown: -3, followed: -2, ranOut: -2, noContract: -2, underpaid: -1, horseDied: -2, horseRisked: -3, rivalHorse: -3 } as const;

@@ -4,6 +4,7 @@ import { bondText, TOGETHER } from '../../bonds';
 import { admirersOf, BECAUSE_OF, captainOf, heroOf } from '../../captain';
 import { asSeen, giveRaise, ifCaptain, ifTheyWent, inTalks, isOpen, isUnderpaid, legsIn, makeCaptain, makeUp, oathOn, retiring, rippleText, sendAway, whyLoyal, wordOn, type Desk, type Game, type OpenScreen } from '../../game';
 import { askingWage, knightIn, letGo, overallOf, spend, TRAINING, turnOf, wageBill, whereabouts, type HouseKnight } from '../../house';
+import { ageOf, horseLegs, isHorse, knowsRider, thingIn } from '../../armoury';
 import { AMBITIONS, isRestless, LOYALTY, LOYALTY_NAMES, loyaltyWord, MEANS } from '../../loyalty';
 import { weeksUntil } from '../../tourney';
 import { argument, knownAs, learns, OATHS, sulking } from '../../people';
@@ -30,6 +31,14 @@ function tie(k: HouseKnight, all: readonly HouseKnight[]): HTMLElement[] {
 function upset(game: Game): HouseKnight {
   const { knights } = game.house, at = (now: string): HouseKnight | undefined => knights.find((k) => oathOn(game, k)?.now === now);
   return knights.find((k) => wordOn(game, k)?.atRisk) ?? at('sulking') ?? at('atRisk') ?? knights[0]!;
+}
+
+/** The horse they usually have. The one they came with is only a picture: horses are the house's. */
+function ridesWhat({ armoury, house }: Game, k: HouseKnight): string {
+  const t = thingIn(armoury, armoury.wearing[k.id]?.horse);
+  if (!isHorse(t)) return 'Rides whatever the village lends.';
+  const legs = horseLegs(t);
+  return `Rides ${t.horse.name}, a ${t.horse.coat}, ${ageOf(t.horse, turnOf(house))} years old${knowsRider(t, k.id) ? ', who knows them' : ''}${legs === 'tired' || legs === 'spent' ? `. ${LEGS_WORDS[legs]} just now` : ''}.`;
 }
 
 /** How old they are, and what that means. */
@@ -151,7 +160,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     // A promise that is about to be broken comes first, so nobody has to look for it.
     const { record: r } = k, word = wordTo(desk, k, draw), late = wordOn(game, k)?.atRisk === true, felt = sure ? rippleText(ifTheyWent(game, k.id) ?? []) : '';
     card.replaceChildren(
-      el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${k.mount.name ? `Rides ${k.mount.name}` : 'Rides a horse with no name'}, a ${k.mount.coat}.` }))),
+      el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 84), el('div', {}, el('h2', { text: k.title }), el('p', { text: `${k.byname ? `${knownAs(k)}. ` : ''}${k.order}, rated ${overallOf(k)}` }), el('p', {}, where(game, k)), el('p', { class: 'kn-soft', text: `${k.background ? `${k.background} ` : ''}${ridesWhat(game, k)}` }))),
       ...(late ? word : []),
       yearsOfTheirs(game, k),
       contractOf(desk, k),

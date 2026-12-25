@@ -1,5 +1,6 @@
 // src/match/joust/calls.ts — the three calls, what they beat, and how the rival picks theirs.
 import { allowedCalls, effectsOn, rulesOf } from './effects';
+import { spursIn } from './kit';
 import { JOUST_TUNING as T } from './tuning';
 import { CALLS, other, type Call, type JoustMatch, type Side } from './types';
 
@@ -35,7 +36,7 @@ export function leanings(m: JoustMatch, side: Side): Record<Call, number> {
   // They lean on what they are best at, measured against themselves: a great knight has habits too.
   const w: Record<Call, number> = { high: s.melee, brace: s.defense, spur: (s.strength + s.speed) / 2 }, usual = (w.high + w.brace + w.spur) / 3;
   for (const c of CALLS) w[c] = Math.max(h.floor, 1 + (w[c] - usual) * h[c]);
-  w.spur *= h.tired ** worn.spurs;
+  w.spur *= h.tired ** spursIn(m.riders[side].kit, worn);
   w.brace *= h.cracked ** worn.cracks;
   if (late && lead < 0) w.high *= h.chasing;
   if (late && lead > 0) w.brace *= h.leading;

@@ -5,6 +5,8 @@ export interface Told { by: string; to: string; other: string | null; about: str
 
 /** An oath doesn't say what it was about. */
 const on = (about: string): string => (about ? ` about ${about}` : '');
+/** Whoever a horse knew, if it knew anybody. */
+const knew = (rider: string, who: string): string => (who === 'you' ? '' : who === rider ? ', who knew it well' : `. ${who} knew it well`);
 export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   won: ({ by, about }) => `${by} won ${about}.`,
   lost: ({ by, about }) => `${by} rode in ${about} and lost.`,
@@ -29,6 +31,9 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   felt: ({ by, to, about, good }) => `Things went ${good ? 'well' : 'badly'} for ${about === 'captain' ? `your captain, ${by}, and ${to} felt it` : `${by}, and ${to} looks up to them`}.`,
   heroLeft: ({ by, to }) => `${by} left the house, and ${to} looked up to them.`,
   stoodDown: ({ by, to, other }) => `${by} made ${other ?? 'somebody else'} captain instead of ${to}.`,
+  horseDied: ({ by, to, about }) => `${about} died under ${by}${knew(by, to)}.`,
+  horseRisked: ({ by, to, about }) => `You sent ${about} out Tired or in its last season, and it died under ${by}${knew(by, to)}.`,
+  rivalHorse: ({ by, to, about }) => `${about} died under ${to}, riding against ${by}.`,
   followed: ({ by, to }) => `${by} left to follow ${to}.`,
 };
 export const WHEN = (season: number, week: number): string => `Season ${season}, week ${week}.`;

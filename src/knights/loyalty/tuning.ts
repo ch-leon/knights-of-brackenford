@@ -47,6 +47,9 @@ export const MOVES: Readonly<Partial<Record<FactKind, { points: number; who: 'by
   felt: { points: 1, who: 'to', given: true },
   heroLeft: { points: -10, who: 'to' },
   stoodDown: { points: -15, who: 'to' },
+  // For everybody the horse knew.
+  horseDied: { points: -6, who: 'to' },
+  horseRisked: { points: -12, who: 'to' },
 };
 
 /** What makes a knight want it, and which facts it makes count double. */

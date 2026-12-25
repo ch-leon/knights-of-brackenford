@@ -43,8 +43,6 @@ export const HOUSES_TUNING = {
     keeps: { glory: 2, build: 2.5, again: 2.5, sell: 8 } satisfies Record<PlanId, number>,
     /** The chance each week that somebody goes shopping, and that somebody calls on the smith about making things better. */
     busy: { buys: 0.5, improves: 0.8 },
-    /** Broken things the smith can take in one week. */
-    mends: 3,
     /** With fewer weeks of wages than this, a house sells what nobody is wearing. */
     sellsAt: 1,
     /** How many times running a house has to see the same set before it brings the answer. */

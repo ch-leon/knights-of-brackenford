@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CHECKS, gameFrom, gotSince, houseOfRider, newGame, nextWeek, rivalsOf, saveOf, type Game } from '../../src/knights/game';
 import { ridersNow } from '../../src/knights/game/competitions';
 import { afterThem } from '../../src/knights/game/rivalGear';
-import { edgeOf, EMPTY, OLD_SET, plainKit, whyNotUse } from '../../src/knights/armoury';
+import { ARMOURY_TUNING, edgeOf, EMPTY, inLastSeason, isHorse, OLD_SET, plainKit, whyNotUse } from '../../src/knights/armoury';
 import { turnOf } from '../../src/knights/house';
 import { billOf, gotText, HOUSES_TUNING, kitsNow, lessons, watched, type HouseGear } from '../../src/knights/houses';
 import { choose, gearAfter, gearWeek } from '../../src/knights/houses/gear';
@@ -19,7 +19,7 @@ const kinds = (k: Kit): string => SLOTS.map((s) => k[s]!.kind).join(' ');
 const gearOf = (g: Game, h: Pick<RivalHouse, 'house'>): HouseGear => g.houses.books[h.house]!.gear;
 const styled = (g: Game, style: string): RivalHouse => rivalsOf(g).find((h) => h.style === style)!;
 const FOE: Kit = { horse: { kind: 'heavy' }, armour: { kind: 'plate' }, shield: { kind: 'tower' }, lance: { kind: 'oak' }, saddle: { kind: 'low' } };
-const week = (gear: HouseGear, h: RivalHouse, turn: number, purse = 900) => gearWeek(gear, h, { purse, bill: billOf(h), plan: 'glory', seed: 11, turn, buys: true });
+const week = (gear: HouseGear, h: RivalHouse, turn: number, purse = 900) => gearWeek(gear, h, { purse, bill: billOf(h), plan: 'glory', seed: 11, turn, lastOfSeason: turn % 12 === 0, buys: true });
 
 describe('guessing how one set does against another', () => {
   it('is even against itself, and fair to both sides', () => {
@@ -65,8 +65,9 @@ describe('a week at the smith’s', () => {
   const g = start(), h = styled(g, 'blunt'), gear = gearOf(g, h);
   it('only spends what is spare on buying and upgrading, so gear alone never empties a purse', () => {
     for (let turn = 7; turn < 60; turn++) for (const purse of [0, 40, 300, 900]) {
-      const keeps = billOf(h) * T.keeps.glory, { crowns } = week(gear, h, turn, purse);
-      if (crowns < 0) expect(purse + crowns).toBeGreaterThanOrEqual(keeps);
+      const keeps = billOf(h) * T.keeps.glory, oats = ARMOURY_TUNING.eats * gear.armoury.things.filter(isHorse).length, { crowns } = week(gear, h, turn, purse);
+      expect(purse + crowns).toBeGreaterThanOrEqual(0);
+      if (crowns < -oats) expect(purse + crowns).toBeGreaterThanOrEqual(keeps);
     }
   });
   it('turns up in something worse until it can pay for the mending', () => {
@@ -85,6 +86,28 @@ describe('a week at the smith’s', () => {
       if (step) expect(shield).toMatchObject({ step: 0, mend: 5 }); else expect(shield).toBeUndefined();
       expect(kitsNow(after.gear, h.riders, 9)[r!.id]!.shield!.id).toBeUndefined(); expect(after.crowns).toBe(kit.lance!.kind === 'long' ? 0 : 3);
     }
+  });
+});
+
+describe('their horses', () => {
+  const g = start(), h = styled(g, 'blunt'), gear = gearOf(g, h), [r] = h.riders, horseOf = (x: HouseGear) => x.armoury.things.find((t) => t.id === gear.armoury.wearing[r!.id]!.horse);
+  const joust = (seed: number, mine: string[] = []): Competition => ({ offer: { id: 'x', competition: 'goose', season: 1, week: 8, seed }, mine, calls: [], entrants: [{ ...r!, kit: kitsNow(gear, h.riders, 8)[r!.id] }, { id: 'bo', name: 'Bo' }], bouts: [{ label: '', left: r!.id, right: 'bo', winner: 'bo', by: '', score: { left: 0, right: 1 }, fallen: null, toll: { [r!.id]: { lances: 0, split: false } } }] }) as unknown as Competition;
+  const deadly = (): number => { for (let s = 1; s < 5000; s++) if (gearAfter(gear, joust(s), [r!.id], 8).news.some((n) => n.what === 'died')) return s; throw new Error('No horse ever dies'); };
+  it('tire like yours, and stay at home while they are Tired', () => {
+    const after = gearAfter(gear, joust(1), [r!.id], 8).gear, tired: HouseGear = { ...gear, armoury: { ...gear.armoury, things: gear.armoury.things.map((t) => (isHorse(t) ? { ...t, horse: { ...t.horse, tired: 60 } } : t)) } };
+    expect(horseOf(after)!.horse!.tired).toBeGreaterThan(0);
+    for (const kit of Object.values(kitsNow(tired, h.riders, 9))) expect(kit.horse).toEqual(OLD_SET.horse);
+  });
+  it('can die, are gone the next time you meet, and are remembered if it was against yours', () => {
+    const c = joust(deadly(), ['bo']), { gear: after } = gearAfter(gear, c, [r!.id], 8), game = afterThem(g, c);
+    expect(horseOf(after)).toBeUndefined(); expect(after.armoury.field).toBeUndefined();
+    expect(kitsNow(after, h.riders, 9)[r!.id]!.horse!.id).not.toBe(gear.armoury.wearing[r!.id]!.horse);
+    expect(game.memory.facts.filter((f) => f.what === 'rivalHorse')).toHaveLength(1);
+  });
+  it('grow old and go out to grass, and the house buys another', () => {
+    let now = gear; const old = horseOf(gear)!.id;
+    for (let turn = 7; turn <= 120; turn++) { now = week(now, h, turn).gear; if (turn % 12 === 0) for (const t of now.armoury.things) if (isHorse(t)) expect(inLastSeason(t.horse, turn)).toBe(false); }
+    expect(now.armoury.things.some((t) => t.id === old)).toBe(false); expect(now.armoury.things.filter(isHorse).length).toBeGreaterThanOrEqual(h.riders.length); expect(now.armoury.field).toBeUndefined();
   });
 });
 
