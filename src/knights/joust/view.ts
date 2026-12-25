@@ -36,7 +36,9 @@ export interface Shot { x: number; y: number; tall: number }
 export interface Plate { ctx: CanvasRenderingContext2D; w: number; h: number; ox: number; oy: number; shot: Shot; hits: Contacts; alpha: number }
 export interface Moment {
   riders: Readonly<Record<Side, RiderAt>>;
-  /** The crowd's beat. */
+  /** Time since the audible response. Negative keeps everyone seated. */
+  cheer?: number;
+  /** The scenery beat. */
   beat: 0 | 1;
   bits: Particles;
   /** From the last beat of aiming through recoil. Zero on the last held frame. */

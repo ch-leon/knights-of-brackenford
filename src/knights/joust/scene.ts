@@ -13,7 +13,7 @@ import { flashAt, pageGate } from '../ui/motion';
 import { impact, type Contacts } from './impact';
 import { IsoView } from './isoView';
 import { Particles } from './particles';
-import { landingTime, motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
+import { cheerTime, landingTime, motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
 import { SideView } from './sideView';
 import type { Showing } from './tells';
 import { castOf, DEFAULT_VIEW, type Cast, type JoustView, type ViewId, type Worn } from './view';
@@ -207,7 +207,8 @@ export class JoustScene {
     const since = s ? this.t - s.contact : -1;
     const lands = s && landingTime(s), waitingForFall = lands !== null && since >= 0 && this.t < lands;
     const roused = s !== null && since > 0 && s.pass.outcome !== 'miss' && (since < 2200 || s.winner !== null);
-    const beat = waitingForFall ? 0 : this.still ? (roused ? 1 : 0) : Math.floor(this.t / (roused ? 170 : 620)) % 2;
+    const cheer = s ? cheerTime(s, this.t) : -1;
+    const beat = waitingForFall || this.still ? 0 : Math.floor(this.t / (roused ? 360 : 620)) % 2;
     const at = (side: Side) => {
       if (!s) return waiting(side, this.still ? 0 : this.t, side === 'right' ? this.rival : {});
       const r = riderAt(s, side, this.t);
@@ -217,7 +218,7 @@ export class JoustScene {
     const hit = s && s.pass.outcome !== 'miss', glow = hit ? flashAt(since, this.still) : 0;
     if (glow && this.lit === null) this.lit = pageGate(performance.now());
     this.view.paint({ ctx, w, h, ox, oy, shot: cam, hits: this.hits, alpha: this.lit ? glow : 0 }, {
-      riders: { left: at('left'), right: at('right') }, beat: beat ? 1 : 0, bits: this.bits,
+      riders: { left: at('left'), right: at('right') }, cheer, beat: beat ? 1 : 0, bits: this.bits,
       burst: hit && since >= -120 ? { sinceRelease: since - s.stop } : null,
     });
     out.imageSmoothingEnabled = false;

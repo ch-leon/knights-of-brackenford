@@ -28,12 +28,12 @@ const SHADE = 0x26224a;
 
 export type Ctx = CanvasRenderingContext2D;
 /** A picture, and where its corner goes in the yard. */
-export interface Piece { image: HTMLCanvasElement; x: number; y: number }
+export type Piece = Built;
 /** A picture and the pixel of it that stands on a point. */
-export interface Built { image: HTMLCanvasElement; x: number; y: number }
+export interface Built { image: HTMLCanvasElement; x: number; y: number; section?: { seed: number; early?: HTMLCanvasElement } }
 export type Houses = Readonly<Record<Side, Livery>>;
 
-export const put = (art: Built, u: number, v: number, z = 0): Piece => ({ image: art.image, x: Math.round(u - v - art.x), y: Math.round((u + v) / 2 - z - art.y) });
+export const put = (art: Built, u: number, v: number, z = 0): Piece => ({ ...art, x: Math.round(u - v - art.x), y: Math.round((u + v) / 2 - z - art.y) });
 export const stood = (p: Prop, u: number, v: number, z = 0): Piece => put({ image: toCanvas(p.buf), x: p.x, y: p.y }, u, v, z);
 
 /** Paint something `long` by `deep` on its own layers, each outlined. Its far corner is its origin. `below` is room under the ground. */
@@ -100,17 +100,24 @@ const CLEAR = 0x010203;
 
 const plank = { top: mix(WOOD[3], 0xffffff, 0.12), left: WOOD[2], right: WOOD[1] };
 
+// The two scenery beats already store the seated and standing pictures.
+// Keep the small first group rising in a third picture, only on the seated beat.
+export function section(seed: number, beat: 0 | 1, paint: (phase: number) => Built): Built {
+  return { ...paint(beat * 2), section: beat ? { seed } : { seed, early: paint(1).image } };
+}
+
 /** A covered stand of supporters. `beat` 1 has half of them on their feet. */
 export function stand(c: Livery, awning: Ramp, seed: number, beat: 0 | 1, rows: number = STAND.rows): Built {
-  const { long, step } = STAND, deep = step * rows, rng = makeRng(seed), top = (row: number): number => 12 + (rows - 1 - row) * 14, rise = (rows - STAND.rows) * 14;
-  const seats = (l: IsoPainter): void => {
+  const { long, step } = STAND, deep = step * rows, top = (row: number): number => 12 + (rows - 1 - row) * 14, rise = (rows - STAND.rows) * 14;
+  const seats = (phase: number) => (l: IsoPainter): void => {
+    const rng = makeRng(seed);
     for (let row = 0; row < rows; row++) {
       l.box(0, row * step, long, (row + 1) * step, 0, top(row), plank, { left: (u) => (pmod(u, 20) < 1 ? WOOD[0] : WOOD[2]) });
       for (let u = 9 + (row % 2) * 6; u < long - 5; u += 13) {
         const seat = rng.next(), pick = [rng.next(), rng.next(), rng.next()] as const, loyal = rng.next() < 0.6, up = rng.next() < 0.55;
         if (seat < 0.08) continue;
         const at = l.p(u, row * step + step * 0.55, top(row));
-        supporter(l.buf, at.x, at.y, loyal ? c : null, pick, beat === 1 && up);
+        supporter(l.buf, at.x, at.y, loyal ? c : null, pick, up && (phase === 2 || (phase === 1 && pick[1] < 0.45)), 'bench');
       }
     }
     // Under the awning is in shade, so the riders stay the brightest thing in the yard.
@@ -133,7 +140,7 @@ export function stand(c: Livery, awning: Ramp, seed: number, beat: 0 | 1, rows: 
     }
     l.poly([[long, -4, back], [long, lip, front], [long, lip, front - 6], [long, -4, back - 6]], awning[1]);
   };
-  return built(long, deep + 3, 90 + rise, [seats, rail, posts, roof]);
+  return section(seed, beat, (phase) => built(long, deep + 3, 90 + rise, [seats(phase), rail, posts, roof]));
 }
 
 /** The barrier down the middle, hung with both houses' cloth. `rail` is what its posts and rails are made of. */
@@ -169,10 +176,10 @@ export function throng(long: number, deep: number, seed: number, beat: 0 | 1, co
   for (let v = 6; v < deep; v += 13) for (let u = 7 + rng.next() * 6; u < long - 4; u += 12 + rng.next() * 7) folk.push({ u, v: v + rng.next() * 4, pick: [rng.next(), rng.next(), rng.next()], roll: rng.next(), up: rng.next() < 0.5 });
   folk.sort((a, b) => a.u + a.v - b.u - b.v);
   // Each on their own layer, so a crowd at one level still reads as people.
-  return built(long, deep, 48, folk.map((f, i) => (l: IsoPainter): void => {
-    const at = l.p(f.u, f.v, 8), up = beat === 1 && f.up;
-    supporter(l.buf, at.x, at.y, coat(i, f.roll), f.pick, up); extra?.(l, at, i, up);
-  }));
+  return section(seed, beat, (phase) => built(long, deep, 48, folk.map((f, i) => (l: IsoPainter): void => {
+    const at = l.p(f.u, f.v, 8), up = f.up && (phase === 2 || (phase === 1 && f.pick[1] < 0.45));
+    supporter(l.buf, at.x, at.y, coat(i, f.roll), f.pick, up, extra ? 'garden' : 'rail'); extra?.(l, at, i, up);
+  })));
 }
 
 // ── Where riders come down, and the weather ─────────────────────────────────
@@ -202,6 +209,6 @@ export function pool(long: number, deep: number, color: number, strength: number
 
 /** The same pictures by moonlight. */
 export function moonlit(pieces: readonly Piece[], dark = 0.5): Piece[] {
-  for (const { image } of pieces) { const ctx = image.getContext('2d')!; ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(24, 28, 74, ${dark})`; ctx.fillRect(0, 0, image.width, image.height); ctx.globalCompositeOperation = 'source-over'; }
+  for (const p of pieces) for (const image of p.section?.early ? [p.image, p.section.early] : [p.image]) { const ctx = image.getContext('2d')!; ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(24, 28, 74, ${dark})`; ctx.fillRect(0, 0, image.width, image.height); ctx.globalCompositeOperation = 'source-over'; }
   return [...pieces];
 }

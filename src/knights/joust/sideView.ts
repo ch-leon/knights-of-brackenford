@@ -70,8 +70,8 @@ export class SideView implements JoustView {
     bits.confetti(cameraAt(s, t).x, -150, 380, [css(c.cloth[2]), css(c.cloth[3]), css(c.trim[3]), css(CREAM[3])]);
   }
 
-  paint({ ctx, w, h, ox, oy, hits, alpha, shot }: Plate, { riders: { left, right }, beat, bits, burst }: Moment): void {
-    this.yard.behind(ctx, w, h, ox, oy, shot.x, beat);
+  paint({ ctx, w, h, ox, oy, hits, alpha, shot }: Plate, { riders: { left, right }, cheer = -1, bits, burst }: Moment): void {
+    this.yard.behind(ctx, w, h, ox, oy, shot.x, cheer >= 100 && cheer < 1350 ? 1 : 0);
     this.mount(ctx, 'right', right, ox, oy, burst ? strikePose(hits, 'right', burst.sinceRelease) : {});
     if (right.fall) this.body(ctx, 'right', right.fall, ox, oy, hits.left!.head);
     bits.draw(ctx, ox, oy, ['dust'], [-Infinity, LANE.barrier]);
