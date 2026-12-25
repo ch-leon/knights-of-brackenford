@@ -40,6 +40,17 @@ case "$issue" in
     mv frames/*.mp4 frames/*.json proof/
     exit 0
     ;;
+  211)
+    node hiring.cjs "$mode"
+    exit 0
+    ;;
+  212)
+    node work.cjs "$mode" 54203
+    mv "$mode"/*.mp4 "$mode"/summary.json proof/
+    cp -R "$mode" proof/states
+    find proof/states -name '*.png' -delete
+    exit 0
+    ;;
   216)
     node siege.cjs "$mode" 54203
     mv "siege-$mode"/*.mp4 "siege-$mode"/*.json proof/
