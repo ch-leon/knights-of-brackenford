@@ -47,6 +47,7 @@ const screen = openJoust(document.body, {
   the existing tell. At the final verdict both riders react below their gear and trait
   messages. The pennants clear for replay and stay out of intermediate passes. They
   take no input and use the film clock, with a single held pose under reduced motion.
+  On the first house ride the steward’s tip sits beside the pennant and stays put when it clears.
   Try `#joustlab?left=torra&right=bram&seed=2&words=1`, watch Bram, then aim high.
 - **Tells.** The player watches the rival instead of reading a label. The lance comes down level
   (aiming high), the shield creeps up as they hunch (setting the shield), or the horse paws and
