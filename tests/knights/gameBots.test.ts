@@ -17,6 +17,13 @@ describe('the whole game, played by bots', () => {
     for (const { game: { armoury }, sets } of all) { expect(armoury.things.length).toBeGreaterThan(4); expect(armoury.things.some((t) => t.step > 0)).toBe(true); expect(sets.changed / sets.of).toBeGreaterThan(0.5); }
   }, 60_000);
 
+  it('lives in a full village, a forgotten one or an empty one, as the plan says', () => {
+    const [full, forgotten, empty] = (['sensible', 'neglects', 'ignores'] as const).map((p) => play(1, 4, PLANS[p]).seasons[3]!);
+    expect(full!.homes).toBeGreaterThan(3); expect(full!.happy).toBeGreaterThan(full!.homes / 2);
+    expect(forgotten!.homes).toBeGreaterThan(3); expect(forgotten!.happy).toBeLessThan(full!.happy);
+    expect(empty!.homes).toBe(1);
+  }, 60_000);
+
   it('never buys anything for a house that never opens the Armoury', () => {
     const c = play(1, 2, PLANS.unarmed);
     expect(c.game.armoury.things.every((t) => !t.step && (t.find || (t.slot === 'horse' && !t.paid)))).toBe(true);

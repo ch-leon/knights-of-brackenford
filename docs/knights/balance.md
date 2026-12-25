@@ -398,13 +398,67 @@ from the rules, not a measurement.
 - Who lives where is mostly who asked and which ground was free. The bots don't choose by what a family brings.
 - An old knight had a cottage in 0.4 sensible houses in an average week, and 4.7 families were Settled enough to stand in the crowd.
 
+## After balancing the land
+
+The last piece of the land's first version (#188). 96 houses of each kind, ten seasons. "No families" is the game just before the first family
+arrived (`53937303`). The command counts whole events now, as well as riders: two of yours at one tourney can't both come first.
+
+| | No families | Now | Target |
+|---|---|---|---|
+| Crowns that came in over ten seasons, sensible house | 60,600 | 62,800, 4% more | Within 10% |
+| First places in season ten, sensible house | 46% | **49%** | 35% to 45% |
+| Events won in season ten, a full village / an ignored one | | **58% / 55%** | 5 to 10 apart |
+| The same over a career | | 51% / 49% | |
+| Weeks of wages saved, never hiring | 8 | **12** | 9 or fewer |
+| Weeks of wages saved, sensible house | 5 | 5 | |
+
+**What changed:** fair dues are 5 crowns, not 6, and heavy ones 8, not 9. Two thirds of what a family makes in town reaches you, not all of it. Before that, income
+was 10% up. Light, fair and heavy are still each the best for somebody ([the table](land.md#dues-food-and-moods)).
+
+| A house that | First places, season 10 / career | Won the Grand in season 10 | Weeks saved | Owing | Rooms | Homes / Settled or better |
+|---|---|---|---|---|---|---|
+| plays sensibly, with a full village | 49% / 43% | 46% | 5 | 0.7% | 1.9 | 9.0 / 8.7 |
+| takes families in, then never answers them (`neglects`) | 48% / 43% | 40% | 5 | 0.6% | 1.9 | 8.8 / 0.2 |
+| never answers a family at all (`ignores`) | 47% / 42% | 27% | 4 | 2.1% | 1.4 | 1.0 / 0 |
+| never hires (`family`) | 39% / 37% | 27% | 12 | 0.2% | 3.7 | 4.2 / 4.1 |
+| ignores everything it can (`plain`) | 35% / 38% | 8% | 6 | 4.5% | 0 | 1.0 / 0 |
+| takes light dues (48 houses) | 48% / 42% | 38% | 4 | 0.6% | 1.7 | 9.0 / 9.0 |
+| takes heavy dues (48 houses) | 50% / 43% | 42% | 4 | 0.1% | 2.1 | 3.4 / 1.0 |
+
+**Three targets are missed, and no number in the land fixes them:**
+
+- **Season ten is too easy whatever you do with your land.** A house that ignores it still takes 47%.
+- **A full village wins about 4 more events in a hundred in season ten,** give or take 2, and 2 over a career. It shows most in the Grand Tourney, 46% against
+  27%. It helps with money and lessons, and knights reach the best they can be without it: with the Vanes and old knights teaching three times as
+  much, nothing moved. More would have to come from something families do on the day.
+- **A house that never hires** is still over its limit. With families paid nothing for work in town it saved 11 weeks, without Hobb's pies 11, and without lessons from
+  families 12. It has bought nearly every room it can have, so whatever it wins piles up.
+
+**Also tried and not kept:** knights who don't rest in a week the grain runs out. The gap between a full village and an ignored one stayed the same (48 houses).
+
+**If competitions got a little harder each season.** Not in the game: this is Leon's choice. Every level but the Novices' goes up by this much each season. 96 houses:
+
+| | As it is | Half a point | One point | Target |
+|---|---|---|---|---|
+| First places in season ten, sensible house | 49% | **43%** | 36% | 35% to 45% |
+| Weeks of wages saved, never hiring | 12 | **9** | 6 | 9 or fewer |
+| Rooms a sensible house builds | 1.9 | **1.2** | 0.6 | At least 1 |
+| Knights it loses against its will | 2.7 | **4.0** | 5.8 | 2 to 5 |
+| Weeks it owes wages | 0.7% | **1.1%** | 2.3% | Under 2% |
+| Weeks the house that ignores everything owes wages | 4.5% | **5.5%** | 8.1% | |
+| Crowns that came in, sensible house | 62,800 | 56,300 | 50,200 | 54,500 to 66,600 |
+| Events won in season ten, a full village / an ignored one | 58% / 55% | 50% / 47% | | 5 to 10 apart |
+
+- **Half a point meets every target but the last,** and the careless house doesn't go broke, as it did when levels rose by 2.
+- **48 houses are too few for this.** One point a season gave 41% in the first 48, just before the dues came down, and 36% in 96 after.
+
 ## Still out of line
 
 Each of these needs a choice, not a correction.
 
 - **A house that never hires is still the richest.** It enters 26 competitions a season, against 39 for up to twelve knights, and costs half as much. Tired legs have narrowed it.
-- **Winning gets easier every season.** Knights grow and the competitions don't. Raising every level by 2 a season (15 at most) holds
-  first places at about 40%, but then the house that ignores half the game goes broke by season ten.
+- **Winning gets easier every season.** Knights grow and the competitions don't. Half a point harder each season looks right
+  ([the table](#after-balancing-the-land)). By 2 a season (15 at most), the house that ignores half the game goes broke by season ten.
 - **Renown stops mattering.** Nothing asks for more than 40, and a house has about 130 after one season.
 - **Lodgers hardly change the money.** All of them were within the noise except the dragon, and it only just.
 - **Traits are gentle.** Given to all four starters, the strongest moved jousts won by about 4 in 100.

@@ -56,6 +56,11 @@ describe('what is counted', () => {
     expect(rides({ rode, seasons: [{ knights: 3 }, { knights: 4 }] as Career['seasons'] })).toEqual([{ busiest: 2, average: 1 }, { busiest: 1, average: 0.25 }]);
   });
 
+  it('counts an event once, however many of yours went to it', () => {
+    const rode = [['w1', 1], ['w1', 5], ['w2', 3], ['w2', 2]].map(([event, place]) => ({ event, place, season: 1 })) as unknown as Rode[];
+    expect(tally({ rode, gone: [], met: [], seasons: [{ knights: 2 }] as Career['seasons'] })).toMatchObject({ entries: [4], firsts: [1], events: [2], won: [1] });
+  });
+
   it('fills in every line of the table', () => {
     const row = summarise([tally(play(1, 1, PLANS.plain))]), of = (firsts: number) => ({ ...row, firsts });
     const rows = table({ sensible: row, plain: row, family: row, raise: of(0.5), stars: of(0.4), veterans: of(0.45) } satisfies Record<ReleasePlan, typeof row>, 1);

@@ -4,8 +4,8 @@ import type { MoodWord } from '../families';
 import type { DuesId, WeatherId } from './types';
 
 export const DUES = {
-  /** Crowns a week from each family with a plot. Fair is what a won field used to pay by itself. */
-  rate: { light: 3, fair: 6, heavy: 9 } satisfies Readonly<Record<DuesId, number>>,
+  /** Crowns a week from each family with a plot. Fair is a little less than a won field used to pay by itself, because families work in town as well. */
+  rate: { light: 3, fair: 5, heavy: 8 } satisfies Readonly<Record<DuesId, number>>,
   /** The most weeks of heavy and of light dues anybody still feels. Under fair ones a week of either is forgotten every week. */
   remembers: { heavy: 24, light: 12 },
 } as const;
@@ -22,6 +22,8 @@ export const WORK: Readonly<Record<MoodWord, { harvest: number; places: number; 
 export const TOWN = {
   /** What families run in town. Knights stop working there, and train. */
   runs: ['field', 'mill', 'market'] as readonly BuildingId[],
+  /** What reaches you of what they make there. They keep the rest, for the work. */
+  share: 2 / 3,
 } as const;
 
 export const HARVEST = {
