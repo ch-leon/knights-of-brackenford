@@ -7,6 +7,7 @@ import { WEIGHTS } from '../memory';
 import { diceFor } from '../quests/dice';
 import { MATTERS, type Answer, type Mark, type Matter, type Scene, type Upshot } from './matters';
 import { ifTheyWent, rippleText } from './captain';
+import { settlerIn } from './families';
 import { letFollow, ours, putOnRecord } from './memory';
 import { isOpen } from './opening';
 import { givePromise, refusesPromise } from './promises';
@@ -75,8 +76,8 @@ function morning(game: Game): Game {
 
 /** Everybody these would be remembered by, once each. */
 export const rememberedBy = (game: Game, marks: readonly Mark[] = []): string => {
-  const ids = [...new Set(marks.flatMap((m) => m.who))].filter((id) => knightIn(game.house, id)), names = ids.map((id) => knightIn(game.house, id)!.name);
-  if (ids.length > 2 && ids.length === game.house.knights.length) return COURT_WORDS.everyone;
+  const ids = [...new Set(marks.flatMap((m) => m.who))], names = ids.flatMap((id) => { const k = knightIn(game.house, id); return k ? [k.name] : isFamilyId(id) && settlerIn(game, id) ? [FAMILIES[id].name] : []; });
+  if (ids.length > 2 && ids.length === game.house.knights.length && names.length === ids.length && !ids.some(isFamilyId)) return COURT_WORDS.everyone;
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 };
 

@@ -8,6 +8,7 @@ import { atHome, bonded, knightIn, letGo, note, SEASON, turnOf, type HouseKnight
 import { afterFacts, AMBITIONS, because, granted, LOYALTY, loyaltyWord, NEXT, TURNED, type AmbitionId } from '../loyalty';
 import { MAIN_EVENTS, newMemory, record, tell, WEIGHTS, type Fact, type Party } from '../memory';
 import { answerLetter, type Answered, type LetterId } from '../neighbours';
+import { FAMILIES, FAMILY_IDS } from '../families';
 import { EARNED_NAMES } from '../people';
 import type { Competition, CompetitionResult, Offer } from '../tourney';
 import { canEnter, finishedIn, onThisWeek, ratedFor, whyNot } from './competitions';
@@ -17,8 +18,9 @@ import { brokenNews, brokenWord } from './promises';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
-/** Your house, or these people in it. */
+/** Your house, or these people in it. A family on your land goes in by its own id. */
 export const ours = ({ house }: Game, ...people: string[]): Party => ({ house: house.colours, people });
+const FAMILY_NAMES = FAMILY_IDS.map((id) => ({ id, name: FAMILIES[id].name }));
 const say = (text: string, k: Pick<HouseKnight, 'name'>): string => text.split('{name}').join(k.name);
 
 /**
@@ -44,7 +46,7 @@ export function putOnRecord(game: Game, facts: readonly Omit<Fact, 'turn'>[], we
     const was = house.knights[i]!.loyalty.now, word = loyaltyWord(k.loyalty.now), text = TURNED[word];
     return text && k.loyalty.now < was && word !== loyaltyWord(was) ? [{ what: 'news', knightId: k.id, text: say(text, k) }] : [];
   });
-  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, [...first, ...then], [...rivalsOf(game).flatMap((h) => h.riders), ...were.house.knights]) };
+  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, [...first, ...then], [...FAMILY_NAMES, ...rivalsOf(game).flatMap((h) => h.riders), ...were.house.knights]) };
 }
 
 export interface Reason { text: string; points: number; /** It was about what they wanted most, so it counted twice. */ double: boolean }

@@ -24,6 +24,7 @@ export const FAMILY_WORDS = {
   waited: (f: Family): string => `${up(f.name)} ${f.one ? 'goes' : 'go'} back to the barn. It\u2019s a good barn. Nobody ever dreamed of a barn, though.`,
   noPlot: 'There\u2019s no land for you here.',
   goesTo: (lord: string | null): string => (lord ? `They leave, and ${lord} takes them in` : 'They leave, and nobody else has offered'),
+  minds: (badly: readonly Family[], gladly: readonly Family[]): string[] => [...badly.map((f) => `${f.name} will mind`), ...gladly.map((f) => `${f.name} will be glad`)].map(up),
   never: (f: Family, lord: string | null): string => `${f.name} will leave${lord ? ` for ${lord}\u2019s` : ', and nobody else has offered'}.`,
   moved: (f: Family, id: PlotId): string => `By supper there is a frame up on ${plot(id)}, and somebody is arguing about where the door goes. ${up(f.name)} ${has(f)} a home.`,
   // In the week's news.

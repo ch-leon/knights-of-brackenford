@@ -6,8 +6,10 @@ import { isPlotId } from '../../art/knights/village/plots';
 import { FAMILIES, FAMILIES_TUNING as T, FAMILY_IDS, FAMILY_WORDS, isFamilyId, type FamiliesState, type FamilyId, type GoneWhy, type Settler } from '../families';
 import { knightIn, note, SEASON, turnOf } from '../house';
 import { groundOf, plotsOf, type PlotId } from '../land';
+import { WEIGHTS } from '../memory';
 import { NEIGHBOURS } from '../neighbours';
 import { diceFor } from '../quests/dice';
+import { ours, putOnRecord } from './memory';
 import { isOpen } from './opening';
 import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
@@ -76,6 +78,12 @@ export function wouldTake(game: Game, id: FamilyId): { house: HouseId; lord: str
   return { house: at.house, lord: `${words[0]} ${words[words.length - 1]}` };
 }
 
+/** The families living here who like this one, and who can't stand them. They feel it if this one goes, so say so on any button that would do it. */
+export const minds = (game: Pick<Game, 'families'>, id: FamilyId): { badly: FamilyId[]; gladly: FamilyId[] } => {
+  const others = game.families.here.map((s) => s.id).filter((o) => o !== id);
+  return { badly: others.filter((o) => FAMILIES[o].friend === id), gladly: others.filter((o) => FAMILIES[o].foe === id) };
+};
+
 /** Take them on for the season. They sleep in the barn. */
 export function takeOnFamily(game: Game, id: FamilyId): Game {
   return metBefore(game, id) ? game : news(set(game, { here: [...game.families.here, { id, since: turnOf(game.house), plot: null }] }), FAMILY_WORDS.came(FAMILIES[id]));
@@ -85,15 +93,19 @@ export function settle(game: Game, id: FamilyId, plot: PlotId): Game {
   const now = turnOf(game.house), was = settlerIn(game, id) ?? { id, since: now, plot: null };
   if (homeOf(game, id) || !plotsFor(game, id).includes(plot) || game.families.gone.some((g) => g.id === id)) return game;
   const { waited: _, ...rest } = was, next: Settler = { ...rest, plot, settled: now };
-  return news(set(game, { here: settlerIn(game, id) ? game.families.here.map((s) => (s === was ? next : s)) : [...game.families.here, next] }), FAMILY_WORDS.settled(FAMILIES[id], plot));
+  const home = news(set(game, { here: settlerIn(game, id) ? game.families.here.map((s) => (s === was ? next : s)) : [...game.families.here, next] }), FAMILY_WORDS.settled(FAMILIES[id], plot));
+  return putOnRecord(home, [{ what: 'granted', by: ours(home), to: ours(home, id), about: 'askPlot', weight: T.land }]);
 }
 /** They go back to the barn until the season ends. */
-export const askToWait = (game: Game, id: FamilyId): Game => set(game, { here: game.families.here.map((s) => (s.id === id ? { ...s, waited: turnOf(game.house) } : s)) });
-/** They go, to whoever will have them. */
+export const askToWait = (game: Game, id: FamilyId): Game =>
+  putOnRecord(set(game, { here: game.families.here.map((s) => (s.id === id ? { ...s, waited: turnOf(game.house) } : s)) }), [{ what: 'refused', by: ours(game), to: ours(game, id), about: 'askPlot', weight: T.wait }]);
+/** They go, to whoever will have them. Whoever lives here and liked them, or didn't, remembers it. */
 export function turnAway(game: Game, id: FamilyId, why: GoneWhy): Game {
   if (game.families.gone.some((g) => g.id === id)) return game;
-  const now = turnOf(game.house), to = wouldTake(game, id);
-  return news(set(game, { here: game.families.here.filter((s) => s.id !== id), gone: [...game.families.gone, { id, since: settlerIn(game, id)?.since ?? now, left: now, to: to?.house ?? null, why }] }), FAMILY_WORDS.left(FAMILIES[id], to?.lord ?? null));
+  const now = turnOf(game.house), to = wouldTake(game, id), lived = !!settlerIn(game, id), { badly, gladly } = minds(game, id);
+  const gone = news(set(game, { here: game.families.here.filter((s) => s.id !== id), gone: [...game.families.gone, { id, since: settlerIn(game, id)?.since ?? now, left: now, to: to?.house ?? null, why }] }), FAMILY_WORDS.left(FAMILIES[id], to?.lord ?? null));
+  const felt = (what: 'friendGone' | 'foeGone', who: readonly FamilyId[]): Parameters<typeof putOnRecord>[1] => (who.length ? [{ what, by: ours(game), to: ours(game, ...who), other: ours(game, id), ...(lived ? {} : { about: 'askWork' }), weight: lived ? WEIGHTS[what] : Math.sign(WEIGHTS[what]) * T.atGate }] : []);
+  return putOnRecord(gone, [...felt('friendGone', badly), ...felt('foeGone', gladly)]);
 }
 
 // ── The week ───────────────────────────────────────────────────────────────

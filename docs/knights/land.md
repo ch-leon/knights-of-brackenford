@@ -83,7 +83,7 @@ Seventeen families, one of them Hobb's. He is on his acre from the first day, an
 - Who comes depends on which plots are free, what you have built, who lives here already and your renown. So two players
   with the same start meet different people.
 - If a plot stops being yours, whoever lives there goes back to the barn as the week ends.
-- **What a family brings does nothing yet.** It is a line on their card until piece 6. Nor does it matter yet who they like.
+- **What a family brings does nothing yet.** It is a line on their card until piece 6.
 
 | Where | What |
 |---|---|
@@ -101,7 +101,9 @@ Seventeen families, one of them Hobb's. He is on his acre from the first day, an
 | Know who is here, and since when | `game.families.here`, or `settlerIn(game, id)` |
 | Know where they live | `homeOf(game, id)`: null while they are in the barn. `familyOn(game, plot)` is the other way round |
 | Find land for them | `plotsFor(game, id)`, then `settle(game, id, plot)` |
-| Have a family leave | `turnAway(game, id, why)`. A new reason goes in `GoneWhy` in `types.ts` |
+| Have a family leave | `turnAway(game, id, why)`. A new reason goes in `GoneWhy` in `types.ts`. It tells the friends and enemies they leave behind |
+| Say who would mind if they went | `minds(game, id)`. Put it on any button that would do it |
+| Please or upset a family | `putOnRecord(game, facts)` with the family's id in `to`. At court, `yes('tull')` and `no('tull')` do it |
 | Have them come about something | A matter whose `who` is the family's id. The court shows their face |
 | Draw the head of a family | `familyLook(id)` in `src/knights/ui/villagers.ts` |
 

@@ -13,6 +13,10 @@ export const FAMILIES_TUNING = {
   suits: 3, draw: 2, friend: 2, foe: 0.5,
   /** Renown for taking somebody in from the snow, and for not. */
   mercy: 2, shame: -3,
+  /** How much it matters to a family that somebody they like, or can't stand, was turned away at your gate. Once they have lived here it is WEIGHTS in src/knights/memory/. */
+  atGate: 1,
+  /** How much it matters to them that you gave them land, and that you asked them to wait. */
+  land: 3, wait: -1,
   /** Weeks until you hear how somebody you turned away is getting on. */
   hear: 4,
 } as const;
