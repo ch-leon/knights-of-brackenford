@@ -18,7 +18,7 @@ export interface IsoHorse {
   /** Legs, barrel, cloth and saddle. */
   body(): void;
   /** Neck and head: nearer than the rider coming toward us, beyond them going away. */
-  neck(): void;
+  neck(hand?: Vec): void;
   /** Tail: the first thing to draw coming toward us, the last going away. */
   tail(): void;
 }
@@ -57,7 +57,7 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     // Down the viewer's side: two cloths, parted at the girth. The hem lags behind the horse.
     const side = (from: number, to: number): void => {
       const n = 4, step = (to - from) / n, hem: Vec[] = [];
-      for (let i = 0; i <= n * 2; i++) hem.push(on(from + (step * i) / 2 + w * 1.4, HEM, i % 2 ? -9 : -11.5));
+      for (let i = 0; i <= n * 2; i++) hem.push(on(from + (step * i) / 2 + w * 1.4, HEM, i % 2 ? -12 : -14.5));
       const [x, y] = on((from + to) / 2, HEM, -22), [a] = on(from, HEM, -22), [z] = on(to, HEM, -22);
       b.poly(clothOver(barding.colours, x, y, Math.max(6, Math.abs(z - a) / 2), 13), fold, ...flat(on(to, FLANK - 2, -33), on(from, FLANK - 2, -33), on(from, FLANK, -24), ...hem, on(to, FLANK, -24))); b.stamp();
       const band = hem.map((p): Vec => [p[0], p[1] - 1.5]); b.line(trim[3], ...flat(...band)); b.line(trim[1], ...flat(...band.map((p): Vec => [p[0], p[1] - 1]))); b.stamp(null);
@@ -66,7 +66,7 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     // Across the end that faces us: the chest coming, the rump going.
     const end = (): void => {
       const f = toward ? 21 : -24, reach = toward ? 1.5 : -1.5, hem: Vec[] = [];
-      for (let i = 0; i <= 6; i++) hem.push(on(f + reach + w * 0.8, HEM - (HEM * 2 * i) / 6, i % 2 ? -9 : -11.5));
+      for (let i = 0; i <= 6; i++) hem.push(on(f + reach + w * 0.8, HEM - (HEM * 2 * i) / 6, i % 2 ? -12 : -14.5));
       const [x, y] = on(f + reach, 0, -21), [a] = on(f, FLANK, -21);
       b.poly(clothOver(barding.colours, x, y, Math.max(5, Math.abs(a - x)), 13), shade, ...flat(on(f - reach * 2, -FLANK + 3, -33), on(f - reach * 2, FLANK - 3, -33), on(f, FLANK, -26), ...hem, on(f, -FLANK, -26))); b.stamp();
       const band = hem.map((p): Vec => [p[0], p[1] - 1.5]); b.line(trim[2], ...flat(...band)); b.stamp(null);
@@ -92,10 +92,11 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     if (barding?.made?.saddle) trimmed(b, barding.colours, barding.made.saddle, on(-9, 6, -38), flat(on(-11, 6, -39), on(-8, 7, -35), on(6, 7, -34), on(8, 6, -38)), flat(on(-3, 8, -31), on(3, 8, -31)), flat(on(-12, 0, -38), on(-24, 0, -34)), flat(on(-17, -8, -34), on(-17, 0, -37), on(-17, 8, -34)));
   };
 
-  const neck = (): void => {
-    const bend = s.nod - s.pitch * 0.35;
-    const N = (n: number, p: Vec): Vec => { const q = placed([16, -30], bend, p); return on(q[0], n, q[1]); };
-    const H = (n: number, x: number, y: number): Vec => N(n, placed([9, -17], 32, [x, y]));
+  const neck = (hand?: Vec): void => {
+    const gallop = GAITS[state] === 'gallop';
+    const bend = s.nod - s.pitch * 0.35 + (gallop ? 11 : 4);
+    const N = (n: number, p: Vec): Vec => { const q = placed([18, -30], bend, [p[0] * 1.32, p[1]]); return on(q[0], n, q[1]); };
+    const H = (n: number, x: number, y: number): Vec => N(n, placed([9, -17], 24, [x, y]));
     const nape = (): void => {
       b.limb(cloth ?? hide, N(0, [-1, 0]), N(0, [8, -15]), 8.8, 6.6); b.stamp();
       if (cloth && trim) { b.line(trim[2], ...flat(N(6, [3, 5]), N(6, [9, -4]), N(5, [12, -11]))); b.stamp(null); }
@@ -135,10 +136,18 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     };
     snort();
     if (toward) { nape(); face(); crest(); } else { face(); crest(); nape(); }
+    if (hand) {
+      // The reins follow the bit and the shield hand, even when the rider recoils.
+      const bit = H(4, 9, 5), slack = gallop ? 3 : 5;
+      const mid: Vec = [(bit[0] + hand[0]) / 2, bit[1] + slack];
+      b.line(LEATHER[0], ...flat(bit, mid, hand));
+      b.line(LEATHER[3], bit[0], bit[1] - 1, mid[0], mid[1] - 1, hand[0], hand[1] - 1);
+      b.stamp(null); b.ball(GOLD, ...bit, 1.4); b.stamp();
+    }
   };
 
   const tail = (): void => {
-    const root = on(-23, 0, -31), mid = on(-29, 0.5, -28 + s.tail), tip = on(-31 + w, 1, -13 + s.tail * 1.8);
+    const root = on(-23, 0, -31), mid = on(-30 + w * 1.4, 0.5, -28 + s.tail), tip = on(-32 + w * 3, 1, -13 + s.tail * 2.4);
     b.limb(mane, root, mid, 3, 4); b.limb(mane, mid, tip, 4.4, 1.7); b.stamp();
     b.line(mane[3], ...flat([root[0] - 1, root[1]], [mid[0] - 1.5, mid[1]], [tip[0] - 1, tip[1] - 3])); b.line(mane[1], ...flat([mid[0] + 1.5, mid[1]], [tip[0] + 0.5, tip[1] - 2])); b.stamp(null);
     if (barding?.made?.horse) trimmed(b, barding.colours, barding.made.horse, [mid[0], mid[1] - 1], [mid[0] - 4, mid[1], mid[0] + 4, mid[1] + 1], [mid[0] - 4, mid[1] + 2, mid[0] + 4, mid[1] + 3]);

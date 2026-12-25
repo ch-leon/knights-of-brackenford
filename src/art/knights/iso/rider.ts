@@ -17,9 +17,9 @@ import { isoHorse, isoSeat } from './horse';
 import type { Heading } from './rig';
 
 /** Lowered, it is longer than side-on: it has to cross to the other lane as well as reach along this one. */
-export const ISO_LANCE = { raised: 62, lowered: 74 } as const;
+export const ISO_LANCE = { raised: 62, lowered: 83 } as const;
 /** How far the lance turns in across the barrier once it is down. */
-const ACROSS = 6;
+const ACROSS = 2;
 
 /** The back of the surcoat: cloth, a seam, the belt, and mail or fur at the shoulders. */
 function backplate(b: Brush, k: Kit): void {
@@ -95,9 +95,9 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
     skirt(b, k, hip, pose.sway, 5);
     saddleLeg(b, k, seat.thigh, seat.knee, seat.foot, 1);
     b.at(hip[0], hip[1], lean, () => b.at(0, pose.sink, 0, () => torso(b, k)));
-    horse.neck();
+    horse.neck(shieldHand);
     // Held up beside the horse's crest: any lower and its neck hides what the rival is aiming at.
-    if (look.shield) { const s = look.shield; b.at(shieldHand[0] + 3, shieldHand[1] - 8, lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield)); }
+    if (look.shield) { const s = look.shield; b.at(shieldHand[0] + 1, shieldHand[1] - 12, lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield)); }
     b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
@@ -106,7 +106,7 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
   }
   const left = chest(-f.wide * 0.78, -up + 4), right = chest(f.wide * 0.76, -up + 4);
   const lanceHand: Vec = [right[0] - pose.near[0], right[1] + pose.near[1]], shieldHand: Vec = [left[0] - pose.far[0], left[1] + pose.far[1] + 1];
-  horse.neck();
+  horse.neck(shieldHand);
   horse.body();
   held(b, k, pose, lanceHand, true);
   arm(b, k, right, lanceHand, true, -1);

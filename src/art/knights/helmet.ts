@@ -10,7 +10,7 @@ import { UNDER } from './people/under';
 import { figureOf, type Figure, type Look, type Someone } from './roster';
 
 /** (x, y) is the middle of the head it came off, which it turns about. */
-export const HELMET_SIZE = { w: 64, h: 64, x: 32, y: 32 } as const;
+export const HELMET_SIZE = { w: 76, h: 76, x: 38, y: 38 } as const;
 const STEPS = 16, EMPTY: Mood = { blink: false, shout: false, sway: 0 };
 
 const comesOff = ({ face, head, keepsHat }: Look): boolean => !keepsHat && (face ? COMES_OFF.has(face.headgear) : losesHat(head));
