@@ -66,6 +66,31 @@ const screen = openJoust(document.body, {
 - **Sound.** `audio` is told when a pass sets off, where the film has got to, when the riders are
   waiting, and when the screen closes (`JoustAudio`).
 
+## The charge and the camera (#206)
+
+The pass uses the same 2.7 seconds to contact at 1×. The rival's call is still revealed at
+0.9 s. The camera follows the player to 1.04 s, cuts to the rival, then eases out from 1.72 to
+2.23 s. Both lances are in shot for the last 470 ms. This sequence only starts after a call.
+While the player is reading the tell the camera stays on its existing waiting sequence.
+
+Both views give `chargeShot()` each horse's projected position. The frame allows for the
+raised lance, then the lowered pose and the hooves. The scene fits it below the scoreboard,
+keeping 24 CSS pixels clear above the caller for the ride-out. A change in the scoreboard,
+caller or dock size triggers a fresh measurement even when the window stays the same size.
+Reduced motion holds one wide shot from the starting marks through the pass. Riders appear
+smaller in that view because both ends of the lists stay visible.
+
+The lance still lowers for 130 ms and 90 ms. Thereafter a gallop advances one drawing per
+nine art pixels of travel and a walk one per four. Between drawings, the legs take up the
+remaining distance in whole art pixels. The horse follows the same path in either view, even
+when the rider has fallen. A planted hind foot is the source of dust. The [soundtrack](sound.md)
+uses the same stride lengths and footfall order.
+
+To check framing, sample every 10 ms from 0 through 2700. Between the scoreboard and caller,
+look for one full mounted figure including the plume and hooves, then both from 2230. Try both
+motion settings and a taller dock. Compare the same hoof with a fixed mark on the lane during
+one stance. Allow one art pixel for rounding before projecting into the view.
+
 ## Comparing the same pass in development (#204)
 
 Run `npm run dev`, set the browser to 844 × 390 and open one of these hashes on the local server.

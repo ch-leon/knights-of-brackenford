@@ -4,6 +4,7 @@
 // all as plain functions of time, so a replay is the same film run again. World units are art
 // pixels: x runs right with 0 at the middle of the tilt, and height is up from the lane.
 import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type Nerves, type State } from '../../art/knights';
+import { GALLOP_PLANTS } from '../../art/knights/horse';
 import { OUTCOMES, other, type Call, type JoustMatch, type Outcome, type PassResult, type Side } from '../../match/joust';
 import type { Showing } from './tells';
 
@@ -101,6 +102,8 @@ export interface RiderAt {
   x: number;
   state: State;
   frame: number;
+  /** Whole art pixels travelled within the drawing, for planted legs. */
+  step?: number;
   snapped: boolean;
   jolted: boolean;
   /** Art pixels a millisecond, for the dust. */
@@ -117,21 +120,63 @@ export function waiting(side: Side, ms: number, shown: Showing = {}): RiderAt {
   return { ...shown, x: -START * facing(side), state: 'idle', frame: clipFrame('idle', ms + (side === 'left' ? 0 : 510)), snapped: false, jolted: false, speed: 0, fall: null };
 }
 
+const lowering = CLIPS.lanceCharge.hold.slice(0, CLIPS.lanceCharge.loopFrom).reduce((a, b) => a + b, 0);
+const stride = (state: 'walk' | 'lanceCharge'): number => (frameCount(state) - CLIPS[state].loopFrom) * CLIPS[state].travel.mounted;
+const outAt = (p: number): number => 2 * p - p * p;
+const distanceOut = (felled: boolean, won: boolean): number => felled ? 84 : won ? 170 : 290;
+const walkAt = (felled: boolean): number => felled ? 0.3 : 0.62;
+const lowerAt = (distance: number, contact: number): number => distance * (lowering / contact) ** 1.7;
+
+/** The body changes drawing every 9 pixels (4 walking). Between drawings the feet
+ * still move back one pixel per pixel forward. The two lowering poses keep their holds. */
+function gait(state: 'walk' | 'lanceCharge', distance: number, now: number): { frame: number; step: number } {
+  const { loopFrom, travel } = CLIPS[state], pixels = Math.floor(distance);
+  if (state === 'lanceCharge' && now < lowering) {
+    const frame = clipFrame(state, now);
+    return { frame, step: pixels + (loopFrom - frame) * travel.mounted };
+  }
+  const phase = Math.max(0, pixels) % stride(state);
+  return { frame: loopFrom + Math.floor(phase / travel.mounted), step: phase % travel.mounted };
+}
+
+/** Invert the two travel curves at each hoof plant. The soundtrack receives motion
+ * times so a stop or slow fall only changes when the sound reaches the ear. */
+export function hoofPlants(s: Pick<Script, 'contact' | 'winner'> & { meet?: number; pass: Pick<PassResult, 'calls' | 'fallen'> }, side: Side): number[] {
+  const { calls, fallen } = s.pass, meet = s.meet ?? (PACE[calls.left] - PACE[calls.right]) * 0.8;
+  const distance = START - REACH / 2 + facing(side) * meet, lower = lowerAt(distance, s.contact);
+  const felled = fallen === other(side), out = distanceOut(felled, s.winner === side), walk = out * outAt(walkAt(felled));
+  const outTime = (x: number) => s.contact + RIDE_OUT * (1 - Math.sqrt(1 - x / out));
+  const times: number[] = [];
+  for (let base = lower; base < distance + walk; base += stride('lanceCharge')) {
+    for (const phase of Object.values(GALLOP_PLANTS)) {
+      const x = base + Math.ceil(phase * stride('lanceCharge'));
+      if (x < distance) times.push(s.contact * (x / distance) ** (1 / 1.7));
+      else if (x < distance + walk) times.push(outTime(x - distance));
+    }
+  }
+  // Diagonal pairs touch down together on the walk.
+  for (let x = walk; x < out; x += stride('walk') / 2) times.push(outTime(x));
+  return times;
+}
+
 export function riderAt(s: Script, side: Side, t: number): RiderAt {
   const dir = facing(side), from = -START * dir, to = s.meet - (REACH / 2) * dir, now = motionTime(s, t);
   if (now < s.contact) {
-    const p = now / s.contact;
-    return { x: mix(from, to, p ** 1.7), state: 'lanceCharge', frame: clipFrame('lanceCharge', now), snapped: false, jolted: false, speed: (Math.abs(to - from) * 1.7 * p ** 0.7) / s.contact, fall: null };
+    const p = now / s.contact, x = mix(from, to, p ** 1.7);
+    const distance = Math.abs(x - from) - lowerAt(Math.abs(to - from), s.contact);
+    return { x, state: 'lanceCharge', ...gait('lanceCharge', distance, now), snapped: false, jolted: false, speed: (Math.abs(to - from) * 1.7 * p ** 0.7) / s.contact, fall: null };
   }
   const since = now - s.contact, own = s.pass.strikes[side].outcome, hit = s.pass.strikes[other(side)].outcome;
   // A rider who has just won pulls up near the middle, where the camera is, and short of anyone they have put on the ground.
-  const won = s.winner === side, felled = s.pass.fallen === other(side), out = felled ? 84 : won ? 170 : 290, p = Math.min(1, since / RIDE_OUT);
-  const x = to + out * dir * (2 * p - p * p), speed = (out * 2 * (1 - p)) / RIDE_OUT, fallen = s.pass.fallen === side;
-  const state: State = p < (felled ? 0.3 : 0.62) ? 'lanceCharge' : p < 1 ? 'walk' : won ? 'cheer' : 'idle';
-  const running = state === 'lanceCharge' ? now : state === 'walk' ? since : since - RIDE_OUT;
+  const won = s.winner === side, felled = s.pass.fallen === other(side), out = distanceOut(felled, won), p = Math.min(1, since / RIDE_OUT);
+  const x = to + out * dir * outAt(p), speed = (out * 2 * (1 - p)) / RIDE_OUT, fallen = s.pass.fallen === side;
+  const state: State = p < walkAt(felled) ? 'lanceCharge' : p < 1 ? 'walk' : won ? 'cheer' : 'idle';
+  const pose = state === 'lanceCharge' ? gait(state, Math.abs(x - from) - lowerAt(Math.abs(to - from), s.contact), now)
+    : state === 'walk' ? gait(state, Math.abs(x - to) - out * outAt(walkAt(felled)), now)
+    : { frame: clipFrame(state, since - RIDE_OUT) };
   const sting = atLeast(hit, 'shatter') ? 520 : hit === 'glance' ? 220 : 0;
   return {
-    x, state, frame: clipFrame(state, running), speed, snapped: atLeast(own, 'shatter'), jolted: state === 'lanceCharge' && since < sting,
+    x, state, ...pose, speed, snapped: atLeast(own, 'shatter'), jolted: state === 'lanceCharge' && since < sting,
     fall: fallen ? fallAt(to, dir, since) : null,
   };
 }

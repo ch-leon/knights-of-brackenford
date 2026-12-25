@@ -4,7 +4,7 @@
 // the hit and a replay sounds the same. Plain data: no audio, no DOM.
 import { SIDES, type Outcome, type PassResult, type Side } from '../../match/joust';
 import { makeRng } from '../../utils/rng';
-import { filmTime } from '../joust/script';
+import { filmTime, hoofPlants } from '../joust/script';
 import type { KnightSound } from './presets';
 
 /** What the sound needs to know about a pass on film. The joust view's `Script` is one. Times are film milliseconds. */
@@ -12,6 +12,8 @@ export interface JoustFilm {
   pass: Pick<PassResult, 'outcome' | 'calls' | 'fallen'>;
   /** When the lances meet, and how long the picture holds there. */
   contact: number;
+  /** Present on the full film, incorporating both horses and calls. */
+  meet?: number;
   stop: number;
   /** Someone falls, and it plays slowly. */
   slow: boolean;
@@ -42,11 +44,6 @@ export const PULLED_UP = 2400;
 export const HELMET_LANDS = [780, 1040, 1210] as const;
 
 const ROAR: Readonly<Record<Outcome, number>> = { miss: 0.3, glance: 0.45, shatter: 0.75, crack: 0.85, unhorse: 1 };
-/** Milliseconds a stride: setting off, at the hit, and trotting to a stop. */
-const STRIDE = { slow: 680, fast: 270, easy: 640 } as const;
-/** Three beats and a gap, the last the heaviest: a gallop. */
-const GALLOP: readonly (readonly [number, number])[] = [[0, 0.7], [0.2, 0.75], [0.4, 1]];
-
 /** When in the film a moment of the motion is seen: the picture holds on the hit, and a fall plays slowly. */
 const seen = (film: JoustFilm, motion: number): number => filmTime(film, motion);
 const mix = (a: number, b: number, p: number): number => a + (b - a) * Math.min(1, Math.max(0, p));
@@ -57,25 +54,15 @@ export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
   const add = (at: number, sound: KnightSound, gain = 1, pitch = 1, pan = 0): void => { cues.push({ at, sound, gain, pitch, pan }); };
 
   for (const side of SIDES) {
-    const from = side === 'left' ? -0.7 : 0.7, spur = pass.calls[side] === 'spur' ? 0.9 : 1, weight = side === 'left' ? 1 : 0.9;
+    const from = side === 'left' ? -0.7 : 0.7, weight = side === 'left' ? 1 : 0.9;
     const beat = (at: number, loud: number, pan: number): void => add(at, 'hoof', loud * wobble(0.12), weight * wobble(0.07), pan);
-    // Quicker and louder all the way in.
-    for (let t = side === 'left' ? 40 : 150; t < contact;) {
-      const p = t / contact, stride = mix(STRIDE.slow, STRIDE.fast, p) * spur;
-      for (const [when, loud] of GALLOP) {
-        const at = t + stride * when;
-        if (at < contact) beat(at, loud * mix(0.3, 0.75, p), from * (1 - at / contact));
+    // The same stride as the picture, even on a loose horse or during a slow fall.
+    for (const t of hoofPlants(film, side)) {
+      if (t < contact) beat(t, mix(0.25, 0.64, t / contact), from * (1 - t / contact));
+      else {
+        const p = (t - contact) / PULLED_UP;
+        beat(seen(film, t), mix(0.4, 0.08, p), -from * p);
       }
-      t += stride;
-    }
-    // Then out the far side, slower and softer. A horse that has lost its rider carries on regardless.
-    for (let t = side === 'left' ? 60 : 130; t < PULLED_UP;) {
-      const p = t / PULLED_UP, stride = mix(STRIDE.fast, STRIDE.easy, p);
-      for (const [when, loud] of GALLOP) {
-        const after = t + stride * when;
-        if (after < PULLED_UP) beat(seen(film, contact + after), loud * mix(0.5, 0.1, p), -from * p);
-      }
-      t += stride;
     }
   }
 

@@ -7,7 +7,7 @@ import { Backdrop, css, LANE } from './backdrop';
 import { fieldOf } from './fields';
 import type { Particles } from './particles';
 import { cameraAt, facing, waitingCamera, type RiderAt, type Script } from './script';
-import { drawBurst, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
+import { chargeShot, drawBurst, plantedHind, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
 
 export class SideView implements JoustView {
   readonly id = 'side';
@@ -20,9 +20,9 @@ export class SideView implements JoustView {
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement {
     return this.frames.get(riderKey(side, state, frame, worn), () => figureFrame(this.cast.figures[side], { house: this.cast.houses[side], state, frame, mode: 'mounted', ...worn }));
   }
-  riderless(side: Side, state: State, frame: number): HTMLCanvasElement {
+  riderless(side: Side, state: State, frame: number, step = 0): HTMLCanvasElement {
     const { mount, look } = this.cast.figures[side], house = this.cast.houses[side];
-    return this.frames.get(`horse-${side}-${state}-${frame}`, () => horseFrame(mount.coat, state, frame, house, look.emblem, look.pattern));
+    return this.frames.get(`horse-${side}-${state}-${frame}-${step}`, () => horseFrame(mount.coat, state, frame, house, look.emblem, look.pattern, step));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
     return this.frames.get(`fall-${side}-${frame}`, () => fallFrame(bareheaded(this.cast.figures[side]), this.cast.houses[side], frame));
@@ -33,12 +33,13 @@ export class SideView implements JoustView {
     return bareheaded(figure) === figure ? null : this.frames.get(`helmet-${side}-${step}`, () => helmetFrame(figure, this.cast.houses[side], step, side === 'right'));
   }
 
-  shoot(s: Script, t: number): Shot { return { ...cameraAt(s, t), y: 0 }; }
+  shoot(s: Script, t: number): Shot { return chargeShot(s, t, (side, x) => ({ x, y: LANE[side] }), { ...cameraAt(s, t), y: 0 }); }
   shootWaiting(t: number, opening: boolean, still: boolean): Shot { return { ...waitingCamera(t, opening, still), y: 0 }; }
 
   kickUp(bits: Particles, side: Side, r: RiderAt, landing: boolean): void {
     const force = Math.min(1.25, r.speed / 0.14);
-    if (force > 0.18) bits.dust(r.x - 20 * facing(side), LANE[side], facing(side), force);
+    const hoof = force > 0.18 && plantedHind(side, r);
+    if (hoof) bits.dust(hoof.along, LANE[side], facing(side), force);
     if (r.fall && landing) {
       const { splash } = fieldOf(this.cast.field).landing, y = LANE[side] + (side === 'left' ? 6 : -6);
       if (splash) bits.splinters(r.fall.x, y - 4, facing(side), splash, 6, y + 4); else bits.dust(r.fall.x, y, facing(side), 1.3);
@@ -77,7 +78,7 @@ export class SideView implements JoustView {
   private mount(ctx: CanvasRenderingContext2D, side: Side, r: RiderAt, ox: number, foot: number): void {
     const x = Math.round(ox + r.x), y = foot + LANE[side], size = SIZES.mounted;
     this.shadow(ctx, x, y, 33);
-    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame) : this.rider(side, r.state, r.frame, wornBy(r));
+    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, wornBy(r));
     this.stamp(ctx, art, x, y, size.x, size.y, facing(side));
   }
 

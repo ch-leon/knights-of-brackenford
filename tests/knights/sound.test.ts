@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { stanceAt } from '../../src/art/knights/horse';
 import { AHEAD, KnightsAudio, LATE, openKnightsAudio } from '../../src/knights/sound/engine';
 import { CROWD_HUSH, HUSH, LANDS, PULLED_UP, soundtrackFor, type JoustFilm } from '../../src/knights/sound/joust';
 import { KNIGHT_SOUNDS, type KnightSound } from '../../src/knights/sound/presets';
@@ -43,6 +44,25 @@ describe('the joust soundtrack', () => {
     const steady = beats(plain('miss'));
     expect(count(steady, 1800)).toBeGreaterThan(count(steady, 0) * 1.4);
     expect(beats(plain('miss', { pass: { outcome: 'miss', calls: { left: 'spur', right: 'high' }, fallen: null } })).length).toBeGreaterThan(steady.length);
+  });
+
+  it('sounds each approaching hoof when the corresponding leg plants', () => {
+    for (const outcome of OUTCOMES) {
+      const s = film(outcome), legs = ['nearHind', 'farHind', 'nearFore', 'farFore'] as const;
+      for (const side of ['left', 'right'] as const) {
+        const beats = soundtrackFor(s, 1).cues.filter((c) => c.sound === 'hoof' && c.at < s.contact && (c.pan < 0) === (side === 'left'));
+        expect(beats.length).toBeGreaterThan(10);
+        beats.forEach(({ at }, i) => {
+          const leg = legs[i % 4]!;
+          const height = (t: number): number => {
+            const r = riderAt(s, side, t);
+            return stanceAt(r.state, r.frame, false, r.step)[leg].y;
+          };
+          expect(height(at - 0.1)).toBeLessThan(0);
+          expect(height(at + 0.1)).toBe(0);
+        });
+      }
+    }
   });
 
   it('goes quiet just before the lances meet', () => {

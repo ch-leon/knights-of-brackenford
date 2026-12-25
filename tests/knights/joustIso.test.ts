@@ -1,17 +1,19 @@
 // The isometric camera on the joust: its switch, its art, and that it shows the same film as side-on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALL_FRAMES, FIDGETS, frameCount, knightFrame, NERVES, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
+import { stanceAt } from '../../src/art/knights/horse';
 import { HEADINGS, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKey, isoKnightFrame, project, type IsoSpec } from '../../src/art/knights/iso';
 import { dressed } from '../../src/knights/armoury/dress';
 import { personOf } from '../../src/labs/knights/folk';
 import { TILE_H, TILE_W } from '../../src/config';
+import { LANE } from '../../src/knights/joust/backdrop';
 import { IsoView, isoSpot } from '../../src/knights/joust/isoView';
 import { ISO_LANE } from '../../src/knights/joust/isoYard';
 import { JoustScene } from '../../src/knights/joust/scene';
-import { riderAt, scriptFor } from '../../src/knights/joust/script';
+import { facing, riderAt, scriptFor } from '../../src/knights/joust/script';
 import { SideView } from '../../src/knights/joust/sideView';
 import { boutFromHash, hashFor, kitsFrom, matchFor } from '../../src/labs/knights/joust/state';
-import type { Moment, Plate } from '../../src/knights/joust/view';
+import { plantedHind, type Moment, type Plate } from '../../src/knights/joust/view';
 import { ridePass, SIDES, tellOf, type JoustMatch } from '../../src/match/joust';
 
 const opaque = (d: Uint8ClampedArray): number => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
@@ -259,6 +261,63 @@ describe('the isometric riders', () => {
     for (const heading of HEADINGS) {
       for (const id of KNIGHT_IDS) for (let f = 0; f < FALL_FRAMES; f++) expect(opaque(isoFallFrame(id, 'emerald', heading, f).data), `${id} ${heading} ${f}`).toBeGreaterThan(500);
       expect(opaque(isoHorseFrame('bay', heading, 'lanceCharge', 4, 'emerald', 'cross').data)).toBeGreaterThan(1500);
+    }
+  });
+});
+
+describe('tracking the charge', () => {
+  beforeEach(() => { vi.stubGlobal('Image', class {}); });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('fits a whole rider every 10 ms and both by 2.23 s in both views', () => {
+    // Bounds include the raised lance, plume and the far hooves. The scene guarantees
+    // at least three art pixels of width per vertical pixel between the HUD bands.
+    const iso = new IsoView(), sideOn = new SideView();
+    for (const [left, right] of [['torra', 'bram'], ['iri', 'aldous']] as const) {
+      for (const call of ['high', 'brace', 'spur'] as const) for (const still of [false, true]) {
+        const s = scriptFor(ridePass(matchFor({ left, right, seed: 2 }), { left: call }), still);
+        for (const view of [iso, sideOn]) {
+          const opening = view.shoot(s, 0);
+          for (let t = 0; t <= s.contact; t += 10) {
+            const shot = view.shoot(s, t);
+            if (still) expect(shot).toEqual(opening);
+            const visible = SIDES.filter((side) => {
+              const r = riderAt(s, side, t), ground = view === iso ? isoSpot(r.x, ISO_LANE[side]) : { x: r.x, y: LANE[side] };
+              const above = r.frame < 2 ? 110 : 100;
+              return Math.abs(ground.x - shot.x) + 82 <= shot.tall * 1.5 &&
+                ground.y + 15 <= shot.y && ground.y - above >= shot.y - shot.tall;
+            });
+            expect(visible.length, `${view.id} ${call} at ${t}`).toBeGreaterThanOrEqual(still || t >= 2230 ? 2 : 1);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps each supporting hoof within one art pixel of its ground mark through each stance', () => {
+    const s = scriptFor(fall(), false);
+    for (const side of SIDES) {
+      const marks = new Map<string, number>();
+      let previous = '';
+      const states = new Set<string>();
+      for (let t = 0; t <= s.length; t += 10) {
+        const r = riderAt(s, side, t);
+        if (r.state !== 'lanceCharge' && r.state !== 'walk') continue;
+        if (r.state !== previous) marks.clear();
+        previous = r.state; states.add(r.state);
+        if (t < 220) expect(r.frame).toBe(t < 130 ? 0 : 1);
+        else if (r.state === 'lanceCharge') expect(r.frame).toBeGreaterThanOrEqual(2);
+        const pose = stanceAt(r.state, r.frame, false, r.step);
+        for (const leg of ['nearHind', 'farHind', 'nearFore', 'farFore'] as const) {
+          if (pose[leg].y < 0) { marks.delete(leg); continue; }
+          const ground = r.x + facing(side) * pose[leg].x;
+          if (!marks.has(leg)) marks.set(leg, ground);
+          expect(Math.abs(ground - marks.get(leg)!), `${side} ${leg} at ${t}`).toBeLessThan(1.001);
+        }
+        const dust = plantedHind(side, r);
+        expect(!!dust).toBe(pose.nearHind.y === 0 || pose.farHind.y === 0);
+      }
+      expect([...states]).toEqual(['lanceCharge', 'walk']);
     }
   });
 });
