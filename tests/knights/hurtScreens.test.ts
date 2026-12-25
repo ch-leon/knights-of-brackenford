@@ -7,7 +7,7 @@ import { open } from '../../src/knights/ui/screens/quests';
 import { StubNode, stubDocument } from '../ui/stubDom';
 
 vi.mock('../../src/knights/ui/faces', () => ({ face: () => new StubNode('span'), crowns: (n: number) => new StubNode('span', String(n)) }));
-vi.mock('../../src/labs/knights/canvas', () => ({ toCanvas: () => new StubNode('canvas') }));
+vi.mock('../../src/knights/joust/canvas', () => ({ toCanvas: () => new StubNode('canvas') }));
 
 beforeEach(() => { stubDocument(); });
 
