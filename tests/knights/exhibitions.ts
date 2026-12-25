@@ -1,7 +1,7 @@
 // Local #231 experiment. No default action. The disposable game/memory.ts overlay lets the
 // existing Good Company rule see this one kind of duty when wishes are checked.
 import { feelingBetween } from '../../src/knights/bonds';
-import { legsIn, type Game } from '../../src/knights/game';
+import { legsIn } from '../../src/knights/game';
 import { atHome, send, spend, turnOf, wageBill } from '../../src/knights/house';
 import { KEEP } from '../../src/knights/keep';
 import { tireBy, tiringOf } from '../../src/knights/tourney';
