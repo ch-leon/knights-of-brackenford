@@ -4,13 +4,14 @@
 // which rides it, saves it, and hands back the joust as it then stands. So a reload part way
 // through opens on the same joust, with the same tell, and no call can be taken back.
 import { HOUSES, type Figure, type HouseId } from '../../art/knights';
-import { allowedCalls, askable, CALL_INFO, callEdge, CALLS, effectsOn, fullCallOf, habitsOf, other, passInfo, SIDES, tellOf, withAsk, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import { allowedCalls, askable, CALL_INFO, callEdge, CALLS, effectsOn, fullCallOf, habitsOf, isSplit, other, passInfo, SIDES, tellOf, withAsk, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
 import { moveOf } from '../people/moves';
 import type { CompetitionId } from '../tourney/content';
 import { el } from '../../ui/dom';
 import { css } from './backdrop';
 import { plate, tap } from './hud';
 import { JoustScene } from './scene';
+import { gearPops, gearSummary, type GearPop } from './gearTalk';
 import { openCalls, type Script } from './script';
 import { JOUST_CSS } from './style';
 import { lesson, showing } from './tells';
@@ -101,6 +102,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let match = rideable(o.joust), before = match, { figures, occasion = '', field } = o, speed: Speed = o.speed ?? 1;
   let phase: Phase = 'call', wordy = o.words ?? false, replaying = false, paused = false, wantsSize = true, last = performance.now(), raf = 0, closed = false, said = '';
+  /** What anybody's gear did in the pass being shown. */
+  let geared: readonly GearPop[] = [];
   /** The signature move going with the next call, if any. */
   let spending: string | undefined;
 
@@ -139,7 +142,13 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     scene.dress(match, figures, field);
     for (const side of SIDES) { plates[side].dress(match, figures[side]); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
   }
-  function wait(): void { before = match; spending = undefined; phase = 'call'; replaying = false; scene.ready(match, match.seed, showing(match, 'right')); o.audio?.ready(); sync(); }
+  /** A shield in two pieces isn't coming back for the next pass. */
+  function dropShields(): void {
+    const bare = (side: Side): Figure => { const f = figures[side], { shield, ...look } = f.look; return shield && match.riders[side].kit && isSplit(match.condition[side]) ? { ...f, look } : f; };
+    const now = { left: bare('left'), right: bare('right') };
+    if (SIDES.some((s) => now[s] !== figures[s])) { figures = now; dress(); }
+  }
+  function wait(): void { dropShields(); before = match; spending = undefined; phase = 'call'; replaying = false; scene.ready(match, match.seed, showing(match, 'right')); o.audio?.ready(); sync(); }
   /** What the player could spend now. A knight has one signature move at most. */
   const offered = () => askable(match, 'left')[0];
   function arm(): void {
@@ -154,7 +163,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     const after = o.onCall(call, match, spending);
     // Whoever was asked may have closed the screen.
     if (!after || closed) return;
-    before = match; match = ridden(match, call, spending, after); roll();
+    before = match; match = ridden(match, call, spending, after); geared = gearPops(before, match); roll();
   }
   function roll(): void { phase = 'ride'; scene.play(match); o.audio?.play(scene.film!, match.seed + match.passes.length); sync(); }
   function replay(): void { if (phase !== 'after' || scene.cutting) return; scene.cut(() => { replaying = true; roll(); }); }
@@ -187,7 +196,8 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     said = key;
     caller.textContent = text; spoken.textContent = aloud;
     const m = settled() ? match : before, pass = match.passes[match.passes.length - 1];
-    for (const side of SIDES) bent[side].replaceChildren(...(pops ? pass!.fired : []).filter((f) => f.side === side).map((f) => el('p', { class: 'jl-pop' }, el('b', { text: f.name }), el('span', { text: f.text }))));
+    for (const side of SIDES) bent[side].replaceChildren(...(pops ? pass!.fired : []).filter((f) => f.side === side).map((f) => el('p', { class: 'jl-pop' }, el('b', { text: f.name }), el('span', { text: f.text }))),
+      ...(pops ? geared : []).filter((g) => g.side === side).map((g) => el('p', { class: `jl-pop ${g.good ? 'is-good' : 'is-bad'}` }, el('b', { text: g.name }), el('span', { text: g.text }))));
     const decided = settled() ? match.verdict : null;
     for (const side of SIDES) {
       plates[side].show(m, decided?.winner === side);
@@ -223,7 +233,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     read.replaceChildren(el('span', { text: `${name('right')}: ${(wordy ? knownFor(match.riders.right) : likes(match.riders.right)).replace(/^L/, 'l')}`, attrs: { 'aria-hidden': 'true' } }), el('span', { class: 'jl-spoken', text: `${name('right')}: ${knownFor(match.riders.right)}` }));
     if (phase === 'after') {
       const pass = match.passes[match.passes.length - 1]!, side = verdict?.winner ?? pass.edge;
-      why.replaceChildren(...pass.reasons.map((r, i) => el('li', { text: i ? r.text : `${r.text} ${lesson(before, 'right', bluffed())}`, attrs: { 'data-for': r.favours ?? 'none' } })));
+      why.replaceChildren(...pass.reasons.map((r, i) => el('li', { text: i ? r.text : `${r.text} ${lesson(before, 'right', bluffed())}`, attrs: { 'data-for': r.favours ?? 'none' } })), ...(verdict ? gearSummary(match) : []).map((g) => el('li', { class: g.good ? 'is-good' : 'is-bad', text: g.text, attrs: { 'data-for': g.side } })));
       why.setAttribute('aria-label', side ? `Why it went to ${name(side)} and not ${name(other(side))}` : 'Why it was even');
     }
     onward.textContent = passInfo(match).suddenDeath ? 'Sudden death' : 'Next pass';

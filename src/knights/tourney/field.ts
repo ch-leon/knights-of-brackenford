@@ -13,6 +13,8 @@ import { TOURNEY_TUNING as T, type CompetitionNumbers } from './tuning';
 import type { Entrant, Offer } from './types';
 import type { HouseKnight } from '../house/types';
 import type { Look } from '../../art/knights/roster';
+import type { Kit } from '../../match/joust';
+import { plainKit } from '../armoury/tastes';
 
 /** What somebody who used to ride for you did while they were yours, for whoever wants to remember it. */
 export interface WasYours extends Pick<HouseKnight, 'record' | 'joined' | 'ways' | 'deeds' | 'finds' | 'namesAnswered'> { /** The turn they came to a rival house. */ since: number }
@@ -33,6 +35,8 @@ export interface Rival extends Omit<Recruit, 'look'> {
   invited?: boolean;
   /** How tired they are this week, if it matters. */
   legs?: Legs;
+  /** What they are riding with this week. */
+  kit?: Kit;
 }
 export interface RivalHouse { house: HouseId; /** How everybody in it rides. */ style: StyleId; riders: readonly Rival[] }
 
@@ -112,8 +116,8 @@ export function barred(numbers: CompetitionNumbers, rider: Pick<Entrant, 'name' 
   return null;
 }
 
-const entrant = ({ id, name, house, order, stats, traits, move, style, legs }: Entrant): Entrant =>
-  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}), ...(legs ? { legs } : {}) });
+const entrant = ({ id, name, house, order, stats, traits, move, style, legs, kit }: Entrant): Entrant =>
+  ({ id, name, house, order, stats, ...(traits?.length ? { traits } : {}), ...(move ? { move } : {}), ...(style ? { style } : {}), ...(legs ? { legs } : {}), ...(kit ? { kit } : {}) });
 /** A rival as they turn up on the day, tired or not. */
 const turnsUp = (r: Rival): Entrant => onTheirLegs(entrant(r));
 /** How much further down the queue a rival's legs put them. */
@@ -135,7 +139,7 @@ function wanderer(offer: Offer, n: number, yours: HouseId, hiredBy?: HouseId): E
     if (!barred(numbers, r) && off < gap) { best = r; gap = off; }
   }
   if (!best) throw new Error(`Nobody could be found for ${offer.competition}`);
-  return entrant({ ...best, id: `wanderer-${n}`, house: hiredBy ?? rng.pick(HOUSE_IDS.filter((h) => h !== yours)) });
+  return entrant({ ...best, kit: plainKit(rng.int(0, 0x7fffffff), 'theirs', best.mount.coat), id: `wanderer-${n}`, house: hiredBy ?? rng.pick(HOUSE_IDS.filter((h) => h !== yours)) });
 }
 
 /** The other riders, for however many places you leave. Asking for fewer never changes who the rest are. */

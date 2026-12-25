@@ -5,6 +5,7 @@ import { tellOf, withAsk } from '../../../match/joust';
 import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { openContest } from '../../contest/screen';
 import { knightIn, weeksHurt } from '../../house';
+import { billTotal, costText, dueNow, type Bill } from '../../armoury';
 import { learns } from '../../people';
 import { afterBaths } from '../../keep';
 import type { RivalNews } from '../../rivals';
@@ -186,11 +187,19 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function result(c: Competition): void {
-    const { game, result: r, news } = finish(desk.game()), { title } = textOf(c.offer);
+    const { game, result: r, news, bill } = finish(desk.game()), { title } = textOf(c.offer);
     desk.set(game); desk.saveNow();
-    node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news), ...(c.bouts.length > 1 ? [board(c)] : [])],
+    node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news), ...bills(bill), ...(c.bouts.length > 1 ? [board(c)] : [])],
       left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [...competitionPostcard(game, c), c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
     if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
+  }
+
+  /** What it broke. Lances are paid for already; the rest is waiting for the smith. */
+  function bills(bill: Bill): HTMLElement[] {
+    if (!bill.length) return [];
+    const total = billTotal(bill), paid = dueNow(bill);
+    return [el('section', { class: 'kn-card kn-paper kh-bill' }, el('h2', { text: 'The bill' }), el('ul', {}, ...bill.map((x) => el('li', {}, el('span', { text: costText(x) }), x.crowns ? el('b', { text: `${x.crowns}` }) : el('b', { text: 'Gone' })))),
+      el('p', {}, `${plural(total, 'crown')} in all.${total > paid ? ` ${paid ? `${total - paid} of that is` : 'All of that is'} for the smith.` : ''}`))];
   }
 
   /** What one of yours did in the melee, or at the castle. */

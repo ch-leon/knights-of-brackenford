@@ -140,7 +140,7 @@ export const GAME_CSS = `
 .kh .kh-bout p { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; } .kh .kh-bout .is-out { color: var(--kn-soft); } .kh .kh-bout .is-through { font-weight: 700; }
 .kh .kh-rider { display: inline-flex; align-items: center; gap: 8px; min-width: 0; } .kh .kh-rider.is-mine > span:nth-child(2) { color: var(--kn-gold); }
 .kh .kh-dare { display: grid; gap: 10px; } .kh .kn-body .kh-dare h2 + * { margin-top: 0; } .kh :is(.kh-hat-news, .kh-talk) { margin-bottom: 12px; } .kh .kn-body .kh-talk > div > * { margin-top: 0; }
-.kh .kh-result { display: grid; gap: 12px; margin-bottom: 12px; } .kh .kh-winnings { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.kh .kh-result { display: grid; gap: 12px; margin-bottom: 12px; } .kh .kh-bill { margin-bottom: 12px; } .kh .kh-bill ul { list-style: none; margin: 0; padding: 0; } .kh .kh-bill li { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; } .kh .kh-winnings { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 
 .kh .kh-pile { display: inline-flex; align-items: flex-end; height: 1em; } .kh .kh-pile .kh-coin + .kh-coin { margin-left: -.34em; } .kh .kh-pile .kh-coin:nth-child(even) { transform: translateY(-.16em); } .kh .kh-pile:empty { display: none; }
 

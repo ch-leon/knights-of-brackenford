@@ -1,5 +1,6 @@
 // src/knights/tourney/types.ts — the shapes the competitions work in. Plain data only, so a save can hold it.
 import type { StyleId } from '../rivals/styles';
+import type { Kit } from '../../match/joust';
 import type { HouseId } from '../../art/knights/palette';
 import type { StatId } from '../../art/knights/roster';
 import type { Order, Way, Ways } from '../people';
@@ -27,6 +28,8 @@ export interface Entrant {
   style?: StyleId;
   /** How tired they turned up, if they were tired enough to matter. It is already off their stats: see legs.ts. */
   legs?: Legs;
+  /** What they ride with. Only the joust reads it, and only when both riders have some. See src/knights/armoury/. */
+  kit?: Kit;
 }
 
 export interface Prize {
@@ -44,6 +47,17 @@ export interface Wear {
   cracks: number;
   /** Times the horse has been spurred since it was last rested. */
   spurs: number;
+}
+/** What one joust did to what a rider brought. A tent can put a shield right for the day; this is what the house pays for. */
+export interface Toll {
+  /** Lances broken on somebody. */
+  lances: number;
+  /** The shield was in two pieces by the end. */
+  split?: true;
+  /** The saddle stopped a fall. */
+  held?: true;
+  /** The armour took a bad hit, or the ground. */
+  dented?: true;
 }
 /** The jobs there is time for between two jousts: one of them. See tent.ts. */
 export type TentJob = 'mend' | 'rest' | 'calm' | 'spy';
@@ -79,6 +93,8 @@ export interface Bout {
   used?: Readonly<Record<string, readonly string[]>>;
   /** The state each rider left in, by rider. Anyone not here left as good as new. */
   worn?: Readonly<Record<string, Wear>>;
+  /** What it did to their things, by rider. Only for jousts ridden with some. */
+  toll?: Readonly<Record<string, Toll>>;
 }
 
 /** A competition being ridden. Saving this, before each pass plays, is all it takes to pick it up again. */

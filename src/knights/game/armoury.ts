@@ -1,0 +1,54 @@
+// src/knights/game/armoury.ts — the armoury in the house game: who rides out in what, and what comes back broken.
+// The rules are in src/knights/armoury/, and what gear does in a joust is in src/match/joust/kit.ts.
+import type { Figure } from '../../art/knights';
+import type { Kit } from '../../match/joust';
+import { afterEvent, checkArmoury, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, plainKit, takeOut, thingIn, type Armoury, type Bill, type Wearing } from '../armoury';
+import { change, turnOf } from '../house';
+import { numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer, type RivalHouse } from '../tourney';
+import type { System } from './system';
+import type { Game } from './systems';
+
+/** What each rider was told to put on. Leave a rider out and they wear what they last did. */
+export type Asked = Readonly<Record<string, Wearing>>;
+
+/** So far, only the joust reads any of it. */
+const wantsGear = (offer: Offer): boolean => (numbersOf(offer).sport ?? 'joust') === 'joust';
+
+/** What these knights would ride out in today, by knight: each thing on one of them, and nothing that's broken, away or already been out. */
+export const setsFor = (game: Pick<Game, 'armoury' | 'house'>, ids: readonly string[], asked: Asked = {}): Record<string, Wearing> =>
+  dressFor(game.armoury, ids, turnOf(game.house), game.house.knights.map((k) => k.id), asked);
+
+/** Your riders with their gear on, for the entry desk's odds and for the day itself. */
+export function geared(game: Game, offer: Offer, riders: readonly Entrant[], asked?: Asked): Entrant[] {
+  if (!wantsGear(offer)) return [...riders];
+  const sets = setsFor(game, riders.map((r) => r.id), asked);
+  return riders.map((r) => ({ ...r, kit: kitOf(game.armoury, sets[r.id]) }));
+}
+/** They have entered, so what they are wearing has gone with them. */
+export const sentOut = (game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game =>
+  (wantsGear(offer) ? { ...game, armoury: takeOut(game.armoury, setsFor(game, ids, asked), turnOf(game.house), asked) } : game);
+
+/** What the rivals ride with this week. Piece 6 of docs/knights/armoury.md goes here: until then it's a Plain set each, to their house's taste. */
+export const rivalsGeared = (seed: number, houses: readonly RivalHouse[]): RivalHouse[] =>
+  houses.map((h) => ({ ...h, riders: h.riders.map((r) => ({ ...r, kit: plainKit(seed, r.id, r.mount.coat, h.style) })) }));
+
+/** Somebody at an event as they look in what they brought. */
+export function inTheirGear<F extends Figure>(game: Game, who: F, id: string, kit: Kit | undefined, mine: boolean): F {
+  if (!kit) return who;
+  return dressed(who, kit, mine ? { coat: thingIn(game.armoury, kit.horse?.id)?.horse?.coat ?? lentCoat(game.house.seed, id) } : {});
+}
+
+/** The event is over: break what broke, and pay for the lances as far as the purse goes. */
+export function settleGear(game: Game, c: Competition, { finishes }: Pick<CompetitionResult, 'finishes'>): { game: Game; bill: Bill } {
+  const { title } = textOf(c.offer), won = finishes.filter((f) => f.place === 1).map((f) => f.knightId);
+  const { armoury, bill } = afterEvent(game.armoury, c, { turn: turnOf(game.house), at: title, won }), due = dueNow(bill);
+  return { bill, game: { ...game, armoury, house: due ? change(game.house, { crowns: -due }, `Lances: ${title}`) : game.house } };
+}
+
+export const armoury: System<Game, 'armoury'> = {
+  id: 'armoury',
+  // The same for a new house and an old save: the knights bring in the horses they already have, once. Nobody brings anything after that.
+  fresh: (house): Armoury => moveIn(house.knights, turnOf(house)),
+  check: checkArmoury,
+  morning: (game) => ({ ...game, armoury: onlyFor(game.armoury, game.house.knights.map((k) => k.id)) }),
+};

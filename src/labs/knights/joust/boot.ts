@@ -15,7 +15,8 @@ import { button, h, knightPicker, labLink, picture, reloadOnHop } from '../contr
 import { faceOf, hiredId, personOf } from '../folk';
 import { JOUST_LAB_HASH, KNIGHTS_LAB_HASH } from '../route';
 import { KNIGHTS_LAB_CSS } from '../style';
-import { boutFromHash, hashFor, matchFor, nextSeed, riding, seat, traitWords, type Bout } from './state';
+import { dressed } from '../../../knights/armoury';
+import { boutFromHash, hashFor, kitsFrom, matchFor, nextSeed, riding, seat, traitWords, type Bout } from './state';
 import { JOUST_LAB_CSS } from './style';
 
 export interface JoustLab { root: HTMLElement; match(): JoustMatch; phase(): Phase; stop(): void }
@@ -25,7 +26,10 @@ export function bootJoustLab(): JoustLab {
   const start = boutFromHash(location.hash, nextSeed(Date.now() % 99999));
   let bout: Bout = start.bout, draft = bout, speed: Speed = start.speed, view: ViewId = start.view, field = start.field, words = start.words;
   const share = (): void => history.replaceState(null, '', location.pathname + location.search + hashFor(bout, speed, view, field, words));
-  const looks = (b: Bout) => ({ left: personOf(b.left)!, right: personOf(b.right)! });
+  const looks = (b: Bout) => {
+    const left = personOf(b.left)!, right = personOf(b.right)!, kits = kitsFrom(b.gear);
+    return kits ? { left: dressed(left, kits.left), right: dressed(right, kits.right) } : { left, right };
+  };
   const occasion = (b: Bout): string => `Seed ${b.seed}`;
 
   // Changes the camera where the film stands, so the same moment can be seen both ways.

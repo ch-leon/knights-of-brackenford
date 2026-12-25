@@ -77,7 +77,7 @@ export function figureFrame(knight: Figure, s: Omit<SpriteSpec, 'knight'>): Pixe
 
   const seat = mounted ? seatAt(s.state, f, tic === 'horse') : undefined;
   const at = drawKnight(b, knight, colours, pose, seat, mounted
-    ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem }, tic === 'horse')
+    ? () => drawHorse(b, knight.mount.coat, s.state, f, { colours, emblem: knight.look.emblem, ...(knight.look.saddle ? { saddle: knight.look.saddle } : {}), ...(knight.look.made ? { made: knight.look.made } : {}) }, tic === 'horse')
     : undefined);
 
   if (s.nerves && mounted && s.state === 'idle') { const what = s.nerves; b.at(at.head[0], at.head[1], 0, () => drawNerves(b, what, f)); }

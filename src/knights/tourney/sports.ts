@@ -4,7 +4,7 @@
 // To add one, write its rules in a folder of their own, describe them here, and name it in a row of
 // tuning.ts. The calendar, the entry desk, the draw, the prizes and reloading then work as they are.
 import { STAT_IDS } from '../../art/knights/roster';
-import { CALLS, fullCallOf, isCall, ridePass, SIDES, startJoust, type FullCall, type Jouster, type JoustMatch } from '../../match/joust';
+import { CALLS, fullCallOf, isCall, isSplit, OUTCOMES, other, ridePass, SIDES, startJoust, type FullCall, type Jouster, type JoustMatch, type Side } from '../../match/joust';
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
 import { MELEE_TUNING, muster, MUSTER_CALLS, musterCall, musterCalls, TEAM, type Muster } from '../melee';
@@ -13,7 +13,7 @@ import { SIEGE_TUNING, siegecraft, storm, STORM_CALLS, stormCall, stormCalls, TE
 import { styleEffects } from '../rivals/styles';
 import { lasting, outOfTheTent } from './tent';
 import { twistEffects } from './twists';
-import type { Bout, Competition, Entrant, Offer, Standing } from './types';
+import type { Bout, Competition, Entrant, Offer, Standing, Toll } from './types';
 
 type Rated = Pick<Entrant, 'stats'>;
 
@@ -52,7 +52,7 @@ export interface PairResult {
   /** How the winner did it, in a joust: what earns a signature move. */
   way?: Way;
   /** What goes down with the bout for the rest of the day. */
-  after?: Pick<Bout, 'used' | 'worn'>;
+  after?: Pick<Bout, 'used' | 'worn' | 'toll'>;
 }
 
 /** Everybody in one bout. Runs in the `contest` shape, with your knights first: a side is everyone in the same colours. */
@@ -73,21 +73,31 @@ export type Sport<M = unknown, C extends string = string> = PairSport<M, C> | Fi
 
 /** A rider as the joust knows them, on this day and with this much already spent. Archery stays at home. */
 export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twist'>> = {}, used: readonly string[] = []): Jouster {
-  const { id, name, house, stats: s, traits = [], move, style } = rider;
+  const { id, name, house, stats: s, traits = [], move, style, kit } = rider;
   // The move goes first: a knight who has asked for it shouldn't use up Iron Seat on the same lance.
   const effects = [...moveEffects(move), ...joustEffects(traits, day.week), ...twistEffects(day, rider), ...styleEffects(style)];
   return {
     id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
-    ...(effects.length ? { effects } : {}), ...(used.length ? { start: { used } } : {}),
+    ...(effects.length ? { effects } : {}), ...(kit ? { kit } : {}), ...(used.length ? { start: { used } } : {}),
   };
 }
 /** What a rider has already spent today. Each bout carries the whole list, so the last one has it all. */
 const usedBy = (today: Competition | undefined, id: string): readonly string[] => [...(today?.bouts ?? [])].reverse().find((b) => b.used?.[id])?.used![id] ?? [];
+const breaks = (o: (typeof OUTCOMES)[number]): boolean => OUTCOMES.indexOf(o) >= OUTCOMES.indexOf('shatter');
+/** What a joust did to what they brought. */
+function tollOf(m: JoustMatch, side: Side): Toll {
+  const now = m.condition[side], hits = m.passes.map((p) => p.strikes[other(side)].outcome);
+  return {
+    lances: m.passes.filter((p) => breaks(p.strikes[side].outcome)).length, ...(isSplit(now) ? { split: true as const } : {}), ...(now.held ? { held: true as const } : {}),
+    ...(hits.some((h) => h === 'crack' || h === 'unhorse') ? { dented: true as const } : {}),
+  };
+}
 /** What each of them has spent, and the state their kit is in. */
-function joustAfter(m: JoustMatch): Pick<Bout, 'used' | 'worn'> {
+function joustAfter(m: JoustMatch): Pick<Bout, 'used' | 'worn' | 'toll'> {
   const used = SIDES.flatMap((side) => { const spent = m.condition[side].used?.filter(lasting); return spent?.length ? [[m.riders[side].id, spent] as const] : []; });
   const worn = SIDES.flatMap((side) => { const { cracks, spurs } = m.condition[side]; return cracks || spurs ? [[m.riders[side].id, { cracks, spurs }] as const] : []; });
-  return { ...(used.length ? { used: Object.fromEntries(used) } : {}), ...(worn.length ? { worn: Object.fromEntries(worn) } : {}) };
+  const toll = m.riders.left.kit ? { toll: Object.fromEntries(SIDES.map((side) => [m.riders[side].id, tollOf(m, side)])) } : {};
+  return { ...(used.length ? { used: Object.fromEntries(used) } : {}), ...(worn.length ? { worn: Object.fromEntries(worn) } : {}), ...toll };
 }
 
 /** How good a jouster is, in one number: the average of the five stats the joust reads. */
@@ -99,8 +109,10 @@ const joust: PairSport<JoustMatch, FullCall> = {
   kind: 'pair', noun: 'joust', calls: CALLS, rating,
   isCall: (call) => isCall(call.split('+')[0]),
   start: (seed, [left, right], today) => {
-    const ready = (rider: Entrant): Jouster => {
-      const jouster = asJouster(rider, today?.offer, usedBy(today, rider.id));
+    // Gear against none would be no contest, so an entrant from before there was any takes it off both.
+    const geared = left!.kit !== undefined && right!.kit !== undefined;
+    const ready = ({ kit, ...rider }: Entrant): Jouster => {
+      const jouster = asJouster(geared ? { ...rider, kit: kit! } : rider, today?.offer, usedBy(today, rider.id));
       return today ? outOfTheTent(today, { left: left!.id, right: right!.id }, jouster) : jouster;
     };
     return startJoust({ seed, left: ready(left!), right: ready(right!) });

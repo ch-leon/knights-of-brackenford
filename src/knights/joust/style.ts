@@ -61,6 +61,7 @@ export const JOUST_CSS = `
 .jl-pop { display: grid; gap: 1px; padding: 4px 10px 5px 12px; border-radius: 6px; background: var(--panel); box-shadow: inset 5px 0 0 var(--left-cloth, var(--gold)); font-size: 12px; line-height: 15px; }
 .jl-bent:last-child .jl-pop { box-shadow: inset 5px 0 0 var(--right-cloth, var(--gold)); }
 .jl-pop b { font: 400 19px/18px "Jersey 10", "Inter", sans-serif; color: var(--gold); }
+.jl-pop.is-good b { color: #9df28a; } .jl-pop.is-bad b { color: #ff9d8c; } .jl-why .is-good { color: #9df28a; } .jl-why .is-bad { color: #ff9d8c; }
 @media (prefers-reduced-motion: no-preference) { .jl-pop { animation: jl-pop 180ms cubic-bezier(0.23, 1, 0.32, 1); } }
 @keyframes jl-pop { from { opacity: 0; transform: translateY(-6px); } }
 .jl-foot { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; pointer-events: none; }

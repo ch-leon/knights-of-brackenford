@@ -1,6 +1,6 @@
 // src/art/knights/body.ts — draws one knight in one pose, on foot or in the saddle.
 import { joint, type Brush, type Vec } from './brush';
-import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon, LANCE } from './gear';
+import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon, LANCE, trimmed } from './gear';
 import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
@@ -35,13 +35,20 @@ export const dim = (r: Ramp): Ramp => [r[0], r[0], r[1], r[2], r[3]];
 export interface Seat { hip: Vec; foot: Vec; lean: number }
 
 /** What the figure is wearing, resolved from who they are and whose colours they carry. */
-export interface Kit { knight: Figure; c: Livery; f: Frame; metal: Ramp; coat: Ramp; sleeve: Ramp; hose: Ramp }
+export interface Kit { knight: Figure; c: Livery; f: Frame; metal: Ramp; coat: Ramp; sleeve: Ramp; hose: Ramp; /** Under the surcoat, showing at the sides. */ under: Ramp; /** On the shoulders. */ cap: Ramp }
 
 export function kit(knight: Figure, c: Livery): Kit {
-  const { look } = knight, metal = METALS[look.metal];
-  const light = look.head === 'cap' || look.head === 'hood';
+  const { look } = knight, light = look.head === 'cap' || look.head === 'hood', f = FRAMES[look.build];
+  // Dressed for the lists, it goes by what they were given: a quilted coat, mail, or plate that makes anybody look bigger.
+  if (look.armour) {
+    const metal = look.armour === 'plate' ? SILVER : look.armour === 'mail' ? IRON : METALS[look.metal], coat = look.creamSurcoat ? CREAM : c.cloth;
+    if (look.armour === 'light') return { knight, c, f, metal, coat, sleeve: CREAM, hose: LEATHER, under: CREAM, cap: look.fur ? FUR : c.cloth };
+    if (look.armour === 'mail') return { knight, c, f, metal, coat, sleeve: metal, hose: metal, under: metal, cap: look.fur ? FUR : metal };
+    return { knight, c, f: { ...f, wide: f.wide + 1.4, armR: f.armR + 0.7, legR: f.legR + 0.6, pauldron: f.pauldron + 2 }, metal, coat, sleeve: metal, hose: metal, under: metal, cap: metal };
+  }
+  const metal = METALS[look.metal];
   return {
-    knight, c, f: FRAMES[look.build], metal,
+    knight, c, f, metal, under: look.robe ? c.cloth : light ? LEATHER : metal, cap: look.fur ? FUR : look.robe || light ? c.cloth : metal,
     coat: look.creamSurcoat ? CREAM : c.cloth,
     sleeve: look.robe ? c.cloth : look.head === 'cap' ? CREAM : look.head === 'hood' ? LEATHER : metal,
     hose: light ? LEATHER : metal,
@@ -61,7 +68,7 @@ function leg(b: Brush, k: Kit, hip: Vec, foot: Foot, far: boolean): void {
 }
 
 export function arm(b: Brush, k: Kit, shoulder: Vec, hand: Vec, far: boolean, bend: 1 | -1 = far ? -1 : 1): void {
-  const { f, knight: { look } } = k;
+  const { f, cap, knight: { look } } = k;
   const r = far ? dim(k.sleeve) : k.sleeve, glove = far ? dim(k.sleeve === k.metal ? k.metal : LEATHER) : k.sleeve === k.metal ? k.metal : LEATHER;
   const elbow = joint(shoulder, hand, f.arm, f.arm, bend);
   b.limb(r, shoulder, elbow, f.armR, f.armR * 0.95);
@@ -69,23 +76,26 @@ export function arm(b: Brush, k: Kit, shoulder: Vec, hand: Vec, far: boolean, be
   b.stamp();
   b.ball(glove, hand[0], hand[1], f.armR * 0.98); b.stamp();
   // Pauldron, or a fur mantle for the Berserker.
-  const cap = look.fur ? FUR : look.robe || look.head === 'cap' ? k.c.cloth : look.head === 'hood' ? k.c.cloth : k.metal;
   b.ball(far ? dim(cap) : cap, shoulder[0], shoulder[1] + 0.5, f.pauldron, f.pauldron * 0.92);
   b.stamp();
   if (!far && cap === k.metal) {
     b.line(k.c.trim[2], shoulder[0] - f.pauldron + 1.5, shoulder[1] + 3, shoulder[0], shoulder[1] + 4, shoulder[0] + f.pauldron - 1.5, shoulder[1] + 3);
     b.stamp(null);
   }
-  if (look.fur) {
+  if (look.made?.armour && !far) {
+    const [x, y] = shoulder, p = f.pauldron, cuff: Vec = [elbow[0] + (hand[0] - elbow[0]) * 0.6, elbow[1] + (hand[1] - elbow[1]) * 0.6];
+    trimmed(b, k.c, look.made.armour, [x - 2, y - 2], [x - p + 0.5, y + 1, x - p * 0.6, y - p * 0.6, x, y - p + 1, x + p * 0.6, y - p * 0.6, x + p - 0.5, y + 1], [cuff[0] - 2, cuff[1] - 2, cuff[0] + 2, cuff[1] + 2]);
+  }
+  if (cap === FUR) {
     for (const [x, y] of [[-3, 3], [0, 4], [3, 3]]) b.line(FUR[far ? 0 : 1], shoulder[0] + x, shoulder[1] + y - 1, shoulder[0] + x, shoulder[1] + y + 1);
     b.stamp(null);
   }
 }
 
 export function torso(b: Brush, k: Kit): void {
-  const { f, c, metal, coat, knight: { look } } = k, w = f.wide, t = f.torso;
+  const { f, c, under, coat, knight: { look } } = k, w = f.wide, t = f.torso;
   // Plate or tunic underneath, showing at the flanks.
-  b.poly(look.robe ? c.cloth : look.head === 'hood' || look.head === 'cap' ? LEATHER : metal, (x) => (x < -w * 0.5 ? 3 : x < w * 0.5 ? 2 : 1),
+  b.poly(under, (x) => (x < -w * 0.5 ? 3 : x < w * 0.5 ? 2 : 1),
     -w + 1.5, 2, -w, -t + 5, -w * 0.62, -t, w * 0.62, -t, w, -t + 5, w - 1.5, 2);
   b.stamp();
   // Surcoat down the front, bordered in the house's second colour.
@@ -103,10 +113,10 @@ export function torso(b: Brush, k: Kit): void {
 
 /** The surcoat's skirt. It hangs from the hips, so it stays upright when the chest leans. */
 export function skirt(b: Brush, k: Kit, hip: Vec, sway: number, long: number): void {
-  const { f, c, coat, metal, knight: { look } } = k, w = f.wide * 0.86, [x, y] = hip, s = sway;
+  const { f, c, coat, under, knight: { look } } = k, w = f.wide * 0.86, [x, y] = hip, s = sway;
   if (!look.robe) {
     // Mail showing either side.
-    b.poly(look.head === 'hood' || look.head === 'cap' ? LEATHER : metal, (px, py) => ((Math.floor(px) + Math.floor(py)) % 2 ? 1 : 2),
+    b.poly(under, (px, py) => ((Math.floor(px) + Math.floor(py)) % 2 ? 1 : 2),
       x - w, y - 1, x + w, y - 1, x + w + 1 + s * 0.4, y + 5.5, x - w - 1 + s * 0.4, y + 5.5);
     b.stamp();
   }
@@ -176,7 +186,7 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
       return;
     }
     const lance = pose.held === 'lance', length = seat ? LANCE.mounted : LANCE.foot;
-    b.at(near[0], near[1], pose.aim, () => (!lance ? drawWeapon(b, look.weapon, c) : pose.snapped ? drawStump(b, c) : drawLance(b, c, length)));
+    b.at(near[0], near[1], pose.aim, () => (!lance ? drawWeapon(b, look.weapon, c) : pose.snapped ? drawStump(b, c) : drawLance(b, c, length, look.lance, look.made?.lance)));
     if (lance && !pose.snapped && pose.aim < -70) {
       const r = (pose.aim * Math.PI) / 180, d = length - 5;
       drawPennon(b, c, near[0] + Math.cos(r) * d, near[1] + Math.sin(r) * d + 1, pose.sway);
@@ -190,7 +200,7 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   }
   if (pose.behind) held();
   arm(b, k, farShoulder, far, true);
-  if (look.shield) { const s = look.shield; b.at(far[0] + 2, far[1], lean * 0.5, () => drawShield(b, s, c, look.emblem)); }
+  if (look.shield) { const s = look.shield; b.at(far[0] + 2, far[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield)); }
   steed?.();
   if (seat) {
     if (look.cape) cape(b, k, neck, hip, pose.sway, drop);
@@ -205,6 +215,7 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
     b.limb(k.hose === LEATHER ? WOOD : k.hose, [ankle[0] - 1, ankle[1] + 2], [ankle[0] + 4.5, ankle[1] + 1.4], 2.5, 1.8);
     b.stamp();
     b.line(GOLD[2], ankle[0] - 1, ankle[1] + 5, ankle[0] + 4, ankle[1] + 4); b.stamp(null);
+    if (look.saddle === 'straps') { b.limb(LEATHER, [hip[0] - 5, hip[1] - 1], [hip[0] + 9, hip[1] + 7], 1.9); b.stamp(); b.limb(LEATHER, [hip[0] + 9, hip[1] - 3], [hip[0] - 1, hip[1] + 8], 1.9); b.stamp(); b.ball(GOLD, hip[0] + 4, hip[1] + 3, 2); b.stamp(); }
   }
   b.at(hip[0], hip[1], lean, () => b.at(0, pose.sink, 0, () => torso(b, k)));
   const head = chest(2 + pose.head[0], -up - 9.5 + pose.head[1]);
