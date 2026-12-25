@@ -9,23 +9,27 @@ to spend on. Each one changes a rule, and only four fit, so two houses play diff
 
 | Room | Price as your first | The rule it changes |
 |---|---|---|
-| Great hall | 550 | In a week you win something, every knight learns a point's worth, the hurt and the away too |
-| Map room | 900 | Knights back from a competition unhurt are free again that week, to ride again or train |
-| Guest wing | 700 | You hold a third Quarter-Day, in week 6 of each season |
-| Cheese dungeon | 400 | Once a season, a week's wages are paid in cheese: the first you can't pay, or else the last. Not paying still costs renown |
-| Bath house | 350 | Nobody hurt misses more than one week |
-| Trophy room | 400 | Your first win of each kind of competition, from now on, pays three times the renown |
-| Library | 700 | At a season's end, any stat at its limit can grow 3 further |
-| Dressing-up room | 450 | Any knight can enter any competition, whatever their class or rating |
-| Printing room | 450 | Lose, and you still get the winner's renown |
-| Pages' loft | 400 | A beginner moves in each season for no fee, if there is a bed |
+| Great hall | 275 | In a week you win something, every knight learns a point's worth, the hurt and the away too |
+| Map room | 450 | Knights back from a competition unhurt are free again that week, to ride again or train |
+| Guest wing | 350 | You hold a third Quarter-Day, in week 6 of each season |
+| Cheese dungeon | 200 | Once a season, a week's wages are paid in cheese: the first you can't pay, or else the last. Not paying still costs renown |
+| Bath house | 175 | Nobody hurt misses more than one week |
+| Trophy room | 200 | Your first win of each kind of competition, from now on, pays three times the renown |
+| Library | 350 | At a season's end, any stat at its limit can grow 3 further |
+| Dressing-up room | 225 | Any knight can enter any competition, whatever their class or rating |
+| Printing room | 225 | Lose, and you still get the winner's renown |
+| Pages' loft | 200 | A beginner moves in each season for no fee, if there is a bed |
 
 - **Each room costs more than the last:** 1 times its price, then 2.5, 4, 5.5 and so on, counting every room ever built.
+- **Every price was halved when the armoury arrived.** Horses and gear come out of the same purse, and at the old prices a sensible house built
+  about half a room in ten seasons. See [balance.md](balance.md#after-the-armoury).
 - **Pulling one down gives nothing back,** and doesn't make the next one cheaper.
 - **A room works from the moment it is bought.** A guest wing built after week 6 waits for next season.
 - **The renown a competition still asks for** is not waived by the dressing-up room. Beards only go so far.
 
 ## Does it use up the money?
+
+**Measured at the old prices, before there was an armoury.** For today's, see [balance.md](balance.md#after-the-armoury).
 
 Bots played 60 houses for 8 seasons. They built rooms once the town was finished, keeping four weeks of wages.
 The middle house, in weeks of wages put by after each season:

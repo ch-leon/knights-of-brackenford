@@ -2,7 +2,7 @@
 
 What the whole thing is meant to be, and at the end what is built. Rules: `src/knights/armoury/`, numbers in `tuning.ts` there, words in
 `content.ts`. In the house game: `src/knights/game/armoury.ts`. What gear does in a joust: `src/match/joust/kit.ts`, numbers in `kitTuning.ts`.
-**Built so far:** pieces 1 to 6, and 8 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
+**Built:** all eight pieces, but for weapons and carts, which wait for an event that uses them (see [What is built](#what-is-built)). The bots have [checked the prices](balance.md#after-the-armoury).
 
 Your house owns horses, armour, shields, weapons, saddles and carts, and every event draws on them. You buy them, upgrade them, break them and mend them.
 
@@ -251,7 +251,7 @@ Making your own gear, painting it, breeding horses, horses dying on quests, stea
 
 ## What is built
 
-Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. Piece 4: [the Armoury page](#the-armoury-page). Piece 5: [horses as animals](#horses-as-animals). Piece 6: [the rivals' things](#the-rivals-things). Piece 8: [finds](#finds) and [knights who mind](#knights-who-mind).
+Pieces 1 to 3: the things, the old set, the save, a joust that reads them, and choosing who wears what. Piece 4: [the Armoury page](#the-armoury-page). Piece 5: [horses as animals](#horses-as-animals). Piece 6: [the rivals' things](#the-rivals-things). Piece 7: [money](#money). Piece 8: [finds](#finds) and [knights who mind](#knights-who-mind).
 A new house has Bramble, Pudding and the old set.
 
 - **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
@@ -307,7 +307,7 @@ Go to a thing with `desk.go('armoury', id)`, or to `lances`, `shop` or `dealer`.
 - **Weapons and carts aren't in the shop yet,** because no event uses them. Add their slot to `FOR_SALE` with the first one that does.
 - **The pictures** are `gearArt()` and `stallArt()` in `src/art/knights/armoury.ts`.
 
-**Feeding, on its own, changes little.** The bots don't shop until piece 7. 16 houses of each kind, ten seasons, before and after: a sensible house's first
+**Feeding, on its own, changes little.** Measured before the bots could shop. 16 houses of each kind, ten seasons, before and after: a sensible house's first
 places stay at 43% over a career, and 51% goes to 48% in season ten, which is within the noise. A house that never hires saves 13 weeks of wages, down from 16.
 
 ### Horses as animals
@@ -331,7 +331,7 @@ details are in `thing.horse`: who it knows (`together`), how `tired` it is, its 
 | `horsesAfter(armoury, competition, …)`, `horsesWeek(armoury, …)` | What an event and a week do to any armoury's horses, yours or a rival's |
 | `rivalHorsesDied(game, competition, news)` | A rival's horse died against you, and that house remembers. |
 
-**Measured** with `releaseBots.ts`, 24 houses for ten seasons each. The bots don't buy horses until piece 7, so the two full stables are given new ones as they need them:
+**Measured** with `releaseBots.ts`, 24 houses for ten seasons each, before the bots could buy horses. The two full stables were given new ones as they needed them:
 
 | House | Horses that died | Retired | First places, season ten | First places, career |
 |---|---:|---:|---:|---:|
@@ -347,7 +347,7 @@ Each of the seven houses has an armoury of its own in `houses.books[house].gear`
 - **They start** with the Plain set their riders were always seen in, and the horses they came on. An older save gets the same.
 - **Their week** comes after wages: horses rest and eat, the smith mends up to three things, then a house may buy one thing and have one made
   better. It pays your prices, waits as long as you do, and has the same room. The best rider dresses first.
-- **They keep wages back.** A house buys only with what it has beyond one and a half to five weeks of wages, by its plan, and never if that would
+- **They keep wages back.** A house buys only with what it has beyond one to five weeks of wages, by its plan, and never if that would
   leave it unable to carry its riders for ten weeks. For a horse it goes down to one week.
 - **What breaks is gone or worse.** The same breakages as yours, on the same dice. Until the smith is paid, that rider has the old one.
 - **Their horses** tire, go lame, grow old and die by your rules. A Tired one stays at home. A house remembers one that died against you.
@@ -369,17 +369,28 @@ The gear columns are how often its set would beat its rival's with equal riders,
 
 | Your house and the rivals | Gear alone, seasons 1 to 3 | 4 to 7 | 8 to 10 | Career | First places, season ten | First places, career |
 |---|---:|---:|---:|---:|---:|---:|
-| The old set, against rivals who never buy | 50% | 50% | 50% | 50% | 42% | 38% |
-| Gear, against rivals who never buy | 53% | 58% | 59% | 57% | 47% | 41% |
-| Gear, against these rivals | 50% | 51% | 52% | 51% | 40% | 37% |
-| The old set, against these rivals | 47% | 44% | 43% | 44% | 34% | 34% |
+| The old set, against rivals who never buy | 50% | 49% | 49% | 49% | 40% | 38% |
+| Gear, against rivals who never buy | 53% | 58% | 61% | 58% | 46% | 42% |
+| Gear, against these rivals | 50% | 51% | 53% | 51% | 41% | 36% |
+| The old set, against these rivals | 46% | 43% | 42% | 43% | 34% | 33% |
 
-- **Rivals cancel 82% of what gear gives you** over ten seasons: 80% in seasons 4 to 7, and 73% in the last three, a little short of three quarters.
-  Counting places won, they take back more than gear ever gave, because gear also takes crowns from your house's rooms.
-- **Going without is worse than it was.** The old set wins 44% against rivals who have upgraded.
+- **Rivals cancel 76% of what gear gives you** over ten seasons: 77% in seasons 4 to 7, and 66% in the last three. Counting jousts won, they cancel 94% of it in
+  those last three, because gear also takes crowns from your house's rooms.
+- **Going without is worse than it was.** The old set wins 43% against rivals who have upgraded.
+- **These figures are from piece 7,** with bots who dress for what they last saw, share out finds, and buy from the dealer when he is here. Places count jousts only.
 - **Strangers passing through** still ride in Plain gear, and they are now the easiest to beat: 58% in a smaller run of 8 houses. Lord Oddwick was next (56%), since a whim is rarely an answer.
-- **Nobody goes broke from gear.** Houses sell somebody for want of money 1.3 times a season between them, as they did before they bought anything.
+- **Nobody goes broke from gear.** Houses sell somebody for want of money 1.4 times a season between them, about as they did before they bought anything.
   An income of 84 crowns couldn't stand it: the purse now gets 112.
+
+### Money
+
+What everything costs, and the full tables, are in [balance.md](balance.md#after-the-armoury). In short, after ten seasons a sensible house has built 1.8 rooms,
+owes wages in 1% of weeks and changes what a rider wears in nine events out of ten. A house that never hires has 8 weeks of wages saved, down from 13.
+
+- **Rooms in the keep are half price,** because gear comes out of the same purse. No price in the shop moved.
+- **To change a price,** change it in `ARMOURY_TUNING`, `ROOM_COSTS` or `HOUSES_TUNING.gear`, then run `RELEASE_HOUSES=48 npx vite-node tests/knights/releaseBots.ts`
+  (about ten minutes on four cores) for the houses, and `armBots.ts` for the rivals.
+- **Anything that brings a house more crowns,** or makes mending or horses cheaper, needs both again.
 
 ### Finds
 
@@ -405,7 +416,7 @@ The numbers are more wins in a hundred jousts between equal knights, against the
 - **Only one of each.** `bringIn()` is the only way in. Find one you own and it was a copy: it pays half the find's price, and the quest board says so before you send anybody. Sell yours, and the quest can bring it home again.
 - **Never lost.** A Plain one that breaks is mended, not gone. A treasure breaks when its rider falls. Mending takes three weeks, doesn't use one of the smith's places, and costs 8 crowns for a treasure.
 - **A find from before** keeps its 3 points, still goes with its knight, and is never turned into a thing. No new one adds to a stat.
-- **Selling prices are drafts,** like every other price until piece 7.
+- **What one is worth,** 40 crowns, was looked at with every other price in piece 7 and kept. That is what upgrades and sales are reckoned from.
 
 ### Knights who mind
 
@@ -425,7 +436,7 @@ The numbers are more wins in a hundred jousts between equal knights, against the
   Say whose a horse is there and it is a promise until the season ends (`horse.promised`).
 
 **Measured** with `releaseBots.ts`, 32 houses for ten seasons, before and after: a sensible house's first places go from 44% to 43% over a career and stay at 40% in
-season ten, and its knights' loyalty from 75 to 74. The bots dress nobody by hand yet, so piece 7 has to look again.
+season ten, and its knights' loyalty from 75 to 74. That was before the bots dressed anybody by hand. Now they do, it is still 74.
 
 ### Measured in the game's own joust
 
@@ -439,6 +450,6 @@ Equal knights making their own calls, or told to lean on one. `npx vite-node` wi
 
 **Three slim, clever things together are a bad idea:** a steady horse, a padded coat and a small shield win about one in three.
 
-**Whole seasons are where they were.** 48 houses of each kind for ten seasons (`releaseBots.ts`), before and after: a sensible house's first
+**Whole seasons are where they were.** 48 houses of each kind for ten seasons (`releaseBots.ts`), before and after piece 2: a sensible house's first
 places go from 44% to 45% over a career, and from 49% to 52% in season ten. The other five kinds move by two or three points over a career. That
 is with the old set against rivals in Plain gear, and nothing to buy yet.

@@ -1,6 +1,6 @@
 // src/knights/keep/tuning.ts — every number in the keep, and what moving it does.
 //
-// The prices are set by tests/knights/houseBots.ts, so that a house which has finished its town still has
+// The prices are set by the bots (docs/knights/balance.md, "After the armoury"), so that a house which has finished its town still has
 // something to save for. Each room changes a rule. If you want to add one that gives "+2 to something", don't.
 import type { RoomId } from './content';
 
@@ -21,6 +21,7 @@ export const KEEP = {
   hostWeek: 6,
 } as const;
 
+/** Halved when the armoury arrived, because horses and gear come out of the same purse. If houses find more to spend on, or earn more, move all of these together. */
 export const ROOM_COSTS: Readonly<Record<RoomId, number>> = {
-  hall: 550, maps: 900, guests: 700, cheese: 400, baths: 350, trophies: 400, library: 700, costumes: 450, press: 450, pages: 400,
+  hall: 275, maps: 450, guests: 350, cheese: 200, baths: 175, trophies: 200, library: 350, costumes: 225, press: 225, pages: 200,
 };

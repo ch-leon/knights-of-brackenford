@@ -18,7 +18,7 @@ export const ARMOURY_TUNING = {
     weapon: { sword: 5, axe: 45, spear: 25, mace: 35, pole: 25, net: 60 },
     cart: each(['light', 'racer', 'war'], 90),
     part: each(['ram', 'hubs', 'sides', 'axle'], 30),
-    // Nobody sells these. It is what an upgrade is reckoned from, and what a second one is worth to the house. A draft, for piece 7.
+    // Nobody sells these. It is what an upgrade is reckoned from, and what a second one is worth to the house.
     treasure: each(TREASURE_KINDS, 40),
   } satisfies { [S in Exclude<ThingSlot, 'horse'>]: Record<Kinds[S], number> },
   horse: { from: 130, to: 230 },
