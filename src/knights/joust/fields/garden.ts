@@ -45,7 +45,7 @@ export const garden: Field = {
     const hats = [0xffffff, 0xd6304a, 0x3a93e0, 0xf4c653, 0x9a5cc9];
     const guests = (u: number, seed: number): ReturnType<typeof put> => put(throng(110, 30, seed, beat, (i, roll) => (roll < 0.2 ? (u < 0 ? c.left : c.right) : finery[i % finery.length]!), (l, at, i, up) => {
       // A hat each. The competition between hats is fiercer than the jousting.
-      const x = Math.round(at.x), y = Math.round(at.y) - 19 - (up ? 4 : 0), h = hats[i % hats.length]!;
+      const x = Math.round(at.x), y = Math.round(at.y) - 22 - (up ? 3 : 0), h = hats[i % hats.length]!;
       l.buf.fillRect(x - 8, y, 16, 2, h); l.buf.fillRect(x - 4, y - 4, 8, 4, h); if (i % 2) { l.buf.fillRect(x + 3, y - 9, 2, 7, hats[(i + 2) % 5]!); l.buf.fillRect(x + 5, y - 10, 2, 4, hats[(i + 2) % 5]!); }
     }), u, -134);
     return [

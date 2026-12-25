@@ -6,7 +6,8 @@ import { noise2, PixelBuffer } from '../../pixel';
 import { Brush } from '../brush';
 import { clothOver } from '../arms';
 import { drawEmblem } from '../gear';
-import { CREAM, GOLD, LEATHER, SKIN, TAN, WOOD, type Livery, type Ramp } from '../palette';
+import { CREAM, GOLD, LEATHER, WOOD, type Livery, type Ramp } from '../palette';
+import { villagerArt, type Looks, type VillagerAct } from '../village/villagers';
 import type { Emblem } from '../roster';
 
 /** A picture and the pixel in it that stands on the ground. */
@@ -56,16 +57,30 @@ export function standard(c: Livery, emblem: Emblem, drift: number): Prop {
 
 const HAIR = [0x3b2a26, 0x65493a, 0xc0803a, 0xe6c07a, 0x8a8494, 0x2a2230] as const;
 const SMOCK = [0x7d5a48, 0x5d6b7a, 0x8a7a4a, 0x6b4a6a, 0xb8a99d] as const;
-/** One of the crowd, looking down at the lists. `pick` is three numbers from 0 to 1; `up` has them on their feet. */
-export function supporter(buf: PixelBuffer, x: number, y: number, c: Livery | null, pick: readonly [number, number, number], up: boolean): void {
-  const px = Math.round(x), py = Math.round(y) - (up ? 4 : 0), skin = pick[0] < 0.5 ? SKIN : TAN, hair = HAIR[Math.floor(pick[1] * HAIR.length)]!, coat = c ? c.cloth[2] : SMOCK[Math.floor(pick[2] * SMOCK.length)]!, dark = c ? c.cloth[1] : 0x4a3a44;
-  buf.fillRect(px - 5, py - 9, 10, up ? 13 : 9, coat); buf.fillRect(px + 3, py - 9, 2, up ? 13 : 9, dark);
-  if (c) buf.fillRect(px - 5, py - 4, 8, 1, c.trim[3]);
-  buf.fillRect(px - 5, py - 17, 9, 8, skin[2]); buf.fillRect(px + 2, py - 16, 2, 7, skin[1]);
-  buf.fillRect(px - 5, py - 19, 10, 4, hair); buf.fillRect(px + 3, py - 17, 2, 5, hair); buf.fillRect(px - 4, py - 20, 8, 1, hair);
-  buf.fillRect(px - 4, py - 14, 1, 2, 0x2a1c2c); buf.fillRect(px - 1, py - 14, 1, 2, 0x2a1c2c);
-  if (up) {
-    if (pick[2] > 0.45) { buf.fillRect(px - 8, py - 17, 2, 10, coat); buf.fillRect(px - 8, py - 19, 2, 2, skin[2]); buf.fillRect(px + 6, py - 17, 2, 10, dark); buf.fillRect(px + 6, py - 19, 2, 2, skin[1]); }
-    buf.fillRect(px - 3, py - 11, 2, 1, 0x7a2a34);
+const HATS = ['cap', 'hood', 'none', 'straw', 'kerchief', 'kettle', 'wimple', 'none'] as const;
+const SKINS = ['fair', 'brown', 'rosy', 'olive', 'tan', 'deep'] as const;
+const neighbours = new Map<string, PixelBuffer>();
+
+/** Reuse small groups of village faces across the yard. Keep their coats when they get up. */
+export function supporter(buf: PixelBuffer, x: number, y: number, c: Livery | null, pick: readonly [number, number, number], up: boolean, seat: 'bench' | 'rail' | 'garden' = 'rail'): void {
+  const id = Math.floor(pick[0] * 16), hat = seat === 'garden' ? 'none' : HATS[id % HATS.length]!;
+  const gown = c ? c.cloth[2] : SMOCK[id % SMOCK.length]!;
+  const act: VillagerAct = up ? 'cheer' : seat === 'bench' ? 'sit' : 'idle';
+  const key = [id, hat, gown, c?.trim[2], act].join('/');
+  let art = neighbours.get(key);
+  if (!art) {
+    const look: Looks = {
+      gown, hat, hatColour: c?.trim[2] ?? SMOCK[(id + 2) % SMOCK.length]!,
+      hair: HAIR[(id * 5) % HAIR.length]!, skin: SKINS[id % SKINS.length]!, beard: id % 5 === 0,
+    };
+    art = villagerArt(look, act, up ? 2 : 0);
+    if (neighbours.size >= 256) neighbours.delete(neighbours.keys().next().value!);
+    neighbours.set(key, art);
+  }
+  // Mirror to look towards the lane. The boots sit on the seat, not on the row behind it.
+  const left = Math.round(x), feet = Math.round(y);
+  for (let j = 4; j < 39; j++) for (let i = 11; i < 33; i++) {
+    const pixel = art.get(i, j);
+    if (pixel.alpha) buf.set(left + 21 - i, feet + j - 38, pixel.color);
   }
 }

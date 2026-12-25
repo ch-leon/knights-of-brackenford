@@ -1,13 +1,16 @@
 // Each competition's field (src/knights/joust/fields): who gets which, that falls land where the mess
 // is, and that nothing painted in front ever hides a rider.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { ISO_SIZE } from '../../src/art/knights/iso';
+import { PixelBuffer } from '../../src/art/pixel';
+import { LAMPS } from '../../src/knights/joust/fields/serious';
 import { KNIGHTS, livery } from '../../src/art/knights';
 import { fieldOf, OWN_FIELD, type Dressing, type Mood } from '../../src/knights/joust/fields';
 import type { Piece } from '../../src/knights/joust/fields/kit';
-import { IsoView, isoSpot, restingSpot } from '../../src/knights/joust/isoView';
-import { ISO_LANE } from '../../src/knights/joust/isoYard';
+import { IsoView, isoSpot, restingSpot, sunShadow } from '../../src/knights/joust/isoView';
+import { ISO_LANE, response } from '../../src/knights/joust/isoYard';
 import { JoustScene } from '../../src/knights/joust/scene';
-import { riderAt, scriptFor } from '../../src/knights/joust/script';
+import { cheerTime, landingTime, riderAt, scriptFor } from '../../src/knights/joust/script';
 import type { ViewId } from '../../src/knights/joust/view';
 import { COMPETITION_IDS } from '../../src/knights/tourney/content';
 import { boutFromHash, hashFor, matchFor } from '../../src/labs/knights/joust/state';
@@ -94,5 +97,44 @@ describe.each(FIELDS)('%s', (id) => {
       for (let t = 0; t < 6500; t += 250) { scene.tick(250, 16); scene.draw(); }
       expect(scene.film!.pass.fallen).toBe('left');
     }
+  });
+});
+
+describe('the stands and the light', () => {
+  it('waits for a fall, then different groups stand in sequence and settle again', () => {
+    const match = fallOf('right'), film = scriptFor(match, false), land = landingTime(film)!;
+    const seats = (t: number) => [31, 32, 33, 34, 35].map(seed => response(seed, cheerTime(film, t)));
+    expect(seats(land + 59)).toEqual([0, 0, 0, 0, 0]);
+    expect(new Set(seats(land + 250)).size).toBeGreaterThan(1);
+    expect(seats(land + 530)).toEqual([2, 2, 2, 2, 2]);
+    expect(seats(land + 1800)).toEqual([0, 0, 0, 0, 0]);
+    for (const outcome of ['miss', 'glance'] as const) expect(cheerTime({ ...film, pass: { ...film.pass, outcome, fallen: null } }, 3300)).toBeLessThan(0);
+    expect(cheerTime(scriptFor(match, true), 3700)).toBeLessThan(0);
+  });
+  it('keeps all three pictures aligned and every pool centred on its post', () => {
+    for (const id of ['quarterday', 'bridge', 'stranger'] as const) {
+      const field = fieldOf(id);
+      const parts = (beat: 0 | 1) => [...field.far(dressing, { beat, fell: null }), ...field.floor(dressing, { beat, fell: null })].filter(p => p.section);
+      const quiet = parts(0), loud = parts(1);
+      expect(quiet.length).toBeGreaterThan(0);
+      expect(new Set(quiet.map(p => p.section!.seed)).size).toBe(quiet.length);
+      for (const { image, section } of quiet) {
+        const up = loud.find(p => p.section!.seed === section!.seed)!;
+        expect([section!.early!.width, up.image.height]).toEqual([image.width, image.height]);
+      }
+    }
+    for (const beat of [0, 1] as const) {
+      const pools = fieldOf('stranger').floor(dressing, { beat, fell: null });
+      for (const [u, v] of [...LAMPS.far, ...LAMPS.near]) {
+        expect(pools.filter(p => p.x + p.image.width / 2 === u - v && p.y + p.image.height / 2 === (u + v) / 2)).toHaveLength(2);
+      }
+    }
+  });
+  it('grounds the hoof and keeps a high helm within the lane', () => {
+    const b = new PixelBuffer(ISO_SIZE.w, ISO_SIZE.h);
+    b.set(ISO_SIZE.x, ISO_SIZE.y, 0xffffff); b.set(ISO_SIZE.x, ISO_SIZE.y - 120, 0xffffff);
+    const cast = sunShadow(b);
+    expect(cast.get(66, 50).alpha).toBeGreaterThan(0);
+    expect(cast.get(35, 52).alpha).toBeGreaterThan(0);
   });
 });

@@ -11,7 +11,9 @@ Everything is generated in code from tones and noise. There are no audio files t
 1. **The charge.** Two horses gallop in from left and right, quicker and louder. A spur can put the meeting point further down the lane, giving that horse more ground to cover.
 2. **The hush.** The crowd builds, then goes quiet just under half a second before the lances meet.
 3. **The hit.** One sound for each outcome: a miss, a glance, a shattered lance, a cracked shield, an unhorsing.
-4. **The crowd.** An "ooh" for a miss or a glance, a cheer for better.
+4. **The crowd.** An "ooh" for a miss or a glance, a cheer for better. The first seats respond
+   as the crowd builds, 40 ms after the released strike or 60 ms after landing. The film and
+   sound use the same offsets even with the volume down.
 5. **The fall.** Nobody cheers until the body lands. The armour clatters on slightly too long, and after a
    pause one last piece rolls, quickens and settles. The crowd stays out of its way.
 

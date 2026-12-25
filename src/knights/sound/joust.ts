@@ -4,7 +4,7 @@
 // the hit and a replay sounds the same. Plain data: no audio, no DOM.
 import { SIDES, type Outcome, type PassResult, type Side } from '../../match/joust';
 import { makeRng } from '../../utils/rng';
-import { filmTime, hoofPlants } from '../joust/script';
+import { CROWD_DELAY, filmTime, hoofPlants } from '../joust/script';
 import type { KnightSound } from './presets';
 
 /** What the sound needs to know about a pass on film. The joust view's `Script` is one. Times are film milliseconds. */
@@ -77,12 +77,12 @@ export function soundtrackFor(film: JoustFilm, seed: number): Soundtrack {
     const lands = seen(film, contact + LANDS), last = clatter(lands, pass.fallen === 'left' ? -0.35 : 0.35);
     HELMET_LANDS.forEach((t, i) => add(seen(film, contact + t), 'helmet', [1, 0.65, 0.4][i]!, 1 + i * 0.06, pass.fallen === 'left' ? -0.45 : 0.45));
     add(lands + 120, 'cheer', 1, wobble(0.04));
-    crowd.push({ at: lands + 60, level: roar, over: 200 }, { at: lands + 1100, level: 0.12, over: 500 }, { at: last + 250, level: 0.6, over: 500 });
+    crowd.push({ at: lands + CROWD_DELAY.landing, level: roar, over: 200 }, { at: lands + 1100, level: 0.12, over: 500 }, { at: last + 250, level: 0.6, over: 500 });
   } else {
     const well = pass.outcome === 'shatter' || pass.outcome === 'crack';
     const after = seen(film, contact + 1);
     add(after + 90, well ? 'cheer' : 'ooh', well ? 0.75 : 0.8, wobble(0.04));
-    crowd.push({ at: after + 40, level: roar, over: 200 }, { at: after + 1500, level: winner ? 0.6 : CROWD_WAITING, over: 1200 });
+    crowd.push({ at: after + CROWD_DELAY.strike, level: roar, over: 200 }, { at: after + 1500, level: winner ? 0.6 : CROWD_WAITING, over: 1200 });
     if (winner) add(seen(film, contact + PULLED_UP - 300), 'cheer', 1, wobble(0.04), winner === 'left' ? 0.2 : -0.2);
   }
 

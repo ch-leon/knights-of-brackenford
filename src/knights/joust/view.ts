@@ -9,7 +9,8 @@ import { contactKey, type ContactPose } from '../../art/knights/pose';
 import type { Contacts } from './impact';
 import type { Particles } from './particles';
 import { stanceAt } from '../../art/knights/horse';
-import { facing, motionTime, riderAt, type RiderAt, type Script } from './script';
+import type { Vec } from '../../art/knights/brush';
+import { facing, HELMET_HEIGHT, motionTime, riderAt, type RiderAt, type Script } from './script';
 
 export const VIEWS = ['side', 'iso'] as const;
 /** Leon picked isometric for the game (23 December 2026). Side-on stays in the lab to compare against. */
@@ -35,7 +36,9 @@ export interface Shot { x: number; y: number; tall: number }
 export interface Plate { ctx: CanvasRenderingContext2D; w: number; h: number; ox: number; oy: number; shot: Shot; hits: Contacts; alpha: number }
 export interface Moment {
   riders: Readonly<Record<Side, RiderAt>>;
-  /** The crowd's beat. */
+  /** Time since the audible response. Negative keeps everyone seated. */
+  cheer?: number;
+  /** The scenery beat. */
   beat: 0 | 1;
   bits: Particles;
   /** From the last beat of aiming through recoil. Zero on the last held frame. */
@@ -49,6 +52,7 @@ export interface JoustView {
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement;
   riderless(side: Side, state: State, frame: number, step?: number): HTMLCanvasElement;
   faller(side: Side, frame: number): HTMLCanvasElement;
+  helmet(side: Side, turn: number): HTMLCanvasElement | null;
   /** Anything the yard needs painted for a fall on this side, a piece at a time. */
   aftermath?(fallen: Side): (() => void)[];
   shoot(s: Script, t: number): Shot;
@@ -112,6 +116,21 @@ export function chargeShot(s: Script, t: number, ground: (side: Side, x: number)
   const first = t < 1040, rider = first ? left : right;
   const close = { x: rider.x + (first ? 48 : -48), y: rider.y + foot, tall: head + foot };
   return blend(close, pair, ease((t - 1720) / 510));
+}
+
+/** Start on the drawn head and ease out the difference to the shared helmet path
+ * by the crest of the throw. The bounces and roll are untouched. */
+export function helmetLift(gone: number, head: Vec): Vec {
+  const blend = Math.max(0, 1 - gone * 4) ** 2;
+  return [Math.round(head[0] * blend), Math.round((head[1] + HELMET_HEIGHT) * blend)];
+}
+
+/** Allow for the horns or wings rotating above the loose helmet's centre.
+ * Leave the charge, the held hit, and the fixed calm shot alone. */
+export function frameFall(shot: Shot, f: NonNullable<RiderAt['fall']>, ground: number): Shot {
+  const room = shot.y - ground + f.helmet.height + 26;
+  const tall = shot.tall + Math.max(0, room - shot.tall) * ease(f.gone * 5);
+  return { ...shot, tall };
 }
 
 /** Match the hind hoof anchors in both horse drawings. No dust while both are in the air. */

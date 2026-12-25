@@ -3,7 +3,8 @@
 // The sim has already decided the pass. This turns its result into positions, frames and a camera,
 // all as plain functions of time, so a replay is the same film run again. World units are art
 // pixels: x runs right with 0 at the middle of the tilt, and height is up from the lane.
-import { CLIPS, FALL_FRAMES, frameCount, type Fidget, type Nerves, type State } from '../../art/knights';
+import { AIR_FRAMES, JOUST_DAZED, JOUST_FALL_FRAMES } from '../../art/knights/fall';
+import { CLIPS, frameCount, type Fidget, type Nerves, type State } from '../../art/knights';
 import { GALLOP_PLANTS } from '../../art/knights/horse';
 import { OUTCOMES, other, type Call, type JoustMatch, type Outcome, type PassResult, type Side } from '../../match/joust';
 import type { Showing } from './tells';
@@ -16,6 +17,7 @@ const CHARGE = 2700;
 const RIDE_OUT = 2400;
 const HIT_STOP: Readonly<Record<Outcome, number>> = { miss: 0, glance: 50, shatter: 130, crack: 170, unhorse: 260 };
 const SHAKE: Readonly<Record<Outcome, number>> = { miss: 0, glance: 1, shatter: 2, crack: 3, unhorse: 4 };
+export const HELMET_HEIGHT = 82;
 const AIR = 640, BOUNCE = 200;
 /** How far back a fallen rider is thrown before they land, and how far they slide after it. */
 const THROWN = 108, SLID = 18;
@@ -84,6 +86,14 @@ export function filmTime(s: Pick<Script, 'contact' | 'stop' | 'slow'>, motion: n
 
 /** First moment on the ground, including any hold and slow motion. */
 export const landingTime = (s: Script): number | null => s.pass.fallen ? filmTime(s, s.contact + AIR) : null;
+
+/** Match the crowd bed in sound/joust. Hold back during flight and on a miss. */
+export const CROWD_DELAY = { landing: 60, strike: 40 } as const;
+export function cheerTime(s: Script, time: number): number {
+  if (s.still || s.pass.outcome === 'miss' || s.pass.outcome === 'glance') return -1;
+  const lands = landingTime(s);
+  return time - (lands === null ? filmTime(s, s.contact + 1) + CROWD_DELAY.strike : lands + CROWD_DELAY.landing);
+}
 
 /** The frame a clip has reached after `ms`, looping the way the clip loops. */
 export function clipFrame(state: State, ms: number): number {
@@ -185,13 +195,13 @@ function fallAt(x: number, dir: 1 | -1, since: number): NonNullable<RiderAt['fal
   const back = (d: number): number => x - d * dir, lying = 13, far = THROWN + SLID, helmet = helmetAt(x, dir, since);
   if (since < AIR) {
     const p = since / AIR;
-    return { x: back(THROWN * p), height: mix(52, lying, p) + 18 * 4 * p * (1 - p), frame: Math.min(3, Math.floor(p * 4)), landed: false, gone: p, helmet };
+    return { x: back(THROWN * p), height: mix(52, lying, p) + 18 * 4 * p * (1 - p), frame: Math.min(AIR_FRAMES - 1, Math.floor(p * AIR_FRAMES)), landed: false, gone: p, helmet };
   }
   if (since < AIR + BOUNCE) {
     const p = (since - AIR) / BOUNCE;
-    return { x: back(THROWN + SLID * p), height: lying + 7 * 4 * p * (1 - p), frame: p < 0.25 ? 4 : 5, landed: true, gone: 1, helmet };
+    return { x: back(THROWN + SLID * p), height: lying + 7 * 4 * p * (1 - p), frame: AIR_FRAMES + (p < 0.25 ? 0 : 1), landed: true, gone: 1, helmet };
   }
-  return { x: back(far), height: lying, frame: 6 + (Math.floor((since - AIR - BOUNCE) / 130) % (FALL_FRAMES - 6)), landed: true, gone: 1, helmet };
+  return { x: back(far), height: lying, frame: JOUST_DAZED + (Math.floor((since - AIR - BOUNCE) / 130) % (JOUST_FALL_FRAMES - JOUST_DAZED)), landed: true, gone: 1, helmet };
 }
 
 /** Each leg of a loose helmet's trip: how long, how far back, how high it hops and how far round it goes. */
@@ -201,13 +211,13 @@ const HOPS = [
 ] as const;
 /** Up off their head at the hit, down behind them as they fly on, two bounces and a roll that stops at their feet. */
 function helmetAt(x: number, dir: 1 | -1, since: number): HelmetAt {
-  const worn = 82, lying = 11;
+  const lying = 11;
   let left = since, from = 0, turn = 0;
   for (const [i, leg] of HOPS.entries()) {
     const p = Math.min(1, left / leg.ms);
     if (p < 1) {
       const along = leg.hop ? p : 2 * p - p * p;
-      return { x: x - mix(from, leg.to, along) * dir, height: (i ? lying : mix(worn, lying, p)) + leg.hop * 4 * p * (1 - p), turn: turn + leg.turn * along };
+      return { x: x - mix(from, leg.to, along) * dir, height: (i ? lying : mix(HELMET_HEIGHT, lying, p)) + leg.hop * 4 * p * (1 - p), turn: turn + leg.turn * along };
     }
     left -= leg.ms; from = leg.to; turn += leg.turn;
   }
