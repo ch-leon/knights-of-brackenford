@@ -124,7 +124,7 @@ describe('what moves it', () => {
   });
   it('has a line in words for every kind that moves it', () => {
     for (const what of Object.keys(MOVES) as (keyof typeof MOVES)[]) {
-      const row = MOVES[what]!, about = row.about ?? (what === 'wish' ? 'glory' : what === 'leftOut' ? 'quarterday' : what.startsWith('horse') ? 'Bramble' : undefined);
+      const row = MOVES[what]!, about = row.about ?? (what === 'wish' ? 'glory' : what === 'leftOut' || what === 'worseGear' ? 'quarterday' : what.startsWith('horse') ? 'Bramble' : undefined);
       const g = putOnRecord(start(), [{ what, by: row.who === 'by' ? us('torra') : us(), to: row.who === 'to' ? us('torra') : us(), ...(about ? { about } : {}), weight: 1 }]), [line] = whyLoyal(g, get(g, 'torra'));
       expect(line?.text, what).toContain('Torra'); expect(line!.text, what).not.toMatch(/undefined|\{|\s{2}/);
     }

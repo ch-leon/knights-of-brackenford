@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   answerAtCourt, atCourt, cantSay, CHECKS, gameFrom, MATTERS, newGame, nextWeek, OPENS, priceOf, saveOf, sceneAt, SCREENS, waitingAtCourt, type Game, type Visit,
 } from '../../src/knights/game';
+import { add, longTogether } from '../../src/knights/armoury';
 import { COURT, MATTER_NAMES, VILLAGERS, type MatterId } from '../../src/knights/court';
 import { atHome, knightIn, turnOf, whereabouts } from '../../src/knights/house';
 import { involving, record, why } from '../../src/knights/memory';
@@ -25,6 +26,14 @@ function saved(game: Game): Game {
 function visited(matter: MatterId, who: string, about: string[] = [], g: Game = rich(weeksOn(start(), 8))): { game: Game; visit: Visit } {
   const turn = turnOf(g.house), visit: Visit = { matter, who, about, since: turn, until: turn + 1 };
   return { game: { ...g, court: { ...g.court, waiting: [visit] } }, visit };
+}
+const ready = rich(weeksOn(start(), 8));
+/** Nell, whom Cael knows well, first ridden on that turn. */
+const withHorse = (since: number) => (g: Game): Game => { const { armoury } = add(g.armoury, { slot: 'horse', kind: 'fast', paid: 150, horse: longTogether({ name: 'Nell', coat: 'grey', since, habit: 'sighs', together: {} }, 'cael') }); return { ...g, armoury: { ...armoury, things: armoury.things.filter((t) => !t.horse || t.horse.name === 'Nell' || !t.horse.together?.['cael']) } }; };
+/** Cael's shield and Torra's saddle, both broken. */
+function withBroken(g: Game): Game {
+  const shield = add({ ...g.armoury, things: [] }, { slot: 'shield', kind: 'curved' }), saddle = add(shield.armoury, { slot: 'saddle', kind: 'high' });
+  return { ...g, armoury: { ...saddle.armoury, things: saddle.armoury.things.map((t) => ({ ...t, mend: 5 })), wearing: { cael: { shield: shield.thing.id }, torra: { saddle: saddle.thing.id } } } };
 }
 const must = (done: ReturnType<typeof answerAtCourt>): Game => { if (!done.ok) throw new Error(done.message); return done.game; };
 const kinds = (g: Game, id: string): string[] => involving(g.memory, { person: id }).filter((f) => ['granted', 'refused', 'unanswered'].includes(f.what)).map((f) => f.what);
@@ -76,7 +85,7 @@ describe('somebody in their last season', () => {
     expect(c).toMatchObject({ who: 'cael', ends: true });
     expect(m.callers(nextWeek(g))).toEqual([]);
     const { game, visit } = visited('lastSeason', 'cael', [...c!.about!], g);
-    expect(kinds(nextWeek({ ...game, court: { ...game.court, waiting: [{ ...visit, until: visit.since }] } }), 'cael').filter((k) => k === 'unanswered')).toEqual([]);
+    expect(kinds(nextWeek({ ...game, court: { ...game.court, waiting: [{ ...visit, until: visit.since }] } }), 'cael').filter((k) => k === 'unanswered')).toEqual(kinds(game, 'cael').filter((k) => k === 'unanswered'));
   });
   it('is never asked to teach somebody who is past learning', () => {
     const old: Game = { ...told, house: { ...told.house, knights: told.house.knights.map((k) => ({ ...k, age: 30 })) } };
@@ -92,15 +101,18 @@ describe('every matter', () => {
   const about: Partial<Record<MatterId, [string, string[]]>> = {
     leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], lastSeason: ['cael', ['pip']], contract: ['cael', []], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
     portrait: ['quill', ['cael', 'torra']], wedding: ['joan', ['pip']], gooseBed: ['cael', ['torra']],
+    sameHorse: ['cael', ['torra']], smithsTime: ['wat', ['cael', 'torra']],
   };
   it('has a name for "why?", and no two things share one id', () => {
     expect(MATTERS.map((m) => m.id).sort()).toEqual(Object.keys(MATTER_NAMES).sort());
     for (const id of Object.keys(MATTER_NAMES)) expect(id in COMPETITIONS, id).toBe(false);
   });
+  /** Two broken things, a horse somebody loves and one on its last legs: whatever the matter needs to be about. */
+  const stage: Partial<Record<MatterId, (g: Game) => Game>> = { sameHorse: withHorse(1), horseOffer: withHorse(1), oldHorse: withHorse(-100), smithsTime: withBroken };
   for (const m of MATTERS) {
     const [who, others] = about[m.id] ?? ['cael', []];
     it(`${m.id}: two or three answers, each with a cost or somebody to remember it, and one an empty purse can give`, () => {
-      const { game, visit } = visited(m.id, who, others), s = sceneAt(game, visit);
+      const { game, visit } = visited(m.id, who, others, stage[m.id]?.(ready)), s = sceneAt(game, visit);
       expect(s.answers.length).toBeGreaterThanOrEqual(2); expect(s.answers.length).toBeLessThanOrEqual(3);
       expect(s.never.warning).toMatch(/\.$/);
       for (const a of s.answers) { const { does, remembers } = priceOf(game, a); expect(does.length > 0 || remembers !== null, a.say).toBe(true); expect(cantSay(game, a, who), a.say).toBeNull(); }
@@ -110,7 +122,8 @@ describe('every matter', () => {
       for (const a of s.answers) expect(a.say.length, a.say).toBeLessThanOrEqual(62);
     });
     it(`${m.id}: does what each answer says, and no more`, () => {
-      const { game, visit } = visited(m.id, who, others);
+      const { game, visit } = visited(m.id, who, others, stage[m.id]?.(ready));
+      expect(waitingAtCourt(game)).toHaveLength(1);
       sceneAt(game, visit).answers.forEach((a, i) => {
         const after = must(answerAtCourt(game, visit, i));
         expect(after.house.crowns - game.house.crowns, a.say).toBe(a.crowns ?? 0); expect(after.house.renown - game.house.renown, a.say).toBe(a.renown ?? 0);

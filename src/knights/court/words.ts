@@ -7,6 +7,7 @@
  */
 export const MATTER_NAMES = {
   leftAtHome: 'being left at home', backPay: 'the wages', quarrel: 'the quarrel', tiredLegs: 'a week off', plaque: 'the plaque', enough: 'how things have been', thanks: 'returning a favour', lastSeason: 'the last season', contract: 'a new contract', follow: 'going after them', askWord: 'a promise',
+  sameHorse: 'the horse', smithsTime: 'the smith\u2019s time', horseOffer: 'the offer for a horse', oldHorse: 'an old horse',
   turnip: 'the turnip', snoring: 'the snoring', bellRope: 'the bell rope', portrait: 'the portrait', wedding: 'the wedding', gooseBed: 'the goose',
 } as const;
 export type MatterId = keyof typeof MATTER_NAMES;
@@ -18,6 +19,7 @@ export const VILLAGERS = {
   agnes: { name: 'Sister Agnes', role: 'Keeps the chapel' },
   quill: { name: 'Master Quill', role: 'Painter, he says' },
   joan: { name: 'Joan', role: 'Runs your kitchen' },
+  wat: { name: 'Wat', role: 'Your smith, one at a time' },
 } as const satisfies Readonly<Record<string, { name: string; role: string }>>;
 export type VillagerId = keyof typeof VILLAGERS;
 

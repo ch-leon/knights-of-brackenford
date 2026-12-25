@@ -52,6 +52,10 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 | `enough` | You have said no, or nothing, twice. They read you the list, and putting it right costs more than it would have |
 | `askWord` | They want your word on something: what they want most, or that they won't be sold or replaced ([promises](promises.md)) |
 | `thanks` | You have said yes twice. They offer to do something for you |
+| `sameHorse` | Two knights want the same [horse](armoury.md#knights-who-mind) for the next main event. Whoever you choose has your word until the season ends |
+| `smithsTime` | Wat the smith has more broken things than time, and two knights are waiting |
+| `horseOffer` | A neighbour wants to buy a horse that knows them |
+| `oldHorse` | A horse that knows them is in its last season |
 | `turnip`, `snoring`, `bellRope` | One of your knights has annoyed the village: pay, make them put it right, or stand by them |
 | `portrait`, `wedding`, `gooseBed` | Something small that only one of them can have |
 
@@ -75,6 +79,7 @@ worked out again every time it is looked at, and never saved.
 | `leaves` | That knight goes for good. Shows what it costs with whoever looks up to them |
 | `also(game)` | Anything else. Say what in `more`, because the court can't tell |
 
+- **`stands(game, visit)`** is for something that can be settled while they wait: if it says no, they go home.
 - **`ends: true`** on a caller gets them in whatever the week, for something that runs out as the week ends.
 - **`pull`** is how strongly they feel: use `strength()` of the facts behind it, so that everybody is on one scale.
 - **`doneTo()`** gives what has been done to a knight since they last came about this, so nobody comes twice about one thing.

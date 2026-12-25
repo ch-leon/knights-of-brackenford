@@ -3,7 +3,7 @@
 // Wages themselves come from src/knights/people/tuning.ts (PAY), and prizes from src/knights/tourney/tuning.ts.
 // A full house of twelve hired at random costs about 260 crowns a week, so about 1,000 a month, which is what
 // winning the Grand Tourney pays. tests/knights/houseBots.ts plays whole seasons to check that it adds up.
-import type { GearId, KnightId, StatId } from '../../art/knights/roster';
+import type { KnightId } from '../../art/knights/roster';
 import { HOUSE_SIZE, type Tier } from '../people';
 
 export const HOUSE = {
@@ -52,13 +52,6 @@ export const SPOILS = {
   rent: 6,
   /** Crowns a patron sends at each season's end. Winning the same one over again adds this much to their gift. */
   gift: 50,
-  /** Points a find adds to one stat of the knight who led, and to its ceiling, so it helps even one who has nothing left to learn. */
-  gear: 3,
-  /** Which stat, by the sort of thing it is. */
-  gearStat: {
-    sword: 'melee', shield: 'defense', lance: 'strength', crossbow: 'archery', helm: 'defense', gauntlet: 'strength',
-    chalice: 'piety', potion: 'strength', key: 'speed', horn: 'speed', horseshoe: 'speed',
-  } satisfies Record<GearId, StatId> as Readonly<Record<GearId, StatId>>,
   /** A promised knight is as good as an ordinary one off the hiring board, and no older than this. */
   knight: { tier: 'solid' as Tier, oldest: 34 },
 } as const;

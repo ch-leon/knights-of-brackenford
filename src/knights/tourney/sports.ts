@@ -5,6 +5,7 @@
 // tuning.ts. The calendar, the entry desk, the draw, the prizes and reloading then work as they are.
 import { STAT_IDS } from '../../art/knights/roster';
 import { CALLS, fullCallOf, isCall, isSplit, OUTCOMES, other, ridePass, SIDES, startJoust, type FullCall, type Jouster, type JoustMatch, type Side } from '../../match/joust';
+import { findEffects } from '../armoury/finds';
 import { asArcher, marksmanship, shoot, skipTo, STANDS, startPopinjay, type Popinjay, type Stand } from '../archery';
 import { CONTEST_NUMBERS, contestOver, mishapsOf, MOVES, playRound, ranking, startContest, type Contest, type ContestId, type Move } from '../contest';
 import { MELEE_TUNING, muster, MUSTER_CALLS, musterCall, musterCalls, TEAM, type Muster } from '../melee';
@@ -75,7 +76,7 @@ export type Sport<M = unknown, C extends string = string> = PairSport<M, C> | Fi
 export function asJouster(rider: Entrant, day: Partial<Pick<Offer, 'week' | 'twist'>> = {}, used: readonly string[] = []): Jouster {
   const { id, name, house, stats: s, traits = [], move, style, kit } = rider;
   // The move goes first: a knight who has asked for it shouldn't use up Iron Seat on the same lance.
-  const effects = [...moveEffects(move), ...joustEffects(traits, day.week), ...twistEffects(day, rider), ...styleEffects(style)];
+  const effects = [...moveEffects(move), ...joustEffects(traits, day.week), ...twistEffects(day, rider), ...styleEffects(style), ...findEffects(kit)];
   return {
     id, name, house, stats: { strength: s.strength, speed: s.speed, defense: s.defense, melee: s.melee, nerve: s.piety },
     ...(effects.length ? { effects } : {}), ...(kit ? { kit } : {}), ...(used.length ? { start: { used } } : {}),

@@ -38,7 +38,7 @@ export function questsStep<G extends HasQuests>(): WeekStep<G> {
       if (n.kind !== 'returned') continue;
       const paid = (what: 'coins' | 'renown'): number => n.reward.reduce((sum, r) => sum + (r.kind === what ? r.amount : 0), 0);
       house = n.success ? change(house, { crowns: paid('coins'), renown: paid('renown') }, n.story, 'news') : note(house, { what: 'news', text: n.story });
-      house = takeSpoils(house, n.questId, n.reward, n.party[0]?.id);
+      house = takeSpoils(house, n.questId, n.reward);
       for (const k of n.party) house = remember(house, k.id, n.success ? [`did:${n.questId}`] : [`failed:${n.questId}`, 'failed-quest']);
       for (const k of n.party) house = hurt(house, k.id, n.hurtWeeks, questDef(n.questId).title);
       house = bonded(house, afterQuest(house.knights, n.party.map((k) => k.id), n.success, turnOf(house), diceFor(house.seed, turnOf(house), `bonds:${n.questId}`)));

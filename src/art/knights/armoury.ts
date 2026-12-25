@@ -7,6 +7,7 @@ import { drawLance, drawShield, drawWeapon, trimmed } from './gear';
 import { drawHorse } from './horse';
 import { CREAM, GOLD, IRON, LEATHER, STEEL, WOOD, type Livery } from './palette';
 import type { Coat, Weapon } from './roster';
+import { ODD_SHIELDS, TREASURES } from './treasures';
 
 export const GEAR_ART = { w: 48, h: 44 } as const;
 export const STALL_ART = { w: 88, h: 72 } as const;
@@ -69,7 +70,8 @@ const PAINT: Readonly<Record<string, Paint>> = {
   // Only its head: the whole animal is in stallArt().
   horse: (b, kind, made, c, badge) => b.at(-24, 51, 0, () => { drawHorse(b, HORSES[kind] ?? (kind as Coat), 'idle', 0, made ? { colours: c, emblem: badge, made: { horse: made } } : undefined); b.stamp(); }),
   armour,
-  shield: (b, kind, made, c, badge) => b.at(0, kind === 'small' ? 0 : -1, 0, () => { drawShield(b, kind === 'tower' ? 'tower' : kind === 'small' ? 'buckler' : 'kite', c, badge, made); b.stamp(); }),
+  treasure: (b, kind, made, c) => TREASURES[kind]!(b, made, c),
+  shield: (b, kind, made, c, badge) => ODD_SHIELDS[kind] ? b.at(0, 0, 0, () => ODD_SHIELDS[kind]!(b, made, c)) : b.at(0, kind === 'small' ? 0 : -1, 0, () => { drawShield(b, kind === 'tower' ? 'tower' : kind === 'small' ? 'buckler' : 'kite', c, badge, made); b.stamp(); }),
   saddle,
   // Three of them, leaning in a corner. A whole one is longer than the page is tall.
   lance: (b, kind, made, c) => { for (const x of [9, 0, -9]) b.at(x - 5, 16, -72, () => { drawLance(b, c, 32, kind as 'long' | 'oak' | 'hollow', made); b.stamp(); }); },
@@ -80,7 +82,7 @@ const PAINT: Readonly<Record<string, Paint>> = {
   cart: wheel, part: wheel,
 };
 
-/** One thing by itself, with nothing behind it. `kind` is the kind it is sold as; a horse can also be asked for by its coat. */
+/** One thing by itself, with nothing behind it. `kind` is the kind it is sold as; a horse can also be asked for by its coat, and a find by its own id. */
 export function gearArt(slot: string, kind: string, step: Step, colours: Livery, badge: Badge = 'cross'): PixelBuffer {
   const { w, h } = GEAR_ART, b = new Brush(w, h, w / 2, h / 2);
   PAINT[slot]!(b, kind, step || undefined, colours, badge);

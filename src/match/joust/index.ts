@@ -2,7 +2,7 @@
 export * from './types';
 export { BEATS, CALL_INFO, callEdge, counterTo, isCall, leanings, likelyCall, type CallInfo } from './calls';
 export { allowedCalls, askable, effectsOn, type Askable, type Effect, type Fired, type Rule, type When } from './effects';
-export { GEAR, isSplit, knobsOf, SLOTS, type Kit, type KindOf, type Piece, type Slot, type Step } from './kit';
+export { GEAR, isSplit, knobsOf, SLOTS, type Kit, type KindOf, type Piece, type Slot, type Step, type Treasure } from './kit';
 export { GEAR_TUNING, type GearKnobs } from './kitTuning';
 export { gearCredits, gearStory, type GearCredit } from './kitCredit';
 export { attack, chanceOf, outcomeAt, type Attack, type Rider } from './odds';

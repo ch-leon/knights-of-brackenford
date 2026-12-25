@@ -1,7 +1,7 @@
 // src/knights/game/matters/matter.ts — what somebody can come to the morning court about. To add one: a file here with a
 // Matter in it, a line in index.ts, and its name in src/knights/court/words.ts (docs/knights/court.md).
 import type { MatterId } from '../../court';
-import { PRICES, TEMPER } from '../../court/tuning';
+import { HORSE_PRICES, PRICES, TEMPER } from '../../court/tuning';
 import { atHome, knightIn, turnOf, type HouseKnight } from '../../house';
 import { involving, type Fact, type FactKind } from '../../memory';
 import type { PromiseId } from '../../promises';
@@ -70,6 +70,8 @@ export interface Matter {
   again?: number;
   /** Everybody who could come about it this morning. The court picks. */
   callers(game: Game): readonly Caller[];
+  /** Whether there is still anything to decide, for something that can be settled elsewhere before they are answered. Asked before every scene. */
+  stands?(game: Game, visit: { who: string; about: readonly string[] }): boolean;
   /** What is said, worked out again whenever it is looked at. */
   scene(game: Game, visit: { who: string; about: readonly string[] }): Scene;
 }
@@ -98,4 +100,4 @@ export const no = (...who: string[]): Mark => ({ who, did: 'refused' });
 export const ignored = (...who: string[]): Mark => ({ who, did: 'unanswered' });
 /** One of them got their way over the other, and both will know. */
 export const sided = (winner: string, loser: string): Mark[] => [{ who: [winner], did: 'granted', instead: [loser] }, { who: [loser], did: 'refused', instead: [winner] }];
-export { PRICES, TEMPER };
+export { HORSE_PRICES, PRICES, TEMPER };

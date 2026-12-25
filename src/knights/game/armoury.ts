@@ -6,6 +6,7 @@ import { afterEvent, ARMOURY_TUNING, checkArmoury, dealerAt, dressed, dressFor, 
 import { change, turnOf } from '../house';
 import { isPassing, numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer } from '../tourney';
 import { horseWeek } from './horses';
+import { minded } from './minds';
 import { theirThings } from './rivalGear';
 import { armouryStep } from './smith';
 import type { System } from './system';
@@ -33,8 +34,11 @@ export function geared(game: Game, offer: Offer, riders: readonly Entrant[], ask
   return riders.map((r) => { const spare = spareOf(game.armoury, sets[r.id], r.id); return { ...r, kit: kitOf(game.armoury, sets[r.id], r.id), ...(spare ? { spare } : {}) }; });
 }
 /** They have entered, so what they are wearing has gone with them. */
-export const sentOut = (game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game =>
-  (wantsGear(offer) ? { ...game, armoury: takeOut(game.armoury, setsFor(game, ids, asked, packsSpares(offer)), turnOf(game.house), asked) } : game);
+export function sentOut(game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game {
+  if (!wantsGear(offer)) return game;
+  const sets = setsFor(game, ids, asked, packsSpares(offer));
+  return minded({ ...game, armoury: takeOut(game.armoury, sets, turnOf(game.house), asked) }, game, sets, offer);
+}
 
 /** Somebody at an event as they look in what they brought. */
 export function inTheirGear<F extends Figure>(game: Game, who: F, id: string, kit: Kit | undefined, mine: boolean): F {

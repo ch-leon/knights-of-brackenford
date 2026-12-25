@@ -3,6 +3,7 @@ import type { Coat } from '../../art/knights/roster';
 import type { KindOf, Kit, Slot, Step } from '../../match/joust';
 import type { HabitId } from './horseWords';
 import type { FootKind, CartKind, PartKind } from './content';
+import type { FindId, TreasureKind } from './finds';
 
 export type { Step };
 
@@ -15,6 +16,8 @@ export interface Kinds {
   weapon: FootKind;
   cart: CartKind;
   part: PartKind;
+  /** Something odd from a quest that isn't a shield. One a rider, carried for luck. */
+  treasure: TreasureKind;
 }
 export type ThingSlot = keyof Kinds;
 
@@ -44,6 +47,8 @@ export interface HorseSelf {
   tired?: number;
   /** Events with each rider, by id. Ask `knowsRider`. */
   together?: Readonly<Record<string, number>>;
+  /** You told this knight it is theirs, up to and including this turn. */
+  promised?: { to: string; until: number };
 }
 
 /** A horse nobody rides any more: at grass, or under a stone. */
@@ -61,10 +66,16 @@ export interface Thing<S extends ThingSlot = ThingSlot> {
   paid: number;
   /** Horses only. */
   horse?: HorseSelf;
+  /** Which one of the finds this is (finds.ts), if a quest brought it home. */
+  find?: FindId;
+  /** Who brought it home, and when. They may have left since. */
+  found?: { by: string; name: string; turn: number };
   /** What mending it will cost. Until that's done nobody can use it. */
   mend?: number;
+  /** You told the smith to start with this one. */
+  first?: true;
   /** Not here, and usable again from this turn. */
-  away?: { why: 'mending' | 'upgrading' | 'lame'; until: number };
+  away?: { why: 'mending' | 'upgrading' | 'lame' | 'lent'; until: number };
   /** The last turn it went to an event. */
   used?: number;
   /** The latest few, oldest first. */
@@ -72,7 +83,7 @@ export interface Thing<S extends ThingSlot = ThingSlot> {
 }
 
 /** What one rider has on: things by id, and which lances. Anything left out comes from the old set. */
-export type Wearing = { readonly [S in 'horse' | 'armour' | 'shield' | 'saddle' | 'weapon']?: string } & { readonly lance?: KindOf<'lance'>; readonly spare?: Packed; /** Nobody picked this horse for today: it is only their usual one, so if it's Tired it stays at home. */ readonly rests?: true };
+export type Wearing = { readonly [S in 'horse' | 'armour' | 'shield' | 'saddle' | 'weapon' | 'treasure']?: string } & { readonly lance?: KindOf<'lance'>; readonly spare?: Packed; /** Nobody picked this horse for today: it is only their usual one, so if it's Tired it stays at home. */ readonly rests?: true };
 /** The one spare thing: which of the house's, or which lances. With neither, it is the old set's. */
 export interface Packed { slot: Slot; id?: string; lance?: KindOf<'lance'> }
 
@@ -99,7 +110,7 @@ export interface Armoury {
 
 /** One line of what an event cost. */
 export interface Cost {
-  what: 'lances' | 'cracked' | 'split' | 'saddle' | 'dented';
+  what: 'lances' | 'cracked' | 'split' | 'saddle' | 'dented' | 'treasure';
   /** The rider it happened to. */
   rider: string;
   /** What it happened to, by name: "Fine curved shield", "Oak lances". */
