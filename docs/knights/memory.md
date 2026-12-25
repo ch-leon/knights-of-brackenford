@@ -19,6 +19,7 @@ writes: `src/knights/game/memory.ts`. The answer to "Why?" on Your knights comes
 - **Facts, never feelings.** "Left out of the Grand" goes in. "Is angry" is worked out by whoever reads it.
 - **A side with nobody named is the house itself.** For your house, that is you.
 - **One thing that happened to twelve knights is one fact** with twelve people in it, not twelve facts.
+- **A family goes in by its own id,** as a knight does: `ours(game, 'tull')`. Being given land is a `granted` that weighs 3.
 - **Ids are for life and hold no house.** A rider who moves keeps old facts under the old house, and the memory keeps
   its own list of names, so it can still name somebody who has gone.
 - **Never write about `stranger` or a `wanderer-…`.** Those ids are used again for different people.
@@ -63,6 +64,8 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `horseSold` (scar) | You sold a horse they know. `about` is its name | −3 |
 | `worseGear` | They went to a competition in much worse than a rival of theirs, in `other` | −1 |
 | `rivalHorse` (scar) | A rival's horse died against your rider, and their house remembers | −3 |
+| `friendGone` | A [family](land.md#families) you turned away was liked by one that lives here, who is in `to`. The one that went is in `other` | −3, or −1 if they never got past the gate |
+| `foeGone` | The same, and they couldn't stand them | 3 or 1 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
 - **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,

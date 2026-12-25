@@ -3,7 +3,7 @@
 import { FAMILIES, FAMILIES_TUNING, FAMILY_WORDS as W, isFamilyId, type Family, type FamilyId, type GoneWhy } from '../../families';
 import { knightIn } from '../../house';
 import { groundOf, type PlotId } from '../../land';
-import { askToWait, comesForShelter, comesForWork, homeOf, plotsFor, settle, settlerIn, takeOnFamily, turnAway, wantsLand, wouldTake } from '../families';
+import { askToWait, comesForShelter, comesForWork, homeOf, minds, plotsFor, settle, settlerIn, takeOnFamily, turnAway, wantsLand, wouldTake } from '../families';
 import type { Game } from '../systems';
 import { no, yes, type Answer, type Mark, type Matter, type Scene } from './matter';
 
@@ -12,11 +12,13 @@ const idOf = (who: string): FamilyId => { if (!isFamilyId(who)) throw new Error(
 /** Somebody in the house who is theirs, and will remember it. */
 const kin = (game: Game, f: Family, how: (...who: string[]) => Mark): { marks?: Mark[] } => (f.kin && knightIn(game.house, f.kin) ? { marks: [how(f.kin)] } : {});
 
+/** Whoever lives here and would feel it if these went, one sentence each. */
+const mind = (game: Game, id: FamilyId): string[] => { const { badly, gladly } = minds(game, id); return W.minds(badly.map((o) => FAMILIES[o]), gladly.map((o) => FAMILIES[o])); };
 const goes = (game: Game, id: FamilyId, why: GoneWhy): Pick<Answer, 'more' | 'marks' | 'also' | 'then'> =>
-  ({ more: W.goesTo(wouldTake(game, id)?.lord ?? null), ...kin(game, FAMILIES[id], no), also: (g) => turnAway(g, id, why), then: FAMILIES[id].goes });
+  ({ more: [W.goesTo(wouldTake(game, id)?.lord ?? null), ...mind(game, id)].join('. '), ...kin(game, FAMILIES[id], no), also: (g) => turnAway(g, id, why), then: FAMILIES[id].goes });
 const never = (game: Game, id: FamilyId): Scene['never'] => {
   const f = FAMILIES[id], { marks, also } = goes(game, id, 'unheard');
-  return { warning: W.never(f, wouldTake(game, id)?.lord ?? null), then: `${W.up(f.name)} waited all week for an answer.`, ...(marks ? { marks } : {}), also: also! };
+  return { warning: [W.never(f, wouldTake(game, id)?.lord ?? null), ...mind(game, id).map((m) => `${m}.`)].join(' '), then: `${W.up(f.name)} waited all week for an answer.`, ...(marks ? { marks } : {}), also: also! };
 };
 const give = (game: Game, id: FamilyId, plot: PlotId): Answer => ({ say: W.plot(plot), more: W.plotMore(plot, groundOf(plot)), ...kin(game, FAMILIES[id], yes), also: (g) => settle(g, id, plot), then: W.moved(FAMILIES[id], plot) });
 

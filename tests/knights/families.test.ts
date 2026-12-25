@@ -3,9 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { BARN, cartloadArt, cottageArt, cropTile, frameArt, barnArt, HOMESTEADS, HOUSE_IDS, isHome, isTilled, isTrodden, livery, plotAt, plotDecor, PLOT_IDS, PLOTS, SEASONS, VILLAGE_ROADS, villagerArt, VILLAGER_ACTS, VILLAGER_CLIPS, yardArt, YARD_IDS } from '../../src/art/knights';
 import { FAMILIES, FAMILIES_TUNING, FAMILY_IDS, FAMILY_WORDS, type FamilyId } from '../../src/knights/families';
-import { answerAtCourt, CHECKS, familyOn, freePlots, gameFrom, hasEarned, homeOf, newGame, nextWeek, plotsFor, saveOf, sceneAt, settle, settlerIn, suits, waitingAtCourt, wantsLand, wouldTake, type Game } from '../../src/knights/game';
+import { answerAtCourt, CHECKS, familyOn, freePlots, gameFrom, hasEarned, homeOf, minds, newGame, priceOf, nextWeek, plotsFor, saveOf, sceneAt, settle, settlerIn, suits, waitingAtCourt, wantsLand, wouldTake, type Game } from '../../src/knights/game';
 import { comesForWork, takeOnFamily, turnAway } from '../../src/knights/game/families';
 import { turnOf } from '../../src/knights/house';
+import { involving, tell } from '../../src/knights/memory';
 import { Daily } from '../../src/knights/ui/daily';
 import { footprint } from '../../src/knights/village';
 import { play, PLANS } from './gameBots';
@@ -82,6 +83,19 @@ describe('what you tell them', () => {
     expect(takeOnFamily(g, 'tull')).toBe(g);
     const later = weeks(g, FAMILIES_TUNING.hear + 1), books = JSON.stringify(later.house);
     expect(books).toContain(JSON.stringify(FAMILIES.tull.heard).slice(1, -1));
+  });
+  it('is felt by whoever lives here and likes them, or can\u2019t stand them, and the button says so', () => {
+    const g = on('mossop', on('cole', on('tull'))), told = (o: Game, id: FamilyId): string[] => involving(o.memory, { person: id }).map((f) => tell(o.memory, f, o.house.colours, id));
+    expect(minds(g, 'tull')).toEqual({ badly: ['cole'], gladly: ['mossop'] }); expect(minds(g, 'rook')).toEqual({ badly: [], gladly: [] });
+    const turn = turnOf(g.house), visit = { matter: 'askPlot', who: 'tull', about: [], since: turn, until: turn } as const, asked: Game = { ...g, court: { ...g.court, waiting: [visit] } }, { answers } = sceneAt(asked, visit), no = answers.length - 1;
+    expect(priceOf(asked, answers[no]!).does.join('. ')).toContain('The Coles will mind. The Mossops will be glad');
+    const done = answerAtCourt(asked, visit, no); if (!done.ok) throw new Error(done.message);
+    expect(told(done.game, 'cole')).toEqual([expect.stringContaining('You let the Tulls go, and the Coles liked them.')]);
+    expect(told(done.game, 'mossop')).toEqual([expect.stringContaining('You let the Tulls go, and the Mossops never could stand them.')]);
+    expect(CHECKS.memory!(done.game.memory)).toBeNull();
+    // Less so if they never got past the gate.
+    const gate = turnAway(on('cole'), 'tull', 'refused'); expect(told(gate, 'cole')).toEqual([expect.stringContaining('You turned the Tulls away, and the Coles liked them.')]);
+    expect(Math.abs(involving(gate.memory, { person: 'cole' })[0]!.weight)).toBeLessThan(Math.abs(involving(done.game.memory, { person: 'cole' })[0]!.weight));
   });
   it('puts them back in the barn if you lose the land', () => {
     const g = settle(on('harrow'), 'harrow', 'damp'), lost = nextWeek({ ...g, house: { ...g.house, land: { ...g.house.land, plots: { ...g.house.land.plots, damp: { owner: 'wild' } } } } });
