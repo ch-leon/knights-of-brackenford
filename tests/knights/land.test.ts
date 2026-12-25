@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DECOR_PLACEMENTS, HOUSE_IDS, isTilled, plotAt, plotDecor, PLOT_IDS, PLOTS, tilledTile, VILLAGE_ROADS } from '../../src/art/knights';
 import { CHECKS, checkHouse, gameFrom, newGame, nextWeek, saveOf, type Game } from '../../src/knights/game';
-import { movePlot, newHouse, payRent, SPOILS, takeSpoils, type HouseState } from '../../src/knights/house';
-import { isLand, LAND, newLand, nextPlot, PLOT_NAMES, plotsHeld, plotsOf, rentedPlots, transfer, type LandMove, type LandState } from '../../src/knights/land';
+import { movePlot, newHouse, takeSpoils, type HouseState } from '../../src/knights/house';
+import { isLand, LAND, newLand, nextPlot, PLOT_NAMES, plotsHeld, plotsOf, transfer, type LandMove, type LandState } from '../../src/knights/land';
 import { decodeSave } from '../../src/knights/save/envelope';
 import { UPGRADES } from '../../src/knights/save/upgrades';
 
@@ -41,7 +41,7 @@ describe('who holds them', () => {
     const l = newLand(YOURS);
     expect(plotsOf(l, 'you')).toEqual(LAND.start); expect(plotsOf(l, 'wild')).toEqual(LAND.order);
     for (const id of HOUSE_IDS) expect(plotsHeld(l, id)).toBe(id === YOURS ? 0 : 5);
-    expect(isLand(l)).toBe(true); expect(rentedPlots(l)).toBe(0);
+    expect(isLand(l)).toBe(true);
   });
   it('changes one plot at a time, in order, with when and why', () => {
     const h = { ...house(), week: 6 }, a = movePlot(h, { from: 'wild', to: 'you', why: 'quest' });
@@ -83,9 +83,6 @@ describe('who holds them', () => {
 });
 
 describe('what it does', () => {
-  it('pays rent on what you have won, and nothing on what you began with', () => {
-    expect(payRent(house())).toEqual(house()); expect(payRent(won(4)).crowns).toBe(house().crowns + 4 * SPOILS.rent);
-  });
   it('comes from quests that pay land, a plot for each', () => {
     const h = takeSpoils(house(), 'duke', [{ kind: 'land', amount: 2 }]);
     expect(plotsOf(h.land, 'you')).toEqual([...LAND.start, 'rows', 'duck']);
@@ -100,17 +97,17 @@ describe('what it does', () => {
 describe('older saves', () => {
   const file = readFileSync(new URL('./fixtures/save-v1.json', import.meta.url), 'utf8'), before = (JSON.parse(file) as { sections: { house: Record<string, unknown> & { crowns: number } } }).sections.house;
   const moved = (land: unknown): HouseState => UPGRADES[2]!({ summary: {}, sections: { house: { ...before, land } } }).sections.house as HouseState;
-  it('open with the land they won cleared, paying the same rent', () => {
+  it('open with the land they won cleared', () => {
     expect(before.land).toBe(3);
     const read = decodeSave(file, CHECKS); if (read.status !== 'ok') throw new Error(read.status);
     const g = gameFrom(read.saved.sections)!;
     expect(plotsOf(g.house.land, 'you')).toEqual([...LAND.start, 'rows', 'duck', 'squirrel']);
-    expect(payRent(g.house).crowns - g.house.crowns).toBe(3 * SPOILS.rent); expect(g.house.crowns).toBe(before.crowns);
+    expect(g.house.crowns).toBe(before.crowns);
     expect(gameFrom(JSON.parse(JSON.stringify(saveOf(g).sections)) as Record<string, unknown>)).toEqual(g);
   });
   it('get today’s land for none, and for every number up to all of it', () => {
     expect(moved(0).land).toEqual(newLand(before.colours as typeof YOURS));
-    for (let n = 0; n <= 9; n++) { const h = moved(n); expect(checkHouse(h)).toBeNull(); expect(rentedPlots(h.land)).toBe(n); expect(h.crowns).toBe(before.crowns); }
+    for (let n = 0; n <= 9; n++) { const h = moved(n); expect(checkHouse(h)).toBeNull(); expect(plotsOf(h.land, 'you')).toHaveLength(LAND.start.length + n); expect(h.crowns).toBe(before.crowns); }
   });
   it('are paid for any land that doesn’t fit, and it is written down', () => {
     const h = moved(11);

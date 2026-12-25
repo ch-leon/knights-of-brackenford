@@ -5,7 +5,7 @@ import {
   applyResult, askingWage, atHome, change, endWeek, giveStat, giveXp, HOUSE, hire, hurt, knightIn, letGo, namedKnight, newHouse, overallOf, questsStep, SEASON, send,
   sendOnQuest, spend, SPOILS, takeSpoils, TRAINING, turnOf, WAGES, wageBill, WEEK_ORDER, weekSteps, whereabouts, type CompetitionResult, type HouseState, type Line, type Outcome, type WeekStep,
 } from '../../src/knights/house';
-import { plotsOf, rentedPlots } from '../../src/knights/land';
+import { plotsOf } from '../../src/knights/land';
 import { makeHousehold, makeRecruit } from '../../src/knights/people';
 import { QUEST_IDS, questDef, QUESTS, rewardFor, startQuests, type QuestId } from '../../src/knights/quests';
 import { makeRng } from '../../src/utils/rng';
@@ -94,7 +94,7 @@ describe('the week', () => {
   it('runs in one order, however the steps were handed over', () => {
     const extra = [spy('homecoming', 'quests'), spy('prizes', 'competitions'), spy('shops', 'village'), spy('second prizes', 'competitions')];
     expect(WEEK_ORDER).toEqual(['village', 'training', 'healing', 'wages', 'competitions', 'quests', 'season']);
-    expect(weekSteps(extra).map((s) => s.id)).toEqual(['rent', 'shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'patrons', 'beds']);
+    expect(weekSteps(extra).map((s) => s.id)).toEqual(['shops', 'training', 'healing', 'wages', 'prizes', 'second prizes', 'homecoming', 'bonds', 'patrons', 'beds']);
     expect(endWeek<Game>({ house: start(), seen: [] }, extra).seen).toEqual(['shops', 'prizes', 'second prizes', 'homecoming']);
     expect(() => weekSteps([spy('wages', 'wages')])).toThrow('Two week steps are called wages');
   });
@@ -370,10 +370,10 @@ describe('what quests bring home', () => {
     expect([h.knights.length, h.waiting.length, knightIn(h, them.id)?.title]).toEqual([12, 0, them.title]);
   });
 
-  it('collects rent on land every week', () => {
+  it('is paid nothing for land by itself: that takes a family, and dues', () => {
     const h = take(take(start(), 'geese'), 'duke');
-    expect(rentedPlots(h.land)).toBe(3);
-    expect(week(h).crowns).toBe(week(start()).crowns + 3 * SPOILS.rent);
+    expect(plotsOf(h.land, 'you')).toHaveLength(6);
+    expect(week(h).crowns).toBe(week(start()).crowns);
   });
 
   it('gets a gift from every patron as a season ends, and more from one won twice', () => {
@@ -414,7 +414,7 @@ describe('the money, over whole careers', () => {
   it('lets a house answer quests as well without going broke or running away with it', () => {
     const busy = careers('questing', 3), owing = busy.reduce((n, c) => n + c.owing, 0) / (SEEDS * 3 * 12);
     expect(owing).toBeLessThan(0.08);
-    expect(busy.reduce((n, c) => n + rentedPlots(c.house.land), 0)).toBeGreaterThan(0);
+    expect(busy.reduce((n, c) => n + plotsOf(c.house.land, 'you').length, 0)).toBeGreaterThan(3 * SEEDS);
     expect(middle(busy.map((c) => c.seasons[2]!.crowns / c.seasons[2]!.bill))).toBeLessThan(18);
   }, 60_000);
 

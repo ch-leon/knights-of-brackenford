@@ -41,7 +41,6 @@ export const WORDS = {
   fit: (name: string): string => `${name} is out of the infirmary, and has been told not to do that again.`,
   joined: (title: string): string => `${title} joined the house`,
   waiting: (title: string): string => `${title} is here to join, but every bed is taken. They will wait for one.`,
-  rent: (plots: number): string => `Rent from the land you have won, ${plots === 1 ? '1 plot' : `${plots} plots`}`,
   patron: (who: string, gift: number): string => `Your house has a patron: ${who}. ${gift} crowns at the end of every season.`,
   patronAgain: (who: string, gift: number): string => `Your patron thinks even more of you: ${who}. ${gift} crowns a season from now on.`,
   gift: (who: string): string => `A gift from your patron: ${who}`,

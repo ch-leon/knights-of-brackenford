@@ -3,6 +3,7 @@
 // system adds up. For the tables, run (about a second for each house, and GAME_PLANS=family,plain picks some):
 //   GAME_SURVEY=32 GAME_SEASONS=10 npx vite-node tests/knights/gameBots.ts
 // The figures Release 1 is judged on have a command of their own, in releaseBots.ts.
+import type { DuesId } from '../../src/knights/estate';
 import { VILLAGE_H, VILLAGE_W } from '../../src/art/knights/village/layout';
 import type { BuildingId } from '../../src/art/knights/village/catalogue';
 import * as G from '../../src/knights/game';
@@ -76,8 +77,12 @@ export interface Plan {
   armoury: 'shops' | 'bold' | 'never';
   /** Look after their knights: choose a captain, rest anybody Spent, from quests too, and let a name stick when it is what somebody wants most. */
   kind: boolean;
+  /** What families pay, asked for as soon as it can be. `minded` takes heavy dues until a family is Grumbling, then goes back to fair. */
+  dues: DuesId | 'minded';
+  /** Buys the grain a winter is short of before the price goes up, holds a harvest supper when there is plenty, and talks round a family who mean to leave. */
+  feeds: boolean;
 }
-const SENSIBLE: Plan = { keep: 4, most: 12, hires: 'anyone', dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, court: 'answers', signs: true, word: 'keeps', calls: true, armoury: 'shops', kind: true };
+const SENSIBLE: Plan = { keep: 4, most: 12, hires: 'anyone', dare: 8, quests: true, builds: true, rooms: ['maps', 'guests', 'hall', 'library'], lodgers: 'all', liege: 'choosy', hosts: 'best', feasts: true, court: 'answers', signs: true, word: 'keeps', calls: true, armoury: 'shops', kind: true, dues: 'fair', feeds: true };
 export const PLANS = {
   sensible: SENSIBLE,
   /** The same, but the knights choose their own calls. */
@@ -90,6 +95,8 @@ export const PLANS = {
   unarmed: { ...SENSIBLE, armoury: 'never' },
   /** The same, but sends horses out Tired. */
   bold: { ...SENSIBLE, armoury: 'bold' },
+  /** The same, on light dues, on heavy ones, and on heavy ones for as long as nobody minds. */
+  light: { ...SENSIBLE, dues: 'light' }, heavy: { ...SENSIBLE, dues: 'heavy' }, minded: { ...SENSIBLE, dues: 'minded' },
   /** Never hires. */
   family: { ...SENSIBLE, most: 4 },
   /** Half a house: six good ones. */
@@ -111,7 +118,7 @@ export const PLANS = {
   /** Keeps six veterans. */
   veterans: { ...SENSIBLE, most: 6, hires: 'veterans' },
   /** Plays the first screens and never opens the others. */
-  plain: { ...SENSIBLE, hires: 'whoever', quests: false, rooms: [], lodgers: 'none', liege: 'ignore', hosts: 'never', feasts: false, court: 'ignores', signs: false, word: 'never', armoury: 'never', kind: false },
+  plain: { ...SENSIBLE, hires: 'whoever', quests: false, rooms: [], lodgers: 'none', liege: 'ignore', hosts: 'never', feasts: false, court: 'ignores', signs: false, word: 'never', armoury: 'never', kind: false, dues: 'fair', feeds: false },
 } as const satisfies Readonly<Record<string, Plan>>;
 
 /** Promised a place in the Grand Tourney this week, by a house that means it. */
@@ -120,6 +127,8 @@ type Done = { ok: true; game: Game } | { ok: false };
 /** Do it if it can be done. */
 const did = (game: Game, done: Done): Game => (done.ok ? done.game : game);
 
+/** The last week of cheap grain. */
+const CHEAP = 8;
 const NEXT: readonly BuildingId[] = ['sparringRing', 'market', 'mill', 'armoury', 'smithy', 'tiltyard', 'stables', 'archeryButts', 'fletcher', 'tavern', 'messHall', 'chapel', 'infirmary', 'statue', 'banner', 'garden'];
 const spare = (h: HouseState, keep: number, more = 0): number => h.crowns - keep * (wageBill(h) + more);
 const potential = (k: Pick<HouseKnight, 'stats' | 'ceilings' | 'order' | 'age'>): number => overallOf({ ...k, stats: reachOf(k) });
@@ -266,9 +275,22 @@ function holdCourt(game: Game, plan: Plan): Game {
   if (plan.court === 'ignores') return game;
   return G.atCourt(game).reduce((g, v) => {
     if (!G.waitingAtCourt(g).includes(v)) return g;
-    const can = G.sceneAt(g, v).answers.map((a, i) => ({ a, i })).filter(({ a }) => G.cantSay(g, a, v.who) === null && (!a.promise || swears(g, plan, v.who, a.promise)) && (!a.crowns || a.crowns > 0 || spare(g.house, plan.keep) + a.crowns >= 0)).sort((x, y) => worthSaying(y.a) - worthSaying(x.a))[0];
+    // A family is worth more than what it costs to talk them round, unless this is a house that means its heavy dues.
+    const value = (a: G.Answer): number => worthSaying(a) - (v.matter !== 'askLeave' ? 0 : plan.dues === 'heavy' ? (a.marks ? 100 : 0) : plan.feeds && !a.marks ? 100 : 0);
+    const can = G.sceneAt(g, v).answers.map((a, i) => ({ a, i })).filter(({ a }) => G.cantSay(g, a, v.who) === null && (!a.promise || swears(g, plan, v.who, a.promise)) && (!a.crowns || a.crowns > 0 || spare(g.house, plan.keep) + a.crowns >= 0)).sort((x, y) => value(y.a) - value(x.a))[0];
     return can ? did(g, G.answerAtCourt(g, v, can.i)) : g;
   }, game);
+}
+
+/** The dues, and enough to eat. */
+function tend(game: Game, plan: Plan): Game {
+  if (!G.isOpen(game, 'court')) return game;
+  const sour = game.families.here.some((s) => ['grumbling', 'furious'].includes(G.moodOf(game, s.id).word)), dues = plan.dues === 'minded' ? (sour ? 'fair' : 'heavy') : plan.dues;
+  if (dues !== game.estate.dues) game = did(game, G.setDues(game, dues));
+  if (!plan.feeds) return game;
+  const { short, price, needs, store } = G.larder(game), sacks = Math.min(short, Math.floor(Math.max(0, spare(game.house, 1)) / price));
+  if (sacks && game.house.week >= CHEAP) game = did(game, G.buyGrain(game, sacks));
+  return store >= needs + G.mouthsIn(game) ? did(game, G.harvestSupper(game)) : game;
 }
 
 function chores(game: Game, plan: Plan): Game {
@@ -278,7 +300,7 @@ function chores(game: Game, plan: Plan): Game {
     const wanted = plan.lodgers === 'all' || (plan.lodgers !== 'none' && plan.lodgers.includes(id));
     game = did(game, wanted ? G.takeIn(game, id) : G.sendOn(game, id));
   }
-  game = holdCourt(game, plan);
+  game = holdCourt(tend(game, plan), plan);
   for (const k of game.house.knights) if (whereabouts(game.house, k.id).at === 'hurt') game = did(game, G.askDuty(game, k.id, { job: 'tavern' }));
   if (plan.word === 'keeps') for (const k of game.house.knights) if (k.promise?.id === 'raise') game = did(game, G.giveRaise(game, k.id));
   // Somebody has to lead: whoever wants to most, or else the best of them. Nobody is ever replaced.

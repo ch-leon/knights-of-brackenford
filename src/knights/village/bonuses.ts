@@ -56,7 +56,7 @@ export function addGains(a: Gains, b: Gains): Gains {
 
 export interface Offer { places: number; seconds: number; tires: number; appeal: number; gives: Gains }
 /** What a building offers with its neighbours counted, and anything odd that lives there. */
-export function offerOf(v: Pick<Village, 'buildings' | 'quirks' | 'shut'>, uid: number): Offer {
+export function offerOf(v: Pick<Village, 'buildings' | 'quirks' | 'shut' | 'runs'>, uid: number): Offer {
   const p = v.buildings.find((b) => b.uid === uid)!, t = TRADES[p.id];
   const offer: Offer = { places: t.places, seconds: t.seconds, tires: t.tires, appeal: 1, gives: t.gives };
   // Nobody visits a statue, whatever it stands beside.
@@ -66,5 +66,7 @@ export function offerOf(v: Pick<Village, 'buildings' | 'quirks' | 'shut'>, uid: 
     offer.places += effect.places ?? 0; offer.seconds *= 1 - (effect.quicker ?? 0); offer.appeal *= effect.appeal ?? 1;
     offer.gives = addGains(offer.gives, effect);
   }
+  // Whoever runs it does all the work there, and is paid by the week (src/knights/game/estate.ts).
+  if (v.runs?.some((r) => r.uid === uid)) offer.places = 0;
   return offer;
 }

@@ -69,7 +69,7 @@ export interface Settler {
   /** The last turn you asked them to wait another season. */
   waited?: number;
 }
-export type GoneWhy = 'refused' | 'noPlot' | 'unheard' | 'sentAway';
+export type GoneWhy = 'refused' | 'noPlot' | 'unheard' | 'sentAway' | 'unhappy';
 export interface Leaver {
   id: FamilyId;
   /** The turn they first came, and the turn they went. */

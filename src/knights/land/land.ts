@@ -17,8 +17,6 @@ export function newLand(yours: HouseId): LandState {
 export const plotsOf = (land: LandState, who: Holder): PlotId[] => inOrder.filter((id) => land.plots[id].owner === who);
 /** All the plots a rival house has, round its own village and round yours. */
 export const plotsHeld = (land: LandState, who: HouseId): number => (land.away[who] ?? 0) + plotsOf(land, who).length;
-/** The plots that pay rent: all of yours but the ones you began with. */
-export const rentedPlots = (land: LandState): number => plotsOf(land, 'you').filter((id) => land.plots[id].why !== 'start').length;
 /** What the next land you win will be, or null when there is none left. */
 export const nextPlot = (land: LandState): PlotId | null => plotsOf(land, 'wild')[0] ?? null;
 export const groundOf = (id: PlotId): (typeof PLOTS)[PlotId]['ground'] => PLOTS[id].ground;

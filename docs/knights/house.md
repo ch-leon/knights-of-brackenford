@@ -110,7 +110,7 @@ promises what the game can't give. The numbers are drafts, under `SPOILS` in `tu
 |---|---|
 | A new knight | Joins the house, free, and draws a wage from then on. They are as good as an ordinary knight off the hiring board, and match the story: the duchess's niece is always a Dame. If all 12 beds are taken they wait, unpaid, until one is free. They come even if you owe wages |
 | Gear | A thing with a name and one odd rule, for [the armoury](armoury.md#finds). It belongs to the house. There is only one of each, so another pays crowns. In a house saved before this, a find already on a knight still adds its 3 to one stat, and goes with them if they leave |
-| Land | A plot by the village, cleared and yours. 6 crowns a week in rent from each, and twelve plots at most ([land](land.md#plots)) |
+| Land | A plot by the village, cleared and yours. It pays nothing by itself: a family living on it pays [dues](land.md#dues-food-and-moods). Twelve plots at most |
 | A patron | 50 crowns at the end of every season. Win the same patron again and their gift goes up by 50 |
 
 ## Names they earn

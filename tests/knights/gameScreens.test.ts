@@ -42,7 +42,7 @@ describe('the list of screens', () => {
       game = nextWeek(game); const now = corner(game);
       expect(now.length - was.length, `week ${game.house.week}`).toBeLessThanOrEqual(1); was = now;
     }
-    expect(was.sort()).toEqual(['armoury', 'calendar', 'knights', 'letters', 'quests']);
+    expect(was.sort()).toEqual(['armoury', 'calendar', 'knights', 'land', 'letters', 'quests']);
   });
 });
 
