@@ -14,6 +14,7 @@ export { retiring, saidSo } from './ageing';
 export { askOf, contractsEnding, freeKnights, goingAnyway, inTalks, isUnderpaid, lengthsOf, signAgain, termsFor, whyNoTalk, wouldHave, type ContractsState, type FreeKnight, type Terms } from './contracts';
 export { askDuty } from './duties';
 export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
+export { familyOn, freePlots, hasEarned, homeOf, plotsFor, settle, settlerIn, suits, wantsLand, wouldTake } from './families';
 export * from './game';
 export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing, mail, reply, type Mail } from './quests';

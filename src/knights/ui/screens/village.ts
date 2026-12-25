@@ -2,7 +2,8 @@
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
 import { building, GROUP_NAMES, GROUPS, HOUSES, PLOTS, STAT_IDS, STAT_NAMES, TOWN, type BuildingId } from '../../../art/knights';
 import { el, hintScroll } from '../../../ui/dom';
-import { aboutToBreak, asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
+import { FAMILIES, FAMILY_WORDS, isFamilyId, type FamilyId } from '../../families';
+import { aboutToBreak, asSeen, canEnter, familyOn, finishedIn, hasEarned, hasSaid, homeOf, onThisWeek, SCREENS, settle, settlerIn, suits, waitingAtCourt, type Desk, type Game } from '../../game';
 import { buildAt, knightIn, moveBuilding, passTime, SEASON, SPOILS, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
 import { GROUND_WORDS, groundOf, LAND_WORDS, nextPlot, PLOT_NAMES, WHY_WORDS, type PlotId } from '../../land';
 import { textOf } from '../../tourney';
@@ -11,12 +12,14 @@ import {
 } from '../../village';
 import type { Ghost } from '../../../labs/knights/villageStage';
 import { crowns, face, statIcon } from '../faces';
+import { Daily, homesIn } from '../daily';
 import { homecomings } from '../homecoming';
 import { button, iconButton, picker, thumbs, toned } from '../parts';
 import { lodgersAbout } from '../haunts';
 import { list } from '../words';
 import { townPicture } from '../town';
 import { isCalm } from '../motion';
+import { familyLook } from '../villagers';
 
 const PACES = [{ id: '0', label: 'Pause' }, { id: '1', label: '1×' }, { id: '3', label: '3×' }] as const;
 const TICK_MS = 1000 / VILLAGE.ticksPerSecond;
@@ -33,10 +36,10 @@ export interface VillageScreen {
   /** Another screen is over it. */
   cover(on: boolean): void;
 }
-type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'plot'; id: PlotId } | null;
+type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'plot'; id: PlotId } | { kind: 'family'; id: FamilyId; soul?: number } | null;
 
 export function openVillage(desk: Desk<Game>): VillageScreen {
-  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building, a knight or a plot of land.'), { stage } = town;
+  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building, a knight, a family or a plot of land.'), { stage } = town, daily = new Daily();
   let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, warned = '', panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
 
   // ── The corners ──────────────────────────────────────────────────────────
@@ -79,6 +82,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     body.scrollTop = 0; stage.cover(to ? side.offsetWidth : 0);
     const p = to?.kind === 'building' ? placedOf(villageOf(desk.game()), to.uid) : undefined;
     if (p) { const { w, h } = building(p.id); stage.reveal(p.gx + w / 2, p.gy + h / 2); }
+    if (to?.kind === 'family' && to.soul === undefined) { const home = homeOf(desk.game(), to.id); if (home) stage.reveal(PLOTS[home].gx + 1, PLOTS[home].gy + 1); }
     if (to?.kind === 'plot') { const { gx, gy, w, h } = PLOTS[to.id]; stage.reveal(gx + w / 2, gy + h / 2); }
   }
   /** Redraws the panel only when what it says has changed, so nothing moves under a finger. */
@@ -122,11 +126,28 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
         el('ul', { class: 'kh-mini' }, ...STAT_IDS.map((s) => el('li', {}, statIcon(s), el('span', { text: STAT_NAMES[s] }), el('b', { text: String(k.stats[s]) })))));
       foot.replaceChildren(button('More about them', () => desk.go('knights', id)).node);
     } else if (panel?.kind === 'plot') {
-      const { id } = panel, { land } = game.house, { owner, why } = land.plots[id], ground = GROUND_WORDS[groundOf(id)], now = JSON.stringify([id, land.plots[id], nextPlot(land)]);
+      const { id } = panel, { land } = game.house, { owner, why } = land.plots[id], ground = GROUND_WORDS[groundOf(id)], lives = familyOn(game, id), looking = owner === 'you' && !lives ? game.families.here.filter((s) => !homeOf(game, s.id) && suits(s.id, id)) : [], now = JSON.stringify([id, land.plots[id], nextPlot(land), lives, looking, turnOf(game.house)]);
       if (now === drawn) return;
       drawn = now; heading.textContent = PLOT_NAMES[id];
       const whose = owner === 'wild' ? [LAND_WORDS.wild, ...(nextPlot(land) === id ? [LAND_WORDS.next] : [])] : owner === 'you' ? [why ? WHY_WORDS[why] : '', ...(why === 'start' ? [] : [`Pays ${SPOILS.rent} crowns a week in rent.`])] : [LAND_WORDS.theirs(HOUSES[owner].name)];
-      body.replaceChildren(el('p', {}, toned('good', ground.name)), el('p', { text: ground.about }), ...whose.map((text) => el('p', { class: 'kn-soft', text }))); foot.replaceChildren();
+      const who = owner !== 'you' ? [] : lives ? [el('h3', { text: 'Who lives here' }), el('p', { text: FAMILY_WORDS.up(FAMILIES[lives].name) })]
+        : [el('p', { text: FAMILY_WORDS.empty }), el('h3', { text: FAMILY_WORDS.suits }), ...(looking.length ? [el('ul', {}, ...looking.map((s) => el('li', { text: hasEarned(game, s) ? FAMILY_WORDS.asksNow(FAMILIES[s.id]) : FAMILY_WORDS.asksLater(FAMILIES[s.id]) })))] : [el('p', { class: 'kn-soft', text: FAMILY_WORDS.noOne })])];
+      body.replaceChildren(el('p', {}, toned('good', ground.name)), el('p', { text: ground.about }), ...who, ...whose.map((text) => el('p', { class: 'kn-soft', text })));
+      foot.replaceChildren(...(lives ? [button('Meet them', () => show({ kind: 'family', id: lives })).node] : looking.filter((s) => hasEarned(game, s)).slice(0, 2).map((s) => button(FAMILY_WORDS.give(FAMILIES[s.id]), () => { desk.set(settle(desk.game(), s.id, id)); show({ kind: 'family', id: s.id }); }).node)));
+    } else if (panel?.kind === 'family') {
+      const { id, soul } = panel, f = FAMILIES[id], s = settlerIn(game, id), home = homeOf(game, id), asking = waitingAtCourt(game).some((v) => v.who === id);
+      if (!s && !asking) { show(null); return; }
+      const now = JSON.stringify([id, soul, s, home, asking, turnOf(game.house)]);
+      if (now === drawn) return;
+      drawn = now;
+      const them = soul === undefined ? undefined : f.souls[soul], friend = f.friend && FAMILIES[f.friend], foe = f.foe && FAMILIES[f.foe], fact = (name: string, text: string): HTMLElement => el('p', {}, el('b', { text: name }), ` ${text}`);
+      heading.textContent = FAMILY_WORDS.up(f.name);
+      body.replaceChildren(
+        el('div', { class: 'kh-who' }, face(familyLook(id), game.house.colours, 64), el('div', {}, el('p', { text: f.role }), el('p', { class: 'kn-soft', text: asking && !s ? FAMILY_WORDS.atCourt : home ? (s!.settled === turnOf(game.house) && id !== 'hobb' ? FAMILY_WORDS.building(home) : FAMILY_WORDS.lives(home)) : FAMILY_WORDS.barn }))),
+        ...(them ? [el('div', { class: 'kn-card kn-paper' }, el('p', {}, el('b', { text: them.name })), el('p', { class: 'kn-soft', text: them.job }), el('p', { text: `\u201c${them.says}\u201d` }))] : []),
+        el('p', { text: f.from }), fact('Bring:', f.brings), fact('Want:', f.wants), ...(home ? [] : [fact('Need:', `${FAMILY_WORDS.up(FAMILY_WORDS.ground(f.ground))}.`)]),
+        fact('Like:', friend ? `${FAMILY_WORDS.up(friend.name)}.` : `${FAMILY_WORDS.noFriend}.`), fact('Can\u2019t stand:', foe ? `${FAMILY_WORDS.up(foe.name)}.` : `${FAMILY_WORDS.noFoe}.`));
+      foot.replaceChildren(...(asking ? [button('See them at court', () => desk.go('court')).node] : []));
     }
   }
 
@@ -169,12 +190,13 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
 
   stage.onTap = ({ pick, tile }) => {
     const g = stage.ghost;
-    if (!g) { if (pick?.kind === 'guest') desk.go('lodgers', pick.id); else show(pick); return; }
+    if (!g) { if (pick?.kind === 'guest') { if (pick.id.includes('/')) desk.go('court'); else desk.go('lodgers', pick.id); } else if (pick?.kind === 'family') { if (isFamilyId(pick.id)) show({ ...pick, id: pick.id }); } else show(pick); return; }
     const { w, h } = building(g.id); aim(Math.round(tile.x - w / 2), Math.round(tile.y - h / 2));
   };
   stage.onDragGhost = aim;
   const home = homecomings(desk, stage);
-  stage.guests = lodgersAbout(() => desk.game());
+  const lodgers = lodgersAbout(() => desk.game());
+  stage.guests = (at) => [...lodgers(at), ...daily.guests(at)];
 
   // ── Keeping up ───────────────────────────────────────────────────────────
   const node = el('section', { class: 'kh-village', attrs: { 'aria-label': 'The village' } }, town.node, ...corners, home.node, side, placing);
@@ -205,6 +227,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);
     if (house.land !== shownLand) { shownLand = house.land; stage.setLand(Object.fromEntries(Object.entries(house.land.plots).flatMap(([id, { owner }]) => (owner === 'wild' ? [] : [[id, owner === 'you' ? house.colours : owner]])))); }
+    stage.setHomes(homesIn(game)); daily.follow(game, pace === 0);
     if (panel) fill();
     stage.setHouse(house.colours, game.banner.raised);
     const g = stage.ghost;
@@ -221,7 +244,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       let paid = false;
       for (const e of events) if (e.kind === 'leave') { stage.pop(e.resident, e.gains); if (e.gains.stats) stage.cast.cheer(e.resident, ms); paid ||= !!(e.gains.stats || e.gains.coins); }
       if (paid) desk.set({ ...game });
-      sun.style.transform = `scaleX(${weekPart(game).toFixed(3)})`; stage.setTime(weekPart(game));
+      sun.style.transform = `scaleX(${weekPart(game).toFixed(3)})`; stage.setTime(weekPart(game)); daily.step(steps * TICK_MS, game.house.week, weekPart(game));
       if (panel) fill();
     }
     if (next.node.hidden && ready(desk.game())) changed();

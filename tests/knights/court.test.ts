@@ -35,6 +35,8 @@ function withBroken(g: Game): Game {
   const shield = add({ ...g.armoury, things: [] }, { slot: 'shield', kind: 'curved' }), saddle = add(shield.armoury, { slot: 'saddle', kind: 'high' });
   return { ...g, armoury: { ...saddle.armoury, things: saddle.armoury.things.map((t) => ({ ...t, mend: 5 })), wearing: { cael: { shield: shield.thing.id }, torra: { saddle: saddle.thing.id } } } };
 }
+/** The Tulls have worked a season, and want land. */
+const withFamily = (g: Game): Game => ({ ...g, families: { ...g.families, here: [...g.families.here, { id: 'tull', since: turnOf(g.house) - 8, plot: null }] } });
 const must = (done: ReturnType<typeof answerAtCourt>): Game => { if (!done.ok) throw new Error(done.message); return done.game; };
 const kinds = (g: Game, id: string): string[] => involving(g.memory, { person: id }).filter((f) => ['granted', 'refused', 'unanswered'].includes(f.what)).map((f) => f.what);
 
@@ -102,13 +104,14 @@ describe('every matter', () => {
     leftAtHome: ['cael', ['torra']], quarrel: ['cael', ['pip']], thanks: ['cael', ['pip']], lastSeason: ['cael', ['pip']], contract: ['cael', []], turnip: ['hobb', ['pip']], snoring: ['maud', ['torra']], bellRope: ['agnes', ['cael']],
     portrait: ['quill', ['cael', 'torra']], wedding: ['joan', ['pip']], gooseBed: ['cael', ['torra']],
     sameHorse: ['cael', ['torra']], smithsTime: ['wat', ['cael', 'torra']],
+    askWork: ['tull', []], askShelter: ['reed', []], askPlot: ['tull', []],
   };
   it('has a name for "why?", and no two things share one id', () => {
     expect(MATTERS.map((m) => m.id).sort()).toEqual(Object.keys(MATTER_NAMES).sort());
     for (const id of Object.keys(MATTER_NAMES)) expect(id in COMPETITIONS, id).toBe(false);
   });
   /** Two broken things, a horse somebody loves and one on its last legs: whatever the matter needs to be about. */
-  const stage: Partial<Record<MatterId, (g: Game) => Game>> = { sameHorse: withHorse(1), horseOffer: withHorse(1), oldHorse: withHorse(-100), smithsTime: withBroken };
+  const stage: Partial<Record<MatterId, (g: Game) => Game>> = { sameHorse: withHorse(1), horseOffer: withHorse(1), oldHorse: withHorse(-100), smithsTime: withBroken, askPlot: withFamily };
   for (const m of MATTERS) {
     const [who, others] = about[m.id] ?? ['cael', []];
     it(`${m.id}: two or three answers, each with a cost or somebody to remember it, and one an empty purse can give`, () => {

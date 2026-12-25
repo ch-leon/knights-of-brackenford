@@ -1,6 +1,7 @@
 // src/knights/game/court.ts — the morning court: up to three people who come to see you after the week's paper. This
 // picks them, puts a price on every answer, and does what you chose. What they come about is in matters/.
 import { COURT, COURT_WORDS, MATTER_NAMES, VILLAGERS, type MatterId, type VillagerId } from '../court';
+import { FAMILIES, isFamilyId, type FamilyId } from '../families';
 import { change, knightIn, letGo, note, send, turnOf, type HouseKnight } from '../house';
 import { WEIGHTS } from '../memory';
 import { diceFor } from '../quests/dice';
@@ -19,23 +20,25 @@ export interface CourtState {
   /** The last turn each person came, by their id, and about each thing: "quarrel" for anybody and "quarrel/cael" for one of yours. */
   came: Readonly<Record<string, number>>;
 }
-export type Person = { knight: HouseKnight } | { villager: VillagerId };
+export type Person = { knight: HouseKnight } | { villager: VillagerId } | { family: FamilyId };
 
 const matterOf = (id: string): Matter | undefined => MATTERS.find((m) => m.id === id);
 const isVillager = (id: string): id is VillagerId => Object.keys(VILLAGERS).includes(id);
+/** Anybody who isn't one of your knights. */
+const isOutsider = (id: string): boolean => isVillager(id) || isFamilyId(id);
 
 // ── Who is there ───────────────────────────────────────────────────────────
 
 /** Whether everybody in it is still in the house. */
-const here = (game: Game, v: Pick<Visit, 'who' | 'about'>): boolean => (isVillager(v.who) || !!knightIn(game.house, v.who)) && v.about.every((id) => knightIn(game.house, id));
+const here = (game: Game, v: Pick<Visit, 'who' | 'about'>): boolean => (isOutsider(v.who) || !!knightIn(game.house, v.who)) && v.about.every((id) => knightIn(game.house, id));
 /** And whether there is anything left to say about it. */
 const holds = (game: Game, v: Visit): boolean => { const m = matterOf(v.matter); return m !== undefined && here(game, v) && (m.stands?.(game, v) ?? true); };
 /** Everybody still waiting for an answer, first come first. */
 export const waitingAtCourt = (game: Game): Visit[] => game.court.waiting.filter((v) => holds(game, v));
 /** Whoever the paper sends you to this morning. In the week of a main event, only somebody whose last week it is. */
 export const atCourt = (game: Game): Visit[] => waitingAtCourt(game).filter((v) => !COURT.mainEvents.includes(game.house.week) || v.until <= turnOf(game.house));
-export const personAt = (game: Game, { who }: Pick<Visit, 'who'>): Person => (isVillager(who) ? { villager: who } : { knight: knightIn(game.house, who)! });
-const nameAt = (game: Game, v: Visit): string => (isVillager(v.who) ? VILLAGERS[v.who].name : knightIn(game.house, v.who)!.name);
+export const personAt = (game: Game, { who }: Pick<Visit, 'who'>): Person => (isVillager(who) ? { villager: who } : isFamilyId(who) ? { family: who } : { knight: knightIn(game.house, who)! });
+const nameAt = (game: Game, v: Visit): string => (isVillager(v.who) ? VILLAGERS[v.who].name : isFamilyId(v.who) ? FAMILIES[v.who].head : knightIn(game.house, v.who)!.name);
 export const sceneAt = (game: Game, v: Visit): Scene => matterOf(v.matter)!.scene(game, v);
 
 /** The people for a new morning. Whoever was put off last week still has their place. */
@@ -49,7 +52,7 @@ function morning(game: Game): Game {
     .filter(({ m, c }) => here(game, { who: c.who, about: c.about ?? [] }) && (c.ends || (since(c.who) >= COURT.away && since(m.id) >= (m.again ?? (m.silly ? COURT.sillyAgain : COURT.again)))));
   type One = (typeof all)[number];
   const ends = all.filter(({ c }) => c.ends), feel = all.filter(({ m, c, roll }) => !c.ends && !m.silly && roll < COURT.comes).sort((a, b) => (b.c.pull ?? 0) - (a.c.pull ?? 0) || a.roll - b.roll);
-  const silly = dice.next() < COURT.silly ? all.filter(({ m, c }) => !c.ends && m.silly).sort((a, b) => a.roll - b.roll) : [];
+  const silly = dice.next() < COURT.silly ? all.filter(({ m, c }) => !c.ends && m.silly).sort((a, b) => (b.c.pull ?? 0) - (a.c.pull ?? 0) || a.roll - b.roll) : [];
   const picked: One[] = [];
   const letIn = (from: readonly One[], most: number): void => {
     let n = 0;
@@ -125,7 +128,7 @@ export function answerAtCourt(game: Game, v: Visit, choice: number): { ok: true;
 /** Whoever has waited as long as they will goes home, and it says in the books what came of it. */
 function goHome(game: Game): Game {
   const turn = turnOf(game.house), there = waitingAtCourt(game).filter((v) => v.until <= turn);
-  const done = there.reduce((g, v) => { const { never } = sceneAt(g, v), next = cameOf(g, v, never); return goes({ ...next, house: note(next.house, { what: 'news', ...(isVillager(v.who) ? {} : { knightId: v.who }), text: never.then }) }, v); }, game);
+  const done = there.reduce((g, v) => { const { never } = sceneAt(g, v), next = cameOf(g, v, never); return goes({ ...next, house: note(next.house, { what: 'news', ...(isOutsider(v.who) ? {} : { knightId: v.who }), text: never.then }) }, v); }, game);
   // Anybody left whose week is over has moved out, or came about something this version has never heard of.
   return done.court.waiting.some((v) => v.until <= turn) ? { ...done, court: { ...done.court, waiting: done.court.waiting.filter((v) => v.until > turn) } } : done;
 }

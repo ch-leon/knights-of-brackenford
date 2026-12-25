@@ -1,15 +1,15 @@
 # Land and villagers
 
-The land round the village, who holds it, and the people who will live on it. Pieces 1 and 2 are built. The rest is the
+The land round the village, who holds it, and the people who live on it. Pieces 1 to 3 are built. The rest is the
 agreed plan for the first version. Every number and name is Draft, for the bots to correct.
 
 | Piece | Issue | State |
 |---|---|---|
 | 1. The bigger map | #182 | Built |
 | 2. Plots | #183 | Built |
-| 3. Families at home | #184 | Next |
-| 4. Food, dues and moods | #185 | After 3 |
-| 5. Families at court | #186 | After 3, beside 4 |
+| 3. Families at home | #184 | Built |
+| 4. Food, dues and moods | #185 | Next |
+| 5. Families at court | #186 | Next, beside 4 |
 | 6. What they bring | #187 | After 4, 5 and #174 |
 | 7. Balance | #188 | After 6 |
 
@@ -54,7 +54,7 @@ Damp Meadow and Crooked Wood. The others are wild until a quest wins them, in th
 | Read who holds what | `house.land`, with `plotsOf(land, 'you')`, `plotsHeld(land, rival)` and `nextPlot(land)` from `src/knights/land/` |
 | Know a plot's ground or name | `groundOf(id)`, `PLOT_NAMES[id]` |
 | Know where a plot is, or which one a tile is on | `PLOTS[id]` and `plotAt(gx, gy)` in `src/art/knights/village/plots.ts`, in whole-map tiles |
-| Change what stands on a cleared plot | `plotDecor(id)` in the same file |
+| Change what stands on a cleared plot | `plotDecor(id, lived)` in the same file |
 | Add to what tapping a plot shows | the `plot` part of `fill()` in `src/knights/ui/screens/village.ts` |
 
 - **`movePlot` is the only thing that changes an owner.** Quests use it now. Anything later that moves land uses it
@@ -64,8 +64,55 @@ Damp Meadow and Crooked Wood. The others are wild until a quest wins them, in th
 - Leave `plot` out and it picks. You lose what you won last, first. Land from a rival is a plot of theirs beside your
   village if they have one, and otherwise one from their own, with your next wild plot cleared in its place.
 - Keep who lives on a plot in your own section of the save, by plot id. Don't add it to `house.land`.
-- Villagers can walk the lanes, but the town's walking plan leaves lanes out on purpose. Make a second plan for them
-  from `VILLAGE_ROADS`, and leave `isRoad` alone, or every knight's week changes.
+- Villagers walk the lanes, but the town's walking plan leaves lanes out on purpose. They have their own, in `daily.ts`.
+  Leave `isRoad` alone, or every knight's week changes.
+
+## Families
+
+Seventeen families, one of them Hobb's. He is on his acre from the first day, and the rest come to the
+[morning court](court.md).
+
+1. **They ask for work.** At most two families a season, and the first is there as soon as the court has a place. Say
+   yes and they sleep in the barn, west of Hobb's Acre, and work on his land.
+2. **They ask for a plot** once the season ends. You choose between two that suit them, ask them to wait, or say no.
+   Somebody who is waiting comes back only when there is land for them. You can also give land by tapping the plot.
+3. **They build.** A frame goes up that week, and a cottage and a yard of their own the next.
+4. **Turn them away** and they go to a rival, whom the button names. You hear about it four weeks later.
+
+- The Reeds come in the snow, in trouble, and ask for land at once. It costs renown to say no.
+- Who comes depends on which plots are free, what you have built, who lives here already and your renown. So two players
+  with the same start meet different people.
+- If a plot stops being yours, whoever lives there goes back to the barn as the week ends.
+- **What a family brings does nothing yet.** It is a line on their card until piece 6. Nor does it matter yet who they like.
+
+| Where | What |
+|---|---|
+| `src/knights/families/content.ts` | **Everything about each family:** words, faces, clothes, the ground they need, friends, door and yard. To change one, change it here |
+| `src/knights/families/tuning.ts`, `words.ts` | The numbers, and what the game says about any of them |
+| `src/knights/game/families.ts` | The rules, and their part of the save: `game.families` |
+| `src/knights/game/matters/families.ts` | What they ask at court |
+| `src/art/knights/village/homes.ts`, `villagers.ts` | Cottages, yards and the barn. People, animals and the cart |
+| `src/knights/ui/daily.ts` | What they do all day. Only for show: it reads the game and never changes it |
+
+**What to call**
+
+| To | Use |
+|---|---|
+| Know who is here, and since when | `game.families.here`, or `settlerIn(game, id)` |
+| Know where they live | `homeOf(game, id)`: null while they are in the barn. `familyOn(game, plot)` is the other way round |
+| Find land for them | `plotsFor(game, id)`, then `settle(game, id, plot)` |
+| Have a family leave | `turnAway(game, id, why)`. A new reason goes in `GoneWhy` in `types.ts` |
+| Have them come about something | A matter whose `who` is the family's id. The court shows their face |
+| Draw the head of a family | `familyLook(id)` in `src/knights/ui/villagers.ts` |
+
+- **The ids are in saves,** so they never change. A save from before there were families opens with Hobb in it.
+- **On a plot with a family** the cottage has the back corner, two tiles by two, and the yard is one tile beside it.
+  `HOMESTEADS` in `plots.ts` has the path to the door. Nothing else goes on those tiles.
+- **They come out in the morning, work, run errands, visit friends, and go home at dusk.** A new kind of work is a `Trade` in
+  `types.ts` and a line in `workAt`. With Reduce motion on, everybody is already standing where they were going.
+- **Speed.** Twelve families took 3.5 thousandths of a second of script a frame at the usual zoom, against 2.6 before
+  there were any, and 6.0 against 4.8 zoomed right out. The whole frame took as long as before, because pictures no longer
+  carry empty space round them (`trimmed`). That was Chrome, slowed four times. No real phone has been timed.
 
 ## Saves
 
@@ -80,11 +127,6 @@ upgrade. Moving the town, or making the map a different size, does. Both upgrade
 place and every field became a plot, and play six weeks beside the same village on the old map. Keep that save as it is.
 
 ## The rest of the first version
-
-**How a family settles.** They come to the morning court and ask for work, two families a season at most. They work until
-the season ends, sleeping in the barn. Then they ask for a plot, unless they are unhappy, and you choose which or say no.
-A family you turn away goes to a rival house, and you hear about it. A few come in trouble and ask for land at once.
-Farmer Hobb is there from the first day.
 
 **A family has** a reason they came, a kind of ground they need, one thing they want from you, one thing they bring that
 crowns can't buy, one family they are friends with and one they can't stand. No game shows all of them.

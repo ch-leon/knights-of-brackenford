@@ -2,6 +2,7 @@
 // knights have, without the weapons.
 import type { Face, Figure } from '../../art/knights';
 import type { VillagerId } from '../court';
+import { FAMILIES, type FamilyId } from '../families';
 
 const person = (face: Omit<Face, 'mark'>, look: Partial<Figure['look']> = {}): Figure => ({
   look: { build: 'balanced', head: 'cap', metal: 'iron', weapon: 'dagger', unarmed: true, emblem: 'leaf', robe: true, raises: 'banner', ...look, face: { mark: 'none', ...face } }, mount: { coat: 'dun' },
@@ -15,3 +16,6 @@ export const VILLAGER_LOOKS: Readonly<Record<VillagerId, Figure>> = {
   wat: person({ skin: 'brown', hair: 'crop', hairColour: 'black', beard: 'full', expression: 'wry', iris: 'brown', headgear: 'none' }, { build: 'heavy', emblem: 'star' }),
   joan: person({ skin: 'olive', hair: 'braids', hairColour: 'brown', beard: 'none', expression: 'bright', iris: 'amber', headgear: 'wrap' }, { emblem: 'pie' }),
 };
+
+/** Whoever speaks for a family. Hobb looks the same whatever he has come about. */
+export const familyLook = (id: FamilyId): Figure => (id === 'hobb' ? VILLAGER_LOOKS.hobb : person(FAMILIES[id].face));

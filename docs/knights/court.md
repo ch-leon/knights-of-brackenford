@@ -15,7 +15,7 @@ the numbers are first guesses in `src/knights/court/tuning.ts`.
 
 It opens in week 8, and the keep's rooms wait until week 15 to make space for it.
 
-1. **Anything that ends that week.** So far that is a knight who has just said this season is their last. Contracts and bids will come here too.
+1. **Anything that ends that week.** A knight who has just said this season is their last, a contract that is ending, or a family that has worked its season and wants land.
 2. **Up to two knights with something on their mind,** the strongest first. How strong is mostly read from the [long memory](memory.md).
 3. **One small matter from the village,** if there is room.
 
@@ -23,8 +23,9 @@ It opens in week 8, and the keep's rooms wait until week 15 to make space for it
 - The same person stays away for three weeks, and nobody else brings the same matter up for a while either.
 - In weeks 4 and 12 only something that ends gets in.
 
-Over 100 bot houses of each kind and four seasons, a sensible house has nobody at court in 37% of weeks, one person in 32%, two in 23% and three in 7%.
-Houses that raise beginners, buy stars or never hire are between 37% and 39% empty. The spec asks for 25% to 40%.
+Over 40 bot houses of each kind and four seasons, a sensible house has nobody at court in 32% of weeks, one person in 19%, two in 26% and three in 23%.
+Houses that never hire, or keep six, are 34% to 35% empty. Before families it was 31%, 23%, 29% and 17%. The spec asks for 25% to 40% empty.
+To make room, `quiet` went from 8% to 18% of mornings, and `silly` from 80% to 70%.
 
 ## Answers
 
@@ -57,6 +58,9 @@ much when it is about `enough`. Each moves [loyalty](loyalty.md): 2 points for a
 | `horseOffer` | A neighbour wants to buy a horse that knows them |
 | `oldHorse` | A horse that knows them is in its last season |
 | `turnip`, `snoring`, `bellRope` | One of your knights has annoyed the village: pay, make them put it right, or stand by them |
+| `askWork` | A [family](land.md#families) has come up the road and wants work until the season ends |
+| `askShelter` | A family in trouble has come in the snow |
+| `askPlot` | A family has worked a season for you, and wants a plot |
 | `portrait`, `wedding`, `gooseBed` | Something small that only one of them can have |
 
 `enough` and `thanks` are how your answers come back to you.
@@ -83,7 +87,7 @@ worked out again every time it is looked at, and never saved.
 - **`ends: true`** on a caller gets them in whatever the week, for something that runs out as the week ends.
 - **`pull`** is how strongly they feel: use `strength()` of the facts behind it, so that everybody is on one scale.
 - **`doneTo()`** gives what has been done to a knight since they last came about this, so nobody comes twice about one thing.
-- **A new face from the village** is a row in `VILLAGERS`, and their looks are in `src/knights/ui/villagers.ts`.
+- **A new face from the village** is a row in `VILLAGERS`, and their looks are in `src/knights/ui/villagers.ts`. A family's id works too, and needs neither.
 
 `tests/knights/court.test.ts` checks every matter in the list: that each answer costs something or is remembered, that one can be given with an empty
 purse, that it does what the button says, and that it fits a phone.
