@@ -1,6 +1,7 @@
 // src/knights/game — the house game's rules put together: one game, one week, one save. No drawing and no DOM.
 export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
-export { setsFor, type Asked } from './armoury';
+export { armouryOpen, setsFor, type Asked } from './armoury';
+export { atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendsLeft, mendThing, seeDealer, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf } from './smith';
 export * from './competitions';
 export { latest, type CrierState } from './crier';
 export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';

@@ -39,6 +39,9 @@ export interface HorseSelf {
   since: number;
 }
 
+/** A horse the dealer has with him, and what he is asking. */
+export interface ForSale { id: string; kind: KindOf<'horse'>; horse: HorseSelf; crowns: number }
+
 export interface Thing<S extends ThingSlot = ThingSlot> {
   /** Never used twice in one house, even once the thing is gone. */
   id: string;
@@ -72,8 +75,8 @@ export interface Armoury {
   wearing: Readonly<Record<string, Wearing>>;
   /** For the next thing's id. */
   next: number;
-  /** The dealer's last visit that you looked at, by the turn he came, and which of his horses you bought. */
-  dealt?: { visit: number; bought: readonly string[] };
+  /** The dealer's last visit that you looked at, by the turn he came, and the horses he has left. */
+  dealt?: { visit: number; horses: readonly ForSale[] };
 }
 
 /** One line of what an event cost. */

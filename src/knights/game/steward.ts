@@ -40,6 +40,8 @@ export const LINES = {
   feast: 'Eight chairs. Sit the wrong two together and I\u2019ll need the big mop.',
   contract: 'Contracts. They end. People do too, but with less paperwork.',
   retiring: 'They all go home in the end. Some of them even take their boots.',
+  armoury: 'All of it is ours. Nobody is to lick the lances. They know who they are.',
+  dealer: 'Check the teeth, check your purse, then check he isn’t selling us our own horse.',
   season: 'A whole year, and the keep is still standing. I had money on it.',
 } as const;
 export type LineId = keyof typeof LINES;

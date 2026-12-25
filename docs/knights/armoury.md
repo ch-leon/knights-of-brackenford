@@ -2,7 +2,7 @@
 
 What the whole thing is meant to be, and at the end what is built. Rules: `src/knights/armoury/`, numbers in `tuning.ts` there, words in
 `content.ts`. In the house game: `src/knights/game/armoury.ts`. What gear does in a joust: `src/match/joust/kit.ts`, numbers in `kitTuning.ts`.
-**Built so far:** pieces 1 and 2 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
+**Built so far:** pieces 1, 2 and 4 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
 
 Your house owns horses, armour, shields, weapons, saddles and carts, and every event draws on them. You buy them, upgrade them, break them and mend them.
 
@@ -251,7 +251,8 @@ Making your own gear, painting it, breeding horses, horses dying on quests, stea
 
 ## What is built
 
-Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. There is nowhere to buy anything yet, so a new house has Bramble, Pudding and the old set.
+Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. Piece 4: [the Armoury page](#the-armoury-page).
+A new house has Bramble, Pudding and the old set.
 
 - **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
   can be waiting for the smith (`mend`, in crowns), `away` until a turn, and already `used` this turn. `whyNotUse()` says which, in words.
@@ -267,6 +268,30 @@ Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. 
   shield is gone for the next pass. Fine is trimmed in the house's colours and Master in gold.
 - **What you're told:** each pass is ridden again without each thing, on the same dice (`kitCredit.ts`). Whatever changed it most is named under its rider, green if it helped them and red if it didn't, and the end of the joust says what mattered over all of it.
 - **To try any two sets:** `#joustlab?gear=heavy.plate2.tower.oak1.low~fast.light.small.long.high`, in the order horse, armour, shield, lance, saddle. The number is the step.
+
+### The Armoury page
+
+`src/knights/ui/screens/armoury.ts`, from week 4: a button beside the village, and one in the panels of the armoury, stables, smithy and fletcher.
+Go to a thing with `desk.go('armoury', id)`, or to `lances`, `shop` or `dealer`.
+
+- **The rules** are `shop.ts` and `dealer.ts` in `src/knights/armoury/`: `buy`, `improve`, `mend`, `sell` and `workDone` take any armoury, so a rival's
+  can use them too. What stands in your house's way (crowns, buildings, room, a job already on) is `src/knights/game/smith.ts`.
+- **A step goes up as the work starts,** and `away` keeps the thing out of use until it's done. Lances are the exception: everybody
+  uses the old ones until `fletching`, the turn the better ones are ready.
+- **A Fine upgrade or a mend started after an event is back for the next week's.** Master takes a thing away for two whole weeks after this one.
+- **The smith works by himself.** As each week ends he mends whatever nobody sent, last used first, as many as he has places for. He is paid after
+  the wages and never out of the last 60 crowns. "Mend it now" only changes the order.
+- **The smithy's lost earnings** are never more than the village made that week.
+- **Horses eat** from week 4, also after the wages and never out of the last 60 crowns.
+- **A sale** pays half of what went in, less what mending it would cost. A horse loses a sixth of that for each season. Bramble and Pudding were
+  never paid for, so only their training is worth anything.
+- **The dealer** comes in week 7 and every four weeks after, with one fast, one steady and one heavy horse, and stays two weeks. They're the same
+  three until he goes. A button on the village's notice says he's here until you've looked.
+- **Weapons and carts aren't in the shop yet,** because no event uses them. Add their slot to `FOR_SALE` with the first one that does.
+- **The pictures** are `gearArt()` and `stallArt()` in `src/art/knights/armoury.ts`.
+
+**Feeding, on its own, changes little.** The bots don't shop until piece 7. 16 houses of each kind, ten seasons, before and after: a sensible house's first
+places stay at 43% over a career, and 51% goes to 48% in season ten, which is within the noise. A house that never hires saves 13 weeks of wages, down from 16.
 
 ### Measured in the game's own joust
 

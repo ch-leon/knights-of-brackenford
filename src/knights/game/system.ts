@@ -41,8 +41,8 @@ export interface ScreenDef<G> {
   label: string;
   /** `home` gets a button beside the village. `inside` is reached from another screen. */
   place: 'home' | 'inside';
-  /** A building whose panel in the village has a button to it. */
-  at?: BuildingId;
+  /** A building whose panel in the village has a button to it, or a few of them. */
+  at?: BuildingId | readonly BuildingId[];
   /** Leave its button out until this is true. */
   when?(game: G): boolean;
   /** The steward's line the first time it is opened. Until then its button beside the village has a dot. */

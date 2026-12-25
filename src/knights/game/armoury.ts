@@ -2,9 +2,10 @@
 // The rules are in src/knights/armoury/, and what gear does in a joust is in src/match/joust/kit.ts.
 import type { Figure } from '../../art/knights';
 import type { Kit } from '../../match/joust';
-import { afterEvent, checkArmoury, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, plainKit, takeOut, thingIn, type Armoury, type Bill, type Wearing } from '../armoury';
+import { ARMOURY_TUNING, afterEvent, checkArmoury, dealerAt, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, plainKit, takeOut, thingIn, workDone, type Armoury, type Bill, type Wearing } from '../armoury';
 import { change, turnOf } from '../house';
 import { numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer, type RivalHouse } from '../tourney';
+import { armouryStep } from './smith';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -45,10 +46,20 @@ export function settleGear(game: Game, c: Competition, { finishes }: Pick<Compet
   return { bill, game: { ...game, armoury, house: due ? change(game.house, { crowns: -due }, `Lances: ${title}`) : game.house } };
 }
 
+/** Until then there is only the old set, and nothing to choose. */
+export const armouryOpen = ({ house }: Pick<Game, 'house'>): boolean => turnOf(house) >= ARMOURY_TUNING.opens;
+
 export const armoury: System<Game, 'armoury'> = {
   id: 'armoury',
   // The same for a new house and an old save: the knights bring in the horses they already have, once. Nobody brings anything after that.
   fresh: (house): Armoury => moveIn(house.knights, turnOf(house)),
   check: checkArmoury,
-  morning: (game) => ({ ...game, armoury: onlyFor(game.armoury, game.house.knights.map((k) => k.id)) }),
+  steps: [armouryStep],
+  morning: (game) => ({ ...game, armoury: workDone(onlyFor(game.armoury, game.house.knights.map((k) => k.id)), turnOf(game.house)) }),
+  screens: [{
+    id: 'armoury', label: 'Armoury', place: 'home', at: ['armoury', 'stables', 'smithy', 'fletcher'], when: armouryOpen, hello: 'armoury',
+    // Only until you have been to look at them.
+    notice: (game) => (armouryOpen(game) && dealerAt(turnOf(game.house)) !== null && game.armoury.dealt?.visit !== dealerAt(turnOf(game.house)) ? 'Horses for sale' : null),
+    load: () => import('../ui/screens/armoury'),
+  }],
 };
