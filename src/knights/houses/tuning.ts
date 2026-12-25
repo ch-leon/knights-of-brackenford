@@ -40,11 +40,11 @@ export const HOUSES_TUNING = {
   /** What a house does about its horses and gear. Prices, the smith and the breakages are the ones you have (src/knights/armoury/tuning.ts). */
   gear: {
     /** Weeks of wages a house keeps back before it buys or upgrades anything, by its plan. Lower any of it and that house arms itself faster. */
-    keeps: { glory: 1.5, build: 2, again: 2, sell: 5 } satisfies Record<PlanId, number>,
+    keeps: { glory: 1, build: 1.5, again: 1.5, sell: 5 } satisfies Record<PlanId, number>,
     /** The same for a horse, which nobody likes to be without. */
     horseKeeps: 1,
     /** The chance each week that somebody goes shopping, and that somebody calls on the smith about making things better. */
-    busy: { buys: 0.5, improves: 0.8 },
+    busy: { buys: 0.8, improves: 1 },
     /** With fewer weeks of wages than this, a house sells what nobody is wearing. */
     sellsAt: 1,
     /** How many times running a house has to see the same set before it brings the answer. */

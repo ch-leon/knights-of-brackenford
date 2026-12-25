@@ -232,6 +232,61 @@ anybody again. The rest sign whoever is worth it, and keep three weeks of wages 
 - **Nobody left without at least five weeks of warning,** in 100 houses over eight seasons.
 - **Few houses meet a former knight by the end of season three:** 2% of the sensible ones, where the target is 60%. That is for piece 15 (#150).
 
+## After the armoury
+
+48 houses of each kind, with [all of the armoury](armoury.md) but weapons and carts, which no event uses yet. All the bots but `plain` now see to theirs
+through the same calls the page makes (`tests/knights/armouryBots.ts`): each week they mend, buy one thing, set each workshop going, and dress riders for
+whoever is coming. They keep four weeks of wages back, never give anybody a horse somebody else would mind losing, and rest Tired ones. "Before" is the same
+week's game with bots who never opened the Armoury, against rivals who already had gear, and with rooms at the old prices.
+
+| Figure | Before | After | Target |
+|---|---|---|---|
+| Rooms a sensible house builds in ten seasons | 0.6, once it bought gear | 1.8 | At least 1 |
+| First places in season ten, playing sensibly | 44% | 47% | 35% to 45%, and no more than the 49% before there was an armoury |
+| Weeks of wages saved, never hiring / sensibly | 13 / 5 | 8 / 4 | Never hiring: 9 or fewer |
+| Weeks a sensible house owes wages | 0.8% | 1.0% | Under 2% |
+| Jousting events a rider goes to in something new | 2% | 90% | At least half |
+| Knights a sensible house loses against its will | 4.5 | 2.9 | 2 to 5 |
+| Three ways to run a house: first places, whole career | 21% apart | Raise 41%, stars 37%, veterans 34%: 17% apart | Within 20% of each other |
+| The same three: Grand Tourneys won in a career | 46% apart | 34% apart | Within 20% of each other |
+| Grand Tourneys won in a career, ignoring everything / sensibly | 0.8 / 1.2 | 0.8 / 1.8 | At most half as many |
+
+| A house that | First places, season 10 / career | Won the Grand, times in a career | Weeks saved | Owing | Rooms | Loyalty, average | Horses died / retired |
+|---|---|---|---|---|---|---|---|
+| plays sensibly | 47% / 42% | 1.8 | 4 | 1.0% | 1.8 | 74 | 0.5 / 4.0 |
+| ignores everything it can | 35% / 37% | 0.8 | 7 | 3.8% | 0 | 37 | 0.2 / 1.8 |
+| never hires | 35% / 35% | 1.6 | 8 | 0.3% | 3.0 | 82 | 0.9 / 6.0 |
+| raises its own | 52% / 41% | 1.9 | 4 | 1.1% | 2.2 | 75 | 0.8 / 5.3 |
+| buys stars | 39% / 37% | 1.7 | 6 | 0.3% | 2.7 | 85 | 0.7 / 5.9 |
+| keeps six veterans | 35% / 34% | 1.3 | 12 | 0.1% | 3.4 | 83 | 0.9 / 5.7 |
+| plays sensibly, but sends horses out Tired (`bold`) | 48% / 42% | 1.7 | 4 | 0.6% | 1.7 | 74 | 1.1 / 3.2 |
+| plays sensibly, but never opens the Armoury (`unarmed`) | 43% / 40% | 1.3 | 5 | 0.6% | 2.9 | 75 | 0 / 1.0 |
+
+**On the bigger village map,** which landed just after, the same 48 houses gave: sensibly, 49% first places in season ten, 2.1 rooms and 0.3% of weeks owing; never hiring, 9 weeks of
+wages saved. All of that is within the noise, but the first and the last now sit right on their targets, so look at them first when anything new brings in crowns.
+
+**What changed:**
+
+- **Every room in the keep costs half what it did** (`ROOM_COSTS`). At the old prices a house that bought gear built 0.6 of a room in ten seasons.
+  Taking 30% off gave 1.2, and left four houses in ten with none.
+- **Rivals spend more readily on gear** (`HOUSES_TUNING.gear`): they keep half a week less of their wages back, and go shopping and to the smith more often. Once the bots
+  dressed properly, rivals had slipped to about two thirds of keeping up.
+- **Nothing in the shop changed price,** finds included. A Plain set is within reach in the first season, and a sensible house's things end up a little short of Fine on average.
+
+**Tried and not kept,** 24 to 96 houses each:
+
+- **The smithy losing 5 crowns a job, not 10.** It costs a sensible house about 1,900 crowns in ten seasons, more than all the gear it buys. Halving it built no more rooms:
+  the crowns went on other things.
+- **Rivals who learn your habits after one look, not two.** It changed nothing you could measure, because a house that dresses for its rivals rarely looks the same twice.
+- **A bigger weekly income for rivals,** 125 crowns and not 112. No harder to beat.
+
+**Still not right:**
+
+- **Six veterans still get rich,** with 12 weeks of wages. The house that never hires no longer does.
+- **Season ten is still a little too easy,** at 47% to 49%. That is knights growing while the competitions don't, and not the gear: against rivals with none, in the same jousts, the old set wins about as many
+  first places as a full armoury does against these rivals ([the table](armoury.md#the-rivals-things)).
+- **Fewer horses die than the plan says:** 0.5 in ten seasons for a sensible house, where it says one to three. It only has three or four to lose, and rests them. Riding them Tired brings it to 1.1.
+
 ## Where it stands
 
 The middle house of each 32, with tired legs but before ageing. "Weeks" is weeks of wages put by.

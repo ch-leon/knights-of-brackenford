@@ -28,7 +28,7 @@ export const PRICES = {
   ditch: 1, amends: 3, apology: 5, lesson: 60, market: 2, farewell: 2, farewellRenown: 2, stay: 2, countyRenown: 5,
   sweetener: 1.5, shutters: 12, turnip: 10, rope: 9, backed: 2, mended: 1, portrait: 18, portraitRenown: 3, wedding: 2, cheese: 9, gooseHouse: 14,
 } as const;
-/** Matters about the armoury. The crowns are drafts, for piece 7 of docs/knights/armoury.md. */
+/** Matters about the armoury. The bots answer these too, so a change here shows in docs/knights/balance.md. */
 export const HORSE_PRICES = {
   /** Weeks before a main event that two knights start wanting the same horse. */
   soon: 3,
