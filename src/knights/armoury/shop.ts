@@ -23,16 +23,17 @@ export function buy<S extends ThingSlot>(a: Armoury, what: Pick<NewThing<S>, 'sl
 
 /**
  * Start on the next step. It counts as better from now, and `away` keeps it out of anybody's hands until it's done.
+ * `weeks` is for somebody who is quicker than usual, and with none at all it never leaves its peg.
  * The lances are the exception: there are always some about, so the old ones are used until the new ones are ready.
  */
-export function improve(a: Armoury, what: string, turn: number): Deal {
+export function improve(a: Armoury, what: string, turn: number, weeks?: number): Deal {
   if (what === 'lances') {
     const next = upgradeOf('lances', a.lances);
     return next && a.fletching === undefined ? { armoury: { ...a, fletching: turn + next.weeks }, crowns: next.crowns } : { armoury: a, crowns: 0 };
   }
   const next = upgradeOf(find(a, what));
   if (!next) return { armoury: a, crowns: 0 };
-  return { armoury: change(a, what, (t) => ({ ...t, step: next.step, paid: t.paid + next.crowns, away: { why: 'upgrading', until: turn + next.weeks } })), crowns: next.crowns };
+  return { armoury: change(a, what, (t) => ({ ...t, step: next.step, paid: t.paid + next.crowns, ...((weeks ?? next.weeks) > 0 ? { away: { why: 'upgrading' as const, until: turn + (weeks ?? next.weeks) } } : {}) })), crowns: next.crowns };
 }
 
 /** How many weeks mending takes. The smith won't touch a find: it goes to somebody two valleys over who knows about these things. */
@@ -42,6 +43,9 @@ export function mend(a: Armoury, id: string, turn: number): Deal {
   const { mend: crowns = 0 } = find(a, id);
   return { armoury: change(a, id, ({ mend: _, first: __, ...t }) => ({ ...t, away: { why: 'mending', until: turn + mendTakes(t) } })), crowns };
 }
+
+/** Mended while you wait. What it costs is up to whoever did it. */
+export const mendNow = (a: Armoury, id: string): Armoury => change(a, id, ({ mend: _, first: __, ...t }) => t);
 
 /** What somebody would give you for it: half of what went in, less for a horse who has been about a while, and less what it needs doing to it. */
 export function worth({ paid, horse, mend: broken = 0 }: Thing, turn: number): number {

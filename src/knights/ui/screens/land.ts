@@ -1,11 +1,10 @@
 // src/knights/ui/screens/land.ts — your land: what families pay, what there is to eat, and how everybody feels about it.
 // The rules are src/knights/game/estate.ts and moods.ts. Changing the dues takes two taps, because it can only be done once a season.
-import { PLOTS } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import { DUES, DUES_IDS, ESTATE_WORDS as W, HARVEST, type DuesId } from '../../estate';
 import { FAMILIES, FAMILY_WORDS, type FamilyId } from '../../families';
-import { buyGrain, duesAt, harvestSupper, homeOf, larder, moodOf, mouthsIn, payers, runName, runPays, setDues, whyNoSupper, whyNotDues, type Desk, type Game, type OpenScreen } from '../../game';
-import { plotsOf } from '../../land';
+import { buyGrain, duesAt, freePlots, harvestSupper, homeOf, larder, moodOf, oldHands, payers, runName, runPays, setDues, supperTakes, whyNoSupper, whyNotDues, type Desk, type Game, type OpenScreen } from '../../game';
+import { whatTheyDo, whatTheyTeach } from '../brings';
 import { crowns, face } from '../faces';
 import { mark } from '../marks';
 import { moodOfThem, type Asked } from '../moods';
@@ -38,7 +37,7 @@ export function open(desk: Desk<Game>): OpenScreen {
   let sure: DuesId | null = null, asked: { id: FamilyId; much: Asked } | null = null;
 
   function drawDues(game: Game): void {
-    const { dues: now } = game.estate, blocked = whyNotDues(game), n = payers(game).length, sulk = game.families.here.filter((s) => s.id !== 'hobb' && homeOf(game, s.id)).length - n, empty = plotsOf(game.house.land, 'you').filter((p) => PLOTS[p] && !game.families.here.some((s) => s.plot === p)).length;
+    const { dues: now } = game.estate, blocked = whyNotDues(game), n = payers(game).length, sulk = game.families.here.filter((s) => s.id !== 'hobb' && homeOf(game, s.id)).length - n, empty = freePlots(game).length;
     const choices = DUES_IDS.map((id) => {
       const { name, about } = W.dues[id], on = id === now, check = sure === id;
       const b = button(check ? `Sure? ${name}` : name, () => {
@@ -64,7 +63,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     const can = Math.floor(game.house.crowns / l.price), sacks = Math.min(l.short, Math.max(1, can));
     const buy = button(W.buy(sacks), () => { const done = buyGrain(desk.game(), sacks); if (done.ok) desk.set(done.game); else desk.say(done.message); }, { note: `${sacks * l.price} crowns, ${l.price} a sack` });
     if (can < 1) buy.block(W.poor(l.price, game.house.crowns));
-    const supper = button(W.supper, () => { const done = harvestSupper(desk.game()); if (done.ok) { desk.set(done.game); desk.say(W.supperNews); } else desk.say(done.message); }, { note: W.supperMore(mouthsIn(game)) });
+    const supper = button(W.supper, () => { const done = harvestSupper(desk.game()); if (done.ok) { desk.set(done.game); desk.say(W.supperNews); } else desk.say(done.message); }, { note: W.supperMore(supperTakes(game)) });
     supper.block(whyNoSupper(game));
     const from = harvest?.season === season ? harvest : null;
     grain.replaceChildren(el('h2', { text: 'Grain' }),
@@ -84,8 +83,8 @@ export function open(desk: Desk<Game>): OpenScreen {
           asked = { id, much }; draw();
           const card = people.querySelector(`[data-family="${id}"]`);
           card?.querySelector<HTMLElement>('.kh-loyal .kn-btn')?.focus({ preventScroll: true }); card?.scrollIntoView({ block: 'nearest' });
-        }));
-    })));
+        }), ...whatTheyDo(game, id, (next) => desk.set(next)));
+    }), ...oldHands(game).map((o) => el('li', { class: 'kn-card', attrs: { 'aria-label': o.title } }, el('div', { class: 'kh-who' }, face(o.figure, o.from ?? game.house.colours, 48), el('div', {}, el('h3', { text: o.title }), el('p', { class: 'kn-soft', text: `${FAMILY_WORDS.lives(o.plot)}.` }))), ...whatTheyTeach(game, o)))));
   }
 
   function draw(): void {

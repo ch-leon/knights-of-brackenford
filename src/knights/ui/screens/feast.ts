@@ -3,7 +3,8 @@ import { livery, type HouseId } from '../../../art/knights/palette';
 import { feastArt } from '../../../art/knights/village';
 import { el } from '../../../ui/dom';
 import { FEAST, MANNERS, renownFor, SPREAD_IDS, SPREAD_TEXT, SPREADS, type Beat, type Guest, type Report, type Sitting, type SpreadId } from '../../feast';
-import { asSeen, chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, tableNow, whyNoFeast, whyNotRing, type Desk, type Game, type OpenScreen } from '../../game';
+import { helps, spreadCost, asSeen, chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, tableNow, whyNoFeast, whyNotRing, type Desk, type Game, type OpenScreen } from '../../game';
+import { BRINGS_WORDS } from '../../families';
 import { knightIn } from '../../house';
 import { toCanvas } from '../../joust/canvas';
 import type { LodgerId } from '../../lodgers';
@@ -102,13 +103,13 @@ export function open(desk: Desk<Game>): OpenScreen {
   function foods(game: Game): void {
     const why = whyNoFeast(game);
     const cards = SPREAD_IDS.map((id) => {
-      const { name, about } = SPREAD_TEXT[id], short = SPREADS[id].cost - game.house.crowns, no = why !== null || short > 0;
+      const { name, about } = SPREAD_TEXT[id], short = spreadCost(game, id) - game.house.crowns, no = why !== null || short > 0;
       return el('button', { class: 'kn-btn kn-plain ft-food', attrs: { type: 'button', 'data-key': id, ...(no ? { 'aria-disabled': 'true' } : {}) }, onClick: () => { if (!no) { chosen = null; desk.set(chooseFood(desk.game(), id)); } } },
-        art(id), el('span', { class: 'kn-label', text: name }), crowns(SPREADS[id].cost), el('small', { text: about }),
+        art(id), el('span', { class: 'kn-label', text: name }), crowns(spreadCost(game, id)), el('small', { text: about }),
         el('small', { class: 'ft-rule', text: `${ruleOf(id)} Up to ${SPREADS[id].renown} renown.${short > 0 && !why ? ` You are ${short} crowns short.` : ''}` }));
     });
     put('food', screen({ title: 'What shall we eat?', back, status: [crowns(game.house.crowns)], body: [
-      el('p', { class: 'ft-why' }, why ? toned('bad', why) : 'Once a season. You pay when you ring the bell, not before.'), el('div', { class: 'ft-foods' }, ...cards)] }));
+      el('p', { class: 'ft-why' }, why ? toned('bad', why) : helps(game, 'mossop') ? toned('good', BRINGS_WORDS.mossopFeast) : 'Once a season. You pay when you ring the bell, not before.'), el('div', { class: 'ft-foods' }, ...cards)] }));
   }
 
   // ── Who sits where ───────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ export function open(desk: Desk<Game>): OpenScreen {
         pictureOf(game, g.id, 44) ?? '', el('span', { class: 'ft-words' }, el('span', { text: capital(g.name) }), el('small', { text: why ? `${why}.` : tasteOf(g) }), ...(g.peace && !why ? [el('small', { text: 'Peacemaker' })] : [])));
     });
     const empty = chosen !== null && seats[chosen] ? button('Leave it empty', () => { const i = chosen!; chosen = null; desk.set(seat(desk.game(), i, null)); }) : null;
-    const bell = button('Ring the bell', ring, { kind: 'main', note: `${SPREADS[spread].cost} crowns` });
+    const bell = button('Ring the bell', ring, { kind: 'main', note: `${spreadCost(game, spread)} crowns` });
     bell.block(whyNotRing(game));
     put('table', screen({
       title: SPREAD_TEXT[spread].name, back, status: [crowns(game.house.crowns)],

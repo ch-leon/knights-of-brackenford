@@ -348,6 +348,56 @@ The noise is about 1,200 either way.
 - One set of 48 houses can differ from another by a few weeks here: the same numbers gave 9 before the quarrels were merged in.
 - **Heavy dues lost about one family a house by season three,** in 20 houses that never softened them.
 
+## After what families bring
+
+48 houses of each kind, ten seasons, before and after #187. Nothing was tuned to fit: this is what #188 starts from.
+
+| | Before | Now |
+|---|---|---|
+| First places in season ten, sensible house (target 35% to 45%) | 48% | **51%** |
+| First places over a career, sensible house | 42% | 44% |
+| Grand Tourneys won in a career, sensible house | 1.8 | 2.5 |
+| Weeks of wages saved, sensible house | 5 | 5 |
+| Weeks of wages saved, never hiring (limit 9) | 12 | **13** |
+| Rooms built, sensible house | 2.1 | 2.5 |
+| Weeks wages were owed, sensible house | 0.1% | 0.0% |
+| First places over a career: raise / stars / veterans | 42 / 39 / 33% | 45 / 39 / 36% |
+
+- **Armoury prices still hold.** Riders change what they wear as often as before (90% of jousts), nobody owes wages more, and a sensible
+  house builds slightly more rooms.
+- **The house that never hires gains one week,** which is less than one set of 48 houses can differ from another. It was over its limit already.
+- **Winning gets easier by about 3 in 100,** and the house that raises its own knights gains most: 49% to 56% in season ten. That fits the
+  Vanes, old knights and Orla Quince all helping whoever is young or hurt, but no family has been tried alone. #188 should start there.
+- These bots always say yes to a family with room for it, and rarely upset one, so this is close to a full, happy village. No bot fills the
+  village and ignores it yet.
+
+**What each family did,** in 12 sensible houses over ten seasons (`npx vite-node tests/knights/bringsBots.ts`). The last column is reasoning
+from the rules, not a measurement.
+
+| Family | Lives in, of 12 houses | Seen to help, times a season | Worth little when |
+|---|---|---|---|
+| Tulls | 6 | 1.1 | The barn is already full |
+| Bess Harrow | 8 | 1.9 | There is no stall free |
+| Vanes | 9 | 11.7 | Everybody is 28 or over |
+| Reeds | 3 | 0.8 | Cael has gone |
+| Marta Pike | 11 | 8.7 | Nothing is broken |
+| Sallows | 1 | 0.9 | The barn is full and there is no supper |
+| Jory Finch | 8 | Not counted | You enter few jousts |
+| Coles | 11 | Not counted | Few families, or heavy dues |
+| Larches | 7 | Not counted | The town is built |
+| Widow Crabb | 7 | 1.2, bees included | Nobody lives beside her |
+| Brandts | 6 | Not counted | There is no smithy, or everything is Master |
+| Wat Dunnock | 3 | Not counted | You enter neither archery event |
+| Mossops | 7 | 1.0, slow mornings only | You hold no feasts |
+| Orla Quince | 9 | 3.1 | Nobody is hurt for more than a week |
+| Fennimores | 7 | 0.5 | You hold no tourneys |
+| Rook twins | 4 | 1.7, deer included | The barn is full |
+
+- So every family is worth something in some house, and nothing in another. Marta Pike and the Vanes come nearest to always, because something is
+  broken and somebody is young nearly every week.
+- Who lives where is mostly who asked and which ground was free. The bots don't choose by what a family brings.
+- An old knight had a cottage in 0.4 sensible houses in an average week, and 4.7 families were Settled enough to stand in the crowd.
+
 ## Still out of line
 
 Each of these needs a choice, not a correction.

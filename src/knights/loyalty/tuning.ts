@@ -55,6 +55,10 @@ export const MOVES: Readonly<Partial<Record<FactKind, { points: number; who: 'by
   horseSold: { points: -8, who: 'to' },
   // Next to somebody they can't stand.
   worseGear: { points: -2, who: 'to' },
+  // Cael, about his mother. Whoever an old rival used to unhorse, about their new neighbour.
+  wellKept: { points: 5, who: 'to' },
+  badlyKept: { points: -8, who: 'to' },
+  oldFoe: { points: -4, who: 'to' },
 };
 
 /** What makes a knight want it, and which facts it makes count double. */

@@ -1,11 +1,12 @@
 // src/knights/game/smith.ts — the Armoury page's half of the armoury: what the house can buy, sell, mend and make better, what stands in
 // the way, and what the smith, the fletcher and the horses do as a week ends. The rules are in src/knights/armoury/shop.ts and dealer.ts.
 import {
-  ARMOURY_TUNING as T, buy, dealerAt, FOR_SALE, horsesOn, improve, lookedAt, mend, mendQueue, mendTakes, nameOf, priceOf, roomFor, sell, takes, thingIn, upgradeOf,
+  ARMOURY_TUNING as T, buy, dealerAt, FOR_SALE, horsesOn, improve, lookedAt, mend, mendNow, mendQueue, mendTakes, nameOf, priceOf, roomFor, sell, takes, thingIn, upgradeOf,
   type Deal, type ForSale, type Kinds, type Thing, type ThingSlot, type Yard,
 } from '../armoury';
 import { change, spend, turnOf, WAGES, type WeekStep } from '../house';
 import { WORDS } from '../house/words';
+import { pikeDid, pikeIsFree, pikePrice, smithyWeeks } from './brings';
 import { soldTheirs } from './minds';
 import type { Game } from './systems';
 
@@ -39,6 +40,11 @@ export function mendedIn(g: Sees, id: string): number {
   return at < left ? 1 : 2 + Math.floor((at - left) / each);
 }
 
+/** Whether this one would go to Marta Pike, who hands it straight back. She does one a week, and no finds. */
+export const byPike = (g: Game, t: Thing): boolean => !t.find && pikeIsFree(g);
+/** What mending it now would cost. */
+export const mendPrice = (g: Game, t: Thing): number => (byPike(g, t) ? pikePrice(t.mend ?? 0) : t.mend ?? 0);
+
 // ── What stands in the way ─────────────────────────────────────────────────
 
 const handsOff = (g: Sees, t: Thing): string | null => (isOut(g, t.id) ? 'Out at an event' : isAway(t, turnOf(g.house)) ? 'Not here at the moment' : null);
@@ -66,9 +72,9 @@ export function whyNotImprove(g: Sees, what: Thing | 'lances'): string | null {
   if (busy) return `Busy with ${busy.what}. Free ${weeks(busy.until - turnOf(g.house))}`;
   return poor(g, next.crowns);
 }
-export function whyNotMend(g: Sees, t: Thing): string | null {
+export function whyNotMend(g: Game, t: Thing): string | null {
   if (!t.mend) return 'Nothing wrong with it';
-  return handsOff(g, t) ?? (t.find || mendsLeft(g) ? poor(g, t.mend) : 'The smith is full up this week');
+  return handsOff(g, t) ?? (byPike(g, t) ? poor(g, pikePrice(t.mend)) : t.find || mendsLeft(g) ? poor(g, t.mend) : 'The smith is full up this week');
 }
 export const whyNotSell = (g: Sees, t: Thing): string | null => handsOff(g, t);
 
@@ -97,14 +103,19 @@ export function buyHorse(game: Game, id: string): Done {
 /** Having looked at his horses, nobody needs telling that he's here. */
 export const seeDealer = (game: Game): Game => { const armoury = lookedAt(game.armoury, game.house.seed, turnOf(game.house)); return armoury === game.armoury ? game : { ...game, armoury }; };
 
+/** Weeks the next step would take, or 0 for the same day. */
+export const improveWeeks = (game: Game, what: Thing | 'lances'): number => { const { weeks = 0 } = upgradeOf(what, game.armoury.lances) ?? {}; return takes(what) === 'smithy' ? smithyWeeks(game, weeks) : weeks; };
 export function improveThing(game: Game, id: string): Done {
   const t = id === 'lances' ? id : thingIn(game.armoury, id);
   if (!t) return GONE;
-  return settle(game, whyNotImprove(game, t), () => improve(game.armoury, id, turnOf(game.house)), t === 'lances' ? 'The fletcher, for better lances' : t.horse ? `Training for ${t.horse.name}` : `Work on ${said(t)}`);
+  return settle(game, whyNotImprove(game, t), () => improve(game.armoury, id, turnOf(game.house), improveWeeks(game, t)), t === 'lances' ? 'The fletcher, for better lances' : t.horse ? `Training for ${t.horse.name}` : `Work on ${said(t)}`);
 }
 export function mendThing(game: Game, id: string): Done {
   const t = thingIn(game.armoury, id);
-  return t ? settle(game, whyNotMend(game, t), () => mend(game.armoury, id, turnOf(game.house)), `Mending ${said(t)}`) : GONE;
+  if (!t) return GONE;
+  if (!byPike(game, t)) return settle(game, whyNotMend(game, t), () => mend(game.armoury, id, turnOf(game.house)), `Mending ${said(t)}`);
+  const crowns = mendPrice(game, t), done = settle(game, whyNotMend(game, t), () => ({ armoury: mendNow(game.armoury, id), crowns }), `Mending ${said(t)}, at Marta Pike\u2019s`);
+  return done.ok ? { ok: true, game: pikeDid(done.game, said(t)) } : done;
 }
 export function sellThing(game: Game, id: string): Done {
   const t = thingIn(game.armoury, id), why = t && whyNotSell(game, t);
@@ -117,8 +128,8 @@ export function sellThing(game: Game, id: string): Done {
 // ── The week ───────────────────────────────────────────────────────────────
 
 /** The smith's week. After the wages, and with what they leave alone left alone, so nobody goes unpaid over a dent. */
-function smithsWeek(game: Game, turn: number): Game {
-  const { smithy } = yardOf(game);
+function smithsWeek(start: Game, turn: number): Game {
+  const { smithy } = yardOf(start), first = mendQueue(start.armoury).find((t) => byPike(start, t) && pikePrice(t.mend!) <= start.house.crowns - WAGES.leave), hers = first && mendThing(start, first.id), game = hers?.ok ? hers.game : start;
   let { armoury, house } = game;
   // Whatever nobody sent, he starts on by himself. A find he only wraps up and sends on, so it takes none of his time.
   const queue = mendQueue(armoury);

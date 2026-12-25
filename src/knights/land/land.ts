@@ -19,6 +19,10 @@ export const plotsOf = (land: LandState, who: Holder): PlotId[] => inOrder.filte
 export const plotsHeld = (land: LandState, who: HouseId): number => (land.away[who] ?? 0) + plotsOf(land, who).length;
 /** What the next land you win will be, or null when there is none left. */
 export const nextPlot = (land: LandState): PlotId | null => plotsOf(land, 'wild')[0] ?? null;
+const midOf = (id: PlotId): { x: number; y: number } => { const { gx, gy, w, h } = PLOTS[id]; return { x: gx + w / 2, y: gy + h / 2 }; };
+const BESIDE = Object.fromEntries(PLOT_IDS.map((id): [PlotId, readonly PlotId[]] => { const a = midOf(id), far = (o: PlotId): number => { const b = midOf(o); return Math.hypot(a.x - b.x, a.y - b.y); }; return [id, PLOT_IDS.filter((o) => o !== id).sort((x, y) => far(x) - far(y)).slice(0, 2)]; })) as Record<PlotId, readonly PlotId[]>;
+/** The two plots nearest this one, whoever has them. What spreads from a plot reaches these and no further. */
+export const beside = (id: PlotId): readonly PlotId[] => BESIDE[id];
 export const groundOf = (id: PlotId): (typeof PLOTS)[PlotId]['ground'] => PLOTS[id].ground;
 
 export type Transfer =

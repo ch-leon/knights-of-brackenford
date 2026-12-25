@@ -2,7 +2,7 @@
 export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
 export { armouryOpen, packsSpares, setsFor, wantsGear, type Asked } from './armoury';
 export { asDressed, choicesFor, dressPlaces, getReady, lastSeen, notesOn, putOn, unready, type Choice, type LastSeen, type Note, type Place } from './ready';
-export { atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendsLeft, mendThing, seeDealer, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf } from './smith';
+export { atDealer, busyWith, byPike, improveWeeks, mendPrice, buyHorse, buyThing, improveThing, isOut, mendedIn, mendsLeft, mendThing, seeDealer, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf } from './smith';
 export * from './competitions';
 export { alreadyHas } from './finds';
 export { knownBy, promisedTo, sellingText } from './minds';
@@ -13,10 +13,11 @@ export { ifCaptain, ifSold, ifTheyWent, makeCaptain, rippleText, type Ripple } f
 export { retiring, saidSo } from './ageing';
 export { askOf, contractsEnding, freeKnights, goingAnyway, inTalks, isUnderpaid, lengthsOf, signAgain, termsFor, whyNoTalk, wouldHave, type ContractsState, type FreeKnight, type Terms } from './contracts';
 export { askDuty } from './duties';
-export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
-export { buyGrain, duesAt, harvestNow, harvestSupper, larder, leavesOn, mouthsIn, payers, runName, runPays, setDues, whyNoSupper, whyNotDues, type Larder } from './estate';
+export { chooseFood, comesTo, feastHeld, fullName, guestList, ringBell, seat, seatsNow, spreadCost, tableNow, whyNoFeast, whyNotRing, type Invited, type Table } from './feast';
+export { buyGrain, duesAt, eatingGrain, supperTakes, harvestNow, harvestSupper, larder, leavesOn, mouthsIn, payers, runName, runPays, setDues, whyNoSupper, whyNotDues, type Larder } from './estate';
 export { moodOf, moodWord, type Mood, type MoodReason } from './moods';
 export { familyOn, freePlots, hasEarned, homeOf, minds, plotsFor, settle, settlerIn, suits, wantsLand, wouldTake } from './families';
+export { beesHelp, betterArrows, calledUnfit, chooseDrill, drillsNow, feastCost, fedByRooks, handOn, helps, inTheCrowd, latelyFrom, lessonsNow, livesHere, nextTo, oldHands, pikeIsFree, pikePrice, rodeFor, roomForFoal, showRenown, smithyWeeks, whoDid, whyNoHelp, type BringsState, type Did, type OldHand } from './brings';
 export * from './game';
 export { eventsToHold, holdTourney, sendInvitations, whyNoTourney, whyNotHold } from './hosting';
 export { boardIsUp, candidates, homeThisWeek, mostFor, outing, outOnQuests, QUESTING, questOffer, questWords, sendParty, whyNotSend, type Candidate, type Homecoming, type Outing, mail, reply, type Mail } from './quests';

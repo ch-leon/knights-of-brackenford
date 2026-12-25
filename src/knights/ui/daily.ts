@@ -2,10 +2,11 @@
 // friend, and home when the light goes. New people come up the west road with everything they own, and wait below the keep.
 // It is only for show. Nothing here touches the game, so it doesn't matter whether anybody watches.
 import {
-  BARN, building, cartloadArt, CART_FRAMES, cowArt, duckArt, duskAt, HOMESTEADS, horseFrame, isTilled, isHome, isTrodden, plotAt, PLOTS, seasonOf, sheepArt, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W, villagerArt, VILLAGER_CLIPS,
-  type BuildingId, type PlotId, type VillagerAct,
+  BARN, building, cartloadArt, CART_FRAMES, cowArt, duckArt, duskAt, figureFrame, HOMESTEADS, horseFrame, isTilled, isHome, isTrodden, plotAt, PLOTS, seasonOf, sheepArt, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W, villagerArt, VILLAGER_CLIPS,
+  type BuildingId, type Coat, type HouseId, type PlotId, type VillagerAct,
 } from '../../art/knights';
 import { noise2, type PixelBuffer } from '../../art/pixel';
+import { reduce } from '../../labs/art/chibi/scale';
 import { toCanvas } from '../../labs/knights/canvas';
 import { frameAt, standing } from '../../labs/knights/villageCast';
 import { roam } from '../../labs/knights/villageCritters';
@@ -13,7 +14,7 @@ import type { Home } from '../../labs/knights/villageHomes';
 import type { Guest } from '../../labs/knights/villageStage';
 import { findPath, WalkGrid } from '../../world/path';
 import { FAMILIES, FAMILY_IDS, isFamilyId, type FamilyId, type Soul } from '../families';
-import { homeOf, waitingAtCourt, type Game } from '../game';
+import { homeOf, oldHands, waitingAtCourt, type Game, type OldHand } from '../game';
 import { turnOf } from '../house';
 import { groundOf } from '../land';
 import { planOf } from '../village';
@@ -53,9 +54,12 @@ const cellOf = ({ gx, gy }: At): Cell => ({ x: Math.floor(gx), y: Math.floor(gy)
 const far = (a: At, b: At): number => Math.hypot(a.gx - b.gx, a.gy - b.gy);
 const nearest = (all: readonly Cell[], to: At): Cell => all.reduce((best, c) => (far(middle(c), to) < far(middle(best), to) ? c : best));
 
+/** In front of the id of an old knight, wherever the map would have a family's. */
+export const OLD = 'old:';
 /** What the stage should build on each plot. */
 export function homesIn(game: Game): Home[] {
-  return game.families.here.flatMap(({ id, settled }) => { const plot = homeOf(game, id); return plot ? [{ plot, family: id, look: FAMILIES[id].home, building: id !== 'hobb' && settled === turnOf(game.house) }] : []; });
+  const old = oldHands(game).map(({ id, plot, since }): Home => ({ plot, family: `${OLD}${id}`, look: { shape: 0, door: 0x7a3b3b, yard: 'drill' }, building: since === turnOf(game.house) }));
+  return [...old, ...game.families.here.flatMap(({ id, settled }) => { const plot = homeOf(game, id); return plot ? [{ plot, family: id, look: FAMILIES[id].home, building: id !== 'hobb' && settled === turnOf(game.house) }] : []; })];
 }
 
 /** Everybody waiting at court who belongs to a family. */
@@ -90,6 +94,9 @@ export class Daily {
   private routes = new Map<string, Cell[]>();
   private town: unknown = null;
   private land = '';
+  private old: readonly OldHand[] = [];
+  private colours: HouseId = 'emerald';
+  private foal: Coat | null = null;
   private turn = 0;
   private dark = false;
   private snow = false;
@@ -99,6 +106,7 @@ export class Daily {
   follow(game: Game, still = false): void {
     const turn = turnOf(game.house), first = !this.turn, morning = turn !== this.turn, court = callers(game);
     this.homes = new Map(game.families.here.map(({ id }) => [id, homeOf(game, id)]));
+    this.old = oldHands(game); this.colours = game.house.colours; this.foal = game.brings.foal?.horse.coat ?? null;
     this.snow = seasonOf(game.house.week) === 'snow';
     this.survey(game);
     if (morning) { this.turn = turn; this.dark = false; }
@@ -167,6 +175,9 @@ export class Daily {
       if (image) out.push({ id: `${id}/pet`, ...pet!, image, mute: true });
     }
     for (const [id, plot] of this.homes) if (plot) out.push(...this.beasts(id, plot, ms));
+    const { foal } = this, bess = this.homes.get('harrow');
+    if (foal && bess) { const r = roam(ms + 900, 77, 0.9, 2600), f = r.dashing ? Math.floor(ms / 70) % 8 : frameAt('idle', ms); out.push({ id: 'harrow/foal', gx: PLOTS[bess].gx + 2.6 + r.dx * 0.6, gy: PLOTS[bess].gy + 2.9 + r.dy * 0.4, right: r.right, image: once(`foal/${foal}/${r.dashing}/${f}`, () => reduce(standing(horseFrame(foal, r.dashing ? 'walk' : 'idle', f), 'mounted'), 2)), shadow: 6, mute: true }); }
+    this.old.forEach((o, i) => out.push(this.teacher(o, i, ms)));
     this.shown = { ms, guests: out };
     return out;
   }
@@ -276,6 +287,12 @@ export class Daily {
     if (!t.moving) return;
     const k = Math.min(pull, (PACE.road * 1.4 * ms) / 1000) / d, dx = after.gx - t.gx, dy = after.gy - t.gy;
     t.gx += dx * k; t.gy += dy * k; if (Math.abs(dx - dy) > 0.1) t.right = dx > dy;
+  }
+
+  /** An old knight, by the pell in their own yard. */
+  private teacher(o: OldHand, i: number, ms: number): Guest {
+    const { gx, gy } = PLOTS[o.plot], f = frameAt('idle', ms + i * 700), house = o.from ?? this.colours;
+    return { id: `${OLD}${o.id}`, gx: gx + 2.7, gy: gy + 1.9, right: true, image: once(`old/${o.id}/${house}/${f}`, () => standing(figureFrame(o.figure, { house, state: 'idle', frame: f, mode: 'foot' }), 'foot')), shadow: 6, soul: { family: `${OLD}${o.id}`, n: 0 } };
   }
 
   // ── Animals ──────────────────────────────────────────────────────────────

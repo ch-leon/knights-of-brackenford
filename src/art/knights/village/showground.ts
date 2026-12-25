@@ -3,12 +3,15 @@
 import { mix, noise2, PixelBuffer, shade } from '../../pixel';
 import { HOUSE_IDS, livery, type Livery } from '../palette';
 import { decorArt } from './decor';
+import { villagerArt, type Looks } from './villagers';
 
 export const SHOWGROUND = { w: 176, h: 100 } as const;
 export interface Showground {
   heads: number;
   /** `pies`, `minstrels`, `bear` or `dragon`. Anything else is an empty patch of grass. */
   extra: string;
+  /** Whoever stands in front of everybody, in their own clothes. */
+  front?: readonly Looks[];
 }
 
 const { w: W, h: H } = SHOWGROUND, HORIZON = 34, WOOD = 0x8a5a34, CREAM = 0xf0e2c0, GOLD = 0xf2bb3c, DARK = 0x4a2f22;
@@ -53,7 +56,7 @@ const EXTRAS: Readonly<Record<string, (b: PixelBuffer, c: Livery) => void>> = {
   },
 };
 
-export function showgroundArt(c: Livery, { heads, extra }: Showground): PixelBuffer {
+export function showgroundArt(c: Livery, { heads, extra, front = [] }: Showground): PixelBuffer {
   const b = new PixelBuffer(W, H);
   for (let y = 0; y < HORIZON; y++) b.fillRect(0, y, W, 1, mix(0x7ec3e6, 0xd8eef2, Math.floor((y / HORIZON) * 6) / 6));
   for (const [x, y, n] of [[14, 8, 16], [96, 5, 22], [150, 14, 14]] as const) { b.fillRect(x, y, n, 3, 0xffffff); b.fillRect(x + 3, y - 2, n - 8, 2, 0xffffff); }
@@ -83,5 +86,8 @@ export function showgroundArt(c: Livery, { heads, extra }: Showground): PixelBuf
       else if (hat < 0.14) { b.fillRect(x + 6, y - 6 - up, 1, 11, WOOD); b.fillRect(x + 7, y - 6 - up, 5, 4, i % 2 ? c.cloth[2] : GOLD); }
     }
   }
+  // Your own people, whom you should be able to pick out: whole, waving, and in front of the rest.
+  const step = Math.min(16, (W - 24) / Math.max(1, front.length)), from = W / 2 - ((front.length - 1) * step) / 2;
+  front.forEach((k, i) => b.blit(villagerArt(k, 'cheer', i), Math.round(from + i * step) - 22, H - 39));
   return b;
 }

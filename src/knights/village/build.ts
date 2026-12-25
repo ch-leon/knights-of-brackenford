@@ -21,6 +21,9 @@ function withOne(v: Village, id: BuildingId, gx: number, gy: number, moving?: nu
   return moving === undefined ? [...v.buildings, { uid: v.nextUid, id, gx, gy }] : v.buildings.map((p) => (p.uid === moving ? { ...p, gx, gy } : p));
 }
 
+/** What this one costs here today. Show this, not the number in the tuning file. */
+export const costOf = ({ cut = 1 }: Pick<Village, 'cut'>, id: BuildingId): number => Math.ceil(TRADES[id].cost * cut);
+
 /** Whether a building can go here. Give `moving` when it is already up and only changing places. */
 export function checkSpot(v: Village, id: BuildingId, gx: number, gy: number, moving?: number): Check {
   if (moving === undefined && id === 'keep') return { ok: false, why: 'keep' };
@@ -34,7 +37,7 @@ export function checkSpot(v: Village, id: BuildingId, gx: number, gy: number, mo
   const mine = moving ?? v.nextUid, { cutOff } = makePlan(v.land, withOne(v, id, gx, gy, moving));
   if (cutOff.includes(mine)) return { ok: false, why: 'noRoad' };
   if (cutOff.length) return { ok: false, why: 'cutsOff', uid: cutOff[0] };
-  if (moving === undefined && v.coins < TRADES[id].cost) return { ok: false, why: 'coins' };
+  if (moving === undefined && v.coins < costOf(v, id)) return { ok: false, why: 'coins' };
   return { ok: true };
 }
 
@@ -58,7 +61,7 @@ export function place(v: Village, id: BuildingId, gx: number, gy: number): Check
   const check = checkSpot(v, id, gx, gy);
   if (!check.ok) return check;
   const uid = v.nextUid;
-  v.buildings = withOne(v, id, gx, gy); v.nextUid++; v.coins -= TRADES[id].cost;
+  v.buildings = withOne(v, id, gx, gy); v.nextUid++; v.coins -= costOf(v, id);
   resettle(v);
   return { ok: true, uid };
 }

@@ -10,6 +10,7 @@ import { please } from '../liege';
 import { LODGER_TEXT, type LodgerId } from '../lodgers';
 import { feelingOf, NEIGHBOURS, warm, type NeighbourId } from '../neighbours';
 import { diceFor } from '../quests/dice';
+import { feastCost } from './brings';
 import { isOpen } from './opening';
 import { hasSaid } from './steward';
 import type { System } from './system';
@@ -65,11 +66,13 @@ export function whyNoFeast(game: Game): string | null {
   // The guest wing's Quarter-Day, and any other tourney of your own, says so in its id.
   return calendar.some((o) => o.week === house.week && o.id.includes('-hosted')) ? WORDS.no.hosting : null;
 }
+/** What this food costs you. Show this, not the number in the tuning file. */
+export const spreadCost = (game: Game, spread: SpreadId): number => feastCost(game, SPREADS[spread].cost);
 /** Why the bell can't be rung yet, or null. */
 export function whyNotRing(game: Game): string | null {
   const { spread } = game.feast, seated = seatsNow(game).filter((g) => g).length, why = whyNoFeast(game);
   if (why || !spread) return why ?? WORDS.no.food;
-  const short = SPREADS[spread].cost - game.house.crowns;
+  const short = spreadCost(game, spread) - game.house.crowns;
   return short > 0 ? WORDS.no.poor(short) : seated < FEAST.fewest ? WORDS.no.few(FEAST.fewest - seated) : null;
 }
 
@@ -88,7 +91,7 @@ export function comesTo({ guest, points }: Sitting): string | undefined {
 export function ringBell(game: Game): Done {
   const message = whyNotRing(game), { spread } = game.feast;
   if (message || !spread) return { ok: false, message: message ?? WORDS.no.food };
-  const paid = spend(game.house, SPREADS[spread].cost, WORDS.paid(SPREAD_TEXT[spread].name));
+  const paid = spend(game.house, spreadCost(game, spread), WORDS.paid(SPREAD_TEXT[spread].name));
   if (!paid.ok) return paid;
   const { sat, changes } = tableNow(game), { season, week, seed } = game.house, turn = turnOf(game.house);
   const report = tell(sat, changes, spread, season, week, comesTo);

@@ -74,6 +74,8 @@ export interface Village {
   quirks?: readonly Quirk[];
   shut?: readonly Shut[];
   runs?: readonly Run[];
+  /** What a building costs, of its usual price, while somebody is cutting the timber for you. */
+  cut?: number;
   residents: Resident[];
   /** Since dawn. */
   today: { coins: number; stats: number };

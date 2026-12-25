@@ -13,6 +13,8 @@ const plot = (id: PlotId): string => PLOT_NAMES[id].replace(/^The /, 'the ');
 export const FAMILY_WORDS = {
   up,
   ground: (g: PlotGround | 'any'): string => GROUND[g],
+  /** A plot, in the middle of a sentence. */
+  on: plot,
   // At court.
   work: { say: 'There\u2019s work until the season ends, and a dry barn.', more: 'They work, sleep in the barn, and ask for land when the season ends' },
   away: 'I\u2019m sorry. There\u2019s nothing for you here.',

@@ -4,7 +4,8 @@ import { gearArt, stallArt, type Badge } from '../../../art/knights';
 import { dressed as patterned } from '../../../art/knights/arms';
 import { el, hintScroll } from '../../../ui/dom';
 import { ARMOURY_TUNING as T, dealerBack, FOR_SALE, horseLegs, horseWords, KIND_TEXT, knowsRider, mendQueue, mendTakes, nameOf, OLD_SET, priceOf, roomFor, STEP_NAMES, textOf, thingIn, upgradeOf, whyNotUse, worth, type ForSale, type Outing, type Step, type Thing, type ThingSlot } from '../../armoury';
-import { atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendThing, promisedTo, seeDealer, sellingText, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf, type Desk, type Game, type OpenScreen } from '../../game';
+import { byPike, improveWeeks, mendPrice, atDealer, busyWith, buyHorse, buyThing, improveThing, isOut, mendedIn, mendThing, promisedTo, seeDealer, sellingText, sellThing, whyNotBuy, whyNotImprove, whyNotMend, whyNotSell, yardOf, type Desk, type Game, type OpenScreen } from '../../game';
+import { BRINGS_WORDS } from '../../families';
 import { SEASON, turnOf } from '../../house';
 import { toCanvas } from '../../joust/canvas';
 import { crowns } from '../faces';
@@ -104,10 +105,10 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   function better(game: Game, what: Thing | 'lances'): HTMLElement[] {
     const next = upgradeOf(what, game.armoury.lances);
     if (!next) return [];
-    const horse = what !== 'lances' && what.slot === 'horse', id = what === 'lances' ? what : what.id;
-    const go = button(`${horse ? 'Train to' : 'Make it'} ${STEP_NAMES[next.step]}`, () => act(improveThing(desk.game(), id), `${horse ? 'Off to school' : 'Work has started'}. Ready ${inWeeks(next.weeks)}.`), { kind: 'main', note: `${next.crowns} crowns, ${plural(next.weeks, 'week')}` });
+    const weeks = improveWeeks(game, what), horse = what !== 'lances' && what.slot === 'horse', id = what === 'lances' ? what : what.id;
+    const go = button(`${horse ? 'Train to' : 'Make it'} ${STEP_NAMES[next.step]}`, () => act(improveThing(desk.game(), id), `${horse ? 'Off to school' : 'Work has started'}. ${weeks ? `Ready ${inWeeks(weeks)}` : 'It was done by supper'}.`), { kind: 'main', note: `${next.crowns} crowns, ${weeks ? plural(weeks, 'week') : 'the same day'}` });
     go.block(whyNotImprove(game, what));
-    return [go.node];
+    return [...(weeks < next.weeks ? [el('small', { text: BRINGS_WORDS.brandt })] : []), go.node];
   }
 
   // ── Yours ──────────────────────────────────────────────────────────────
@@ -150,7 +151,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
     const part = button(sure ? (gets ? `Sure? ${gets} crowns` : 'Sure? For nothing') : t.horse ? 'Find a new home' : 'Sell', () => { if (!sure) { sure = true; draw(); return; } shown.yours = null; act(sellThing(desk.game(), t.id), t.horse ? (felt ? `${t.horse.name} looked back, all the way down the road.` : `${t.horse.name} left without looking back.`) : gets ? `Sold for ${gets} crowns.` : 'Gone. Nobody would pay for it.'); }, { kind: 'careful', note: `${gets ? `Brings in ${gets}` : 'Brings in nothing'}${knows.length ? `. ${list(knows)} will mind` : ''}` });
     part.block(whyNotSell(game, t));
     right.append(part.node);
-    if (broken) { const fix = button('Mend it now', () => act(mendThing(desk.game(), t.id), t.find ? `Sent away to be mended. Back ${inWeeks(mendTakes(t))}.` : 'With the smith. Back next week.'), { kind: 'main', note: `${t.mend} crowns` }); fix.block(whyNotMend(game, t)); right.append(fix.node); } else right.append(...better(game, t));
+    if (broken) { const fix = button('Mend it now', () => act(mendThing(desk.game(), t.id), t.find ? `Sent away to be mended. Back ${inWeeks(mendTakes(t))}.` : byPike(game, t) ? 'Marta Pike handed it back over the fence.' : 'With the smith. Back next week.'), { kind: 'main', note: byPike(game, t) ? BRINGS_WORDS.pikeNote(mendPrice(game, t)) : `${t.mend} crowns` }); fix.block(whyNotMend(game, t)); right.append(fix.node); } else right.append(...better(game, t));
   }
   function lancesCard(game: Game): void {
     const { armoury: a, house } = game, next = upgradeOf('lances', a.lances);

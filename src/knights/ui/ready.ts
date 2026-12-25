@@ -4,7 +4,8 @@ import { dressed as livery, figureFrame, gearArt, HOUSES, type Figure, type Hous
 import { SLOTS, type Slot } from '../../match/joust';
 import { el } from '../../ui/dom';
 import { kitWords } from '../armoury';
-import { asDressed, choicesFor, dressPlaces, getReady, gotSince, horseWarnings, lastSeen, putOn, SCREENS, unready, type Asked, type Choice, type Desk, type Game, type Place, type Rider } from '../game';
+import { asDressed, choicesFor, dressPlaces, getReady, gotSince, horseWarnings, lastSeen, putOn, SCREENS, tipFor, unready, type Asked, type Choice, type Desk, type Game, type Place, type Rider } from '../game';
+import { BRINGS_WORDS } from '../families';
 import { knightIn, turnOf } from '../house';
 import { gotText } from '../houses';
 import { toCanvas } from '../joust/canvas';
@@ -85,6 +86,8 @@ export function readyPage({ desk, offer, ids, others, asked: before, onAsked, on
 
   /** What there is to answer. */
   function expected(r: Rider): HTMLElement {
+    const tip = tipFor(game, offer);
+    if (tip?.id === r.id) return el('li', {}, face(r, r.house, 40), el('div', {}, el('b', { text: r.name }), el('span', { text: `${kitWords(tip.kit)}.` }), toned('good', `${BRINGS_WORDS.finchOf(r.name)}.`), ...(tip.habit ? [el('small', { text: tip.habit })] : [])));
     const known = isPassing(r) ? null : lastSeen(game, r.id), since = known?.from === 'seen' ? gotText(gotSince(game, r.id, turnOf(game.house) - known.ago).slice(-3), `New at ${HOUSES[r.house].name} since`) : null;
     return el('li', {}, face(r, r.house, 40), el('div', {}, el('b', { text: r.name }), ...(known ? [el('span', { text: `${kitWords(known.kit)}.` }), el('small', { text: known.from === 'seen' ? `At ${lower(known.at)}, ${known.ago ? `${plural(known.ago, 'week')} ago` : 'this week'}` : `Not seen yet, but ${known.lord} likes these` }), ...(since ? [el('small', { class: 'kh-since', text: since })] : [])] : [el('small', { text: 'Nobody can say what they’ll bring' })])));
   }
