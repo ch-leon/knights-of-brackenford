@@ -51,9 +51,9 @@ export const GAME_CSS = `
 @media (orientation: portrait) { .kh:has(.kh-over .kn-screen) .kh-steward { right: var(--kn-side-r); max-width: calc(100% - 84px); } }
 /* Clear of the building being placed */
 .kh:has(.is-placing) .kh-steward { top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; }
-/* Over the lists the caller sits above the buttons and the rival waits on the right, so the steward goes top left. */
-.kh:has(.jl) .kh-steward { left: var(--kn-side-l); top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; max-width: 50%; transform: none; }
-@media (orientation: portrait) { .kh:has(.jl) .kh-steward { top: calc(110px + env(safe-area-inset-top, 0px)); max-width: 90%; } }
+/* Leave the first rider’s salute clear and keep the tip still when the pennant goes away. */
+.kh:has(.jl) .kh-steward { left: calc(max(8px, var(--kn-side-l)) + var(--jl-salute-width) + 8px); top: calc(60px + env(safe-area-inset-top, 0px)); bottom: auto; max-width: 50%; transform: none; }
+@media (orientation: portrait) { .kh:has(.jl) .kh-steward { top: calc(110px + env(safe-area-inset-top, 0px)); max-width: calc(100% - var(--kn-side-l) - var(--kn-side-r) - var(--jl-salute-width) - 16px); } }
 .kh:has(.ml) .kh-steward { top: calc(88px + env(safe-area-inset-top, 0px)); bottom: auto; }
 @media (orientation: portrait) { .kh:has(.ml) .kh-steward { top: calc(166px + env(safe-area-inset-top, 0px)); } }
 .kh .kh-trouble { position: absolute; z-index: 6; inset: auto 0 0; display: flex; flex-direction: row-reverse; align-items: center; justify-content: flex-end; gap: 14px; padding: 4px var(--kn-side-r) calc(4px + env(safe-area-inset-bottom, 0px)) var(--kn-side-l); background: var(--kn-ink); border-top: 2px solid var(--kn-bad); }
