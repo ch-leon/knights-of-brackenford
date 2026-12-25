@@ -44,3 +44,32 @@ play one by one.
 - How long a turn lasts: `FILM` in `film.ts`. About two seconds each.
 - The scenes: `props.ts` for the things, `scenery.ts` for the places, `stage.ts` for who does what.
 - The dragon flying highest is the one with the most points.
+
+## Pie-Off and Dragon Dash
+
+The two contests use the same film clock as the others. `acting.ts` selects poses from the turn in
+progress and the standings already on screen. The score and the reaction change together at 42%
+of the turn. With Reduce motion, each side of that cue gets one still.
+
+- Dainty bites holds a pinch, steady munch takes two quick scoops, and the whole pie needs both
+  hands. A closed helm opens a hatch. At 50 or more visible fullness, the knight has to gather
+  themselves before celebrating. A mishap takes the knight under the table for the rest of the contest.
+- The dragon turns for the snack. Holding on rocks the rider with its wings. Spurs wind up a dash
+  or a refusal. A mishap can still earn a few furlongs under the usual rules.
+- `GAGS` in `film.ts` follows the caption order in `content.ts` for details like the napkin, fork,
+  sausage and duck pond. Keep them together when changing the lines. No new fields go in a save.
+
+To compare the same opening turns in the lab, use `#contestlab?contest=pies&knight=torra&seed=12`
+or `#contestlab?contest=dragons&knight=iri&seed=12`. Change only the seed for the other outcomes.
+
+| Contest | Move | Success seed | Mishap seed |
+| --- | --- | --- | --- |
+| Pie-Off | Dainty bites | 12 | 7 |
+| Pie-Off | Steady munch | 12 | 7 |
+| Pie-Off | Whole pie | 3 | 12 |
+| Dragon Dash | Offer a snack | 12 | 90 |
+| Dragon Dash | Hold on tight | 12 | 30 |
+| Dragon Dash | Spurs and shouting | 6 | 12 |
+
+Try two whole pies at seed 3 to see Torra hesitate. At seed 12 the first whole pie puts Torra out,
+and the remaining turns run without another call.
