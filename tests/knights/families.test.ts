@@ -163,7 +163,9 @@ describe('their day', () => {
     const d = new Daily(), next = { ...ready, house: { ...ready.house, week: ready.house.week + 1 } }, asked = at(next, 'tull'), mine = () => d.walkers.filter((w) => w.family === 'tull');
     d.follow(ready); d.follow(asked);
     expect(mine()).toHaveLength(FAMILIES.tull.souls.length); for (const w of mine()) expect(w.gx).toBeLessThan(1);
-    live(d, 5, 0, 0.4); for (const w of mine()) { expect(w.way).toEqual([]); expect(w.gx).toBeGreaterThan(12); }
+    // By the road, every one of them, until they turn up for the keep.
+    live(d, 5, 0, 0.1, () => { for (const w of mine()) if (w.gx > 0) expect('-=#'.includes(VILLAGE_ROADS[Math.floor(w.gy)]![Math.floor(w.gx)]!), `${w.gx},${w.gy}`).toBe(true); });
+    live(d, 5, 0.1, 0.4); for (const w of mine()) { expect(w.way).toEqual([]); expect(w.gx).toBeGreaterThan(12); }
     d.follow(turnAway({ ...asked, court: { ...asked.court, waiting: [] } }, 'tull', 'refused')); expect(mine()[0]!.part).toBe('leaving');
     live(d, 5, 0.4, 0.75); expect(mine()).toEqual([]);
   });

@@ -120,8 +120,8 @@ export class Daily {
           if (fresh || morning) { this.wake(w); if (first || still) this.settleIn(w); } else if (was !== 'home') { w.way = []; w.left = 300 * n; }
         } else if (part === 'court') {
           const lives = this.homes.has(id);
-          if (fresh) Object.assign(w, lives ? this.doorOf(id) : middle({ x: WEST.x, y: WEST.y }), { gx: lives ? this.doorOf(id).gx : WEST.x + 0.5 - n * 0.55 });
-          if (fresh || was !== 'court') { w.inside = false; this.walkTo(w, this.waitingSpot(court.indexOf(id), n), WAIT); w.act = 'idle'; w.left = Infinity; w.goingIn = false; if (first || still) this.arrive(w); }
+          if (fresh) Object.assign(w, lives ? this.doorOf(id) : middle(WEST));
+          if (fresh || was !== 'court') { w.inside = false; this.walkTo(w, this.waitingSpot(court.indexOf(id), n), WAIT); w.act = 'idle'; w.left = Infinity; w.goingIn = false; if (fresh && !lives) w.gx -= n * 0.55; if (first || still) this.arrive(w); }
         } else if (was !== 'leaving') { w.inside = false; w.goingIn = false; this.walkTo(w, middle(SOUTH), SOUTH); w.left = Infinity; if (still) w.way = []; }
       });
       if (part !== 'home' && !this.trailers.has(id) && !this.homes.has(id)) { const head = this.walkers.find((w) => w.family === id && w.n === 0)!; this.trailers.set(id, [1, 2].map((k) => ({ gx: head.gx - k * 1.1, gy: head.gy, right: true, moving: false }))); }
