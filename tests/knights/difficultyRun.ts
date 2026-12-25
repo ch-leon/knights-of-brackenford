@@ -2,7 +2,7 @@
 import { trialLevels, type Trial } from './competitionDifficulty';
 import type { Offer } from '../../src/knights/tourney/types';
 
-type Visit = { season: number; event: string; id: string; eligible: boolean; base: number; field: number; selection: number };
+export type Visit = { season: number; hosted: boolean; event: string; id: string; eligible: boolean; base: number; field: number; selection: number };
 let current: { trial: Trial; visits: Visit[] } | undefined;
 
 export function runTrial<T>(trial: Trial, run: () => T) {
@@ -18,6 +18,6 @@ export const fieldLevel = (o: Offer, base: number): number => current ? trialLev
 export function entryLevel(o: Offer, base: number, eligible: boolean): number {
   if (!current) return base;
   const levels = trialLevels(o, base, current.trial);
-  current.visits.push({ season: o.season, id: o.id, event: o.competition, eligible, base, ...levels });
+  current.visits.push({ season: o.season, hosted: !!o.hosted, id: o.id, event: o.competition, eligible, base, ...levels });
   return levels.selection;
 }
