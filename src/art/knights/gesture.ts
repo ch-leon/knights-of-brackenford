@@ -102,11 +102,15 @@ export function gesturePose(id: string, who: Figure, moment: Gesture, frame: num
 }
 
 export function gestureFrame(id: string, who: Figure, house: HouseId, mode: Mode, moment: Gesture, frame: number) {
+  return unarmedFrame(who, house, mode, gesturePose(id, who, moment, frame, mode === 'mounted'));
+}
+
+/** Both hands are free for a salute or a practice stance. */
+export function unarmedFrame(who: Figure, house: HouseId, mode: Mode, pose: Pose) {
   const { w, h, x, y } = SIZES[mode], b = new Brush(w, h, x, y), mounted = mode === 'mounted';
   // These are portraits, with lance and shield put down. No part of a tell plays here.
   const { shield: _shield, ...look } = who.look, colours = dressed(house, look.pattern);
-  const pose = gesturePose(id, who, moment, frame, mounted);
-  drawKnight(b, { ...who, look }, colours, pose, mounted ? seatAt('idle', 0) : undefined, mounted ? () =>
+  drawKnight(b, { ...who, look }, colours, { ...pose, held: 'none' }, mounted ? seatAt('idle', 0) : undefined, mounted ? () =>
     drawHorse(b, who.mount.coat, 'idle', 0, { colours, emblem: look.emblem, ...(look.saddle ? { saddle: look.saddle } : {}), ...(look.made ? { made: look.made } : {}) }) : undefined);
   return b.out;
 }

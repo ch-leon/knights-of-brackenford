@@ -34,3 +34,18 @@ root.append(screen({ title: 'The Pig Fair Tilt', back: { name: 'Back to the vill
 - **Your own CSS:** test it with `expect(comfortProblems(MY_CSS)).toEqual([])` from
   `src/knights/ui/rules.ts`. It finds small text, fixed sizes, and animations with no calm version.
 - **At Larger text,** let the body scroll. Don't shrink words to fit.
+
+## Hiring a knight
+
+The [practice green](recruits.md#at-the-practice-green) lives inside the selected
+card. The list and card scroll separately. Choosing a recruit brings their portrait
+back to the top and keeps the list in place. Scroll down the card to read terms,
+promises and warnings. The signing buttons stay at the foot, separate from the preview.
+If the usual fee is unaffordable, the reason stays on the button and the card shows
+the current fee and wage.
+
+`src/knights/ui/hiringPreview.ts` reuses one canvas. A new selection or switching
+between mounted and foot cancels the last performance. Changing the term leaves the
+picture alone. The last pose holds until another choice or replay. Closing the
+screen cancels playback. Reduce Motion shows a labelled still in either view,
+with no Replay button.
