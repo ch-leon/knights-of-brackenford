@@ -7,6 +7,8 @@ import type { Kinds, ThingSlot } from './types';
 const each = <K extends string>(kinds: readonly K[], price: number): Record<K, number> => Object.fromEntries(kinds.map((k) => [k, price])) as Record<K, number>;
 
 export const ARMOURY_TUNING = {
+  /** The first turn anybody is asked what to wear: the first Quarter-Day. Until then everybody rides in what they have. */
+  opens: 4,
   /** Plain ones. A horse from the dealer is asked for between `horse` from and to, by how good a name it has. Raise any of it and rooms in the keep are what suffers. */
   price: {
     armour: { light: 15, mail: 40, plate: 90 },
@@ -28,6 +30,15 @@ export const ARMOURY_TUNING = {
   mend: { cracked: 5, split: 5, saddle: 6, armour: { light: 0, mail: 5, plate: 6 } satisfies Record<KindOf<'armour'>, number> },
   /** How many named horses an old save's knights bring into the house's stable. */
   moveIn: 3,
+  /**
+   * The squire's rule of thumb for "Get them ready", in rough points of winning. It never looks at who is coming, so a player who does can
+   * beat it. The kinds are how each did on top of the old set (`tests/knights/gearBots.ts`). `step` is for each upgrade, and only a thing worth more than the old one goes on.
+   * `own` is for the horse they last rode, and `theirs` comes off one that somebody else last rode.
+   */
+  squire: {
+    horse: { fast: 2, steady: 0, heavy: 3 }, armour: { light: 0, mail: 3, plate: 5 }, shield: { tower: 4, curved: 1, small: 0 }, saddle: { low: 0, high: 4, straps: 1 },
+    step: 1, own: 4, theirs: 4,
+  } satisfies { [S in Exclude<ThingSlot, 'weapon' | 'cart' | 'part'>]: Record<Kinds[S], number> } & { step: number; own: number; theirs: number },
   /** How many outings a thing remembers. */
   remembers: 12,
 } as const;

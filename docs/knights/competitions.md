@@ -316,6 +316,7 @@ is time for **one job**. Everything is as good as new again at the next competit
 | Rest the horse | It is fresh again, and in the next joust one scrape on a spur breaks the lance | It has been spurred a lot, and you mean to spur again |
 | Calm the knight | In the next joust, the first time being out-called would change the hit, less than half of it counts | You don't trust yourself to read the rival |
 | Send Pip to spy | The rival's tell in the first pass is certain to be true | You read tells and the rival is hard to read |
+| Swap to the spare | Whatever they packed goes on, and what it replaces goes in the bag ([armoury.md](armoury.md#getting-ready)) | They packed the answer to this rival |
 
 Wins in a hundred in the next joust, both riders at 50 in every stat, 10,000 jousts each. "Reads" is a
 rider who answers the tell.
@@ -347,6 +348,7 @@ rider who answers the tell.
   const tent = tentIn(game);
   if (tent) root.append(tentScreen({ tent, onJob: (job) => { save(game = doJob(game, job)); return tentIn(game); }, onRide: openTheJoust }));
   ```
+- **The spare** is only offered to somebody who packed one. A swap is written on the `Bout` as `swapped`, and `kitOn()` works out what they have on from that.
 - The odds in the table further down hardly moved: at most two wins in a hundred either way.
 
 ## Rivals who remember you
