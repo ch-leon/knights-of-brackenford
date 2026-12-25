@@ -12,9 +12,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - issue: 210
-            base: 61851d410aa18a4fb1d93a3253bb95271f3a1295
-            tip: 40b32734671b9b1d97560fed0ccdb874de62e19e
+          - issue: 207
+            base: c69a54f9c47b691708125a8e31f9cfd98a1d24d3
+            tip: ed85dc49597f193dd3bae19b9fb9a7e87018dbf9
+          - issue: 216
+            base: 3a0fc962fa47419e263073390c791c6a4a45ff9d
+            tip: 004a25430a89591550040b7f655f6597249a16ad
     steps:
       - uses: actions/checkout@v4
         with:

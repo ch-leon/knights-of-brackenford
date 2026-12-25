@@ -11,15 +11,15 @@ fs.mkdirSync(out, {recursive:true});
     const page = await browser.newPage({viewport:{width:844,height:390}, reducedMotion:calm?'reduce':'no-preference'});
     page.on('pageerror',err=>{throw err});
     await page.addInitScript(() => {
-      let t=0,q=[];
+      let t=1000,q=[]; performance.now=()=>t;
       window.requestAnimationFrame=f=>q.push(f);
-      window.frame=(ms)=>{t=t?t+ms:performance.now();q.splice(0).forEach(f=>f(t))};
+      window.frame=(ms)=>{t+=ms;q.splice(0).forEach(f=>f(t))};
     });
     const take = (name) => page.screenshot({path:path.join(out,(calm?'calm-':'')+name+'.png')});
     await page.goto(base+'#joustlab?left=torra&right=bram&seed=2&words=1');
     await page.waitForSelector('[data-call=high]',{state:'attached'});
     await page.evaluate(async()=>{await document.fonts.ready;frame(0)});await page.waitForTimeout(180);
-    for(let k=0;k<24;k++){
+    for(let k=0;k<38;k++){
       await page.evaluate(()=>frame(50));
       await take('start-'+String(k).padStart(2,'0'));
     }
