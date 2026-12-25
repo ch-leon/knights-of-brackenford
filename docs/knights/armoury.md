@@ -2,7 +2,7 @@
 
 What the whole thing is meant to be, and at the end what is built. Rules: `src/knights/armoury/`, numbers in `tuning.ts` there, words in
 `content.ts`. In the house game: `src/knights/game/armoury.ts`. What gear does in a joust: `src/match/joust/kit.ts`, numbers in `kitTuning.ts`.
-**Built so far:** pieces 1 and 2 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
+**Built so far:** pieces 1, 2 and 5 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
 
 Your house owns horses, armour, shields, weapons, saddles and carts, and every event draws on them. You buy them, upgrade them, break them and mend them.
 
@@ -251,7 +251,7 @@ Making your own gear, painting it, breeding horses, horses dying on quests, stea
 
 ## What is built
 
-Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. There is nowhere to buy anything yet, so a new house has Bramble, Pudding and the old set.
+Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. Piece 5: [horses as animals](#horses-as-animals). There is nowhere to buy anything yet, so a new house has Bramble, Pudding and the old set.
 
 - **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
   can be waiting for the smith (`mend`, in crowns), `away` until a turn, and already `used` this turn. `whyNotUse()` says which, in words.
@@ -267,6 +267,35 @@ Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. 
   shield is gone for the next pass. Fine is trimmed in the house's colours and Master in gold.
 - **What you're told:** each pass is ridden again without each thing, on the same dice (`kitCredit.ts`). Whatever changed it most is named under its rider, green if it helped them and red if it didn't, and the end of the joust says what mattered over all of it.
 - **To try any two sets:** `#joustlab?gear=heavy.plate2.tower.oak1.low~fast.light.small.long.high`, in the order horse, armour, shield, lance, saddle. The number is the step.
+
+### Horses as animals
+
+Rules in `armoury/horses.ts`, words in `horseWords.ts`, numbers in `HORSE_TUNING`, and the game's side in `game/horses.ts`. A horse's own
+details are in `thing.horse`: who it knows (`together`), how `tired` it is, its `habit`, and `since`, the turn it was first ridden, which can be before the game began.
+
+- **Tired** uses the riders' own four words and numbers. A Tired horse stays at home and its rider takes the village's, unless you ask for it by name. A Spent one can't go.
+- **Lame** is three whole weeks away. A village horse can go lame too, which costs nothing.
+- **Habits** are ten, and most are only words. Five do something small: hates drums (tires more at the big events), sleeps well (rests faster), watches its feet (half as often lame), and quick or slow to take to people.
+- **Old:** five to seven seasons, fixed by the horse. You're told as the season before its last one ends. Then it goes to the field west of the village.
+- **Knowing a rider** takes six events. Bramble and Pudding already know whoever they came with.
+- **Dying** is rolled for each joust and shown after that rider's last one, so nobody rides a horse that isn't there. The dice are the event's
+  own seed and the rider, so a reload changes nothing, and neither does picking another horse.
+- **When one dies:** a page of its own before the prizes, no parade, the top story in the Crier, a stone in the field, and everybody it knew remembers (`horseDied`, or `horseRisked` if it went out Tired or old).
+
+| Call | For |
+|---|---|
+| `rollHorse(dice, turn, taken)`, `horseWords(horse, turn)` | A new horse for the dealer or a rival, and its age and habit in words |
+| `horseNotes(thing, rider, turn)`, `horseWarnings(game, ids, asked)` | What to say before somebody takes it out. Any new way of sending a horse has to show these |
+| `horsesAfter(armoury, competition, …)`, `horsesWeek(armoury, …)` | What an event and a week do to any armoury's horses, yours or a rival's |
+| `rivalHorsesDied(game, competition, news)` | A rival's horse died against you, and that house remembers. Nothing calls it until rivals own horses |
+
+**Measured** with `releaseBots.ts`, 24 houses for ten seasons each. Nobody can buy a horse yet, so the two full stables are given new horses as they need them:
+
+| House | Horses that died | Retired | First places, season ten | First places, career |
+|---|---:|---:|---:|---:|
+| Sensible, with only its first two horses | 0.3 | 1.8 | 52% | 44% |
+| A full stable, resting them | 1.1 | 9.7 | 51% | 45% |
+| A full stable, riding them Tired | 1.3 | 9.6 | 53% | 45% |
 
 ### Measured in the game's own joust
 

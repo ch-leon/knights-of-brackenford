@@ -28,7 +28,7 @@ const JOBS: Readonly<Record<TentJob, { label(t: Tent): string; note(t: Tent): st
 };
 
 export const shieldWords = ({ cracks }: Wear): string => (cracks <= 0 ? 'Shield in one piece' : cracks === 1 ? 'Shield is cracked' : cracks === 2 ? 'Shield has two cracks' : 'Shield is mostly cracks');
-export const horseWords = ({ spurs }: Wear): string => (spurs <= 0 ? 'Horse is fresh' : spurs < 2 ? 'Horse is puffed' : spurs < 3 ? 'Horse is tired' : 'Horse would like a word');
+export const horseWords = ({ spurs }: Wear, tired = false): string => (spurs <= 0 ? (tired ? 'Horse came out tired' : 'Horse is fresh') : spurs < 2 ? 'Horse is puffed' : spurs < 3 ? 'Horse is tired' : 'Horse would like a word');
 /** What the squire will do if you don't choose. */
 export const squireWords = (job: TentJob | null): string => (job === 'mend' ? 'The squire will mend the shield' : job === 'rest' ? 'The squire will rest the horse' : 'The squire will have a sit down');
 
@@ -47,7 +47,7 @@ function shield(house: HouseId, cracks: number): SVGSVGElement {
 function rider(who: Tent['knight'], wear: Wear, more: string | null): HTMLElement {
   const line = (bad: boolean, words: string): HTMLElement => el('li', {}, toned(bad ? 'bad' : 'good', words));
   return el('section', { class: 'kn-card kn-tent-rider' }, shield(who.house, wear.cracks), el('div', {},
-    el('h2', { text: who.name }), el('ul', {}, line(wear.cracks > 0, shieldWords(wear)), line(wear.spurs > 0, horseWords(wear))), ...(more ? [el('small', { text: more })] : [])));
+    el('h2', { text: who.name }), el('ul', {}, line(wear.cracks > 0, shieldWords(wear)), line(wear.spurs > 0 || who.kit?.horse?.tired === true, horseWords(wear, who.kit?.horse?.tired))), ...(more ? [el('small', { text: more })] : [])));
 }
 
 /** The whole screen. Put it on the page and take it away again when `onRide` is called. */

@@ -25,9 +25,10 @@ export interface Tally {
   /** Over the whole career. `wishes` is times somebody got what they wanted most. */
   wishes: number; lost: number; sentAway: number; retired: number; met: boolean;
   /** Promises given, kept and broken, and those broken without a warning, which should never happen. */ promised: number; kept: number; broke: number; unwarned: number;
+  /** Horses who died, and who went to the field. */ horses: number; grazing: number;
 }
 
-export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'> & Partial<Pick<Career, 'word'>>): Tally {
+export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'> & Partial<Pick<Career, 'word' | 'game'>>): Tally {
   const by = (of: (r: Career['rode'][number]) => boolean): number[] => c.seasons.map((_, y) => c.rode.filter((r) => r.season === y + 1 && of(r)).length), ridden = rides(c);
   return {
     knights: c.seasons.map((s) => s.knights), overall: c.seasons.map((s) => s.overall), weeks: c.seasons.map((s) => s.crowns / s.bill),
@@ -36,11 +37,12 @@ export function tally(c: Pick<Career, 'seasons' | 'rode' | 'gone' | 'met'> & Par
     loyalty: c.seasons.map((s) => s.loyalty), restless: c.seasons.map((s) => s.restless), wishes: c.seasons[c.seasons.length - 1]?.wishes ?? 0,
     lost: c.gone.filter((g) => g.lost).length, sentAway: c.gone.filter((g) => !g.lost && !g.retired).length, retired: c.gone.filter((g) => g.retired).length, met: c.met.some((m) => m.season <= MET_BY),
     promised: c.word?.promised ?? 0, kept: c.word?.kept ?? 0, broke: c.word?.broke ?? 0, unwarned: c.word?.unwarned ?? 0,
+    horses: c.game?.armoury.field?.filter((h) => h.died).length ?? 0, grazing: c.game?.armoury.field?.filter((h) => !h.died).length ?? 0,
   };
 }
 
 const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
-export interface Row { knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number; lost: number; sentAway: number; retired: number; met: number; busiest: number; average: number; heavy: number; loyalty: number; restless: number; wishes: number; promised: number; kept: number; broke: number; unwarned: number }
+export interface Row { knights: number; overall: number; firstsAtTheEnd: number; firsts: number; grandsAtTheEnd: number; grands: number; weeks: number; lost: number; sentAway: number; retired: number; met: number; busiest: number; average: number; heavy: number; loyalty: number; restless: number; wishes: number; promised: number; kept: number; broke: number; unwarned: number; horses: number; grazing: number }
 /** Many houses of one kind. Shares are out of 1. */
 export function summarise(all: readonly Tally[]): Row {
   const last = (of: (t: Tally) => number[]): number[] => all.map((t) => of(t)[of(t).length - 1]!), career = (of: (t: Tally) => number[]): number[] => all.map((t) => sum(of(t)));
@@ -51,7 +53,7 @@ export function summarise(all: readonly Tally[]): Row {
     weeks: middle(last((t) => t.weeks)), lost: mean(all.map((t) => t.lost)), sentAway: mean(all.map((t) => t.sentAway)), retired: mean(all.map((t) => t.retired)), met: mean(all.map((t) => Number(t.met))),
     busiest: mean(all.flatMap((t) => t.busiest)), average: mean(all.flatMap((t) => t.average)), heavy: sum(career((t) => t.heavy)) / Math.max(1, sum(career((t) => t.entries))),
     loyalty: mean(all.flatMap((t) => t.loyalty)), restless: mean(all.flatMap((t) => t.restless)), wishes: mean(all.map((t) => t.wishes)),
-    promised: mean(all.map((t) => t.promised)), kept: mean(all.map((t) => t.kept)), broke: mean(all.map((t) => t.broke)), unwarned: sum(all.map((t) => t.unwarned)),
+    promised: mean(all.map((t) => t.promised)), kept: mean(all.map((t) => t.kept)), broke: mean(all.map((t) => t.broke)), unwarned: sum(all.map((t) => t.unwarned)), horses: mean(all.map((t) => t.horses)), grazing: mean(all.map((t) => t.grazing)),
   };
 }
 
@@ -107,10 +109,10 @@ async function report(houses: number, seasons: number, only: readonly (keyof typ
   const rows = Object.fromEntries(plans.map((plan) => [plan, summarise(shares.flatMap((s, i) => (s.plan === plan ? done[i]! : [])))])) as Record<keyof typeof PLANS, Row>;
   if (!only) console.log(`${houses} houses of each kind, ${seasons} seasons\n\n| Figure | Now | Target |\n|---|---|---|`);
   if (!only) for (const row of table(rows, seasons)) console.log(`| ${row.join(' | ')} |`);
-  console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away / retired | Met a former knight | Rides, busiest / average | Rode Tired or Spent | Loyalty | Restless or worse | Wishes granted | Promises given / kept / broken / unwarned |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
+  console.log(`\n| A house that plays | Knights | Overall | First places, season ${seasons} / career | Grands won, season ${seasons} / career | Weeks saved | Lost / sent away / retired | Met a former knight | Rides, busiest / average | Rode Tired or Spent | Loyalty | Restless or worse | Wishes granted | Promises given / kept / broken / unwarned | Horses died / retired |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|`);
   for (const plan of plans) {
     const r = rows[plan];
-    console.log(`| ${[plan, r.knights.toFixed(1), r.overall.toFixed(0), `${pc(r.firstsAtTheEnd)} / ${pc(r.firsts)}`, `${pc(r.grandsAtTheEnd)} / ${r.grands.toFixed(1)}`, r.weeks.toFixed(0), `${r.lost.toFixed(1)} / ${r.sentAway.toFixed(1)} / ${r.retired.toFixed(1)}`, pc(r.met), `${r.busiest.toFixed(1)} / ${r.average.toFixed(1)}`, pc(r.heavy), r.loyalty.toFixed(0), pc(r.restless), r.wishes.toFixed(1), `${r.promised.toFixed(1)} / ${r.kept.toFixed(1)} / ${r.broke.toFixed(1)} / ${r.unwarned}`].join(' | ')} |`);
+    console.log(`| ${[plan, r.knights.toFixed(1), r.overall.toFixed(0), `${pc(r.firstsAtTheEnd)} / ${pc(r.firsts)}`, `${pc(r.grandsAtTheEnd)} / ${r.grands.toFixed(1)}`, r.weeks.toFixed(0), `${r.lost.toFixed(1)} / ${r.sentAway.toFixed(1)} / ${r.retired.toFixed(1)}`, pc(r.met), `${r.busiest.toFixed(1)} / ${r.average.toFixed(1)}`, pc(r.heavy), r.loyalty.toFixed(0), pc(r.restless), r.wishes.toFixed(1), `${r.promised.toFixed(1)} / ${r.kept.toFixed(1)} / ${r.broke.toFixed(1)} / ${r.unwarned}`, `${r.horses.toFixed(1)} / ${r.grazing.toFixed(1)}`].join(' | ')} |`);
   }
 }
 

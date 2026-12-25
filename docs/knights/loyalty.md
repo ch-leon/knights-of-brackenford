@@ -49,6 +49,7 @@ A memory fades, but what it did to their loyalty doesn't. The faintest are forgo
 | Worth 1.4 times what you pay them, as a season ends | −5 | Money |
 | You let their contract run out, and they had to stay a season more | −6 | |
 | You made somebody else captain instead of them | −15 | |
+| A [horse](armoury.md#horses-as-animals) they knew died | −6, or −12 if you sent it out Tired or old | |
 | Whoever they [look up to](captain.md) left the house | −10 | |
 | Something moved whoever they look up to | A third of it | |
 | Something moved your captain | A tenth of it, to everybody | |

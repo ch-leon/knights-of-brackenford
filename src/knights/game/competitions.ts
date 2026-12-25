@@ -12,9 +12,10 @@ import {
   COMPETITION_IDS, COMPETITION_NUMBERS, chooseJob, fieldFor, onTheirLegs, invite, isOver, isStranger, makeCall, nextJoust, numbersOf, playCall, raceTable, refusal, rideNext, rideOut, seasonCalendar, settle, skipToMine, suitability, tentNow, tireFrom, textOf, uninvited, withMoves,
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Legs, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
-import type { Bill } from '../armoury';
+import type { Bill, HorseNews } from '../armoury';
 import { geared, inTheirGear, rivalsGeared, sentOut, settleGear, type Asked } from './armoury';
 import { asSeen, settleHats } from './hats';
+import { settleHorses } from './horses';
 import { heavy, tiredRiders } from './legs';
 import { rivalsOf } from './houses';
 import { rememberResult } from './memory';
@@ -25,7 +26,7 @@ import { firstProblem, isRecord, type System } from './system';
 import type { Game } from './systems';
 
 /** A finished competition, small enough to keep all season. */
-export type Finished = Pick<CompetitionResult, 'id' | 'week' | 'crowns' | 'renown' | 'hurts' | 'finishes'> & { /** What it broke, if it broke anything. */ bill?: Bill };
+export type Finished = Pick<CompetitionResult, 'id' | 'week' | 'crowns' | 'renown' | 'hurts' | 'finishes'> & { /** What it broke, if it broke anything. */ bill?: Bill; /** One of the horses died there, so nobody parades. */ mourns?: true };
 
 export interface CompetitionsState {
   season: number;
@@ -171,16 +172,16 @@ export function callIn(game: Game, call: string): { game: Game; bout: LiveBout }
 const homeResult = ({ competition: _, ...rest }: CompetitionResult): Omit<CompetitionResult, 'competition'> => rest;
 
 /** Prize-giving: the house is paid, the rivals remember it, and the competition is put away: all or none. A settled feud's extra renown is in `news`, not `result`. */
-export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[]; bill: Bill } {
+export function finish(game: Game): { game: Game; result: CompetitionResult; news: readonly RivalNews[]; bill: Bill; horses: readonly HorseNews[] } {
   const c = running(game), result = resultUnder(game.liege, settle(c)), { id, week, crowns, renown, hurts, finishes } = result, { ridden, finished } = game.competitions;
   const paid = remember(applyResult(game.house, c.offer.hosted ? homeResult(result) : result, textOf(c.offer).title), game.rivals, c);
   const { house, stranger, news } = afterStranger(paid.house, game, c);
   const rivalWays = { ...game.competitions.rivalWays };
   for (const [who, ways] of Object.entries(result.ways)) if (!c.mine.includes(who)) rivalWays[who] = addWays(rivalWays[who] ?? {}, ways);
   // The smith's bill comes once the prize is in, so that the lances can be paid for out of it.
-  const { game: home, bill } = settleGear({ ...game, house }, c, result);
-  const over = with_({ ...home, rivals: paid.ledger, stranger, legs: { tiredness: tireFrom(game.legs.tiredness, c) } }, homeEarly(game.keep, home.house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes, ...(bill.length ? { bill } : {}) }] });
-  return { result, bill, news: [...paid.news, ...news], game: rememberResult(over, c, result) };
+  const { game: mended, bill } = settleGear({ ...game, house }, c, result), { game: home, horses } = settleHorses(mended, c);
+  const over = with_({ ...home, rivals: paid.ledger, stranger, legs: { tiredness: tireFrom(game.legs.tiredness, c) } }, homeEarly(game.keep, home.house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes, ...(bill.length ? { bill } : {}), ...(horses.some((h) => h.what === 'died') ? { mourns: true as const } : {}) }] });
+  return { result, bill, horses, news: [...paid.news, ...news], game: rememberResult(over, c, result) };
 }
 
 export { isOver, nextJoust };

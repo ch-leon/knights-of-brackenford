@@ -57,6 +57,9 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `heroLeft` | Whoever they looked up to left the house | −2 |
 | `stoodDown` (scar) | You made somebody else captain instead of them | −3 |
 | `followed` | They left to follow somebody, because you let them | −2 |
+| `horseDied` (scar) | A [horse](armoury.md#horses-as-animals) they knew died under one of your riders. `about` is its name | −2 |
+| `horseRisked` (scar) | The same, and you had sent it out Tired or old | −3 |
+| `rivalHorse` (scar) | A rival's horse died against your rider, and their house remembers. Waits for rivals to own horses | −3 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
 - **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,

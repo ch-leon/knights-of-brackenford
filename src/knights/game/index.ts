@@ -2,6 +2,7 @@
 export { armsFrom, banner, MOTTO_MOST, MOTTOES, raise, rollBanner, tidyMotto, wearing, type Banner } from './banner';
 export { setsFor, type Asked } from './armoury';
 export * from './competitions';
+export { horseWarnings, rivalHorsesDied } from './horses';
 export { latest, type CrierState } from './crier';
 export { answerPost, putOnRecord, sendAway, whyLoyal, type Reason } from './memory';
 export { ifCaptain, ifSold, ifTheyWent, makeCaptain, rippleText, type Ripple } from './captain';

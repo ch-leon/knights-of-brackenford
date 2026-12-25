@@ -6,6 +6,7 @@ import type { Coat } from '../../art/knights/roster';
 import type { KindOf, Kit, Piece, Slot, Step } from '../../match/joust';
 import { branch } from '../people/roll';
 import { KIND_TEXT, STEP_NAMES } from './content';
+import { horseLegs, knowsRider, longTogether } from './horses';
 import { ARMOURY_TUNING as T, COAT_KIND } from './tuning';
 import type { Armoury, HorseSelf, Kinds, Thing, ThingSlot, Wearing } from './types';
 
@@ -32,7 +33,7 @@ export function add<S extends ThingSlot>(a: Armoury, { slot, kind, step = 0, pai
 /** The armoury of a house that hasn't had one: the first few horses with names, still under whoever rode them. */
 export function moveIn(owners: readonly Owner[], turn: number): Armoury {
   return owners.filter((k) => k.mount.name).slice(0, T.moveIn).reduce((a, { id, mount: { name, coat } }) => {
-    const { armoury, thing } = add(a, { slot: 'horse', kind: COAT_KIND[coat], horse: { name: name!, coat, since: turn } });
+    const { armoury, thing } = add(a, { slot: 'horse', kind: COAT_KIND[coat], horse: longTogether({ name: name!, coat, since: turn }, id) });
     return { ...armoury, wearing: { ...armoury.wearing, [id]: { horse: thing.id } } };
   }, EMPTY);
 }
@@ -48,10 +49,11 @@ export const nameOf = ({ slot, kind, step, horse }: Pick<Thing, 'slot' | 'kind' 
 const ONCE: readonly ThingSlot[] = ['horse', 'armour', 'cart'];
 const weeks = (n: number): string => (n === 1 ? 'next week' : `in ${n} weeks`);
 /** Why nobody can use this now, or null if they can. */
-export function whyNotUse({ slot, mend, away, used }: Thing, turn: number): string | null {
+export function whyNotUse({ slot, mend, away, used, horse }: Thing, turn: number): string | null {
   if (away && away.until > turn) return `${{ mending: 'With the smith', upgrading: slot === 'horse' ? 'In training' : 'Being worked on', lame: 'Lame' }[away.why]}, back ${weeks(away.until - turn)}`;
   if (mend) return 'Needs mending';
-  return used === turn && ONCE.includes(slot) ? 'Already been out this week' : null;
+  if (used === turn && ONCE.includes(slot)) return 'Already been out this week';
+  return horseLegs({ horse }) === 'spent' ? 'Spent. Needs a rest' : null;
 }
 export const ready = (thing: Thing, turn: number): boolean => whyNotUse(thing, turn) === null;
 
@@ -59,28 +61,30 @@ const WORN = ['horse', 'armour', 'shield', 'saddle', 'weapon'] as const satisfie
 /**
  * What these riders put on, in order, with each thing on one rider only: what `asked` says, or else what they last had on. Anything that is
  * away, broken, sold or already taken falls back to the old set. A horse whose rider has left the house goes to whoever has none.
+ * A Tired horse stays at home unless it was asked for by name: nobody risks one without meaning to.
  */
 export function dressFor(a: Armoury, riders: readonly string[], turn: number, house: readonly string[], asked: Readonly<Record<string, Wearing>> = {}): Record<string, Wearing> {
   const taken = new Set<string>(), theirs = new Set(house.map((id) => a.wearing[id]?.horse)), out: Record<string, Wearing> = {};
   const free = (id: string | undefined, slot: ThingSlot): id is string => { const t = thingIn(a, id); return t !== undefined && t.slot === slot && !taken.has(t.id) && ready(t, turn); };
+  const willing = (id: string | undefined): boolean => horseLegs({ horse: thingIn(a, id)?.horse }) !== 'tired';
   for (const rider of riders) {
     const want = asked[rider] ?? a.wearing[rider] ?? {}, on: { -readonly [K in keyof Wearing]: Wearing[K] } = want.lance && want.lance !== OLD_SET.lance.kind ? { lance: want.lance } : {};
-    for (const slot of WORN) { const id = want[slot]; if (free(id, slot)) { on[slot] = id; taken.add(id); } }
+    for (const slot of WORN) { const id = want[slot]; if (free(id, slot) && (asked[rider] || willing(id))) { on[slot] = id; taken.add(id); } }
     out[rider] = on;
   }
   // Only for somebody who has never had a horse picked for them: choosing the village's is a choice.
   for (const rider of riders) if (!asked[rider] && !a.wearing[rider]) {
-    const spare = a.things.find((t) => t.slot === 'horse' && !theirs.has(t.id) && free(t.id, 'horse'));
+    const spare = a.things.find((t) => t.slot === 'horse' && !theirs.has(t.id) && free(t.id, 'horse') && willing(t.id));
     if (spare) { out[rider] = { ...out[rider], horse: spare.id }; taken.add(spare.id); }
   }
   return out;
 }
 
-/** What somebody wears, as the joust reads it. */
-export function kitOf(a: Armoury, on: Wearing = {}): Kit {
+/** What somebody wears, as the joust reads it. Say who `rider` is, or no horse will know them. */
+export function kitOf(a: Armoury, on: Wearing = {}, rider = ''): Kit {
   const piece = <S extends Exclude<Slot, 'lance'>>(slot: S): Piece<S> => {
     const t = thingIn(a, on[slot]);
-    return t ? { kind: t.kind as KindOf<S>, ...(t.step ? { step: t.step } : {}), id: t.id } : (OLD_SET[slot] as Piece<S>);
+    return t ? { kind: t.kind as KindOf<S>, ...(t.step ? { step: t.step } : {}), id: t.id, ...(t.horse && horseLegs(t) !== 'fresh' && horseLegs(t) !== 'fine' ? { tired: true as const } : {}), ...(knowsRider(t, rider) ? { known: true as const } : {}) } : (OLD_SET[slot] as Piece<S>);
   };
   const kind = on.lance ?? OLD_SET.lance.kind;
   return { horse: piece('horse'), armour: piece('armour'), shield: piece('shield'), lance: { kind, ...(a.lances ? { step: a.lances } : {}) }, saddle: piece('saddle') };

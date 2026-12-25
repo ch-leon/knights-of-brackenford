@@ -36,3 +36,29 @@ export const ARMOURY_TUNING = {
 export const COAT_KIND: Readonly<Record<Coat, KindOf<'horse'>>> = {
   grey: 'fast', white: 'fast', chestnut: 'fast', dun: 'steady', roan: 'steady', palomino: 'steady', bay: 'heavy', black: 'heavy',
 };
+
+/** Horses as animals (horses.ts). How tired they get, and how fast they get over it, is the riders' own: `legs` in src/knights/tourney/tuning.ts. */
+export const HORSE_TUNING = {
+  /** The chance in each joust of coming home lame, and the weeks it then misses. A village horse can go lame too, and the village lends another. */
+  lame: 1 / 25, lameWeeks: 3,
+  /** The chance in each joust of dying. Raise either and check that a house still loses one to three in ten seasons. */
+  dies: { rested: 1 / 400, tired: 1 / 100 },
+  /** What the last season multiplies that by. */
+  lastSeason: 2,
+  /** Events together before a horse knows somebody. What that is worth is `known` in src/match/joust/kitTuning.ts. */
+  knows: 6,
+  /** Seasons a horse is ridden before it goes to the field, give or take one. */
+  seasons: [5, 7],
+  /** How old it is when it is first ridden, in years. A season is a year. */
+  startsAt: 4,
+  /** Seasons a dealer's horse may already have behind it. */
+  dealer: [0, 3],
+  /** What a week at home takes off, for a horse who sleeps well. Any other takes the riders' own. */
+  sleeperRest: 35,
+  /** What a noisy event adds for one who hates drums, on top of the ride. */
+  drums: 10,
+  /** Events together for one who is quick, or slow, to take to people. */
+  quick: 4, slow: 9,
+  /** What to multiply the chance of going lame by, for one who watches its feet. */
+  careful: 0.5,
+} as const;

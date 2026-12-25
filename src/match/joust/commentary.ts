@@ -4,6 +4,7 @@
 // didn't matter.
 import { callEdge } from './calls';
 import { chanceOf, outcomeAt, type Rider } from './odds';
+import { spursIn } from './kit';
 import { JOUST_TUNING as T } from './tuning';
 import { other, type Call, type Outcome, type Reason, type Side, type Strike } from './types';
 
@@ -58,7 +59,7 @@ export function reasonsFor(riders: Pair<Rider>, strikes: Pair<Strike>, edge: Sid
   add('guard', to, (a.defense - d.strength) * T.heft.defense, `${name}'s defense took the sting out of it.`);
   add('aim', to, ((a.melee - d.melee) * T.aim.melee) / half, `${name} has the better lance arm.`);
   add('pace', to, (a.speed - d.speed) * (T.heft.speed + T.aim.rivalSpeed / half), `${name} had more pace.`);
-  if (them.call === 'spur') add('horse', to, them.condition.spurs * T.tired, `${rival}'s horse has been spurred before and had less to give.`);
+  if (them.call === 'spur') add('horse', to, spursIn(them.who.kit, them.condition) * T.tired, them.condition.spurs ? `${rival}'s horse has been spurred before and had less to give.` : `${rival}'s horse came out tired and had less to give.`);
   if (pressure) add('nerve', to, ((a.nerve - d.nerve) * T.aim.nerve) / half, `${name} held their nerve with the match on the line.`);
   found.sort((x, y) => y.size - x.size);
   // Own up when it was the dice, and not when an effect made the hit.

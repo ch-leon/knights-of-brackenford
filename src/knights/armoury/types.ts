@@ -1,6 +1,7 @@
 // src/knights/armoury/types.ts — what a house keeps in its armoury, as plain data. The save's `armoury` section is an `Armoury`.
 import type { Coat } from '../../art/knights/roster';
 import type { KindOf, Step } from '../../match/joust';
+import type { HabitId } from './horseWords';
 import type { FootKind, CartKind, PartKind } from './content';
 
 export type { Step };
@@ -35,9 +36,18 @@ export type Damage = 'damaged' | 'dropped' | 'lost';
 export interface HorseSelf {
   name: string;
   coat: Coat;
-  /** The turn it was first ready to ride. */
+  /** The turn it was first ready to ride, which is what its age is counted from. For a horse bought grown it is before you had it, and can be below nought. */
   since: number;
+  /** Ask `habitOf`, which knows what to say when this is missing. */
+  habit?: HabitId;
+  /** How tired it is, as a number nobody is shown. Ask `horseLegs` for the word. */
+  tired?: number;
+  /** Events with each rider, by id. Ask `knowsRider`. */
+  together?: Readonly<Record<string, number>>;
 }
+
+/** A horse nobody rides any more: at grass, or under a stone. */
+export interface FieldHorse { /** What its id was in the stable. */ id: string; name: string; coat: Coat; /** When it left the stable. */ turn: number; died?: boolean }
 
 export interface Thing<S extends ThingSlot = ThingSlot> {
   /** Never used twice in one house, even once the thing is gone. */
@@ -68,6 +78,8 @@ export interface Armoury {
   lances: Step;
   /** What each knight last had on, by knight. It's what they put on again unless somebody says otherwise. */
   wearing: Readonly<Record<string, Wearing>>;
+  /** The field by the village, oldest first. Missing means empty. */
+  field?: readonly FieldHorse[];
   /** For the next thing's id. */
   next: number;
 }

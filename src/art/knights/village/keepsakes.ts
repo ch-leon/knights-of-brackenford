@@ -23,7 +23,7 @@ export type KeepsakePose =
   | { id: 'cheese'; bites: number };
 
 /** Trimmed at the sides and the bottom, so the picture's own edge is what stands on the ground. */
-function trimmed(b: PixelBuffer): PixelBuffer {
+export function trimmed(b: PixelBuffer): PixelBuffer {
   let x0 = b.w, x1 = -1, y0 = b.h, y1 = -1;
   for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++) if (b.data[(y * b.w + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y; }
   const out = new PixelBuffer(x1 - x0 + 1, y1 - y0 + 1);

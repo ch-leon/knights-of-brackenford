@@ -5,6 +5,7 @@ import type { Kit } from '../../match/joust';
 import { afterEvent, checkArmoury, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, plainKit, takeOut, thingIn, type Armoury, type Bill, type Wearing } from '../armoury';
 import { change, turnOf } from '../house';
 import { numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer, type RivalHouse } from '../tourney';
+import { horseWeek } from './horses';
 import type { System } from './system';
 import type { Game } from './systems';
 
@@ -22,7 +23,7 @@ export const setsFor = (game: Pick<Game, 'armoury' | 'house'>, ids: readonly str
 export function geared(game: Game, offer: Offer, riders: readonly Entrant[], asked?: Asked): Entrant[] {
   if (!wantsGear(offer)) return [...riders];
   const sets = setsFor(game, riders.map((r) => r.id), asked);
-  return riders.map((r) => ({ ...r, kit: kitOf(game.armoury, sets[r.id]) }));
+  return riders.map((r) => ({ ...r, kit: kitOf(game.armoury, sets[r.id], r.id) }));
 }
 /** They have entered, so what they are wearing has gone with them. */
 export const sentOut = (game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game =>
@@ -50,5 +51,6 @@ export const armoury: System<Game, 'armoury'> = {
   // The same for a new house and an old save: the knights bring in the horses they already have, once. Nobody brings anything after that.
   fresh: (house): Armoury => moveIn(house.knights, turnOf(house)),
   check: checkArmoury,
+  steps: [horseWeek],
   morning: (game) => ({ ...game, armoury: onlyFor(game.armoury, game.house.knights.map((k) => k.id)) }),
 };

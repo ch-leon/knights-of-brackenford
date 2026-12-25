@@ -18,7 +18,7 @@ type Texts = { readonly [S in keyof Kinds]: Readonly<Record<Kinds[S], KindText>>
 export const KIND_TEXT: Texts = {
   horse: {
     fast: { name: 'Fast horse', about: 'Hard to hit, and hits hardest when spurred. Spurring tires it quickly.' },
-    steady: { name: 'Steady horse', about: 'Never tires, and holds the lance still for you.' },
+    steady: { name: 'Steady horse', about: 'Spurring never wears it out, and it holds the lance still for you.' },
     heavy: { name: 'Heavy horse', about: 'Hits hard, and it’s hard to knock anyone off it. An easier target.' },
   },
   armour: {
