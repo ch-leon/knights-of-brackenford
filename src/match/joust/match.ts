@@ -9,6 +9,7 @@ import { isCall, ownCall } from './calls';
 import { headline, reasonsFor } from './commentary';
 import { diceFor } from './dice';
 import { allowedCalls, askable, effectsOn, fired, ownAsk, rulesOf, type Effect, type Fired } from './effects';
+import { firstOf, smarts, staysOn } from './kit';
 import { attack, outcomeAt, type Attack, type Rider } from './odds';
 import { JOUST_TUNING as T } from './tuning';
 import { OUTCOMES, other, SIDES, type Call, type Condition, type JoustMatch, type Jouster, type Outcome, type PassResult, type Side, type Strike, type Verdict } from './types';
@@ -43,10 +44,11 @@ export function passInfo(m: JoustMatch): PassInfo {
   return { number, suddenDeath, label: suddenDeath ? 'Sudden death' : `Pass ${number} of ${T.passes}` };
 }
 
+const good = (o: Outcome): boolean => OUTCOMES.indexOf(o) >= OUTCOMES.indexOf('shatter');
 interface Clash { riders: Record<Side, Rider>; hits: Record<Side, Attack>; outcomes: Record<Side, Outcome> }
 
 /** The two lances meeting, by the odds and the dice alone. Leave one effect out to see what it did. */
-function clash(m: JoustMatch, called: Readonly<Record<Side, Call>>, on: Readonly<Record<Side, readonly Effect[]>>, lance: Readonly<Record<Side, number>>, pressure: boolean, without?: Effect): Clash {
+function clash(m: JoustMatch, called: Readonly<Record<Side, Call>>, on: Readonly<Record<Side, readonly Effect[]>>, lance: Readonly<Record<Side, number>>, first: Readonly<Record<Side, number>>, pressure: boolean, without?: Effect): Clash {
   const mine = { left: on.left.filter((e) => e !== without), right: on.right.filter((e) => e !== without) };
   const rider = (side: Side): Rider => {
     const { stats } = m.riders[side], facing = m.riders[other(side)].stats, edge = { won: 1, lost: 1 };
@@ -61,7 +63,11 @@ function clash(m: JoustMatch, called: Readonly<Record<Side, Call>>, on: Readonly
   };
   const riders = { left: rider('left'), right: rider('right') };
   const hits = { left: attack(riders.left, riders.right, pressure), right: attack(riders.right, riders.left, pressure) };
-  return { riders, hits, outcomes: { left: outcomeAt(hits.left.odds, lance.left), right: outcomeAt(hits.right.odds, lance.right) } };
+  const read = { left: outcomeAt(hits.left.odds, lance.left), right: outcomeAt(hits.right.odds, lance.right) }, outcomes = { ...read };
+  // Both hit well, and only one lance is long enough to get there first: the other one scrapes.
+  const longer = { left: firstOf(m.riders.left.kit), right: firstOf(m.riders.right.kit) };
+  if (good(read.left) && good(read.right)) for (const side of SIDES) if (!longer[other(side)] && first[side] < longer[side]) outcomes[other(side)] = 'glance';
+  return { riders, hits, outcomes };
 }
 
 /**
@@ -72,7 +78,7 @@ function clash(m: JoustMatch, called: Readonly<Record<Side, Call>>, on: Readonly
 export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
   if (m.verdict) throw new Error('This joust is over');
   const told = { left: read(calls.left), right: read(calls.right) };
-  const { number, suddenDeath } = passInfo(m), { own, lance, coin } = diceFor(m.seed, number), pressure = number >= T.passes;
+  const { number, suddenDeath } = passInfo(m), { own, lance, coin, first } = diceFor(m.seed, number), pressure = number >= T.passes;
   const obeys = (side: Side): Call | undefined => { const c = told[side].call; return c && allowedCalls(m, side).includes(c) ? c : undefined; };
   const called = { left: obeys('left') ?? ownCall(m, 'left', own.left), right: obeys('right') ?? ownCall(m, 'right', own.right) };
   const asks = (side: Side): string | undefined => {
@@ -84,7 +90,7 @@ export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
   };
   const asked = { left: asks('left'), right: asks('right') };
   const on = { left: effectsOn(m, 'left', called.left, asked.left), right: effectsOn(m, 'right', called.right, asked.right) };
-  const { riders, hits, outcomes } = clash(m, called, on, lance, pressure);
+  const { riders, hits, outcomes } = clash(m, called, on, lance, first, pressure);
 
   /** What mattered, and whose lance it changed, if it changed one directly. */
   let mattered: { side: Side; effect: Effect; lance?: Side }[] = [];
@@ -93,7 +99,7 @@ export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
     if (refused && called[side] !== refused) for (const { effect, rule } of rulesOf(on[side], 'bar')) if (rule.call === refused) mattered.push({ side, effect });
     for (const effect of on[side]) {
       if (!effect.rules.some((r) => r.kind === 'edge' || r.kind === 'gap')) continue;
-      const plain = clash(m, called, on, lance, pressure, effect).outcomes;
+      const plain = clash(m, called, on, lance, first, pressure, effect).outcomes;
       if (SIDES.some((s) => plain[s] !== outcomes[s])) mattered.push({ side, effect });
     }
     if (called[side] === 'spur' && m.passes.some((p) => p.calls[side] === 'spur')) for (const { effect, rule } of rulesOf(on[side], 'tire')) if (rule.times !== 1) mattered.push({ side, effect });
@@ -115,6 +121,9 @@ export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
     outcomes[late] = 'shatter';
     mattered = mattered.filter((x) => x.lance !== late);
   }
+  // The saddle has first go at saving a fall, so nobody spends a trait they didn't need.
+  const held = SIDES.filter((side) => outcomes[other(side)] === 'unhorse' && staysOn(m.riders[side].kit, m.condition[side]));
+  for (const side of held) outcomes[other(side)] = 'crack';
   for (const side of SIDES) turn(side, 'rival', false);
 
   const points = (side: Side): number => {
@@ -137,16 +146,19 @@ export function ridePass(m: JoustMatch, calls: PassCalls = {}): JoustMatch {
     number, suddenDeath, calls: called, strikes, outcome: outcomes[best], edge, fallen, score,
     headline: headline(strikes, { left: m.riders.left.name, right: m.riders.right.name }, edge, fallen),
     reasons: reasonsFor(riders, strikes, edge, pressure),
+    ...(held.length ? { held } : {}),
     fired: popped.map(({ side, effect, flop }): Fired => fired(m, side, effect, flop)),
     ...(asked.left || asked.right ? { asked: { ...(asked.left ? { left: asked.left } : {}), ...(asked.right ? { right: asked.right } : {}) } } : {}),
   };
   const worn = (side: Side): Condition => {
     const was = m.condition[side], spent = popped.filter((x) => x.side === side && x.effect.uses !== undefined).map((x) => x.effect.id);
+    const hurt = smarts(m.riders[side].kit, outcomes[other(side)], held.includes(side));
     const tire = rulesOf(on[side], 'tire').reduce((n, t) => n * t.rule.times, 1);
     return {
       ...was,
       cracks: was.cracks + (outcomes[other(side)] === 'crack' ? 1 : 0),
       spurs: was.spurs + (called[side] === 'spur' ? tire : 0),
+      ...(hurt ? { hurt: (was.hurt ?? 0) + 1 } : {}), ...(held.includes(side) ? { held: (was.held ?? 0) + 1 } : {}),
       ...(spent.length ? { used: [...(was.used ?? []), ...spent] } : {}),
     };
   };

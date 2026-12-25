@@ -1,0 +1,24 @@
+// src/knights/armoury/check.ts — whether a saved armoury makes sense.
+import { GEAR } from '../../match/joust';
+import { CART_KINDS, FOOT_KINDS, PART_KINDS } from './content';
+import { COAT_KIND } from './tuning';
+import type { ThingSlot } from './types';
+
+const KINDS: Readonly<Record<ThingSlot, readonly string[]>> = { horse: GEAR.horse, armour: GEAR.armour, shield: GEAR.shield, saddle: GEAR.saddle, weapon: FOOT_KINDS, cart: CART_KINDS, part: PART_KINDS };
+const isRecord = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isStep = (v: unknown): boolean => v === 0 || v === 1 || v === 2;
+const count = (v: unknown): boolean => Number.isInteger(v) && (v as number) >= 0;
+
+const isHorse = (h: unknown): boolean => isRecord(h) && typeof h.name === 'string' && typeof h.coat === 'string' && h.coat in COAT_KIND && Number.isInteger(h.since);
+function isThing(t: unknown): boolean {
+  if (!isRecord(t) || typeof t.id !== 'string' || typeof t.slot !== 'string' || !(t.slot in KINDS)) return false;
+  return KINDS[t.slot as ThingSlot].includes(t.kind as string) && isStep(t.step) && count(t.paid) && Array.isArray(t.outings) && (t.slot === 'horse') === isHorse(t.horse)
+    && (t.mend === undefined || count(t.mend)) && (t.away === undefined || (isRecord(t.away) && Number.isInteger(t.away.until)));
+}
+
+export function checkArmoury(v: unknown): string | null {
+  if (!isRecord(v)) return 'not an object';
+  if (!Array.isArray(v.things) || !v.things.every(isThing)) return 'something in the armoury makes no sense';
+  if (new Set(v.things.map((t) => (t as { id: string }).id)).size < v.things.length) return 'one thing is in there twice';
+  return isStep(v.lances) && count(v.next) && isRecord(v.wearing) && Object.values(v.wearing).every(isRecord) ? null : 'nobody knows who was wearing what';
+}

@@ -1,5 +1,7 @@
 // src/match/joust/odds.ts — how two riders and two calls become the chance of each outcome.
 import { callEdge } from './calls';
+import { knobsOn, strikes, sum, times } from './kit';
+import { GEAR_TUNING as G } from './kitTuning';
 import { JOUST_TUNING as T, type CallKnobs } from './tuning';
 import { OUTCOMES, type Call, type Condition, type Jouster, type Odds, type Outcome } from './types';
 
@@ -22,21 +24,27 @@ const knobs = (call: Call): CallKnobs => T.calls[call];
 /** One lance: `me` striking at `them`. `pressure` is on in the last pass and in sudden death. */
 export function attack(me: Rider, them: Rider, pressure: boolean): Attack {
   const a = me.who.stats, d = them.who.stats, mine = knobs(me.call), theirs = knobs(them.call);
+  // What each of them brought. Without a kit every one of these is nought, or times one.
+  const own = knobsOn(me.who.kit, me.condition), facingMe = knobsOn(them.who.kit, them.condition), hurt = me.condition.hurt ?? 0;
   const beat = callEdge(me.call, them.call);
   const edge = beat > 0 ? (me.edge?.won ?? 1) * (them.edge?.lost ?? 1) : beat < 0 ? -(me.edge?.lost ?? 1) * (them.edge?.won ?? 1) : 0;
   const land = clamp(
     T.aim.base + (a.melee - 50) * T.aim.melee - (d.speed - 50) * T.aim.rivalSpeed + mine.aim + edge * T.aim.edge
-      + (pressure ? (a.nerve - 50) * T.aim.nerve : 0),
+      + (pressure ? (a.nerve - 50) * T.aim.nerve + sum(own, 'nerve') : 0) + sum(own, 'aim') - sum(facingMe, 'dodge') - hurt * G.hurt.aim,
     T.aim.min, T.aim.max);
-  const tired = me.call === 'spur' ? me.condition.spurs * T.tired : 0;
+  const tired = me.call === 'spur' ? me.condition.spurs * T.tired * times(own, 'tire') : 0;
   const heft = (a.strength - 50) * T.heft.strength + (a.speed - 50) * T.heft.speed + mine.force - tired
-    - (d.defense - 50) * T.heft.defense - theirs.guard + them.condition.cracks * T.heft.cracked + edge * T.heft.edge;
+    - (d.defense - 50) * T.heft.defense - theirs.guard + them.condition.cracks * T.heft.cracked + edge * T.heft.edge
+    + sum(own, 'force') + (me.call === 'spur' ? sum(own, 'spur') : 0) - hurt * G.hurt.force - sum(facingMe, 'guard');
 
   const weigh = (o: Exclude<Outcome, 'miss'>): number =>
     T.landed[o] * Math.exp(heft * T.lift[o]) * (mine.strike[o] ?? 1) * (theirs.against[o] ?? 1);
   const w = { glance: weigh('glance'), shatter: weigh('shatter'), crack: weigh('crack'), unhorse: weigh('unhorse') };
+  w.shatter *= strikes(own, 'shatter'); w.crack *= strikes(own, 'crack'); w.unhorse *= strikes(own, 'unhorse') * (them.who.kit ? G.falls : 1) * times(facingMe, 'seat') * (me.call === 'high' ? times(own, 'high') : 1);
   const share = land / (w.glance + w.shatter + w.crack + w.unhorse);
-  return { heft, odds: { miss: 1 - land, glance: w.glance * share, shatter: w.shatter * share, crack: w.crack * share, unhorse: w.unhorse * share } };
+  // A curved shield turns some good hits into scrapes.
+  const slipped = w.shatter * sum(facingMe, 'slip');
+  return { heft, odds: { miss: 1 - land, glance: (w.glance + slipped) * share, shatter: (w.shatter - slipped) * share, crack: w.crack * share, unhorse: w.unhorse * share } };
 }
 
 /** Read a die (0 to 1) up through the odds, worst outcome first. */

@@ -7,10 +7,10 @@ import { joint, type Brush, type Vec } from './brush';
 import { CLIPS, wrapFrame, type State } from './clips';
 import { clothOver } from './arms';
 import { drawSnort } from './effects';
-import { drawEmblem } from './gear';
+import { drawEmblem, trimmed } from './gear';
 import { GOLD, LEATHER, STEEL, type Livery, type Ramp } from './palette';
 import { dim, type Seat } from './body';
-import type { Coat, Emblem } from './roster';
+import type { Coat, Emblem, Made, SaddleKind } from './roster';
 
 /** What the horse is doing in each knight state. */
 export const GAITS: Readonly<Record<State, 'stand' | 'trot' | 'rear' | 'brace' | 'gallop'>> = {
@@ -97,7 +97,7 @@ export function seatAt(state: State, frame: number, pawing = false): Seat {
   return { hip, foot, lean: s.pitch * 0.35 };
 }
 
-export interface Barding { colours: Livery; emblem: Emblem }
+export interface Barding { colours: Livery; emblem: Emblem; saddle?: SaddleKind; made?: Made }
 
 /**
  * Draw a horse. `barding` dresses it for the lists in the house's colours: caparison, neck cloth,
@@ -161,7 +161,9 @@ export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, bar
     b.poly(LEATHER, (x) => (x < 0 ? 2 : 1), -2, -34, 2.5, -34, 2, -16.5, -1.5, -16.5); b.stamp();
     b.limb(LEATHER, [-9, -37], [6, -36.4], 2.6, 2.4); b.limb(LEATHER, [-10, -37], [-11, -41], 2, 1.6); b.limb(LEATHER, [7, -37], [8, -40.5], 1.8, 1.4);
     b.stamp();
+    if (barding?.saddle === 'high') { b.poly(LEATHER, (x) => (x < -11 ? 3 : 2), -8, -36, -9, -53, -14, -54, -14, -38); b.stamp(); b.line(GOLD[3], -9, -53, -14, -54, -14, -39); b.stamp(null); }
     b.line(GOLD[2], -8, -35, 5, -34); b.stamp(null);
+    if (barding?.made?.saddle) trimmed(b, barding.colours, barding.made.saddle, [-9, -37], [-11, -39, -8, -35, 6, -34, 8, -38], [-3, -31, 3, -31]);
   });
 
   // Neck and head carry their own nod on top of the body's pitch.
@@ -174,6 +176,8 @@ export function drawHorse(b: Brush, coat: Coat, state: State, frame: number, bar
     // Mane down the back of the neck.
     for (const [x, y] of [[-7, -5], [-4.5, -10], [-1.5, -15], [2, -19]]) b.limb(mane, [x + 2, y + 1], [x - 2.5 + w * 0.8, y + 4], 2.8, 1.5);
     b.stamp();
+    // A trained horse has its mane tied up, and a very well trained one has bells on.
+    if (barding?.made?.horse) trimmed(b, barding.colours, barding.made.horse, [7, -6], ...[[-7, -3], [-5, -8], [-2, -13], [2, -17]].map(([x, y]) => [x! - 1, y!, x! + 2, y! - 1]), ...(barding.made.horse === 2 ? [[1, 3, 6, -5, 10, -11]] : []));
     b.at(9, -17, 32, () => {
       if (s.ear) b.limb(hide, [-4, -4], [-8, -8], 2, 0.8); else b.limb(hide, [-3, -5], [-7, -11], 2.2, 0.8);
       b.limb(back, [0, -5], [-2, -11], 2, 0.8); b.stamp();

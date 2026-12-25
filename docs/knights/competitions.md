@@ -271,6 +271,11 @@ text, `high+long-goodbye`, so a list of calls is still all a save needs. `askabl
 the button can offer and with which calls. Asking spends it even if nothing comes of it, and the pop-up
 then has `flop`. Riders nobody is calling for ask when `asked` holds, which throws no die.
 
+## What they ride with
+
+Every jouster has a horse, armour, a shield, a lance and a saddle, and each is good at one thing and bad at another. Yours come from
+the house's armoury, or the old set. See [armoury.md](armoury.md).
+
 ## Signature moves
 
 A knight who keeps winning the same way earns a move with a name. It bends one thing for one pass, once a

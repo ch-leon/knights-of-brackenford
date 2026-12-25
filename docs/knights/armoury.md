@@ -1,0 +1,285 @@
+# The armoury
+
+What the whole thing is meant to be, and at the end what is built. Rules: `src/knights/armoury/`, numbers in `tuning.ts` there, words in
+`content.ts`. In the house game: `src/knights/game/armoury.ts`. What gear does in a joust: `src/match/joust/kit.ts`, numbers in `kitTuning.ts`.
+**Built so far:** pieces 1 and 2 (see [What is built](#what-is-built)). Prices and rates are drafts for the bots to correct.
+
+Your house owns horses, armour, shields, weapons, saddles and carts, and every event draws on them. You buy them, upgrade them, break them and mend them.
+
+What has been tested is under “The numbers”. Everything else is design.
+
+## What the house owns
+
+**Everything belongs to the house.** A knight who leaves takes nothing, and a knight who joins brings nothing. Prices are in crowns.
+
+| Thing | Kinds | Price | Used in |
+|---|---|---|---|
+| Horse | Fast, steady, heavy | 130 to 230 | Joust, chariot race |
+| Armour | Padded coat, mail, plate | 15, 40, 90 | Joust, foot fights |
+| Shield | Big, curved, small | 25 | Joust, foot fights, and the big one in chariots |
+| Saddle | Low, high, straps | 15 to 40 | Joust |
+| Weapon | Sword, great axe, spear, mace, pole, net | 5 to 60 | Foot fights, chariot race |
+| Cart | Light, racer, war cart | 90 | Chariot race |
+| Cart part | Ram, spiked hubs, high sides, wide axle | 30 | Chariot race |
+| Lances | Long ones are free. Oak and hollow are 3 each | 3 | Joust |
+
+Each kind helps with one thing and costs you another. No kind is better than another, but any of them can be upgraded.
+
+### The old set
+
+The house always has an old set for anybody who needs it: a steady horse borrowed from the village, a padded coat, a big shield, a low saddle, long lances and a plain sword.
+
+- **It never runs out and never breaks,** so a broke house can enter anything except the chariot race, which needs a cart.
+- **It can’t be sold or upgraded.** Hiring somebody and sending them away never gets you free gear.
+
+A new house also starts with two real horses, Bramble and Pudding, who belong to your first knights today.
+
+### Room for it
+
+- **Horses:** three, or six once you have the stables.
+- **Everything else:** eight things, or 24 once you have the armoury. Lances don’t count.
+- **Selling** pays back half of what you’ve put in, upgrades included. A horse is worth less each year.
+
+## Upgrades
+
+Everything you own is Plain, Fine or Master, and everything can be upgraded.
+
+|  | Costs | Takes | Needs |
+|---|---|---|---|
+| Plain to Fine | Half its price again. A horse is 45. | One week | The smithy, or the stables for a horse |
+| Fine to Master | Its full price again. A horse is 90. | Three weeks | The same |
+
+- **An upgrade makes a thing better at what it’s good at.** Its weakness stays. A Master war horse hits harder and is still easy to hit, so you still choose for the rival in front of you.
+- **Horses are trained, not forged,** but it works the same way.
+- **Lances** are upgraded once for the whole house, at the fletcher: 30 for Fine, then 60 for Master.
+- **One at a time.** The smithy does one upgrade at a time, and so do the stables. A thing being upgraded can’t be used, so you pick your moment.
+- **A broken upgrade drops one step.** When a Master shield splits, it comes back as a Fine one. Only Plain things are lost for good.
+- **You can see it.** Fine things have a trim in your colours, and Master things have metalwork that catches the light.
+
+## Horses
+
+A horse is somebody, not a number.
+
+- **It has a name, an age and one habit.** One hates drums, and one bites whoever saddles it. Habits are small and mostly for character.
+- **It gets tired,** with the same four words knights have. A Tired horse starts a joust as if it had already spurred once. You can’t send out a Spent one.
+- **It goes lame.** About one joust in 25 costs a horse three weeks.
+- **It grows old.** After about six seasons it retires to the field by the village, where you can still see it.
+- **It knows its rider.** After six outings together, the horse’s weak side matters a quarter less for that knight. Give it to somebody else and they start from nothing.
+
+The horse dealer brings three horses every four weeks, and you see their ages and habits. Everything else is always for sale.
+
+### Horses can die
+
+It’s rare. Expect one or two in ten seasons, and most of the risk is your choice.
+
+| When | Chance |
+|---|---|
+| A joust on a rested horse | 1 in 400 |
+| A joust on a Tired horse | 1 in 100 |
+| An old horse, in its last season | Twice as likely |
+| Your cart is wrecked | 1 in 12 that one of the two dies |
+
+- **You’re warned first.** The entry desk marks a Tired or old horse as a risk before you send it.
+- **The event stops for it.** The crowd goes quiet, and nobody makes a joke.
+- **It costs you.** The horse and its training are gone. A rider who knew it loses 6 loyalty, or 12 if you sent it out Tired or old.
+- **It’s remembered.** It goes in the paper and the long memory, and a stone goes up in the field. If a rival’s horse dies against you, that house remembers it too.
+- **The borrowed village horse** only ever goes lame, and the village lends another.
+
+Knights still never die in sport.
+
+## Getting ready for an event
+
+1. You see who’s coming and what they usually bring, so there is something to answer.
+2. You choose who goes. Each knight is already wearing what they last used.
+3. You change what you want. Anything in use elsewhere, broken, lame or being upgraded is greyed out, with the reason.
+4. Each rider can also **pack one spare thing**, and swap it in between jousts.
+
+“Get them ready” fills in a sensible set with one tap. It’s meant to be decent, not the best answer.
+
+The one spare is there because a cup has three rivals in a row. Swapping one thing wins nearly as much as changing everything, with far less tapping.
+
+**One use a week.** A horse, a cart or a suit of armour goes to one event a week, with one knight. That’s what makes you choose between the joust and the chariot race.
+
+## Breaking and mending
+
+| What happens | What it costs |
+|---|---|
+| A shield cracks once | 5 to mend |
+| A shield cracks twice | It drops a step, or is lost if it’s Plain |
+| A high saddle stops a fall | 6 to mend |
+| Armour takes a bad hit | 5 for mail, 6 for plate |
+| A cart is damaged | About 14 to mend |
+| A cart is wrecked | The cart and its part each drop a step, or are lost if they’re Plain |
+| An oak or hollow lance | 3 each, used up |
+
+- **Mending takes a week.** The village can mend one thing a week, or three once you have the smithy.
+- **The smithy earns less while it works.** Each thing mended or upgraded takes about 10 crowns off what it makes that week.
+- **You choose what goes first.** If you don’t, the smith starts with whatever you used last.
+- **Each horse eats** 3 crowns a week, whether it works or not.
+- **Every event ends with the bill,** so you see what winning cost.
+
+## Things from quests
+
+Today a find adds 3 to a knight’s stat and is forgotten. New finds become real things in the armoury.
+
+- **Each has a name and one odd rule.** For example, a shield that never cracks on the first pass, or a horn that only works when you’re losing.
+- **There’s only one of each.** It can’t be bought, but it can be upgraded like anything else. If it breaks it takes three weeks to mend, and it’s never lost for good unless you sell it.
+- **Finds already in a save keep their 3 points.** Nobody loses anything.
+
+## Your knights care
+
+| What you do | What it does |
+|---|---|
+| Give somebody the horse they know | They ride it better |
+| Give their horse to somebody else that week | They lose 3 loyalty, unless the two are friends |
+| Sell a horse somebody knows | They lose 8 loyalty |
+| Send them out in worse than a teammate at the same event | Rivals mind and friends don’t |
+
+It reaches you through the morning court:
+
+- Bram wants the grey horse for the Grand, and so does Hesper.
+- The smith has two broken things and time for one before Quarterday.
+- Lady Strake offers 260 for a horse you bought at 150. Somebody has ridden it for three years.
+- The old steady horse is slowing down. One last season, or out to grass?
+
+## The seven houses
+
+Rivals must play by the same rules, or this only makes you stronger.
+
+- **They own things and upgrade them.** Each lord or lady buys to their taste, from the purse they already have.
+- **You can hurt them.** Wreck Lady Blunt’s war cart and she brings something worse until she can pay for another.
+- **They learn.** Bring the same set twice in a row and rivals who saw it bring the answer to it. A house going for glory learns fastest.
+- **You see last time, not this time.** The entry desk shows what each rival brought last time, and says if they’ve bought or upgraded something since.
+- **Lord Grubb copies you,** and Lord Oddwick still can’t be predicted.
+
+## Whether you call the joust or not
+
+The armoury works the same either way, so you can decide later. You choose the set, then either tell your rider what to do or call each pass.
+
+It does change how strong you are. With Plain gear on both sides, the right set wins 66% against six made-up rivals. The right set and the right call every pass wins 72%. If the calls stay, the rivals have to learn faster.
+
+## The numbers
+
+### What is each step worth?
+
+A knight picks the best answer to each of six made-up rivals, with equal riders. This was measured on a model of the joust, before any of it was built.
+
+| They can choose from | They win |
+|---|---|
+| The old set | 56% |
+| And one bought thing | 58% |
+| And three | 61% |
+| And five | 64% |
+| Every kind, Plain | 66% |
+| Every kind, Fine | 70% |
+| Every kind, Master | 75% |
+| Every kind, Master, against Master rivals | 69% |
+
+- **Upgrades are worth having.** With random sets, all Fine beats all Plain 54% of the time, and all Master beats it 58%. One Master thing on its own adds one to three points.
+- **There’s still no best set.** When everybody has Master gear, the best of 729 sets wins 60%. With Plain gear it was 58%.
+- **One spare is enough.** In a cup against three rivals with Plain gear, one set for all of them wins 61%. One swap wins 65%, and changing everything wins 66%.
+
+### What does it do to ten seasons?
+
+Practice houses played ten seasons with these prices, 48 of each kind. “Keep up” is how much of your advantage the rivals cancel by buying, upgrading and learning.
+
+| A sensible house | First places, season ten | First places, career | Weeks of wages saved | Rooms built | Knights lost |
+|---|---|---|---|---|---|
+| Today, no armoury | 49% | 44% | 5.2 | 1.8 | 2.5 |
+| Rivals never keep up | 59% | 52% | 5.1 | 1.2 | 1.8 |
+| Rivals half keep up | 53% | 46% | 4.6 | 0.7 | 3.2 |
+| Rivals keep up three quarters | 49% | 42% | 4.4 | 0.4 | 4.2 |
+
+- **Rivals have to keep up at least three quarters.** Upgrades make this matter more than before. The target for season ten is 35% to 45%.
+- **It takes too much from rooms in the keep.** Rooms 30% cheaper only bring it back to 0.8, so piece 7 has to go further.
+- **Big houses upgrade slowly.** With twelve knights to pay, a sensible house makes 20 to 45 upgrades in ten seasons. A small one makes 50 to 75, which gives small houses a strength of their own.
+- **It helps with the house that never hires,** which has nothing to spend on. Its savings fall from 14 weeks to about 7 if rivals keep up three quarters.
+- **Horse deaths came to one or two** in ten seasons.
+- **Debt stays rare,** at about 1% of weeks.
+- **Two of the first prices were halved:** repairs, and then upgrades, because a big house could hardly afford any.
+
+This test is rough. It counts good gear as extra skill in every event, and doesn’t play out real choices, storage for small things, or time lost to mending. Piece 7 has to repeat it properly.
+
+## On screen
+
+- **The Armoury page** opens from the armoury, the stables or a button beside the village. Racks, stalls and a workbench show what you own.
+- **Each thing has a short history:** who used it, what it won, and what broke it.
+- **It shows on your knights.** Plate, shields, horses and saddles look the same in the village, at the entry desk and in the match.
+- **It opens in week 4 of a new house,** the week of the first Quarterday, with the old set, two horses and the smith’s shop. The horse dealer first comes in week 7.
+
+## How it fits the code
+
+- **A new system,** `armoury`, with one line in `src/knights/game/systems.ts`. Its save section, weekly step and screen follow from that. Rules go in `src/knights/armoury/`, with every number in its own `tuning.ts`.
+- **Old saves:** up to three horses that already have names, from the knights at home, become the house’s, with their kind taken from their coat. Everybody else rides a borrowed one. A knight’s `mount` stays as a picture only.
+- **In the joust,** a rider carries their gear and its steps on `Jouster`, and `odds.ts` adds its terms. With no gear the odds are exactly today’s, so old jousts replay the same. Odd rules on finds use `effects.ts`, which already exists.
+- **What each rider took** is saved with the competition, like the calls are, so a reload gives the same result. The tent gains one job: swap the spare.
+- **Wear and deaths are worked out once,** as the competition finishes, from what happened in it and its own dice.
+- **Rivals’ things** go in `houses.books`, beside the purse.
+- **Loyalty** moves only through new facts in the long memory, as everything else does.
+- **Chariots and foot fights** read the same things once they’re built. Until then the shop doesn’t sell carts, poles or nets.
+
+## It’s done when
+
+1. No joust set wins more than 61% with equal knights and equal steps, and no single kind averages outside 46% to 54%.
+2. All Master beats all Plain between 55% and 60% of the time.
+3. A sensible house wins no more in season ten than it does today, and moving towards 45%.
+4. It owes wages in fewer than 2% of weeks, and still builds at least one room in ten seasons.
+5. A house that never hires saves no more than 9 weeks of wages.
+6. The bots change what a rider wears in at least half of their events.
+7. A house with no crowns can enter a joust and a foot fight, and hiring and releasing knights never adds a thing to the armoury.
+8. A house loses between one and three horses in ten seasons, and never one it wasn’t warned about, unless the horse was rested.
+9. An old save opens, keeps its finds’ points, and has its named horses.
+10. Closing the game mid-event and coming back gives the same result and the same bill.
+11. Getting three riders ready with “Get them ready” takes no more than three taps.
+
+## Pieces to build
+
+1. **Things and sets:** what everything is, its step, the old set, the save, and old saves.
+2. **The joust reads them:** the odds with all three steps, the wear, the bill, and the tests.
+3. **Getting ready:** choosing sets at the entry desk, packing a spare, and “Get them ready”.
+4. **The Armoury page:** the shop, the horse dealer, storage, mending and upgrades.
+5. **Horses as animals:** tired, lame, old, dying, and knowing a rider.
+6. **The rivals’ things:** buying, upgrading, breaking and learning.
+7. **Money:** the bots buy, upgrade and choose, the ten seasons are measured again, and room prices are set.
+8. **Knights and quests:** loyalty, court visits and named finds.
+
+Once 1 and 2 are in the game, 3, 4, 5 and 6 can be built side by side. Then 7 needs all four, and 8 needs 3, 4 and 5. Piece 6 has to land before anybody judges how hard the game is.
+
+## Not in the first version
+
+Making your own gear, painting it, breeding horses, horses dying on quests, stealing from rivals, and staking a horse or armour on a match.
+
+## What is built
+
+Pieces 1 and 2: the things, the old set, the save, and a joust that reads them. There is nowhere to buy anything yet, so a new house has Bramble, Pudding and the old set.
+
+- **The save:** `game.armoury` has every `things[]`, how good the house's `lances` are, and what each knight was last `wearing`. A thing
+  can be waiting for the smith (`mend`, in crowns), `away` until a turn, and already `used` this turn. `whyNotUse()` says which, in words.
+- **The only way in is `add()`.** Nothing about hiring calls it.
+- **What a coat means:** grey, white and chestnut are fast, dun, roan and palomino are steady, bay and black are heavy. The village only lends steady ones.
+- **Who wears what:** `setsFor(game, ids, asked)`. Everybody puts on what they last had, each thing goes to one rider, and the old set fills
+  the gaps. Pass `asked` to `enterCompetition` or `chances` to choose for them. Being lame for a week doesn't make anybody forget their horse.
+- **On the day:** each `Entrant` has a `kit`, kept with the competition. Gear counts only when both riders have some, so a joust from an older save goes the way it always would have.
+- **Rivals** bring a Plain set each, to their lord or lady's taste two times in three (`tastes.ts`). It stands in for piece 6, which replaces `rivalsGeared()`.
+- **Wear:** each finished `Bout` keeps its `toll`. `afterEvent()` turns the tolls into a bill and applies it once. Lances are paid for out of
+  the prize. The rest is left on each thing as `mend`. A crack put right in the tent costs nothing, and a split shield that drops a step still needs mending.
+- **What you see:** padded coat, mail or plate, the shield, the lance, the saddle and the horse are drawn on the rider (`dress.ts`). A split
+  shield is gone for the next pass. Fine is trimmed in the house's colours and Master in gold.
+- **What you're told:** each pass is ridden again without each thing, on the same dice (`kitCredit.ts`). Whatever changed it most is named under its rider, green if it helped them and red if it didn't, and the end of the joust says what mattered over all of it.
+- **To try any two sets:** `#joustlab?gear=heavy.plate2.tower.oak1.low~fast.light.small.long.high`, in the order horse, armour, shield, lance, saddle. The number is the step.
+
+### Measured in the game's own joust
+
+Equal knights making their own calls, or told to lean on one. `npx vite-node` with `rankSets` and `stepAgainst` from `tests/knights/gearBots.ts`.
+
+| | Measured | Should be |
+|---|---|---|
+| Best set and call when everybody is Plain / Master | 58% / 60% | 61% at most |
+| Any single kind, everything else random | 47% (hollow lances) to 53% (long lances) | 46% to 54% |
+| All Fine / all Master against all Plain | 54% / 58% | Master 55% to 60% |
+
+**Three slim, clever things together are a bad idea:** a steady horse, a padded coat and a small shield win about one in three.
+
+**Whole seasons are where they were.** 48 houses of each kind for ten seasons (`releaseBots.ts`), before and after: a sensible house's first
+places go from 44% to 45% over a career, and from 49% to 52% in season ten. The other five kinds move by two or three points over a career. That
+is with the old set against rivals in Plain gear, and nothing to buy yet.

@@ -6,7 +6,7 @@ import type { State } from '../clips';
 import { dim } from '../body';
 import { clothOver } from '../arms';
 import { drawSnort } from '../effects';
-import { drawEmblem } from '../gear';
+import { drawEmblem, trimmed } from '../gear';
 import { GOLD, LEATHER, STEEL, type Ramp } from '../palette';
 import type { Coat } from '../roster';
 import { placed, project, type Heading } from './rig';
@@ -87,7 +87,9 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     b.limb(LEATHER, on(0, FLANK, -33), on(0, HEM - 1, -17), 1.6); b.stamp();
     b.limb(LEATHER, on(-8, 2, -37), on(6, 2, -36.4), 4.4, 4); b.stamp();
     b.limb(LEATHER, on(-10, 4, -39), on(-10, -4, -39), 2.4); b.stamp();
+    if (barding?.saddle === 'high') { b.poly(LEATHER, (x) => (x < on(-11, 0, -44)[0] ? 3 : 2), ...flat(on(-10, 8, -37), on(-13, 8, -53), on(-13, -8, -53), on(-10, -8, -37))); b.stamp(); b.line(GOLD[3], ...flat(on(-10, 8, -38), on(-13, 8, -53), on(-13, -8, -53), on(-10, -8, -38))); b.stamp(null); }
     b.line(GOLD[2], ...flat(on(-8, 6, -35), on(5, 6, -34))); b.stamp(null);
+    if (barding?.made?.saddle) trimmed(b, barding.colours, barding.made.saddle, on(-9, 6, -38), flat(on(-11, 6, -39), on(-8, 7, -35), on(6, 7, -34), on(8, 6, -38)), flat(on(-3, 8, -31), on(3, 8, -31)), flat(on(-12, 0, -38), on(-24, 0, -34)), flat(on(-17, -8, -34), on(-17, 0, -37), on(-17, 8, -34)));
   };
 
   const neck = (): void => {
@@ -99,6 +101,7 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
       if (cloth && trim) { b.line(trim[2], ...flat(N(6, [3, 5]), N(6, [9, -4]), N(5, [12, -11]))); b.stamp(null); }
       for (const [x, y] of [[-7, -3], [-5, -8], [-2, -13], [2, -18]] as const) b.limb(mane, N(0, [x + 2, y]), N(1.5, [x - 2 + w * 0.8, y + 4]), 3, 1.7);
       b.stamp();
+      if (barding?.made?.horse) trimmed(b, barding.colours, barding.made.horse, N(6, [5, -5]), ...([[-7, -2], [-5, -7], [-2, -12], [2, -17]] as const).map(([x, y]) => flat(N(2, [x - 1, y]), N(4, [x + 3, y - 1]))), ...(barding.made.horse === 2 ? [flat(N(6, [2, 4]), N(6, [7, -5]), N(5, [10, -11]))] : []));
     };
     const face = (): void => {
       const ear = (n: number, r: Ramp): void => { b.limb(r, H(n, -2, -4), H(n * 1.3, s.ear ? -8 : -6, s.ear ? -8 : -12), 2.4, 0.9); b.stamp(); };
@@ -138,6 +141,7 @@ export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, f
     const root = on(-23, 0, -31), mid = on(-29, 0.5, -28 + s.tail), tip = on(-31 + w, 1, -13 + s.tail * 1.8);
     b.limb(mane, root, mid, 3, 4); b.limb(mane, mid, tip, 4.4, 1.7); b.stamp();
     b.line(mane[3], ...flat([root[0] - 1, root[1]], [mid[0] - 1.5, mid[1]], [tip[0] - 1, tip[1] - 3])); b.line(mane[1], ...flat([mid[0] + 1.5, mid[1]], [tip[0] + 0.5, tip[1] - 2])); b.stamp(null);
+    if (barding?.made?.horse) trimmed(b, barding.colours, barding.made.horse, [mid[0], mid[1] - 1], [mid[0] - 4, mid[1], mid[0] + 4, mid[1] + 1], [mid[0] - 4, mid[1] + 2, mid[0] + 4, mid[1] + 3]);
   };
   return { body, neck, tail };
 }

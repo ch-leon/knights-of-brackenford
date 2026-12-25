@@ -1,5 +1,6 @@
 // src/match/joust/types.ts — the words the joust is written in. Plain data: no DOM, no art, no dice.
 import type { Effect, Fired } from './effects';
+import type { Kit } from './kit';
 
 export const SIDES = ['left', 'right'] as const;
 export type Side = (typeof SIDES)[number];
@@ -23,6 +24,8 @@ export interface Jouster {
   stats: Readonly<JoustStats>;
   /** The rules they bend: traits, a horse, the day's twist, all in one list. See effects.ts. */
   effects?: readonly Effect[];
+  /** What they ride with. Without one, gear has no part in it. See kit.ts. */
+  kit?: Kit;
   /** The state they ride in with, if not fresh: usually `condition` from their last joust. */
   start?: Readonly<Partial<Condition>>;
 }
@@ -33,6 +36,9 @@ export interface Condition {
   cracks: number;
   /** Times they have spurred: the horse has less to give each time. */
   spurs: number;
+  /** Times they have been hurt without the armour for it, and falls their saddle has stopped. Both only with a kit. */
+  hurt?: number;
+  held?: number;
   /** The id of each effect with limited uses that has been spent, once a time. */
   used?: readonly string[];
 }
@@ -74,6 +80,8 @@ export interface PassResult {
   reasons: readonly Reason[];
   /** The effects that changed this pass, for the pop-ups. Empty when none did. */
   fired: readonly Fired[];
+  /** Whoever stayed on only because of their saddle. */
+  held?: readonly Side[];
   /** The id of what each rider asked for, if anyone did: a signature move. */
   asked?: Readonly<Partial<Record<Side, string>>>;
 }

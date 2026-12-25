@@ -27,8 +27,12 @@ export type GearId = (typeof GEAR_IDS)[number];
 /** The sheet's four positional body types. */
 export type Build = 'heavy' | 'balanced' | 'nimble' | 'compact';
 export type Head = 'bascinet' | 'hood' | 'cap' | 'winged' | 'greatHelm' | 'horned' | 'tonsure' | 'crowned';
-export type Weapon = 'broadsword' | 'longsword' | 'shortsword' | 'dagger' | 'axe' | 'mace';
+export type Weapon = 'broadsword' | 'longsword' | 'shortsword' | 'dagger' | 'axe' | 'mace' | 'spear' | 'net';
 export type Shield = 'tower' | 'kite' | 'heater' | 'round' | 'buckler';
+export type LanceKind = 'long' | 'oak' | 'hollow';
+export type SaddleKind = 'high' | 'straps';
+export type ArmourKind = 'light' | 'mail' | 'plate';
+export type Made = Readonly<Partial<Record<'horse' | 'armour' | 'shield' | 'lance' | 'saddle', 1 | 2>>>;
 export type Emblem = Badge;
 export type Metal = 'steel' | 'iron' | 'silver';
 export type Coat = 'bay' | 'dun' | 'grey' | 'black' | 'chestnut' | 'white' | 'roan' | 'palomino';
@@ -45,6 +49,14 @@ export interface Look {
   /** Nobody who fights: a portrait leaves the weapon out. */
   unarmed?: true;
   shield?: Shield;
+  /** What they are armoured in for the day. Missing means whatever `head` and `metal` have them in. */
+  armour?: ArmourKind;
+  /** What they joust with. Missing means the plain striped one. */
+  lance?: LanceKind;
+  /** What keeps them on the horse. Missing means the plain one. */
+  saddle?: SaddleKind;
+  /** Which of it is better than plain: 1 has a trim in the house's colours, 2 has metalwork that catches the light. */
+  made?: Made;
   emblem: Emblem;
   /** How their house divides its cloth. Missing means plain. */
   pattern?: Pattern;
@@ -156,6 +168,6 @@ const keys = new WeakMap<Figure, string>();
 export function figureKey(who: Someone): string {
   if (typeof who === 'string') return who;
   let key = keys.get(who);
-  if (key === undefined) { const { face, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''};${telltalesOf(who).join()}`; keys.set(who, key); }
+  if (key === undefined) { const { face, made, ...look } = who.look, parts = (o: object): string => Object.entries(o).sort().map((e) => e.join('=')).join(','); key = `${who.mount.coat};${parts(look)};${face ? parts(face) : ''}${made ? `;${parts(made)}` : ''};${telltalesOf(who).join()}`; keys.set(who, key); }
   return key;
 }

@@ -3,7 +3,7 @@
 import { clothOver } from './arms';
 import type { Brush } from './brush';
 import { CREAM, GOLD, IRON, LEATHER, STEEL, WOOD, type Livery } from './palette';
-import type { Emblem, Shield, Weapon } from './roster';
+import type { Emblem, LanceKind, Shield, Weapon } from './roster';
 
 const EMBLEMS: Readonly<Record<Emblem, readonly string[]>> = {
   cross: ['..T..', '..T..', 'TTTTT', '..T..', '..T..'],
@@ -42,7 +42,7 @@ function blade(b: Brush, length: number, half: number): void {
 
 /** How far each weapon reaches from the hand, for the slash trail. */
 export const REACH: Readonly<Record<Weapon, number>> = {
-  broadsword: 26, longsword: 27, shortsword: 20, dagger: 14, axe: 25, mace: 23,
+  broadsword: 26, longsword: 27, shortsword: 20, dagger: 14, axe: 25, mace: 23, spear: 42, net: 16,
 };
 
 export function drawWeapon(b: Brush, weapon: Weapon, c: Livery): void {
@@ -58,6 +58,13 @@ export function drawWeapon(b: Brush, weapon: Weapon, c: Livery): void {
       b.stamp();
       b.limb(c.cloth, [13, 0], [15, 0], 2); b.limb(LEATHER, [-3, 0], [3, 0], 1.6); b.stamp(null);
       return;
+    case 'spear':
+      b.limb(WOOD, [-16, 0], [34, 0], 1.5); b.stamp();
+      b.poly(STEEL, (_x, y) => (y < 0 ? 4 : 2), 32, -3, 44, 0, 32, 3, 30, 0); b.stamp(); b.limb(c.cloth, [28, 0], [31, 0], 2.2); b.stamp(null);
+      return;
+    case 'net':
+      b.limb(LEATHER, [-3, 0], [5, 0], 1.6); b.stamp(); b.poly(CREAM, (x, y) => ((Math.round(x + y) % 4 === 0 || Math.round(x - y + 40) % 4 === 0) ? 3 : 0), 4, -3, 14, -9, 22, -5, 21, 6, 13, 10, 5, 4); b.stamp();
+      return;
     case 'mace':
       b.limb(WOOD, [-6, 0], [15, 0], 1.4); b.stamp();
       b.limb(IRON, [15, -5.5], [22, -5.5], 1.3); b.limb(IRON, [15, 5.5], [22, 5.5], 1.3);
@@ -71,17 +78,27 @@ export function drawWeapon(b: Brush, weapon: Weapon, c: Livery): void {
 /** Lance length ahead of the hand. Mounted riders carry the longer one. */
 export const LANCE = { foot: 48, mounted: 62 } as const;
 
+/** What a better thing is edged in: the house's trim, or gold. Then, for the gold, one white glint where the light comes from. */
+const edge = (c: Livery, made: 1 | 2): number => (made === 2 ? GOLD[4] : c.trim[3]);
+export function trimmed(b: Brush, c: Livery, made: 1 | 2, glint: readonly [number, number], ...lines: readonly (readonly number[])[]): void {
+  for (const l of lines) b.line(edge(c, made), ...l);
+  if (made === 2) { const [x, y] = glint; b.dot(0xffffff, x, y); b.dot(0xffffff, x - 1, y); b.dot(0xffffff, x + 1, y); b.dot(0xffffff, x, y - 1); b.dot(0xffffff, x, y + 1); }
+  b.stamp(null);
+}
+
 /** Barber-striped in house colours, with a steel hand guard. */
-export function drawLance(b: Brush, c: Livery, length: number): void {
+export function drawLance(b: Brush, c: Livery, base: number, kind?: LanceKind, made?: 1 | 2): void {
+  const length = base + (kind === 'long' ? 13 : kind === 'oak' ? -5 : 0), fat = kind === 'oak' ? 1.75 : kind === 'long' ? 0.85 : 1.1;
   b.limb(WOOD, [-15, 0], [5, 0], 2, 1.7); b.stamp();
-  const at = (x: number): number => 2.9 - 1.9 * ((x - 6) / (length - 6));
+  const at = (x: number): number => (2.9 - 1.9 * ((x - 6) / (length - 6))) * fat;
   for (let x = 6, i = 0; x < length - 4; x += 6, i++) {
-    const to = Math.min(length - 4, x + 6), r = i % 2 ? CREAM : c.cloth;
+    const to = Math.min(length - 4, x + 6), r = kind === 'oak' ? (i % 4 === 3 ? IRON : WOOD) : kind === 'hollow' ? (i % 3 === 2 ? c.cloth : CREAM) : i % 2 ? CREAM : c.cloth;
     b.poly(r, (_x, y) => (y < -0.7 ? 3 : y < 1 ? 2 : 1), x, -at(x), to, -at(to), to + 2, at(to), x + 2, at(x));
   }
   b.stamp();
-  b.poly(GOLD, (_x, y) => (y < 0 ? 4 : 2), length - 5, -1.6, length + 1, 0, length - 5, 1.6); b.stamp();
+  if (kind === 'oak') { b.poly(IRON, (_x, y) => (y < 0 ? 4 : 2), length - 6, -3.4, length, -3.8, length, 3.8, length - 6, 3.4); b.stamp(); } else { b.poly(GOLD, (_x, y) => (y < 0 ? 4 : 2), length - 5, -1.6, length + 1, 0, length - 5, 1.6); b.stamp(); }
   b.poly(STEEL, (_x, y) => (y < -2 ? 4 : y < 1.5 ? 3 : 1), 3, -6, 5, -6.4, 11, -2, 11, 2, 5, 6.4, 3, 6); b.stamp();
+  if (made) trimmed(b, c, made, [6, -3], [3, -6, 3, 6], ...[15, 17, length * 0.6, length * 0.6 + 2].map((x) => [x, -at(x) - 1, x, at(x) + 1]), ...(made === 2 ? [[4, -6, 4, 6], [length - 9, -3, length - 9, 3]] : []));
 }
 
 /** What is left in the hand once the lance has shattered: the grip, the guard and a ragged end. */
@@ -115,7 +132,19 @@ export function drawBanner(b: Brush, c: Livery, emblem: Emblem, x: number, y: nu
   b.limb(GOLD, [x - 9, y - 0.5], [x + 9, y - 0.5], 1.2); b.stamp();
 }
 
-export function drawShield(b: Brush, shield: Shield, c: Livery, emblem: Emblem): void {
+/** Round the edge of each, for the trim on a better one. */
+const RIMS: Readonly<Record<Shield, readonly number[]>> = {
+  tower: [-9, 3, -8.5, -11, 0, -13, 8.5, -11, 9, 3, 5.5, 10, 0, 14, -5.5, 10, -9, 3],
+  kite: [-7, 3, -8, -8, -4, -12, 4, -12, 8, -8, 7, 3, 0, 15, -7, 3],
+  heater: [-8, 0, -8, -9, 8, -9, 8, 0, 5, 7, 0, 11, -5, 7, -8, 0],
+  round: [-8, 0, -6, -6, 0, -8, 6, -6, 8, 0, 6, 6, 0, 8, -6, 6, -8, 0],
+  buckler: [-7, 0, -5, -5, 0, -7, 5, -5, 7, 0, 5, 5, 0, 7, -5, 5, -7, 0],
+};
+export function drawShield(b: Brush, shield: Shield, c: Livery, emblem: Emblem, made?: 1 | 2): void {
+  plainShield(b, shield, c, emblem);
+  if (made) trimmed(b, c, made, [-4, -6], RIMS[shield], ...(made === 2 ? [[-1.5, 0, 1.5, 0], [0, -1.5, 0, 1.5]] : []));
+}
+function plainShield(b: Brush, shield: Shield, c: Livery, emblem: Emblem): void {
   switch (shield) {
     case 'tower':
       b.poly(STEEL, (x, y) => (x < -5 ? 3 : y > 10 ? 1 : x > 6 ? 1 : 2), -9, -12, 0, -14, 9, -12, 9.5, 4, 6, 11, 0, 15, -6, 11, -9.5, 4);
