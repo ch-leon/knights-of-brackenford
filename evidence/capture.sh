@@ -12,12 +12,37 @@ case "$issue" in
     node ride.mjs 54203 "frames/$issue-$mode" clip
     mv frames/*.png proof/
     ;;
+  207)
+    node impact.cjs "$mode"
+    cp frames/*/*.json proof/
+    cp frames/*/*-impact.png frames/*/*-release.png proof/
+    ;;
+  210)
+    node gesture.cjs "$mode" http://127.0.0.1:54203/
+    for motion in '' 'calm-'; do
+      dir="frames/210-$mode${motion:+-calm}"
+      mkdir -p "$dir"
+      n=0
+      for picture in frames/"$mode"/"$motion"start-*.png frames/"$mode"/"$motion"finish-*.png; do
+        cp "$picture" "$dir/$(printf '%03d' "$n").png"
+        n=$((n+1))
+      done
+    done
+    mv "frames/$mode" proof/gallery
+    ;;
+  216)
+    node siege.cjs "$mode" 54203
+    mv "siege-$mode"/*.mp4 "siege-$mode"/*.json proof/
+    exit 0
+    ;;
   214) node shoot.cjs "$mode";;
   217) node contest.cjs "$mode";;
   215) node melee.cjs "$mode";;
   218) node poem.cjs "$mode";;
 esac
 for dir in frames/*; do
-  if [[ "$issue" -ge 214 ]]; then fmt='frame-%05d.png'; else fmt='%03d.png'; fi
-  ffmpeg -nostdin -loglevel error -y -framerate 20 -i "$dir/$fmt" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "proof/$(basename "$dir").mp4"
+  if [[ "$issue" -ge 214 || "$issue" == 207 ]]; then fmt='frame-%05d.png'; else fmt='%03d.png'; fi
+  rate=20
+  if [[ "$issue" == 207 ]]; then rate=25; fi
+  ffmpeg -nostdin -loglevel error -y -framerate "$rate" -i "$dir/$fmt" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "proof/$(basename "$dir").mp4"
 done
