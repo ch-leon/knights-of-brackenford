@@ -332,6 +332,22 @@ Given free from the first week, then compared with the same 32 houses without it
 
 The noise is about 1,200 either way.
 
+## After dues, harvests and moods
+
+48 houses of each kind, ten seasons, both with families' quarrels at court.
+
+| | Before | Now |
+|---|---|---|
+| First places in season ten, sensible house | 48% | 48% |
+| Weeks of wages saved, sensible house | 5 | 5 |
+| Weeks of wages saved, never hiring (limit 9) | 8 | **12** |
+| First places in season ten, light / heavy dues all along | | 49% / 48% |
+
+- **A house that never hires is over its limit again.** Neither lever tried fixed it: grain a crown dearer left it at 12, and
+  a visit less from every family at work in town left it at 11. The second also made light dues worth less, so both were put back.
+- One set of 48 houses can differ from another by a few weeks here: the same numbers gave 9 before the quarrels were merged in.
+- **Heavy dues lost about one family a house by season three,** in 20 houses that never softened them.
+
 ## Still out of line
 
 Each of these needs a choice, not a correction.
