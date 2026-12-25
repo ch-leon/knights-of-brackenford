@@ -3,7 +3,7 @@
 import { makeRng, type Rng } from '../../utils/rng';
 
 export type Kind = 'dust' | 'splinter' | 'spark' | 'confetti';
-interface Bit { kind: Kind; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; turn: number; spin: number; floor: number }
+interface Bit { stripe?: string; kind: Kind; x: number; y: number; vx: number; vy: number; age: number; life: number; size: number; color: string; turn: number; spin: number; floor: number }
 
 const DUST = ['#e9dabb', '#d3bd98', '#b89f7c'], SPARK = ['#ffffff', '#fff6c4', '#f9d765'];
 const LIMIT = 220;
@@ -27,11 +27,14 @@ export class Particles {
   }
 
   /** A lance coming apart: `dir` is the way it was travelling. */
-  splinters(x: number, y: number, dir: number, colors: readonly string[], n: number, floor: number): void {
+  splinters(x: number, y: number, dir: number, colors: readonly string[], n: number, floor: number, stripe?: string): void {
     for (let i = 0; i < n; i++) {
+      // Leave two recognisable striped sections in a shattered shaft.
+      const piece = stripe && i < 2;
       this.add({
-        kind: 'splinter', x: x + this.span(-12, 6) * dir, y: y + this.span(-3, 3), vx: dir * this.span(-50, 95), vy: -this.span(25, 150), age: 0, life: this.span(1100, 2300),
-        size: this.span(2, i < 3 ? 13 : 7), color: this.rng.pick(colors), turn: this.span(0, Math.PI), spin: this.span(-14, 14), floor: floor + this.span(-3, 8),
+        ...(piece ? { stripe } : {}),
+        kind: 'splinter', x: x + this.span(-12, 6) * dir, y: y + this.span(-3, 3), vx: piece ? dir * (i ? -86 : 114) : dir * this.span(-50, 95), vy: piece ? (i ? -149 : -89) : -this.span(25, 150), age: 0, life: this.span(1100, 2300),
+        size: piece ? (i ? 13 : 17) : this.span(2, i < 3 ? 13 : 7), color: this.rng.pick(colors), turn: this.span(0, Math.PI), spin: this.span(-14, 14), floor: floor + this.span(-3, 8),
       });
     }
   }
@@ -50,10 +53,11 @@ export class Particles {
     });
   }
 
-  tick(ms: number): void {
-    const s = ms / 1000;
+  /** Sparks run in film time through hit-stop. Everything else follows the riders. */
+  tick(ms: number, sparkMs = ms): void {
     for (const b of this.bits) {
-      b.age += ms;
+      const elapsed = b.kind === 'spark' ? sparkMs : ms, s = elapsed / 1000;
+      b.age += elapsed;
       const rest = b.y >= b.floor && b.kind !== 'spark' && b.kind !== 'dust';
       if (rest) { b.y = b.floor; b.vx = 0; b.vy = 0; b.spin = 0; continue; }
       if (b.kind === 'splinter') b.vy += 330 * s;
@@ -82,6 +86,14 @@ export class Particles {
       } else {
         ctx.globalAlpha = Math.min(1, left * 3);
         const n = Math.max(1, Math.round(b.size)), cx = Math.cos(b.turn), cy = Math.sin(b.turn);
+        if (b.stripe) {
+          for (const edge of [true, false]) for (let i = 0; i < n; i++) {
+            const px = Math.round(x + cx * (i - n / 2)), py = Math.round(y + cy * (i - n / 2));
+            ctx.fillStyle = edge ? '#382331' : i % 10 < 5 ? b.stripe : '#ffe5b5';
+            if (edge) ctx.fillRect(px - 1, py - 1, 4, 4); else ctx.fillRect(px, py, 2, 2);
+          }
+          continue;
+        }
         for (let i = 0; i < n; i++) ctx.fillRect(Math.round(x + cx * (i - n / 2)), Math.round(y + cy * (i - n / 2)), 1, b.kind === 'splinter' && n > 4 ? 2 : 1);
       }
     }

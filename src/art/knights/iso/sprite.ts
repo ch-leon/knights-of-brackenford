@@ -8,7 +8,7 @@ import { drawNerves, drawSparkles, drawTurf } from '../effects';
 import { DAZED, FALL_FRAMES, fallPose } from '../fall';
 import { dressed, type Pattern } from '../arms';
 import { STEEL, IRON, SILVER, type HouseId } from '../palette';
-import { fidget, poseAt } from '../pose';
+import { contactKey, type ContactPose, fidget, poseAt } from '../pose';
 import { figureKey, figureOf, type Coat, type Emblem, type Someone } from '../roster';
 import { isoHorse } from './horse';
 import { drawIsoRider } from './rider';
@@ -18,7 +18,7 @@ import { project, type Heading } from './rig';
 export const ISO_SIZE = { w: 204, h: 172, x: 102, y: 150 } as const;
 export const ISO_FALL_SIZE = { w: 112, h: 112, x: 56, y: 56 } as const;
 
-export interface IsoSpec {
+export interface IsoSpec extends ContactPose {
   knight: Someone; house: HouseId; heading: Heading; state: State; frame: number;
   snapped?: boolean; jolted?: boolean;
   /** Art pixels travelled since this drawing, for the moving legs only. */
@@ -29,9 +29,13 @@ export interface IsoSpec {
   nerves?: Nerves;
 }
 export const isoKey = (s: IsoSpec): string =>
-  `iso-${figureKey(s.knight)}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.step ? `-step${s.step}` : ''}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
+  `iso-${figureKey(s.knight)}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.step ? `-step${s.step}` : ''}${contactKey(s)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
 
 export function isoKnightFrame(s: IsoSpec): PixelBuffer {
+  return measuredIso(s).pixels;
+}
+
+export function measuredIso(s: IsoSpec) {
   const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = figureOf(s.knight), f = wrapFrame(s.state, s.frame);
   const tic = s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, true);
   if (s.state === 'lanceCharge' && f >= 2) {
@@ -44,10 +48,13 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
     pose.nod = [1, 2, 3, 1, 0, -2, -2, 0][k]!;
   }
   if (s.state === 'lanceCharge' && f === 0) { pose.aim = -77; pose.behind = true; }
+  if (s.tip) pose.tip = s.tip;
+  if (s.cracked) pose.cracked = true;
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
-  const head = drawIsoRider(b, s.heading, knight, dressed(s.house, knight.look.pattern), s.state, f, pose, tic === 'horse', s.step);
+  const anchors = drawIsoRider(b, s.heading, knight, dressed(s.house, knight.look.pattern), s.state, f, pose, tic === 'horse', s.step);
+  const { head } = anchors;
   // Seen from behind, the horse hides its own forelegs, so the turf it throws up has to show, clear of its rump.
   if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);
   if (s.nerves && s.state === 'idle') { const what = s.nerves; b.at(head[0], head[1], 0, () => drawNerves(b, what, f)); }
@@ -55,7 +62,7 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   if (s.state === 'lanceCharge' && f >= 2 && !s.snapped) drawStreaks(back, s.heading, f - 2);
   if (s.state === 'lanceCharge' && f >= 2) glint(b.out, x + Math.round(head[0]), y + Math.round(head[1]), f - 2);
   back.out.blit(b.out);
-  return back.out;
+  return { pixels: back.out, anchors };
 }
 
 // A narrow reflection crosses the helm once per stride. Leave the dark eye slit,

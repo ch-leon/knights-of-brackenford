@@ -7,6 +7,8 @@ import { CLIPS, frameCount, livery, type State } from '../../art/knights';
 import type { CompetitionId } from '../tourney/content';
 import { SIDES, type JoustMatch, type Side } from '../../match/joust';
 import { css } from './backdrop';
+import { flashAt, pageGate } from '../ui/motion';
+import { impact, type Contacts } from './impact';
 import { IsoView } from './isoView';
 import { Particles } from './particles';
 import { motionTime, riderAt, scriptFor, shakeAt, waiting, type Script } from './script';
@@ -31,7 +33,8 @@ export class JoustScene {
   private opening = true;
   private rival: Showing = {};
   private seed = 0;
-  private struck = false;
+  private hits: Contacts = {};
+  private lit: boolean | null = null;
   private hooves = 0;
   private party = 0;
   private wipe: { at: number; then: (() => void) | null } | null = null;
@@ -71,6 +74,7 @@ export class JoustScene {
   private costume(): void {
     if (!this.cast) return;
     this.view.dress(this.cast);
+    this.hits = this.script ? this.view.contacts(this.script) : {};
     this.queue = [];
     // Paint the frames the match will need a few at a time while the player is choosing.
     const { view } = this;
@@ -89,7 +93,7 @@ export class JoustScene {
 
   /** Back to both riders waiting, the rival giving away whatever they are giving away. */
   ready(m: JoustMatch, seedBits: number, rival: Showing = {}): void {
-    this.script = null; this.t = 0; this.opening = m.passes.length === 0; this.rival = rival; this.begin(seedBits);
+    this.script = null; this.hits = {}; this.t = 0; this.opening = m.passes.length === 0; this.rival = rival; this.begin(seedBits);
     this.expectFidget();
   }
   private expectFidget(): void {
@@ -100,6 +104,8 @@ export class JoustScene {
   /** Film the last pass of `m`. */
   play(m: JoustMatch): void {
     this.script = scriptFor(m, this.still); this.t = 0; this.begin(m.seed + m.passes.length * 101);
+    this.hits = this.view.contacts(this.script);
+    this.lit = null;
     this.expectFall(this.script);
   }
   private expectFall(s: Script): void {
@@ -109,7 +115,7 @@ export class JoustScene {
     for (let f = 0; f < 10; f++) this.queue.unshift(() => view.faller(fallen, f));
     this.queue.unshift(...(view.aftermath?.(fallen) ?? []));
   }
-  private begin(seed: number): void { this.seed = seed; this.bits.reset(seed); this.struck = false; this.hooves = 0; this.party = 0; }
+  private begin(seed: number): void { this.seed = seed; this.bits.reset(seed); this.hooves = 0; this.party = 0; }
 
   /** Cut to `then` behind a sweep of cloth. A plain cut under reduced motion. */
   cut(then: () => void): void {
@@ -144,6 +150,10 @@ export class JoustScene {
   /** Rebuild only the picture. No new pass, curtain, sound or sprite warm-up. */
   seek(ms: number): void {
     if (!this.script || this.cutting || !Number.isFinite(ms)) return;
+    // Scrubbing backwards could relight a fading flash. Ask the shared wall-clock
+    // gate again, even inside the fade. Pausing or switching views at the same
+    // time keeps the decision for the current frame.
+    if (ms < this.t) this.lit = null;
     this.wipe = null;
     this.begin(this.seed);
     this.t = 0;
@@ -151,12 +161,14 @@ export class JoustScene {
   }
 
   private advance(ms: number): void {
-    const s = this.script, before = s ? motionTime(s, this.t) : this.t;
+    const s = this.script, previous = this.t, before = s ? motionTime(s, this.t) : this.t;
     this.t += ms;
     const moved = (s ? motionTime(s, this.t) : this.t) - before;
     if (this.still) return;
     if (s) {
-      if (!this.struck && this.t >= s.contact) { this.struck = true; this.view.impact(this.bits, s); }
+      if (this.cast && previous < s.contact && this.t >= s.contact) impact(this.bits, this.hits, this.cast, 'contact');
+      const release = s.contact + s.stop;
+      if (this.cast && previous <= release && this.t > release) impact(this.bits, this.hits, this.cast, 'release');
       this.hooves += moved;
       while (this.hooves >= 34) { this.hooves -= 34; for (const side of SIDES) this.kickUp(s, side); }
       if (s.winner && motionTime(s, this.t) > s.contact + 1300) {
@@ -164,7 +176,7 @@ export class JoustScene {
         while (this.party >= 45) { this.party -= 45; this.view.party(this.bits, s, this.t, s.winner); }
       }
     }
-    this.bits.tick(moved);
+    this.bits.tick(moved, s ? Math.max(0, this.t - Math.max(previous, s.contact)) : moved);
   }
 
   private kickUp(s: Script, side: Side): void {
@@ -190,11 +202,17 @@ export class JoustScene {
 
     const since = s ? this.t - s.contact : -1, roused = s !== null && since > 0 && s.pass.outcome !== 'miss' && (since < 2200 || s.winner !== null);
     const beat = this.still ? (roused ? 1 : 0) : Math.floor(this.t / (roused ? 170 : 620)) % 2;
-    const at = (side: Side) => (s ? riderAt(s, side, this.t) : waiting(side, this.still ? 0 : this.t, side === 'right' ? this.rival : {}));
-    const lit = s && since >= 0 && since < Math.max(170, s.stop + 60) && s.pass.outcome !== 'miss';
-    this.view.paint({ ctx, w, h, ox, oy, shot: cam }, {
+    const at = (side: Side) => {
+      if (!s) return waiting(side, this.still ? 0 : this.t, side === 'right' ? this.rival : {});
+      const r = riderAt(s, side, this.t);
+      // The script already knows who falls. Keep the impact drawing seated until the hold ends.
+      return since >= 0 && since <= s.stop ? { ...r, snapped: false, jolted: false, fall: null } : r;
+    };
+    const hit = s && s.pass.outcome !== 'miss', glow = hit ? flashAt(since, this.still) : 0;
+    if (glow && this.lit === null) this.lit = pageGate(performance.now());
+    this.view.paint({ ctx, w, h, ox, oy, shot: cam, hits: this.hits, alpha: this.lit ? glow : 0 }, {
       riders: { left: at('left'), right: at('right') }, beat: beat ? 1 : 0, bits: this.bits,
-      burst: lit ? { at: s.meet, size: s.pass.outcome === 'glance' ? 9 : s.pass.outcome === 'unhorse' ? 24 : 17 } : null,
+      burst: hit && since >= -120 ? { sinceRelease: since - s.stop } : null,
     });
     out.imageSmoothingEnabled = false;
     out.drawImage(this.world, ox - wantX, oy - wantY, this.w / zoom, this.h / zoom, 0, 0, this.canvas.width, this.canvas.height);

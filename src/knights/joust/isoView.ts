@@ -2,8 +2,11 @@
 // top left to the bottom right: the player's rider comes toward us, the rival goes away.
 import { bareheaded, HELMET_SIZE, helmetFrame, helmetTurn, livery, type State } from '../../art/knights';
 import { GROUND, ISO_FALL_SIZE, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKnightFrame, type Heading } from '../../art/knights/iso';
-import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
-import { other, SIDES, type Side } from '../../match/joust';
+import { CREAM } from '../../art/knights/palette';
+import { contacts, strikePose, type Contacts } from './impact';
+import { measuredIso } from '../../art/knights/iso/sprite';
+import { ISO_LANCE } from '../../art/knights/iso/rider';
+import { SIDES, type Side } from '../../match/joust';
 import { FrameCache } from './canvas';
 import { css } from './backdrop';
 import { ISO_LANE, IsoYard } from './isoYard';
@@ -88,15 +91,12 @@ export class IsoView implements JoustView {
     }
   }
 
-  impact(bits: Particles, s: Script): void {
-    const mid = isoSpot(s.meet);
-    for (const side of SIDES) {
-      const o = s.pass.strikes[side].outcome, dir = side === 'left' ? 1 : -1, x = mid.x + dir * 24, y = mid.y - 46, c = livery(this.cast.houses[side]);
-      if (o === 'miss') continue;
-      bits.sparks(x, y, o === 'glance' ? 7 : 16);
-      if (o !== 'glance') bits.splinters(x, y, dir, [css(c.cloth[2]), css(CREAM[2]), css(CREAM[3]), css(WOOD[3]), css(WOOD[4])], o === 'shatter' ? 26 : 18, mid.y + 6);
-      if (o === 'crack') { const r = livery(this.cast.houses[other(side)]); bits.splinters(x, y, -dir, [css(r.cloth[2]), css(r.trim[2]), css(GOLD[3])], 12, mid.y + 6); }
-    }
+  contacts(s: Script): Contacts {
+    return contacts(s, this.cast, ISO_LANCE.lowered, (side, { state, frame, x }) => {
+      const { anchors } = measuredIso({ knight: this.cast.figures[side], house: this.cast.houses[side], heading: HEADING[side], state, frame });
+      const at = isoSpot(x, ISO_LANE[side]);
+      return { x: Math.round(at.x), y: Math.round(at.y), mirror: 1, anchors };
+    });
   }
 
   party(bits: Particles, s: Script, t: number, winner: Side): void {
@@ -104,25 +104,25 @@ export class IsoView implements JoustView {
     bits.confetti(at.x, at.y - 160, 380, [css(c.cloth[2]), css(c.cloth[3]), css(c.trim[3]), css(CREAM[3])], at.y);
   }
 
-  paint({ ctx, w, h, ox, oy }: Plate, { riders: { left, right }, beat, bits, burst }: Moment): void {
+  paint({ ctx, w, h, ox, oy, hits, alpha }: Plate, { riders: { left, right }, beat, bits, burst }: Moment): void {
     const mood = { beat, fell: SIDES.find((s) => (s === 'left' ? left : right).fall?.landed) ?? null };
     this.yard.behind(ctx, w, h, ox, oy, mood);
-    this.mount(ctx, 'right', right, ox, oy);
+    this.mount(ctx, 'right', right, ox, oy, burst ? strikePose(hits, 'right', burst.sinceRelease) : {});
     if (right.fall) this.body(ctx, 'right', right.fall, ox, oy);
     bits.draw(ctx, ox, oy, ['dust'], [-Infinity, 0], SLOPE);
     this.yard.tilt(ctx, ox, oy);
     bits.draw(ctx, ox, oy, ['dust'], [0, Infinity], SLOPE);
-    this.mount(ctx, 'left', left, ox, oy);
+    this.mount(ctx, 'left', left, ox, oy, burst ? strikePose(hits, 'left', burst.sinceRelease) : {});
     if (left.fall) this.body(ctx, 'left', left.fall, ox, oy);
     this.yard.front(ctx, ox, oy, mood);
     bits.draw(ctx, ox, oy, ['splinter', 'spark', 'confetti']);
-    if (burst) { const at = isoSpot(burst.at); drawBurst(ctx, ox + Math.round(at.x), oy + Math.round(at.y) - 46, burst.size); }
+    drawBurst(ctx, ox, oy, hits, alpha);
   }
 
-  private mount(ctx: CanvasRenderingContext2D, side: Side, r: RiderAt, ox: number, oy: number): void {
+  private mount(ctx: CanvasRenderingContext2D, side: Side, r: RiderAt, ox: number, oy: number, strike: Worn): void {
     const at = isoSpot(r.x, ISO_LANE[side]), x = Math.round(ox + at.x), y = Math.round(oy + at.y);
     this.shadow(ctx, x, y, 27, 8);
-    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, wornBy(r));
+    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, { ...wornBy(r), ...strike });
     ctx.drawImage(art, x - ISO_SIZE.x, y - ISO_SIZE.y);
   }
 
