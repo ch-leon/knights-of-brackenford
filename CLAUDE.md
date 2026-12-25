@@ -47,6 +47,7 @@ several usually work at once.
 | `src/knights/save/` | The house save (A3) |
 | `src/knights/joust/` | The joust as a game screen (A5) |
 | `src/knights/ui/` | House screens and the parts they share (A6) |
+| `src/knights/land/` | The plots round the village and who holds them. Moving one is `movePlot` in `src/knights/house/holdings.ts` |
 | `src/knights/village/` | Village rules: land, buildings, what knights do there |
 | `src/knights/quests/` | Quests |
 | `src/knights/people/` | Knights for hire: names, looks, traits, the hiring board |

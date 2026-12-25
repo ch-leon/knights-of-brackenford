@@ -49,7 +49,7 @@ export function rewardWords(r: RewardItem, copy: number | null = null): string {
   switch (r.kind) {
     case 'coins': return `${r.amount} crowns`;
     case 'renown': return `${r.amount} renown`;
-    case 'land': return r.amount === 1 ? '1 field' : `${r.amount} fields`;
+    case 'land': return r.amount === 1 ? '1 plot of land' : `${r.amount} plots of land`;
     case 'knight': return r.amount === 1 ? 'a new knight' : `${r.amount} new knights`;
     case 'gear': return copy === null ? r.gear.name : `${copy} more crowns, because you already have ${r.gear.name}`;
     case 'patron': return `a patron: ${r.patron}`;

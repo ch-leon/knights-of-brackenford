@@ -1,9 +1,10 @@
 // src/knights/ui/screens/village.ts — the village: where the game is played from. Building, who is about, what
 // is on this week, and Next week. The shell keeps it under every other screen, so it is not in game/screens.ts.
-import { building, GROUP_NAMES, GROUPS, STAT_IDS, STAT_NAMES, TOWN, type BuildingId } from '../../../art/knights';
+import { building, GROUP_NAMES, GROUPS, HOUSES, PLOTS, STAT_IDS, STAT_NAMES, TOWN, type BuildingId } from '../../../art/knights';
 import { el, hintScroll } from '../../../ui/dom';
 import { aboutToBreak, asSeen, canEnter, finishedIn, hasSaid, onThisWeek, SCREENS, type Desk, type Game } from '../../game';
-import { buildAt, knightIn, moveBuilding, passTime, SEASON, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
+import { buildAt, knightIn, moveBuilding, passTime, SEASON, SPOILS, sendTo, takeDown, turnOf, villageOf, weekPart } from '../../house';
+import { GROUND_WORDS, groundOf, LAND_WORDS, nextPlot, PLOT_NAMES, WHY_WORDS, type PlotId } from '../../land';
 import { textOf } from '../../tourney';
 import {
   bonusesAt, bonusesOf, BUILDABLE, checkSpot, effectWords, friendsOf, gainWords, nameOf, offerOf, openSpots, pitch, placedOf, refundFor, refusalWords, suggestSpot, TRADES, VILLAGE, visitorsOf, type Cell,
@@ -32,10 +33,10 @@ export interface VillageScreen {
   /** Another screen is over it. */
   cover(on: boolean): void;
 }
-type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | null;
+type Open = { kind: 'build' } | { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'plot'; id: PlotId } | null;
 
 export function openVillage(desk: Desk<Game>): VillageScreen {
-  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building or a knight.'), { stage } = town;
+  const start = desk.game(), town = townPicture(villageOf(start), start.house.colours, (id) => { const k = knightIn(desk.game().house, id); return k && asSeen(desk.game(), k); }, 'The village. Drag to look around, tap a building, a knight or a plot of land.'), { stage } = town;
   let pace = isCalm() ? 0 : 1, ms = 0, spare = 0, real = 0, warned = '', panel: Open = null, sureUntil = 0, drawn = '', openTiles: { id: BuildingId; moving?: number; tiles: Cell[] } | null = null;
 
   // ── The corners ──────────────────────────────────────────────────────────
@@ -78,6 +79,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
     body.scrollTop = 0; stage.cover(to ? side.offsetWidth : 0);
     const p = to?.kind === 'building' ? placedOf(villageOf(desk.game()), to.uid) : undefined;
     if (p) { const { w, h } = building(p.id); stage.reveal(p.gx + w / 2, p.gy + h / 2); }
+    if (to?.kind === 'plot') { const { gx, gy, w, h } = PLOTS[to.id]; stage.reveal(gx + w / 2, gy + h / 2); }
   }
   /** Redraws the panel only when what it says has changed, so nothing moves under a finger. */
   function fill(): void {
@@ -119,6 +121,12 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       body.replaceChildren(el('div', { class: 'kh-who' }, face(asSeen(game, k), game.house.colours, 64), el('div', {}, el('p', { text: k.order }), el('p', { class: 'kn-soft', text: doing }))),
         el('ul', { class: 'kh-mini' }, ...STAT_IDS.map((s) => el('li', {}, statIcon(s), el('span', { text: STAT_NAMES[s] }), el('b', { text: String(k.stats[s]) })))));
       foot.replaceChildren(button('More about them', () => desk.go('knights', id)).node);
+    } else if (panel?.kind === 'plot') {
+      const { id } = panel, { land } = game.house, { owner, why } = land.plots[id], ground = GROUND_WORDS[groundOf(id)], now = JSON.stringify([id, land.plots[id], nextPlot(land)]);
+      if (now === drawn) return;
+      drawn = now; heading.textContent = PLOT_NAMES[id];
+      const whose = owner === 'wild' ? [LAND_WORDS.wild, ...(nextPlot(land) === id ? [LAND_WORDS.next] : [])] : owner === 'you' ? [why ? WHY_WORDS[why] : '', ...(why === 'start' ? [] : [`Pays ${SPOILS.rent} crowns a week in rent.`])] : [LAND_WORDS.theirs(HOUSES[owner].name)];
+      body.replaceChildren(el('p', {}, toned('good', ground.name)), el('p', { text: ground.about }), ...whose.map((text) => el('p', { class: 'kn-soft', text }))); foot.replaceChildren();
     }
   }
 
@@ -171,7 +179,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
   // ── Keeping up ───────────────────────────────────────────────────────────
   const node = el('section', { class: 'kh-village', attrs: { 'aria-label': 'The village' } }, town.node, ...corners, home.node, side, placing);
   side.hidden = true; placing.hidden = true;
-  let noticed = '', covered = false;
+  let noticed = '', covered = false, shownLand: unknown = null;
   /** On the first day things turn up one at a time: Build, then the notice, then Next week. */
   const ready = (game: Game): boolean => turnOf(game.house) > 1 || built || villageOf(game).buildings.length > villageOf(start).buildings.length || real > NOTICE_MS || game.competitions.running !== null || game.competitions.finished.length > 0;
 
@@ -196,6 +204,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
       if (game.lodgers.gate.length) desk.tell('lodger');
     }
     stage.follow(villageOf(game)); stage.setWeek(house.week);
+    if (house.land !== shownLand) { shownLand = house.land; stage.setLand(Object.fromEntries(Object.entries(house.land.plots).flatMap(([id, { owner }]) => (owner === 'wild' ? [] : [[id, owner === 'you' ? house.colours : owner]])))); }
     if (panel) fill();
     stage.setHouse(house.colours, game.banner.raised);
     const g = stage.ghost;

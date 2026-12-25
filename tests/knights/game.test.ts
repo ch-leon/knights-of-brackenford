@@ -134,7 +134,7 @@ describe('the list of systems', () => {
     expect(g).toEqual(start());
     for (let i = 0; i < SEASON.weeks; i++) g = nextWeek(g);
     expect(g.house.season).toBe(2);
-    for (const bad of [{ land: -1 }, { waiting: 2 }, { patrons: { 'the uncle': 'lots' } }]) expect(checkHouse({ ...start().house, ...bad })).not.toBeNull();
+    for (const bad of [{ land: -1 }, { land: 3 }, { land: { plots: {}, away: {} } }, { waiting: 2 }, { patrons: { 'the uncle': 'lots' } }]) expect(checkHouse({ ...start().house, ...bad })).not.toBeNull();
   });
   it('starts a system fresh when an older save has never heard of it, and refuses rubbish', () => {
     const { sections } = saveOf(start()), { crier: _, ...older } = sections;

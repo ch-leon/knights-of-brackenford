@@ -4,6 +4,7 @@ import { makeRecruit, type Recruit } from '../people';
 import { diceFor } from '../quests/dice';
 import { questDef, type QuestId, type RewardItem } from '../quests';
 import { change, note, turnOf, welcome } from './house';
+import { movePlot } from './holdings';
 import { HOUSE, SPOILS } from './tuning';
 import type { HouseState } from './types';
 import { WORDS } from './words';
@@ -33,9 +34,8 @@ function winPatron(h: HouseState, who: string): HouseState {
 export function takeSpoils(h: HouseState, questId: QuestId, reward: readonly RewardItem[]): HouseState {
   let next = h;
   for (const r of reward) {
-    if (r.kind === 'land') next = note({ ...next, land: next.land + r.amount }, { what: 'news', text: WORDS.land(next.land + r.amount, (next.land + r.amount) * SPOILS.rent) });
-    else for (let i = 0; i < r.amount && r.kind !== 'coins' && r.kind !== 'renown'; i++) {
-      next = r.kind === 'knight' ? welcome(next, promisedKnight(next, questId, i)) : r.kind === 'patron' ? winPatron(next, r.patron) : next;
+    for (let i = 0; i < r.amount && r.kind !== 'coins' && r.kind !== 'renown'; i++) {
+      next = r.kind === 'land' ? movePlot(next, { from: 'wild', to: 'you', why: 'quest' }).house : r.kind === 'knight' ? welcome(next, promisedKnight(next, questId, i)) : r.kind === 'patron' ? winPatron(next, r.patron) : next;
     }
   }
   return next;
@@ -43,7 +43,6 @@ export function takeSpoils(h: HouseState, questId: QuestId, reward: readonly Rew
 
 // ── What they do after that ────────────────────────────────────────────────
 
-export const payRent = (h: HouseState): HouseState => (h.land ? change(h, { crowns: h.land * SPOILS.rent }, WORDS.rent(h.land)) : h);
 export const payGifts = (h: HouseState): HouseState => Object.entries(h.patrons).reduce((now, [who, gift]) => change(now, { crowns: gift }, WORDS.gift(who)), h);
 
 /** Anyone waiting moves in as soon as there is a bed. */

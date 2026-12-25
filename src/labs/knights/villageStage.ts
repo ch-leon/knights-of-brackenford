@@ -4,9 +4,9 @@
 // Buildings and knights are painted a few at a time between frames, so opening the tab or changing
 // house never freezes the page; until a new colour is ready the old one stays up.
 import {
-  behind, BOUNDS, BRIDGE_UP, bridgeTile, isBridge, isRough, TOWN, WATER_TILES, waterTile, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, dressed, drawOrder, figureOf, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
+  behind, BOUNDS, BRIDGE_UP, bridgeTile, isBridge, isRough, isTilled, plotAt, plotDecor, PLOT_IDS, PLOTS, tilledTile, TOWN, WATER_TILES, waterTile, building, BUILDING_IDS, buildingArt, BUNTING_PLACEMENTS, buntingArt, buntingOf, cornerOf, DECOR_PLACEMENTS, decorArt, dressed, drawOrder, figureOf, duskAt, glowOf, groundTiles, LAMP_LIT, litColours, seasonOf, FLAG_FRAMES, flagArt, groundAt, groundEdges,
   lawnVariant, livery, SAIL_FRAMES, sailsArt, SIZES, SMOKE_FRAMES, smokeArt, frameCount, STAT_ICONS, STAT_IDS, VILLAGE_H, VILLAGE_W, worldToTile,
-  type Arms, type BuildingId, type Drawn, type Figure, type Ground, type HouseId, type Livery, type Moving, type Season, type Someone, type StatId,
+  type Arms, type BuildingId, type Drawn, type Figure, type Ground, type HouseId, type Livery, type Moving, type PlotId, type Season, type Someone, type StatId,
 } from '../../art/knights';
 import type { Side } from '../../art/grounds/tiles';
 import { effectWords, footprint, gainWords, planOf, visitorsOf, type Cell, type Check, type Gains, type NewBonus, type Placed, type Village } from '../../knights/village';
@@ -40,7 +40,9 @@ interface Still extends Drawn {
 interface Picture { image: HTMLCanvasElement; glow: HTMLCanvasElement | null; art: PixelBuffer; x: number; y: number; moving: Moving[] }
 interface Pop { x: number; y: number; text: string; colour: string; stat?: StatId; age: number }
 
-export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'guest'; id: string };
+export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: string } | { kind: 'guest'; id: string } | { kind: 'plot'; id: PlotId };
+/** Plots somebody has cleared, and whose colours fly over each. The rest are wild. */
+export type Cleared = Readonly<Partial<Record<PlotId, HouseId>>>;
 /** Somebody who isn't a knight, standing about. */
 export interface Guest extends Critter { id: string; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean }
 /** A building being placed or moved: where it would go and what that would mean. */
@@ -117,7 +119,7 @@ export class VillageStage {
   private zoomStep = 0;
   private ground: HTMLCanvasElement | null = null;
   private surround: HTMLCanvasElement | null = null;
-  private tiles: { grass: HTMLCanvasElement[]; dirt: HTMLCanvasElement; path: HTMLCanvasElement; water: HTMLCanvasElement[]; bridge: HTMLCanvasElement; curb: Map<Side, HTMLCanvasElement>; fringe: Map<Side, HTMLCanvasElement> } | null = null;
+  private tiles: { grass: HTMLCanvasElement[]; dirt: HTMLCanvasElement; path: HTMLCanvasElement; tilled: HTMLCanvasElement; water: HTMLCanvasElement[]; bridge: HTMLCanvasElement; curb: Map<Side, HTMLCanvasElement>; fringe: Map<Side, HTMLCanvasElement> } | null = null;
   private readonly pictures = new Map<string, Picture>();
   private readonly outlines = new Map<string, HTMLCanvasElement>();
   private readonly small = new Map<string, { image: HTMLCanvasElement; glow: HTMLCanvasElement | null }>();
@@ -138,6 +140,7 @@ export class VillageStage {
   private colours: Livery;
   /** The colours and the banner by name. */
   private worn = '';
+  private cleared: Cleared = {};
   private week = 5;
   private season: Season = 'summer';
   private part = 0.4;
@@ -185,6 +188,11 @@ export class VillageStage {
     const season = seasonOf(week), turned = season !== this.season;
     this.week = week; this.season = season; this.arranged = null;
     if (turned) { this.tiles = null; this.small.clear(); this.repaint(); }
+  }
+  /** Clear these plots, and let the others grow over. */
+  setLand(cleared: Cleared): void {
+    if (PLOT_IDS.every((id) => cleared[id] === this.cleared[id])) return;
+    this.cleared = cleared; this.arranged = null;
   }
   /** How much of the day has gone, 0 to 1. Dusk falls near the end of it, sooner in winter. */
   setTime(part: number): void { this.part = part; }
@@ -297,23 +305,27 @@ export class VillageStage {
       if (Math.hypot(p.x - x, p.y - a.image.height / 2 - y) < reach) return { kind: 'guest', id: a.id };
     }
     const uid = pickBuilding(this.stills, x, y);
-    return uid === null ? null : { kind: 'building', uid };
+    if (uid !== null) return { kind: 'building', uid };
+    const t = worldToTile(x, y), plot = plotAt(Math.floor(t.gx), Math.floor(t.gy));
+    return plot && { kind: 'plot', id: plot };
   }
 
   // ── Painting ─────────────────────────────────────────────────────────────
   private paintGround(): void {
     if (!this.tiles) {
       const t = groundTiles(this.season), edges = (all: Map<Side, PixelBuffer>): Map<Side, HTMLCanvasElement> => new Map([...all].map(([s, b]) => [s, toCanvas(b)]));
-      this.tiles = { grass: t.grass.map(toCanvas), dirt: toCanvas(t.dirt), path: toCanvas(t.path), water: Array.from({ length: WATER_TILES }, (_, n) => toCanvas(waterTile(n, this.season))), bridge: toCanvas(bridgeTile(this.season)), curb: edges(t.curb), fringe: edges(t.fringe) };
+      this.tiles = { grass: t.grass.map(toCanvas), dirt: toCanvas(t.dirt), path: toCanvas(t.path), tilled: toCanvas(tilledTile(this.season)), water: Array.from({ length: WATER_TILES }, (_, n) => toCanvas(waterTile(n, this.season))), bridge: toCanvas(bridgeTile(this.season)), curb: edges(t.curb), fringe: edges(t.fringe) };
       this.surround = toCanvas(t.surround);
     }
-    const { grass, dirt, path, water, bridge, curb, fringe } = this.tiles, c = this.ground ?? document.createElement('canvas');
+    const { grass, dirt, path, tilled, water, bridge, curb, fringe } = this.tiles, c = this.ground ?? document.createElement('canvas');
     c.width = BOUNDS.w; c.height = BOUNDS.h;
     const ctx = c.getContext('2d')!, trodden = new Set(planOf(this.village).footpaths.map((f) => `${f.x},${f.y}`));
     const kindAt = (gx: number, gy: number): Ground => (trodden.has(`${gx},${gy}`) ? 'dirt' : groundAt(gx, gy));
     for (let gy = 0; gy < VILLAGE_H; gy++) for (let gx = 0; gx < VILLAGE_W; gx++) {
       const p = cornerOf({ gx, gy }), x = p.x + BOUNDS.originX - 32, kind = kindAt(gx, gy);
-      if (isRough(gx, gy)) continue;
+      const plot = plotAt(gx, gy), mine = plot !== null && this.cleared[plot] !== undefined;
+      if (mine && isTilled(gx, gy)) { ctx.drawImage(tilled, x, p.y); continue; }
+      if (!mine && isRough(gx, gy)) continue;
       if (isBridge(gx, gy)) { ctx.drawImage(water[gx % WATER_TILES]!, x, p.y); ctx.drawImage(bridge, x, p.y - BRIDGE_UP / 2); continue; }
       ctx.drawImage(kind === 'water' ? water[Math.floor(noise2(gx, gy, 412) * WATER_TILES)]! : kind === 'dirt' ? dirt : kind === 'cobble' ? path : grass[lawnVariant(gx, gy)], x, p.y);
       for (const s of groundEdges(gx, gy, kindAt)) ctx.drawImage((kind === 'cobble' ? curb : fringe).get(s)!, x, p.y);
@@ -355,13 +367,14 @@ export class VillageStage {
     }
     this.built = new Set(busy);
     for (const f of planOf(v).footpaths) busy.add(`${f.x},${f.y}`);
-    for (const d of DECOR_PLACEMENTS) {
-      // Building over a tree clears it; take the building away and it is back.
-      if (busy.has(`${Math.floor(d.gx)},${Math.floor(d.gy)}`)) continue;
-      const key = `${d.id}/${d.variant}/${this.house}`;
+    const { cleared } = this, isCleared = (gx: number, gy: number): boolean => { const id = plotAt(Math.floor(gx), Math.floor(gy)); return id !== null && cleared[id] !== undefined; };
+    // Building over a tree clears it; take the building away and it is back. The same goes for land.
+    const wild = DECOR_PLACEMENTS.filter((d) => !busy.has(`${Math.floor(d.gx)},${Math.floor(d.gy)}`) && !isCleared(d.gx, d.gy)).map((d) => ({ ...d, of: this.house }));
+    for (const d of [...wild, ...PLOT_IDS.flatMap((id) => { const of = cleared[id]; return of ? plotDecor(id).map((p) => ({ ...p, of })) : []; })]) {
+      const key = `${d.id}/${d.variant}/${d.of}`;
       let pic = this.small.get(key);
       if (!pic) {
-        const { buf } = decorArt(d.id, c, d.variant, this.season), glow = d.id === 'lamp' ? glowOf(buf, LAMP_LIT) : null;
+        const { buf } = decorArt(d.id, d.of === this.house ? c : livery(d.of), d.variant, this.season), glow = d.id === 'lamp' ? glowOf(buf, LAMP_LIT) : null;
         this.small.set(key, pic = { image: toCanvas(buf), glow: glow && toCanvas(glow) });
       }
       const o = gridToScreen(d.gx, d.gy), left = o.x - 32, top = o.y - 64;
@@ -412,6 +425,7 @@ export class VillageStage {
     const n = this.surround.width, wrap = (v: number): number => ((v % n) + n) % n;
     for (let y = -wrap(o.y); y < h; y += n) for (let x = -wrap(o.x); x < w; x += n) ctx.drawImage(this.surround, x, y);
     ctx.drawImage(this.ground, -BOUNDS.originX - o.x, -o.y);
+    if (this.selected?.kind === 'plot') this.rim(ctx, PLOTS[this.selected.id], GOLD, o);
     if (g) for (const t of g.open) this.stamp(ctx, this.stamps.open, t.x, t.y, o);
 
     const pip = this.cast.actors.find((a) => a.id === 'pip');
@@ -454,8 +468,8 @@ export class VillageStage {
   }
 
   /** A bright line round a footprint, in the ground's own two-to-one steps. */
-  private rim(ctx: CanvasRenderingContext2D, p: { id: BuildingId; gx: number; gy: number }, colour: string, o: { x: number; y: number }): void {
-    const { w, h } = building(p.id), t = gridToScreen(p.gx, p.gy), x = t.x - o.x, y = t.y - o.y, wide = w * 32, deep = h * 32;
+  private rim(ctx: CanvasRenderingContext2D, p: { gx: number; gy: number; w: number; h: number }, colour: string, o: { x: number; y: number }): void {
+    const { w, h } = p, t = gridToScreen(p.gx, p.gy), x = t.x - o.x, y = t.y - o.y, wide = w * 32, deep = h * 32;
     ctx.fillStyle = colour;
     for (let i = 0; i < wide; i += 2) { ctx.fillRect(x + i, y + i / 2, 2, 2); ctx.fillRect(x - deep + i, y + deep / 2 + i / 2 - 1, 2, 2); }
     for (let i = 0; i < deep; i += 2) { ctx.fillRect(x - i - 2, y + i / 2, 2, 2); ctx.fillRect(x + wide - i - 2, y + wide / 2 + i / 2 - 1, 2, 2); }
@@ -463,11 +477,11 @@ export class VillageStage {
 
   private drawGhost(ctx: CanvasRenderingContext2D, g: Ghost, o: { x: number; y: number }): void {
     const friends = new Set(g.bonuses.flatMap((b) => [b.to, b.from]));
-    for (const p of this.village.buildings) if (friends.has(p.uid) && p.uid !== g.moving) { for (const t of footprint(p)) this.stamp(ctx, this.stamps.friend, t.x, t.y, o); this.rim(ctx, p, '#ffd84f', o); }
+    for (const p of this.village.buildings) if (friends.has(p.uid) && p.uid !== g.moving) { for (const t of footprint(p)) this.stamp(ctx, this.stamps.friend, t.x, t.y, o); this.rim(ctx, { gx: p.gx, gy: p.gy, w: building(p.id).w, h: building(p.id).h }, '#ffd84f', o); }
     const pic = this.pictureOf(g.id), at = cornerOf(g), ok = g.check.ok;
     if (pic) { ctx.globalAlpha = ok ? 1 : 0.65; ctx.drawImage(pic.image, at.x - pic.x - o.x, at.y - pic.y - o.y); ctx.globalAlpha = 1; }
     for (const t of footprint(g)) this.stamp(ctx, ok ? this.stamps.good : this.stamps.bad, t.x, t.y, o);
-    this.rim(ctx, g, ok ? '#b6ff8f' : '#ff6a5a', o);
+    this.rim(ctx, { gx: g.gx, gy: g.gy, w: building(g.id).w, h: building(g.id).h }, ok ? '#b6ff8f' : '#ff6a5a', o);
   }
 
   /** Which still something small standing on the map goes straight after. */
