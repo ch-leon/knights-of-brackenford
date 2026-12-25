@@ -20,5 +20,7 @@ export function checkArmoury(v: unknown): string | null {
   if (!isRecord(v)) return 'not an object';
   if (!Array.isArray(v.things) || !v.things.every(isThing)) return 'something in the armoury makes no sense';
   if (new Set(v.things.map((t) => (t as { id: string }).id)).size < v.things.length) return 'one thing is in there twice';
+  if (v.fletching !== undefined && !count(v.fletching)) return 'the fletcher has lost count';
+  if (v.dealt !== undefined && !(isRecord(v.dealt) && count(v.dealt.visit) && Array.isArray(v.dealt.bought))) return 'the horse dealer makes no sense';
   return isStep(v.lances) && count(v.next) && isRecord(v.wearing) && Object.values(v.wearing).every(isRecord) ? null : 'nobody knows who was wearing what';
 }

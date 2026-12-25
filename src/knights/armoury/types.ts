@@ -66,10 +66,14 @@ export interface Armoury {
   things: readonly Thing[];
   /** How good the house's lances are: the fletcher does them all at once. */
   lances: Step;
+  /** The fletcher is making them a step better, ready from this turn. Until then everybody has the ones they had. */
+  fletching?: number;
   /** What each knight last had on, by knight. It's what they put on again unless somebody says otherwise. */
   wearing: Readonly<Record<string, Wearing>>;
   /** For the next thing's id. */
   next: number;
+  /** The dealer's last visit that you looked at, by the turn he came, and which of his horses you bought. */
+  dealt?: { visit: number; bought: readonly string[] };
 }
 
 /** One line of what an event cost. */
