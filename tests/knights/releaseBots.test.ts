@@ -1,6 +1,7 @@
 // The bots that measure Release 1: the three ways to run a house play as they say they do, and the figures
 // count what they claim to. The figures themselves are in docs/knights/balance.md.
 import { describe, expect, it } from 'vitest';
+import { clearGearComparisons } from '../../src/knights/armoury';
 import { newGame } from '../../src/knights/game';
 import { change } from '../../src/knights/house';
 import { formerIn, grow, knightsAwarded, PLANS, play, rides, type Career, type Rode } from './gameBots';
@@ -160,7 +161,10 @@ describe('matched land trials', () => {
 
 it('keeps the same ledger after another house has considered the same equipment', () => {
   const seed = seedOf(4);
+  clearGearComparisons();
   const fresh = play(seed, 1, PLANS.neglects).seasons[0]!;
+  // Do not let the reference run prime the comparisons for the warm-up.
+  clearGearComparisons();
   play(seed, 1, PLANS.sensible, (g) => ({ ...g, house: { ...g.house, crowns: 60, owed: 172 } }));
   const repeated = play(seed, 1, PLANS.neglects).seasons[0]!;
   expect(repeated.ledger).toEqual(fresh.ledger);
