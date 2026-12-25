@@ -2,7 +2,7 @@
 // one. The rules are in src/knights/tourney/tent.ts. This only shows a `Tent` and says what was tapped.
 import { HOUSES, type HouseId } from '../../art/knights/palette';
 import { el } from '../../ui/dom';
-import { kitWords, KIND_TEXT, pieceName } from '../armoury';
+import { isFind, kitWords, pieceName, textOf } from '../armoury';
 import type { Kit } from '../../match/joust';
 import { pointless, TENT_JOBS, type Tent, type TentJob, type Wear } from '../tourney';
 import { button, screen, toned, type Button } from './parts';
@@ -29,7 +29,7 @@ const JOBS: Readonly<Record<TentJob, { label(t: Tent): string; note(t: Tent): st
   mend: { label: () => 'Mend the shield', note: () => 'Good as new, if you like nails' },
   rest: { label: () => 'Rest the horse', note: () => 'Fresh again, and one scrape on a spur breaks the lance' },
   calm: { label: () => 'Calm the knight', note: (t) => `Being out-called bothers ${t.knight.name} less, once` },
-  swap: { label: ({ bag }) => (bag ? `Swap to the ${lower(pieceName(bag.slot, bag.piece))}` : 'Swap the spare'), note: ({ bag }) => (bag ? (KIND_TEXT[bag.slot] as Readonly<Record<string, { about: string }>>)[bag.piece.kind]!.about : '') },
+  swap: { label: ({ bag }) => (bag ? `Swap to the ${lower(pieceName(bag.slot, bag.piece))}` : 'Swap the spare'), note: ({ bag }) => (bag ? textOf({ slot: bag.slot, kind: bag.piece.kind, step: bag.piece.step, ...(isFind(bag.piece.find) ? { find: bag.piece.find } : {}) }).about : '') },
   spy: { label: (t) => spy(t.knight.name), note: (t) => `${t.rival.name}'s first tell will be the truth` },
 };
 

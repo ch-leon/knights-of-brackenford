@@ -35,10 +35,12 @@ export function improve(a: Armoury, what: string, turn: number): Deal {
   return { armoury: change(a, what, (t) => ({ ...t, step: next.step, paid: t.paid + next.crowns, away: { why: 'upgrading', until: turn + next.weeks } })), crowns: next.crowns };
 }
 
-/** Hand it to the smith. It is back next week. */
+/** How many weeks mending takes. The smith won't touch a find: it goes to somebody two valleys over who knows about these things. */
+export const mendTakes = ({ find }: Pick<Thing, 'find'>): number => (find ? T.findWeeks : 1);
+/** Hand it to the smith. */
 export function mend(a: Armoury, id: string, turn: number): Deal {
   const { mend: crowns = 0 } = find(a, id);
-  return { armoury: change(a, id, ({ mend: _, ...t }) => ({ ...t, away: { why: 'mending', until: turn + 1 } })), crowns };
+  return { armoury: change(a, id, ({ mend: _, first: __, ...t }) => ({ ...t, away: { why: 'mending', until: turn + mendTakes(t) } })), crowns };
 }
 
 /** What somebody would give you for it: half of what went in, less for a horse who has been about a while, and less what it needs doing to it. */
@@ -56,8 +58,8 @@ export function workDone(a: Armoury, turn: number): Armoury {
   return back ? { ...a, things } : a;
 }
 
-/** What waits for the smith, in the order he will get to it if nobody tells him otherwise: whatever was used last goes first. */
-export const mendQueue = (a: Armoury): Thing[] => a.things.filter((t) => t.mend).sort((x, y) => (y.used ?? 0) - (x.used ?? 0));
+/** What waits for the smith, in the order he will get to it whatever you said, and then whatever was used last. */
+export const mendQueue = (a: Armoury): Thing[] => a.things.filter((t) => t.mend).sort((x, y) => Number(y.first ?? false) - Number(x.first ?? false) || (y.used ?? 0) - (x.used ?? 0));
 
 /** Which of the buildings that matter to an armoury a house has. */
 export interface Yard { stables: boolean; armoury: boolean; smithy: boolean; fletcher: boolean }

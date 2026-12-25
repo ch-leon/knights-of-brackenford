@@ -1,6 +1,7 @@
 // src/knights/armoury/content.ts — every kind of thing there is, and what is said about each. The joust's own kinds and what they do are in src/match/joust/kitTuning.ts.
 import type { KindOf, Slot, Step } from '../../match/joust';
-import type { Kinds } from './types';
+import { FINDS } from './finds';
+import type { Kinds, Thing } from './types';
 
 /** For fighting on foot. The pole and the net come with the events that use them. */
 export const FOOT_KINDS = ['sword', 'axe', 'spear', 'mace', 'pole', 'net'] as const;
@@ -13,7 +14,7 @@ export type PartKind = (typeof PART_KINDS)[number];
 export const STEP_NAMES: Readonly<Record<Step, string>> = { 0: 'Plain', 1: 'Fine', 2: 'Master' };
 
 export interface KindText { name: string; /** What it's good at and what it costs you. The player chooses by this, so it has to be true. */ about: string }
-type Texts = { readonly [S in keyof Kinds]: Readonly<Record<Kinds[S], KindText>> } & { readonly lance: Readonly<Record<KindOf<'lance'>, KindText>> };
+type Texts = { readonly [S in Exclude<keyof Kinds, 'treasure'>]: Readonly<Record<Kinds[S], KindText>> } & { readonly lance: Readonly<Record<KindOf<'lance'>, KindText>> };
 
 export const KIND_TEXT: Texts = {
   horse: {
@@ -61,6 +62,12 @@ export const KIND_TEXT: Texts = {
     axle: { name: 'Wide axle', about: 'Keeps all of it the right way up.' },
   },
 };
+
+/** What to say about one thing. A find speaks for itself, and says more the better it is made. */
+export function textOf({ slot, kind, step, find }: { slot: Thing['slot'] | 'lance'; kind: string; step?: Step | undefined; find?: Thing['find'] }): KindText {
+  if (find) { const { name, about } = FINDS[find]; return { name, about: about(step ?? 0) }; }
+  return (KIND_TEXT as Readonly<Record<string, Readonly<Record<string, KindText>>>>)[slot]![kind]!;
+}
 
 /**
  * Said the moment a thing decides a pass, under whoever brought it: what it did for them, and what it did to them.

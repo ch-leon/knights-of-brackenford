@@ -133,7 +133,10 @@ export function enterCompetition(game: Game, offerId: string, ids: readonly stri
   const sent = send(house, ids, { kind: 'competition', id: offer.id, title });
   if (!sent.ok) return sent;
   const paid = spend(sent.house, entry.fee, `Entry: ${title}`);
-  return paid.ok ? { ok: true, game: with_(sentOut(game, offer, ids, asked), paid.house, { running: entry.competition }) } : paid;
+  if (!paid.ok) return paid;
+  // Somebody at home may mind what they ride out in, so the house is whatever that leaves.
+  const out = sentOut({ ...game, house: paid.house }, offer, ids, asked);
+  return { ok: true, game: with_(out, out.house, { running: entry.competition }) };
 }
 
 /** The odds for these knights, or null if they can't enter. The rivals are in what you would expect of them, not what they will bring. */

@@ -310,14 +310,15 @@ describe('quests in the house', () => {
 });
 
 describe('what quests bring home', () => {
-  const take = (h: HouseState, id: QuestId, leader = 'torra'): HouseState => deepFreeze(takeSpoils(h, id, rewardFor(id), leader));
+  const take = (h: HouseState, id: QuestId): HouseState => deepFreeze(takeSpoils(h, id, rewardFor(id)));
   const full = (): HouseState => makeHousehold(makeRng(3), 8).reduce((h, r) => ok(hire(h, r)), { ...start(), crowns: 99999 });
 
   it('leaves no quest promising something the house does nothing with', () => {
     for (const id of QUEST_IDS) for (const r of rewardFor(id)) {
-      if (r.kind === 'coins' || r.kind === 'renown') continue;
-      const before = start(), after = deepFreeze(takeSpoils(before, id, [r], 'torra')), stats = (h: HouseState): number => h.knights.reduce((n, k) => n + points(h, k.id), 0);
-      const did = { land: after.land - before.land, knight: after.knights.length - 4, patron: Object.keys(after.patrons).length, gear: (stats(after) - stats(before)) / SPOILS.gear };
+      // What is found goes in the armoury, and finds.test.ts looks there.
+      if (r.kind === 'coins' || r.kind === 'renown' || r.kind === 'gear') continue;
+      const before = start(), after = deepFreeze(takeSpoils(before, id, [r]));
+      const did = { land: after.land - before.land, knight: after.knights.length - 4, patron: Object.keys(after.patrons).length };
       expect(did[r.kind], `${id} ${r.kind}`).toBe(r.amount);
       expect(after.diary.lines.length, id).toBeGreaterThan(0);
     }
@@ -381,13 +382,9 @@ describe('what quests bring home', () => {
     expect(weeks(h, 12).crowns).toBe(weeks(base, 12).crowns + 3 * SPOILS.gift);
   });
 
-  it('gives a find to whoever led, past their ceiling but never past 99', () => {
-    const was = knightIn(start(), 'torra')!, k = knightIn(take(start(), 'toe'), 'torra')!;
-    expect([k.stats.piety, k.ceilings.piety]).toEqual([was.stats.piety + SPOILS.gear, was.ceilings.piety + SPOILS.gear]);
-    expect(k.finds).toEqual([QUESTS.toe.gear]);
-    let h = start();
-    for (let i = 0; i < 40; i++) h = take(h, 'toe');
-    expect(knightIn(h, 'torra')!.stats.piety).toBe(99);
+  it('gives nobody any points for a find', () => {
+    const h = start();
+    for (const id of QUEST_IDS) { const after = take(h, id); for (const k of h.knights) expect(knightIn(after, k.id)).toMatchObject({ stats: k.stats, ceilings: k.ceilings }); }
   });
 
   it('survives being saved as text', () => {
@@ -417,7 +414,6 @@ describe('the money, over whole careers', () => {
     const busy = careers('questing', 3), owing = busy.reduce((n, c) => n + c.owing, 0) / (SEEDS * 3 * 12);
     expect(owing).toBeLessThan(0.08);
     expect(busy.reduce((n, c) => n + c.house.land, 0)).toBeGreaterThan(0);
-    expect(busy.reduce((n, c) => n + c.house.knights.reduce((m, k) => m + (k.finds?.length ?? 0), 0), 0)).toBeGreaterThan(SEEDS);
     expect(middle(busy.map((c) => c.seasons[2]!.crowns / c.seasons[2]!.bill))).toBeLessThan(18);
   }, 60_000);
 

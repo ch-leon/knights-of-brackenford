@@ -59,7 +59,10 @@ First guesses, all in `tuning.ts`, for the bots to correct once something reads 
 | `followed` | They left to follow somebody, because you let them | −2 |
 | `horseDied` (scar) | A [horse](armoury.md#horses-as-animals) they knew died under one of your riders. `about` is its name | −2 |
 | `horseRisked` (scar) | The same, and you had sent it out Tired or old | −3 |
-| `rivalHorse` (scar) | A rival's horse died against your rider, and their house remembers. Waits for rivals to own horses | −3 |
+| `horseGiven` | You sent somebody else, in `other`, out on a [horse they know](armoury.md#knights-who-mind) or were promised. `about` is its name | −1 |
+| `horseSold` (scar) | You sold a horse they know. `about` is its name | −3 |
+| `worseGear` | They went to a competition in much worse than a rival of theirs, in `other` | −1 |
+| `rivalHorse` (scar) | A rival's horse died against your rider, and their house remembers | −3 |
 | `sold` (scar) | You sold them to a neighbour who wrote | −3 |
 
 - **Being left out counts when you sent nobody,** unless the house couldn't have entered. A knight who was hurt, away, Tired,

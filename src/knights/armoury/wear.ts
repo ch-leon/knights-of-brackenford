@@ -19,14 +19,16 @@ const rodeIn = (c: Competition, id: string): Rode[] => c.bouts.flatMap((b, i) =>
 function fates(a: Armoury, c: Competition, id: string): Fate[] {
   const { name } = c.entrants.find((e) => e.id === id)!, rode = rodeIn(c, id), out: Fate[] = [];
   /** Each of the house's things they had on there, with the jousts it was in. */
-  const on = (slot: 'horse' | 'armour' | 'shield' | 'saddle'): { thing: Thing; tolls: Rode[] }[] =>
+  const on = (slot: 'horse' | 'armour' | 'shield' | 'saddle' | 'treasure'): { thing: Thing; tolls: Rode[] }[] =>
     [...new Set(rode.map((b) => b.kit[slot]?.id))].flatMap((was) => { const thing = thingIn(a, was); return thing ? [{ thing, tolls: rode.filter((b) => b.kit[slot]?.id === was) }] : []; });
   const cost = (what: Cost['what'], thing: Thing, crowns: number, lost = false): Cost => ({ what, rider: name, thing: nameOf(thing), crowns, ...(lost ? { lost: true as const } : {}) });
   for (const { thing } of on('horse')) out.push({ thing });
   for (const { thing: shield, tolls } of on('shield')) {
     // A crack that the squire saw to in the tent has been seen to.
     const split = tolls.some((b) => b.toll![id]!.split), cracked = (tolls[tolls.length - 1]?.worn?.[id]?.cracks ?? 0) > 0;
-    if (split) out.push(shield.step ? { thing: shield, broke: 'dropped', mend: T.mend.split, cost: cost('split', shield, T.mend.split) } : { thing: shield, broke: 'lost', cost: cost('split', shield, 0, true) });
+    // A find is never lost for good, however many pieces it is in.
+    if (split && shield.find && !shield.step) out.push({ thing: shield, broke: 'damaged', mend: T.mend.split, cost: cost('cracked', shield, T.mend.split) });
+    else if (split) out.push(shield.step ? { thing: shield, broke: 'dropped', mend: T.mend.split, cost: cost('split', shield, T.mend.split) } : { thing: shield, broke: 'lost', cost: cost('split', shield, 0, true) });
     else out.push(cracked ? { thing: shield, broke: 'damaged', mend: T.mend.cracked, cost: cost('cracked', shield, T.mend.cracked) } : { thing: shield });
   }
   for (const { thing: saddle, tolls } of on('saddle')) out.push(saddle.kind === 'high' && tolls.some((b) => b.toll![id]!.held) ? { thing: saddle, broke: 'damaged', mend: T.mend.saddle, cost: cost('saddle', saddle, T.mend.saddle) } : { thing: saddle });
@@ -34,6 +36,8 @@ function fates(a: Armoury, c: Competition, id: string): Fate[] {
     const crowns = (T.mend.armour as Readonly<Record<string, number>>)[armour.kind]!;
     out.push(crowns && tolls.some((b) => b.toll![id]!.dented) ? { thing: armour, broke: 'damaged', mend: crowns, cost: cost('dented', armour, crowns) } : { thing: armour });
   }
+  // Whatever they carry for luck is under them when they land.
+  for (const { thing: luck, tolls } of on('treasure')) out.push(tolls.some((b) => b.fallen === id) ? { thing: luck, broke: 'damaged', mend: T.mend.treasure, cost: cost('treasure', luck, T.mend.treasure) } : { thing: luck });
   return out;
 }
 
@@ -72,6 +76,7 @@ const COSTS: Readonly<Record<Cost['what'], (x: Cost) => string>> = {
   cracked: ({ rider, thing }) => `${rider} cracked the ${lower(thing)}`,
   split: ({ rider, thing, lost }) => (lost ? `${rider}’s ${lower(thing)} is firewood` : `${rider} split the ${lower(thing)}. It won’t be as good again`),
   saddle: ({ rider, thing }) => `The ${lower(thing)} kept ${rider} on, and paid for it`,
+  treasure: ({ rider, thing }) => `${rider} landed on the ${lower(thing)}`,
   dented: ({ rider, thing }) => `${rider} dented the ${lower(thing)}`,
 };
 const lower = (s: string): string => s.charAt(0).toLowerCase() + s.slice(1);

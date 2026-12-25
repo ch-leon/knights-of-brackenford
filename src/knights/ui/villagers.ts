@@ -12,5 +12,6 @@ export const VILLAGER_LOOKS: Readonly<Record<VillagerId, Figure>> = {
   maud: person({ skin: 'rosy', hair: 'bun', hairColour: 'white', beard: 'none', expression: 'sleepy', iris: 'blue', headgear: 'none', lined: true }, { build: 'compact' }),
   agnes: person({ skin: 'deep', hair: 'crop', hairColour: 'black', beard: 'none', expression: 'stern', iris: 'brown', headgear: 'coif' }, { emblem: 'cross' }),
   quill: person({ skin: 'pale', hair: 'curls', hairColour: 'chestnut', beard: 'moustache', expression: 'wry', iris: 'green', headgear: 'none' }, { build: 'nimble', emblem: 'star' }),
+  wat: person({ skin: 'brown', hair: 'crop', hairColour: 'black', beard: 'full', expression: 'wry', iris: 'brown', headgear: 'none' }, { build: 'heavy', emblem: 'star' }),
   joan: person({ skin: 'olive', hair: 'braids', hairColour: 'brown', beard: 'none', expression: 'bright', iris: 'amber', headgear: 'wrap' }, { emblem: 'pie' }),
 };

@@ -63,7 +63,7 @@ export const STORY_QUESTS = {
     why: { speed: 'The trail is fresh, and so is the egg.', archery: 'Whoever took it has gone up a tree. A very tall tree.' },
     success: '{party} followed the trail to a magpie nest as big as a cart, and came down with the egg, the hat and most of the abbey\'s spoons. It hatched on the way home, in the hat. The shell makes a fine shield.',
     failure: '{party} got to the nest first, which is a bad place to be when a griffin gets there second. They came home pecked all over. The griffin has its egg back, and nobody has the hat.',
-    gear: { name: 'the eggshell shield', like: 'shield' },
+    gear: { name: 'the eggshell shield', like: 'shield', find: 'eggshell' },
   },
   griffinHats: {
     kind: 'search', source: 'villager', title: 'The griffin has a taste for hats',
@@ -71,7 +71,7 @@ export const STORY_QUESTS = {
     why: { speed: 'It can take a hat at full gallop. Your gallop.', archery: 'A hat on a line makes good bait, if you can cast it.' },
     success: '{party} rode up Cold Tor in the tallest hats in the village, lost them at once, and followed the griffin to its hoard. Everyone has a hat again. One is solid steel, and nobody will say whose it is.',
     failure: '{party} wore tall hats as bait, and it worked. The griffin carried them quite a way up before it had sorted the hats from the knights. They landed in a gorse bush. It kept the hats.',
-    gear: { name: 'the hat nobody will own up to', like: 'helm' },
+    gear: { name: 'the hat nobody will own up to', like: 'helm', find: 'hat' },
   },
   griffinGone: {
     kind: 'search', source: 'event', title: 'Nobody has been robbed in days',
@@ -79,7 +79,7 @@ export const STORY_QUESTS = {
     why: { speed: 'It went north, and there\'s a lot of north.', piety: 'It won\'t come for a shout. It might for an apology.' },
     success: '{party} found it three valleys away, sulking on a weathercock, and said sorry for everyone. It let them think they were leading it home. There is a claw on the doorstep, which means it likes you.',
     failure: '{party} found it on a weathercock and said all the right things. Then the wind changed. They came down with the weathercock and some of the roof. The griffin made its own way home, for lunch.',
-    gear: { name: 'the griffin-claw lance', like: 'lance' },
+    gear: { name: 'the griffin’s claw', like: 'lance', find: 'claw' },
   },
 
   // ── The Grey Lady, after "Two hundred years late" ─────────────────────────

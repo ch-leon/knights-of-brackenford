@@ -29,9 +29,13 @@ export interface Piece<S extends Slot = Slot> {
   tired?: true;
   /** Horses only: it knows this rider, so whatever it is bad at matters less. */
   known?: true;
+  /** A shield somebody found on a quest. The odd thing it does is an effect like any other, so nothing in here asks. */
+  find?: string;
 }
+/** Something odd that somebody found, carried for luck. All it does is an effect (effects.ts), so the odds never look at it. */
+export interface Treasure { find: string; step?: Step; id?: string }
 /** What one rider rides with. A slot left out does nothing for them, good or bad. */
-export type Kit = { readonly [S in Slot]?: Readonly<Piece<S>> };
+export type Kit = { readonly [S in Slot]?: Readonly<Piece<S>> } & { readonly treasure?: Readonly<Treasure> };
 
 const NOTHING: GearKnobs = {}, ALSO = G.also as Partial<Record<Slot, Record<string, GearKnobs>>>;
 /** Knobs that multiply. For `seat` and `tire` less is better; what a lance does to its strikes is better for being more. */

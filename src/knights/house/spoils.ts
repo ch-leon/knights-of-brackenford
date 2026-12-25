@@ -1,12 +1,11 @@
-// src/knights/house/spoils.ts — what quests bring home besides crowns and renown: new knights, land, patrons
-// and gear. Each does something the moment it arrives, so a quest never promises what the house can't use.
-import type { StatId } from '../../art/knights/roster';
+// src/knights/house/spoils.ts — what quests bring home besides crowns and renown: new knights, land and
+// patrons. Each does something the moment it arrives, so a quest never promises what the house can't use.
 import { makeRecruit, type Recruit } from '../people';
 import { diceFor } from '../quests/dice';
-import { questDef, type GearFind, type QuestId, type RewardItem } from '../quests';
-import { change, knightIn, note, turnOf, welcome } from './house';
+import { questDef, type QuestId, type RewardItem } from '../quests';
+import { change, note, turnOf, welcome } from './house';
 import { HOUSE, SPOILS } from './tuning';
-import type { HouseKnight, HouseState } from './types';
+import type { HouseState } from './types';
 import { WORDS } from './words';
 
 /** Who a quest sends to the door. The quest says what they are called and where they come from; the dice do the rest. */
@@ -25,28 +24,18 @@ export function promisedKnight(h: HouseState, questId: QuestId, which = 0): Recr
   throw new Error(`Nobody new to be found for ${questId}`);
 }
 
-/** The knight who led keeps it, and is better for it from that day on. */
-function keepFind(h: HouseState, leaderId: string | undefined, gear: GearFind): HouseState {
-  const k = leaderId === undefined ? undefined : knightIn(h, leaderId), stat: StatId = SPOILS.gearStat[gear.like];
-  if (!k) return h;
-  const more = <T extends HouseKnight['stats']>(of: T): T => ({ ...of, [stat]: Math.min(99, of[stat] + SPOILS.gear) });
-  const better: HouseKnight = { ...k, stats: more(k.stats), ceilings: more(k.ceilings), finds: [...(k.finds ?? []), gear] }, points = better.stats[stat] - k.stats[stat];
-  const next = note({ ...h, knights: h.knights.map((o) => (o === k ? better : o)) }, { what: 'news', knightId: k.id, text: WORDS.found(k.name, gear.name) });
-  return points ? note(next, { what: 'stat', knightId: k.id, stat, points, text: WORDS.stat(k.name, stat, points, gear.name) }) : next;
-}
-
 function winPatron(h: HouseState, who: string): HouseState {
   const before = h.patrons[who] ?? 0, gift = before + SPOILS.gift;
   return note({ ...h, patrons: { ...h.patrons, [who]: gift } }, { what: 'news', text: (before ? WORDS.patronAgain : WORDS.patron)(who, gift) });
 }
 
-/** Hand the house everything on a quest's reward list except crowns and renown, which are paid with the story. */
-export function takeSpoils(h: HouseState, questId: QuestId, reward: readonly RewardItem[], leaderId?: string): HouseState {
+/** Hand the house everything on a quest's reward list except crowns and renown, which are paid with the story, and what goes in the armoury (src/knights/game/finds.ts). */
+export function takeSpoils(h: HouseState, questId: QuestId, reward: readonly RewardItem[]): HouseState {
   let next = h;
   for (const r of reward) {
     if (r.kind === 'land') next = note({ ...next, land: next.land + r.amount }, { what: 'news', text: WORDS.land(next.land + r.amount, (next.land + r.amount) * SPOILS.rent) });
     else for (let i = 0; i < r.amount && r.kind !== 'coins' && r.kind !== 'renown'; i++) {
-      next = r.kind === 'knight' ? welcome(next, promisedKnight(next, questId, i)) : r.kind === 'gear' ? keepFind(next, leaderId, r.gear) : winPatron(next, r.patron);
+      next = r.kind === 'knight' ? welcome(next, promisedKnight(next, questId, i)) : r.kind === 'patron' ? winPatron(next, r.patron) : next;
     }
   }
   return next;

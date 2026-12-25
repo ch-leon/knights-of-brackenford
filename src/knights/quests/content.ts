@@ -36,7 +36,7 @@ const quests = {
     why: { speed: 'It has wings and you have a horse.', archery: 'A net on an arrow only works if the arrow gets there.' },
     success: '{party} followed a trail of worried sheep up Cold Tor and got a net over the griffin at the second try. The hat is back with the miller. The griffin followed them home and has been told it can\'t stay.',
     failure: '{party} cornered the griffin on Cold Tor. The griffin saw it the other way round. They limped home covered in scratches, and the miller has been advised to buy a new hat.',
-    gear: { name: 'a griffin-feather helm', like: 'helm' },
+    gear: { name: 'the griffin-feather helm', like: 'helm', find: 'helm' },
   },
   heir: {
     kind: 'search', source: 'liege', title: 'The heir is missing again',
@@ -44,7 +44,7 @@ const quests = {
     why: { speed: 'The heir has a good head start and a better horse.', piety: 'Innkeepers only talk to an honest face.' },
     success: '{party} found the heir two valleys over, working in a bakery and quite good at it. A deal was struck. Lord Pellam gets his heir back on weekdays, and buns.',
     failure: '{party} tried every inn between here and the coast. A disagreement over the last bill involved a staircase. The heir wandered home alone and asked where everyone was.',
-    gear: { name: 'Lord Pellam\'s second-best sword', like: 'sword' },
+    gear: { name: 'Lord Pellam\'s second-best sword', like: 'sword', find: 'sword' },
   },
   toe: {
     kind: 'search', source: 'villager', title: 'The toe of Saint Odd',
@@ -52,7 +52,7 @@ const quests = {
     why: { piety: 'You\'ll know the real toe when you feel it. Apparently.', speed: 'A pedlar left in a hurry, and so should you.' },
     success: '{party} caught up with a pedlar carrying twelve toes and picked the right one first go. The monks wept. The pedlar has been asked to think about his life.',
     failure: '{party} chased the pedlar into a bog, which the pedlar knew well and they did not. They came home with a twisted knee and a shocking cold. The toe is still at large.',
-    gear: { name: 'Saint Odd\'s spare chalice', like: 'chalice' },
+    gear: { name: 'Saint Odd\'s spare chalice', like: 'chalice', find: 'chalice' },
   },
   well: {
     kind: 'search', source: 'villager', title: 'The well that answers back',
@@ -60,7 +60,7 @@ const quests = {
     why: { piety: 'It fibs to anyone who sounds nervous.', defense: 'It\'s a long way down and the bucket is small.' },
     success: 'At the bottom {party} found an enchanted key with strong opinions and nobody to share them with. It lives at the keep now. The steward has moved rooms.',
     failure: 'The well told {party} the rope was fine. The rope was not fine. They are out, bandaged, and no longer taking its advice.',
-    gear: { name: 'the opinionated key', like: 'key' },
+    gear: { name: 'the opinionated key', like: 'key', find: 'key' },
   },
   cheese: {
     kind: 'search', source: 'event', title: 'The map in the cheese',
@@ -68,7 +68,7 @@ const quests = {
     why: { speed: 'The whole village has seen the map. It\'s a race.', archery: 'The X is tiny. It wants a sharp eye.' },
     success: '{party} worked out that the map was upside down about a mile before everyone else did. Under the X: some coins, a fine shield, and a note saying "well done".',
     failure: '{party} dug eleven holes, then walked home in the dark and found nine of them again. The map was upside down. The cheese was excellent.',
-    gear: { name: 'the shield under the X', like: 'shield' },
+    gear: { name: 'the shield under the X', like: 'shield', find: 'crossed' },
   },
   lute: {
     kind: 'search', source: 'event', title: 'The lute that won\'t stop',
@@ -76,7 +76,7 @@ const quests = {
     why: { speed: 'It keeps moving. So does the mist.', piety: 'Enchanted things behave for the pure of heart.' },
     success: '{party} followed the love songs into the mist and sang back, badly, until the lute gave up. The stable boy is asleep. The fair threw in a horn that only plays when asked.',
     failure: '{party} followed the music into the mist and straight off a small cliff. The lute played something sad about it. They say it was moving, for the first hour.',
-    gear: { name: 'the horn that waits its turn', like: 'horn' },
+    gear: { name: 'the horn that waits its turn', like: 'horn', find: 'horn' },
   },
 
   // ── Wars ─────────────────────────────────────────────────────────────────

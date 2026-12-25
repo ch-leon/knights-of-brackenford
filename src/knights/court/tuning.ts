@@ -28,6 +28,17 @@ export const PRICES = {
   ditch: 1, amends: 3, apology: 5, lesson: 60, market: 2, farewell: 2, farewellRenown: 2, stay: 2, countyRenown: 5,
   sweetener: 1.5, shutters: 12, turnip: 10, rope: 9, backed: 2, mended: 1, portrait: 18, portraitRenown: 3, wedding: 2, cheese: 9, gooseHouse: 14,
 } as const;
+/** Matters about the armoury. The crowns are drafts, for piece 7 of docs/knights/armoury.md. */
+export const HORSE_PRICES = {
+  /** Weeks before a main event that two knights start wanting the same horse. */
+  soon: 3,
+  /** What a neighbour offers, for each crown you have put into a horse. One that cost less than `least` is reckoned at that. */
+  offer: 1.7, least: 100,
+  /** The share of that they'd pay to have it for a week. */
+  lend: 0.12,
+  /** What it costs to have the smith work all night. */
+  candles: 12,
+} as const;
 /** When somebody has had enough, or wants to thank you. */
 export const TEMPER = {
   /** Times you have said no, or nothing, since they last had it out with you, and how much it all still has to weigh. */

@@ -34,6 +34,9 @@ export const TELL: Readonly<Record<FactKind, (t: Told) => string>> = {
   horseDied: ({ by, to, about }) => `${about} died under ${by}${knew(by, to)}.`,
   horseRisked: ({ by, to, about }) => `You sent ${about} out Tired or in its last season, and it died under ${by}${knew(by, to)}.`,
   rivalHorse: ({ by, to, about }) => `${about} died under ${to}, riding against ${by}.`,
+  horseGiven: ({ by, to, other, about }) => `${by} gave ${about} to ${other ?? 'somebody else'}, and ${to} thought of ${about} as theirs.`,
+  horseSold: ({ by, to, about }) => `${by} sold ${about}, who knew ${to}.`,
+  worseGear: ({ by, to, other, about }) => `${by} sent ${to} to ${about} in much worse than you gave ${other ?? 'somebody else'}.`,
   followed: ({ by, to }) => `${by} left to follow ${to}.`,
 };
 export const WHEN = (season: number, week: number): string => `Season ${season}, week ${week}.`;
