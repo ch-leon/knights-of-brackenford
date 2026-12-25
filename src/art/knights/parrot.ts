@@ -18,14 +18,29 @@ const PINS: readonly (readonly [at: Vec, angle: number, long: number])[] = [
   ...[-100, -122, -80, -144].map((a): readonly [Vec, number, number] => [[4, -28], a, 9]),
 ];
 
+export const pinOf = (i: number) => PINS[i % PINS.length]!;
+
+/** Attached and loose feathers share the pin, dye and length. */
+function plume(b: Brush, i: number): void {
+  const [, , long] = pinOf(i), dye = DYES[i % DYES.length]!;
+  b.limb(dye, [2, 0], [long, 0], 2.5, 1.6); b.stamp();
+  b.line(dye[4], 3, 0, long - 2, 0); b.stamp(null);
+}
+
+export const FEATHER_PIN = [3, 5] as const;
+export function featherArt(i: number): PixelBuffer {
+  const b = new Brush(24, 10, ...FEATHER_PIN);
+  plume(b, i);
+  return b.out;
+}
+
 /** The parrot with `left` feathers on. With none it is a very surprised piece of wood. */
 export function parrotArt(left: number): PixelBuffer {
   const b = new Brush(PARROT_SIZE.w, PARROT_SIZE.h, PARROT_SIZE.x, PARROT_SIZE.y);
-  const feather = (i: number): void => {
-    const [at, angle, long] = PINS[i % PINS.length]!, dye = DYES[i % DYES.length]!;
-    b.at(at[0], at[1], angle, () => { b.limb(dye, [2, 0], [long, 0], 2.5, 1.6); b.stamp(); b.line(dye[4], 3, 0, long - 2, 0); b.stamp(null); });
-  };
-  for (let i = 0; i < left; i++) feather(i);
+  for (let i = 0; i < left; i++) {
+    const [at, angle] = pinOf(i);
+    b.at(...at, angle, () => plume(b, i));
+  }
   b.ball(WOOD, -1, -12, 7.5, 10, 14); b.stamp();
   b.line(WOOD[1], -5, -9, 3, -7); b.line(WOOD[1], -5, -14, 4, -12); b.stamp(null);
   b.ball(WOOD, 4, -25, 6.6); b.stamp();
