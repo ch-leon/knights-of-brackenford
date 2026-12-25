@@ -2,13 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FALL_FRAMES, FIDGETS, frameCount, knightFrame, NERVES, SIZES, KNIGHT_IDS, KNIGHTS, type State } from '../../src/art/knights';
 import { HEADINGS, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKey, isoKnightFrame, project, type IsoSpec } from '../../src/art/knights/iso';
+import { dressed } from '../../src/knights/armoury/dress';
+import { personOf } from '../../src/labs/knights/folk';
 import { TILE_H, TILE_W } from '../../src/config';
 import { IsoView, isoSpot } from '../../src/knights/joust/isoView';
 import { ISO_LANE } from '../../src/knights/joust/isoYard';
 import { JoustScene } from '../../src/knights/joust/scene';
 import { riderAt, scriptFor } from '../../src/knights/joust/script';
 import { SideView } from '../../src/knights/joust/sideView';
-import { boutFromHash, hashFor, matchFor } from '../../src/labs/knights/joust/state';
+import { boutFromHash, hashFor, kitsFrom, matchFor } from '../../src/labs/knights/joust/state';
 import type { Moment, Plate } from '../../src/knights/joust/view';
 import { ridePass, SIDES, tellOf, type JoustMatch } from '../../src/match/joust';
 
@@ -146,8 +148,8 @@ describe('the isometric camera', () => {
 });
 
 describe('the isometric riders', () => {
-  const inside = (d: Uint8ClampedArray, w: number, h: number): boolean => {
-    for (let x = 0; x < w; x++) if (d[x * 4 + 3] || d[((h - 1) * w + x) * 4 + 3]) return false;
+  const inside = (d: Uint8ClampedArray, w: number, h: number, checkBottom = true): boolean => {
+    for (let x = 0; x < w; x++) if (d[x * 4 + 3] || (checkBottom && d[((h - 1) * w + x) * 4 + 3])) return false;
     for (let y = 0; y < h; y++) if (d[y * w * 4 + 3] || d[(y * w + w - 1) * 4 + 3]) return false;
     return true;
   };
@@ -163,6 +165,56 @@ describe('the isometric riders', () => {
       }
       expect(seen.size, `${knight} ${heading} ${state}`).toBeGreaterThan(2);
     }
+  });
+
+  it.each([...HEADINGS])('keeps named and hired riders in frame with the longest and heaviest kit (%s)', (heading) => {
+    const kits = kitsFrom('heavy.plate2.tower2.long2.high~steady.plate.tower.oak2.high')!;
+    for (const id of [...KNIGHT_IDS, 'r1z-solid-Archer']) {
+      const who = personOf(id)!;
+      const riders = [dressed(who, kits.left), dressed(who, kits.right)];
+      for (const knight of riders) {
+        for (const state of ['idle', 'walk', 'lanceCharge', 'cheer'] as const) for (let frame = 0; frame < frameCount(state); frame++) {
+          for (const jolted of state === 'lanceCharge' && frame >= 2 ? [false, true] : [false]) {
+            const { data, w, h } = isoKnightFrame({ knight, house: 'emerald', heading, state, frame, jolted });
+            expect(inside(data, w, h), [id, knight.look.lance, state, frame, jolted].join(' ')).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('leaves the glints in both of Bramble’s eyes clear of the reins and lance through the gallop', () => {
+    for (let frame = 2; frame < frameCount('lanceCharge'); frame++) {
+      const { x, y } = ISO_SIZE, { data, w } = isoKnightFrame({ knight: 'torra', house: 'lastlight-teal', heading: 'toward', state: 'lanceCharge', frame });
+      let eyes = 0;
+      for (let row = y - 50; row < y - 20; row++) for (let col = x + 18; col < x + 42; col++) {
+        const i = (row * w + col) * 4;
+        if (data[i] === 255 && data[i + 1] === 255 && data[i + 2] === 255) eyes++;
+      }
+      expect(eyes, 'frame ' + frame).toBe(2);
+    }
+  });
+
+  it('keeps Torra’s plume inside the shared side and foot frames', () => {
+    for (const mode of ['foot', 'mounted'] as const) for (const state of ['idle', 'walk', 'lanceCharge', 'cheer', 'slash'] as const) {
+      for (let frame = 0; frame < frameCount(state); frame++) {
+        const { data, w, h } = knightFrame({ knight: 'torra', house: 'emerald', mode, state, frame });
+        // On foot the sword already reaches the bottom row in slash frame 5.
+        // The plume needs room at the top and sides throughout the swing.
+        const swordAtFoot = mode === 'foot' && state === 'slash' && frame === 5;
+        expect(inside(data, w, h, !swordAtFoot), [mode, state, frame].join(' ')).toBe(true);
+      }
+    }
+  });
+
+  it('redresses the same hired rider when the lance or house changes', () => {
+    const who = personOf('r1z-solid-Archer')!, kits = kitsFrom('heavy.plate2.tower2.long2.high~heavy.plate2.tower2.oak2.high')!;
+    const long = dressed(who, kits.left), oak = dressed(who, kits.right);
+    expect(long.look.face).toBe(who.look.face);
+    const base: IsoSpec = { knight: long, house: 'emerald', heading: 'toward', state: 'lanceCharge', frame: 4 };
+    const versions: IsoSpec[] = [base, { ...base, knight: oak }, { ...base, house: 'lastlight-ruby' }];
+    expect(new Set(versions.map(isoKey)).size).toBe(3);
+    expect(new Set(versions.map((s) => isoKnightFrame(s).data.join())).size).toBe(3);
   });
 
   it('draws every tell for every knight, whole, in frame and unlike the others in shape', () => {

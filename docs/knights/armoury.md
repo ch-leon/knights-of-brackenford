@@ -100,6 +100,13 @@ The one spare is there because a cup has three rivals in a row. Swapping one thi
 
 **One use a week.** A horse, a cart or a suit of armour goes to one event a week, with one knight. That’s what makes you choose between the joust and the chariot race.
 
+### Checking the mounted art
+
+In development, try `#joustlab?left=r1z-solid-Archer&right=iri&seed=2&gear=heavy.plate2.tower2.long2.high~steady.plate.tower.oak2.high`.
+The hire wears named plate and carries a named tower shield and long lance. Iri has an oak lance.
+Both sit high. Swap the sets around the `~` to check the same faces with different equipment.
+The renderer uses the figure returned by `dressed`. Changing a pose grants no gear or upgrades.
+
 ## Breaking and mending
 
 | What happens | What it costs |
