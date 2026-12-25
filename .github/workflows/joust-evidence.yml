@@ -6,16 +6,12 @@ permissions:
   contents: read
 jobs:
   compare:
-    runs-on: ubuntu-24.04
+    runs-on: macos-15
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
-          - issue: 220
-            base: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
-            tip: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
-            browser: chrome
           - issue: 220
             base: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
             tip: d9d44fdb98855fa709d05834a2ff1c56a2a6ea9e
@@ -64,10 +60,9 @@ jobs:
           test "$(git rev-parse HEAD^{tree})" = 6593b5385876b7509404ecf01a1ba1e0c060d1f7
       - name: Set up film tools
         run: |
-          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
           cd before
           npm ci --no-fund --no-audit
-          npx playwright-core install --with-deps chromium webkit
+          npx playwright-core install webkit
       - name: Record the two revisions at 844 by 390
         env:
           BROWSERS: ${{ matrix.browser }}
