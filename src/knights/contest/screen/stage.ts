@@ -2,19 +2,22 @@
 //
 // Drawn at one pixel per art pixel and enlarged once. It is told how each rider stands and how far
 // through their turn they are, and draws that: the same moment always gives the same picture.
-import { CLIPS, figureFrame, figureKey, frameCount, livery, SIZES, type Figure, type HouseId, type State } from '../../../art/knights';
+import { CLIPS, livery, type Figure, type HouseId, type State } from '../../../art/knights';
 import { FrameCache } from '../../../labs/knights/canvas';
 import type { ContestId } from '../content';
 import type { Move } from '../types';
-import { arrow, bow, CROWN, diner, dragon, hat, HATS, HIDES, lectern, scarecrow, sign, turnip, type Prop, type Sign } from './props';
+import { CROWN, diner, dragon, hat, HATS, HIDES, lectern, scarecrow, sign, turnip, type Prop, type Sign } from './props';
 import { Scenery } from './scenery';
-import { flight, meal } from './acting';
+import { frontRow, poet, reaction } from './recital';
+import { ARCHER, judge, mirror, stuck, trickShot } from './trickShot';
+import { flight, meal, reading, shot } from './acting';
 import { FILM, type Cue } from './film';
 
 export interface Costume extends Figure { house: HouseId }
 /** One rider, as they are at this moment. */
 export interface Pose {
   strain: number;
+  last: Move | null;
   cue: Cue;
   out: boolean;
   /** Their latest turn went wrong, and we have seen it. */
@@ -31,8 +34,7 @@ export interface Pose {
 export interface Spot { x: number; y: number; w: number }
 
 /** The least a rider needs, in art pixels. Dragons need headroom. */
-const NEEDS: Readonly<Record<ContestId, { w: number; h: number }>> = { pies: { w: 58, h: 70 }, dragons: { w: 98, h: 96 }, poetry: { w: 52, h: 70 }, hats: { w: 74, h: 70 } };
-const REACTION: Readonly<Record<Move, Sign>> = { safe: 'heart', solid: 'laugh', bold: 'shock' };
+const NEEDS: Readonly<Record<ContestId, { w: number; h: number }>> = { pies: { w: 58, h: 70 }, dragons: { w: 98, h: 96 }, poetry: { w: 74, h: 72 }, hats: { w: 84, h: 76 } };
 const ease = (v: number): number => 1 - (1 - v) ** 2;
 const part = (v: number, from: number, to: number): number => Math.max(0, Math.min(1, (v - from) / (to - from)));
 const { lands: L } = FILM;
@@ -96,14 +98,6 @@ export class ContestStage {
   }
   private readonly props = new Map<string, Prop>();
 
-  /** A rider on foot at the lectern or the archery line. */
-  private rider(i: number, x: number, y: number, pose: Pose, now: number): void {
-    const who = this.cast[i]!, jolted = pose.act ? pose.act.mishap && pose.act.at > L : pose.fell && !pose.out;
-    const happy = pose.won || (pose.act !== null && !pose.act.mishap && pose.act.at > L), state: State = happy && !jolted ? 'cheer' : 'idle';
-    const frame = jolted ? 0 : this.still && happy ? 3 : frameAt(state, now) % frameCount(state), at = SIZES.foot;
-    const art = this.frames.get(`${figureKey(who)}/${who.house}/${state}${frame}${jolted ? '!' : ''}`, () => figureFrame(who, { house: who.house, state, frame, mode: 'foot', jolted }));
-    this.ctx.drawImage(art, Math.round(x) - at.x, Math.round(y) - at.y);
-  }
   private shadow(x: number, y: number, wide: number): void { this.ctx.fillStyle = 'rgba(30, 40, 30, .28)'; this.ctx.fillRect(Math.round(x - wide), y - 1, wide * 2, 3); this.ctx.fillRect(Math.round(x - wide + 3), y - 2, wide * 2 - 6, 5); }
   /** A sign that rises over somebody's head as their turn lands. */
   private pop(id: Sign, x: number, y: number, act: Pose['act']): void {
@@ -159,35 +153,50 @@ export class ContestStage {
 
   private poetry(i: number, x: number, y: number, pose: Pose, now: number): void {
     const { act } = pose, { ctx } = this;
+    const { beat, response, flub } = reading(pose, this.still);
     if (act) {
       ctx.fillStyle = 'rgba(255, 238, 180, .2)';
       ctx.beginPath(); ctx.moveTo(x - 9, 0); ctx.lineTo(x + 9, 0); ctx.lineTo(x + 32, y + 2); ctx.lineTo(x - 32, y + 2); ctx.fill();
       ctx.fillStyle = 'rgba(255, 238, 180, .3)'; ctx.fillRect(x - 32, y - 2, 64, 5);
     }
-    this.shadow(x - 4, y - 1, 16);
-    this.rider(i, x - 6, y, pose, now);
-    this.put('lectern', lectern, x + 17, y + 2);
-    if (act && act.at < L && !this.still) for (let k = 0; k < 3; k++) { ctx.fillStyle = '#fff6df'; const t = (act.at * 5 + k / 3) % 1; ctx.fillRect(Math.round(x + 12 + t * 14), Math.round(y - 42 - t * 16 + k * 3), 5 - Math.round(t * 3), 2); }
-    if (act?.mishap) {
-      const t = part(act.at, L - 0.16, L), after = part(act.at, L, 0.8);
-      if (t > 0 && after < 1) this.put('turnip', turnip, x + 46 - t * 46 - after * 14, y - 30 - Math.sin(t * Math.PI) * 14 + after * after * 30);
-    } else if (act) this.pop(REACTION[act.move], x + 16, y - 58, act);
+    this.shadow(x - 6, y - 2, 16);
+    const idle = act ? 0 : frameAt('idle', now), move = act?.move ?? null;
+    this.put('lectern', lectern, x + 16, y);
+    this.put(`poet ${i} ${move} ${beat} ${response} ${idle}`, () => poet(this.cast[i]!, move, beat, response, flub, idle), x - 7, y);
+    const bounce = this.still || !response ? 0 : Math.round(2 * Math.sin(now / 60));
+    this.put(`room ${response} ${bounce}`, () => frontRow(response, bounce), x + 16, y + 1);
+    if (pose.won) this.put('sign star', () => sign('star'), x + 18, y - 62);
+    if (!response || !act) return;
+    this.pop(reaction(response), x + 24, y - 53, act);
+    if (response === 'turnip') {
+      const t = this.still ? 0.5 : part(act.at, L, 0.94);
+      this.put('turnip', turnip, x + 24 - t * 48, y - 14 - Math.sin(t * Math.PI) * 24);
+    }
   }
 
   private hats(i: number, x: number, y: number, pose: Pose, now: number): void {
-    const { act } = pose, tx = x + 27, ty = y - 12, crown = ty - CROWN + 2, gone = act ? !act.mishap && act.at >= L : pose.scored;
-    this.shadow(tx, ty, 9);
-    this.put(`scarecrow ${this.cast[i]!.house}`, () => scarecrow(livery(this.cast[(i + 2) % this.cast.length]!.house).cloth), tx, ty);
-    const many = act?.move === 'bold' ? 3 : 1, fly = act && gone ? part(act.at, L, 0.92) : 0;
-    for (let k = 0; k < many; k++) {
-      const kind = HATS[(i + k) % HATS.length]!;
-      if (!gone) { if (k === 0) this.put(`hat ${kind}`, () => hat(kind), tx, crown); } else if (fly > 0 && fly < 1) this.put(`hat ${kind}`, () => hat(kind), tx + fly * (10 + k * 7), crown - k * 6 - Math.sin(fly * Math.PI) * (16 + k * 6) + fly * fly * 34);
+    const aim = shot(pose, this.still), { back, x: tx, y: crown, hit, fly, count, response } = aim;
+    const coat = this.cast[(i + 2) % this.cast.length]!.house;
+    this.shadow(x + tx, y + crown + CROWN - 2, 9);
+    this.put(`scarecrow ${coat}`, () => scarecrow(livery(coat).cloth), x + tx, y + crown + CROWN - 2);
+    if (!hit || (pose.act && fly < 1)) for (let k = count - 1; k >= 0; k--) {
+      const kind = HATS[(k + (back || pose.cue === 'bonnet' ? 0 : i)) % HATS.length]!, rise = Math.sin(fly * Math.PI);
+      const dx = tx + (k - (count - 1) / 2) * 7 - (6 + k * 5) * rise;
+      const dy = Math.max(-61, crown - k * 5 - rise * 11 + fly * fly * 23);
+      this.put(`hat ${kind}`, () => hat(kind), x + dx, y + dy);
     }
-    this.shadow(x - 14, y - 1, 15);
-    this.rider(i, x - 14, y, pose, now);
-    const flight = act ? part(act.at, L - 0.16, L + (act.mishap ? 0.2 : 0)) : 0;
-    this.put('bow', bow, x + 2, y - 26);
-    if (act && flight < 1) this.put('arrow', arrow, x + 2 + flight * (act.mishap ? 78 : 22), y - 27 - flight * (act.mishap ? 44 : 20));
-    this.pop(act?.mishap ? 'shock' : 'star', x - 4, y - 62, act);
+    if (response === 'root' || response === 'fence') this.put('stuck', stuck, x + tx, y + aim.aimY);
+    if (response === 'judge') {
+      const t = this.still ? 0.5 : pose.act ? part(pose.act.at, L, 0.87) : 1;
+      this.put('judge', judge, x + 10, y);
+      this.put('hat topper', () => hat('topper'), x + 10 + 17 * t, y - 15 - 13 * Math.sin(Math.PI * t));
+    }
+    this.shadow(x + ARCHER, y - 2, 15);
+    const idle = pose.act ? 0 : frameAt('idle', now);
+    const key = `archer ${i} ${back} ${aim.far} ${aim.draw} ${aim.flight} ${aim.aimY} ${response} ${idle} ${!!pose.act}`;
+    this.put(key, () => trickShot(this.cast[i]!, aim, !!pose.act, idle), x + ARCHER, y);
+    if (back) this.put(`mirror ${response === 'crack'}`, () => mirror(response === 'crack'), x - 32, y);
+    this.pop(pose.act?.mishap ? 'shock' : 'star', x + 5, y - 53, pose.act);
+    if (pose.won) this.put('sign star', () => sign('star'), x + 5, y - 62);
   }
 }

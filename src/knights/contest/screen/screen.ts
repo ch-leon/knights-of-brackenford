@@ -169,7 +169,7 @@ export function openContest(host: HTMLElement, o: ContestScreenOptions): Contest
     const round = beat?.round ?? contest.rounds.length - 1;
     const latest = now.gained !== null ? film?.beats.find((b) => b.round === round && b.turn.id === r.id) : undefined;
     return {
-      strain: now.strain, cue: mine ? beat.cue : latest?.cue ?? null,
+      strain: now.strain, last: latest?.turn.move ?? null, cue: mine ? beat.cue : latest?.cue ?? null,
       out: now.out, fell: latest?.turn.mishap ?? false, scored: latest ? !latest.turn.mishap : false, lead: now.score / best, won: over() && ranking(contest)[0]!.id === r.id,
       act: mine ? { move: beat.turn.move, mishap: beat.turn.mishap, at: time === beat.lands ? FILM.lands : (time - beat.from) / (beat.to - beat.from) } : null,
     };

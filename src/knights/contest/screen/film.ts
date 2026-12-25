@@ -18,11 +18,20 @@ const GAGS = {
     solid: { went: [], wrong: ['pond', 'cloud'] },
     bold: { went: [], wrong: ['nap'] },
   },
+  poetry: {
+    safe: { went: ['tears', 'tears', 'moon'], wrong: ['ham', 'quiet'] },
+    solid: { went: ['laugh', 'goose', 'pause'], wrong: ['explain', 'heckle'] },
+    bold: { went: ['copy', 'ears', 'cheers'], wrong: ['mother', 'turnip'] },
+  },
+  hats: {
+    safe: { went: ['nod', 'relief', 'bonnet'], wrong: ['miss', 'root'] },
+    solid: { went: ['yawn', 'pair', 'bow'], wrong: ['fence', 'tent'] },
+    bold: { went: ['row', 'wink', 'row'], wrong: ['judge', 'crack'] },
+  },
 } as const;
 export type Cue = (typeof GAGS)[keyof typeof GAGS][Move]['went' | 'wrong'][number];
 
 function cueFor({ id, riders }: Contest, turn: Turn): Cue {
-  if (id !== 'pies' && id !== 'dragons') return null;
   const name = riders.find((r) => r.id === turn.id)!.name, which = turn.mishap ? 'wrong' : 'went';
   const index = CONTESTS[id].moves[turn.move][which].findIndex((line) => line.replace('{name}', name) === turn.line);
   return GAGS[id][turn.move][which][index] ?? null;

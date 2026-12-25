@@ -73,3 +73,30 @@ or `#contestlab?contest=dragons&knight=iri&seed=12`. Change only the seed for th
 
 Try two whole pies at seed 3 to see Torra hesitate. At seed 12 the first whole pie puts Torra out,
 and the remaining turns run without another call.
+
+## Poetry Slam and Hat Shoot
+
+The poet puts a hand to their heart and lifts a scroll, rocks between outstretched elbows, or
+leans forward with a raised fist. The front row in `recital.ts` waits for the score cue before
+reacting. A turnip only comes flying when the saved line calls for one.
+
+The near target is lower than the far one. For a backwards shot the archer looks left at a
+standing mirror with a bonnet in it, while the bow still points right. The target hats in
+`trickShot.ts` and `stage.ts` are props. The knight keeps their own headgear, including any hat
+won in a dare. Only a hit sends target hats flying. The recorded line can instead put an arrow in
+the fence, break the mirror or cost the judge a hat.
+
+Try `#contestlab?contest=poetry&knight=pip&seed=12` and `#contestlab?contest=hats&knight=cael&seed=12`.
+For the same first move with a different outcome, change the seed.
+
+| Contest | Move | Success seed | Mishap seed |
+| --- | --- | --- | --- |
+| Poetry Slam | Tender | 12 | 16 |
+| Poetry Slam | Funny | 12 | 16 |
+| Poetry Slam | Rude | 12 | 24 |
+| Hat Shoot | Nearest | 12 | 105 |
+| Hat Shoot | Far | 12 | 9 |
+| Hat Shoot | Backwards | 12 | 6 |
+
+Neither contest eliminates riders. Use the seed 12 whole pie above for the shared screen’s
+early exit and multi-round playback.
