@@ -19,6 +19,8 @@ has no button: `competitionMoment()` in `src/knights/postcard/moments.ts` decide
 - **The Masked Stranger keeps the mask on,** even upside down.
 - **Nothing about the player is on it or in the file.** House and knight names, the season and the week, and that is all.
 
+The [three moving quest pictures](quests.md#postcards) always share their original still, even if you tap Postcard halfway through an action.
+
 ## How it leaves the game
 
 `src/knights/postcard/send.ts`. Nothing is uploaded, and there is no new service.

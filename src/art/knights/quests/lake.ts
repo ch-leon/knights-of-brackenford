@@ -1,5 +1,6 @@
 // src/art/knights/quests/lake.ts — "The lake has a landlord".
 import { CREAM, GOLD, WOOD } from '../palette';
+import { beat } from './beat';
 import { serpent } from './beasts';
 import { stars } from './props';
 import { enter, type Scene } from './scene';
@@ -39,13 +40,23 @@ export const lake: Scene = {
     s.water(deep, light, 74);
     for (let i = 0; i < 9; i++) { const x = 6 + (i % 5) * 6 + (i > 4 ? 218 : 0), y = 108 + (i % 3) * 7; b.line(0x3b6a3f, x, y, x + (i % 2 ? 2 : -1), y - 26 - (i % 4) * 3); b.stamp(); b.limb(WOOD, [x + (i % 2 ? 2 : -1), y - 27 - (i % 4) * 3], [x + (i % 2 ? 2 : -1), y - 20 - (i % 4) * 3], 1.8); b.stamp(); }
 
-    if (won) {
-      // Off to a quieter lake, with luggage.
-      s.put(208, 116, false, (k) => serpent(k, 'calm'), true);
-      s.wade(deep, light, 216, 118, 3, 26); s.wade(deep, light, 168, 118, 3, 24);
-      b.poly(WOOD, (_x, y) => (y < 90 ? 3 : 2), 162, 88, 180, 88, 180, 101, 162, 101); b.stamp(); b.line(GOLD[2], 168, 87, 168, 84, 174, 84, 174, 87); b.line(GOLD[3], 166, 89, 166, 100); b.line(GOLD[3], 176, 89, 176, 100); b.stamp(null);
-    } else { s.put(lost ? 206 : 208, 132, true, (k) => serpent(k, lost ? 'happy' : 'cross'), true); s.wade(deep, light, 206, 134, 3, 22); }
-    if (ending === 'away') { b.limb([0x173d3a, 0x22655a, 0x35957a, 0x68c496, 0xc0efc0], [166, 116], [160, 92], 5, 3); b.stamp(); lease(s, 158, 84, -8); s.wade(deep, light, 167, 120, 7, 11); }
+    s.action((ms) => {
+      // Read the fine print, slink off, or laugh twice at the capsized boat.
+      const dip = beat(ms, 180, 570, 1160), chuckle = beat(ms, 630, 850, 1220);
+      const nod = lost ? -16 * beat(ms, 140, 360, 620) - 12 * chuckle
+        : won ? 18 * dip : 24 * dip - 6 * beat(ms, 920, 1170, 1490);
+      const tilt = 9 * beat(ms, 360, 720, 1330), bob = Math.round(5 * dip);
+      const wake = Math.round(14 * beat(ms, 290, 900, 1510));
+      if (won) {
+        // Off to a quieter lake, with luggage.
+        s.put(208 - bob, 116, false, (k) => serpent(k, 'calm', nod, tilt), true);
+        s.wade(deep, light, 216, 118, 3, 26 + wake); s.wade(deep, light, 168, 118, 3, 24);
+        b.at(0, -bob, 0, () => {
+          b.poly(WOOD, (_x, y) => (y < 90 ? 3 : 2), 162, 88, 180, 88, 180, 101, 162, 101); b.stamp(); b.line(GOLD[2], 168, 87, 168, 84, 174, 84, 174, 87); b.line(GOLD[3], 166, 89, 166, 100); b.line(GOLD[3], 176, 89, 176, 100); b.stamp(null);
+        });
+      } else { s.put(lost ? 206 : 208, 132, true, (k) => serpent(k, lost ? 'happy' : 'cross', nod, tilt), true); s.wade(deep, light, 206, 134, 3, 22 + wake); }
+      if (ending === 'away') { b.limb([0x173d3a, 0x22655a, 0x35957a, 0x68c496, 0xc0efc0], [166, 116], [160, 92], 5, 3); b.stamp(); lease(s, 158, 84 - bob, -8 + nod / 2); s.wade(deep, light, 167, 120, 7, 11); }
+    });
 
     if (lost) {
       hull(s, 146, 112, true); s.wade(deep, light, 146, 116, 5, 54);

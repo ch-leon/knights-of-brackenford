@@ -22,6 +22,9 @@ export class Stage {
   readonly b = new Brush(CARD.w, CARD.h, 0, 0);
   get out(): PixelBuffer { return this.b.out; }
 
+  /** Static postcards and exports always take the resting pose. */
+  action(draw: (ms: number) => void): void { draw(0); }
+
   /** Bands of colour from `y0` down to `y1`, dithered into each other. */
   sky(colours: readonly number[], y0 = 0, y1: number = CARD.h): void {
     const last = colours.length - 1;

@@ -69,7 +69,7 @@ export function flame(b: Brush, long: number, wide: number): void {
 }
 
 /** The lake's landlord, from the waterline up. Rent is due. */
-export function serpent(b: Brush, mood: Mood): void {
+export function serpent(b: Brush, mood: Mood, nod = 0, tilt = 0): void {
   const fin = (x: number, y: number, r: number): void => { b.poly(EMBER, 2, x - r, y + 3, x - r * 0.4, y - r, x + r, y + 2); };
   // Coils behind, then the neck, up and over.
   for (const [x, r] of [[-66, 12], [-38, 16]] as const) { fin(x, -r * 1.35, 9); b.stamp(); b.limb(MOSS, [x - r, 2], [x - r * 0.5, -r], 8); b.limb(MOSS, [x - r * 0.5, -r], [x + r * 0.5, -r], 8); b.limb(MOSS, [x + r * 0.5, -r], [x + r, 2], 8); b.stamp(); }
@@ -80,15 +80,18 @@ export function serpent(b: Brush, mood: Mood): void {
   b.stamp();
   for (let y = -2; y > -66; y -= 7) b.poly(BELLY, 2, 3 + Math.max(0, -y - 44) * 0.35, y, 12 + Math.max(0, -y - 44) * 0.4, y - 1, 12 + Math.max(0, -y - 44) * 0.45, y - 5, 3 + Math.max(0, -y - 44) * 0.4, y - 5);
   b.stamp(BELLY[0]);
-  if (mood === 'startled') { b.ball(DARK, 34, -72, 9, 6); b.ball(MOSS, 32, -68, 10, 4); b.stamp(); }
-  b.ball(MOSS, 18, -82, 15, 13); b.ball(MOSS, 34, -78, 12, 7.6); b.stamp();
-  if (mood !== 'startled') { b.line(MOSS[0], 24, -73, 34, -72, 44, mood === 'cross' ? -71 : -76); b.stamp(null); }
-  b.dot(MOSS[0], 42, -81); b.dot(MOSS[0], 43, -81); b.stamp(null);
-  eye(b, 21, -85, 6, mood, MOSS, [2, 1]);
-  // A monocle and a hat, so everyone knows who owns the place.
-  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; b.dot(GOLD[3], 21 + Math.cos(a) * 8, -85 + Math.sin(a) * 8); }
-  b.line(GOLD[2], 14, -80, 10, -70); b.stamp(null);
-  b.at(12, -94, -8, () => { b.poly(IRON, (x) => (x < -3 ? 2 : 1), -9, 0, -10, -17, 10, -17, 9, 0); b.stamp(); b.poly(EMBER, 2, -9, -1, -9, -5, 9, -5, 9, -1); b.stamp(null); b.poly(IRON, 2, -15, -1, 15, -1, 15, 2, -15, 2); b.stamp(); });
+  // Swivel at the top of the neck. The hat follows a fraction later.
+  b.at(16, -78, nod, () => b.at(-16, 78, 0, () => {
+    if (mood === 'startled') { b.ball(DARK, 34, -72, 9, 6); b.ball(MOSS, 32, -68, 10, 4); b.stamp(); }
+    b.ball(MOSS, 18, -82, 15, 13); b.ball(MOSS, 34, -78, 12, 7.6); b.stamp();
+    if (mood !== 'startled') { b.line(MOSS[0], 24, -73, 34, -72, 44, mood === 'cross' ? -71 : -76); b.stamp(null); }
+    b.dot(MOSS[0], 42, -81); b.dot(MOSS[0], 43, -81); b.stamp(null);
+    eye(b, 21, -85, 6, mood, MOSS, [2, 1]);
+    // A monocle and a hat, so everyone knows who owns the place.
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; b.dot(GOLD[3], 21 + Math.cos(a) * 8, -85 + Math.sin(a) * 8); }
+    b.line(GOLD[2], 14, -80, 10, -70); b.stamp(null);
+    b.at(12, -94, -8 + tilt, () => { b.poly(IRON, (x) => (x < -3 ? 2 : 1), -9, 0, -10, -17, 10, -17, 9, 0); b.stamp(); b.poly(EMBER, 2, -9, -1, -9, -5, 9, -5, 9, -1); b.stamp(null); b.poly(IRON, 2, -15, -1, 15, -1, 15, 2, -15, 2); b.stamp(); });
+  }));
 }
 
 const HIDE: Ramp = [0x5a3d2c, 0x8a5f3c, 0xb98650, 0xdcae72, 0xf6d9a4];

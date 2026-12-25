@@ -2,6 +2,7 @@
 // in it. The same pictures turn up in the quest lab itself when knights are away and when they come home.
 import { HOUSE_IDS, HOUSES, KNIGHTS, type Figure, type HouseId, type KnightId } from '../../../art/knights';
 import { CARD, ENDINGS, MOST, postcardAlt, postcardArt, sceneFor, type Ending } from '../../../art/knights/quests';
+import { showPostcard } from '../../../knights/ui/showPostcard';
 import { makeHousehold } from '../../../knights/people';
 import { KIND_NAMES, nameList, QUEST_IDS, questDef, type QuestId } from '../../../knights/quests';
 import { makeRng } from '../../../utils/rng';
@@ -51,8 +52,12 @@ export function bootPostcards(): { root: HTMLElement; stop(): void } {
   const colours = button('', () => { house = HOUSE_IDS[(HOUSE_IDS.indexOf(house) + 1) % HOUSE_IDS.length]!; show(); });
   const strangers = button('Hire strangers', () => { seed += 1; show(); }), regulars = button('The regulars', () => { seed = 0; show(); });
 
+  let picture: ReturnType<typeof showPostcard> | undefined;
   function show(): void {
-    const went = party(), [fewest, most] = questDef(id).party, canvas = painted(id, ending, house, went);
+    picture?.stop();
+    const went = party(), { party: [fewest, most], kind } = questDef(id), scene = sceneFor({ id, kind });
+    picture = showPostcard({ scene, ending, house, who: went }, postcardAlt(scene, ending, nameList(went.map((k) => k.name))));
+    const { canvas } = picture;
     board.replaceChildren(canvas); words.textContent = canvas.getAttribute('aria-label')!;
     quests.show(id); endings.show(ending); counts.show(count); colours.textContent = HOUSES[house].name; regulars.disabled = seed === 0;
     counts.node.querySelectorAll('button').forEach((b, i) => { b.disabled = i + 1 < fewest || i + 1 > most; });
@@ -65,5 +70,5 @@ export function bootPostcards(): { root: HTMLElement; stop(): void } {
   document.head.append(style); document.body.append(root);
   const unhop = reloadOnHop(QUEST_LAB_HASH);
   show();
-  return { root, stop: () => { unhop(); root.remove(); style.remove(); } };
+  return { root, stop: () => { picture?.stop(); unhop(); root.remove(); style.remove(); } };
 }
