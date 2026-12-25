@@ -26,6 +26,7 @@ export { aboutToBreak, brokenBySale, doubts, givePromise, giveRaise, keepWord, l
 export { asSeen, hatTalk, takeDare } from './hats';
 export type { Circuit, RaceRow } from '../tourney';
 export { houseOfRider, joinRivals, rivalsOf } from './houses';
+export { gotSince } from './rivalGear';
 export { talkBefore, metAnybody } from './rivals';
 export { strangerCase, strangerFigure, suspectFigure } from './stranger';
 export { isOpen, OPENS, type Opening } from './opening';

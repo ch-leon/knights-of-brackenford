@@ -125,7 +125,10 @@ const NEXT: readonly BuildingId[] = ['sparringRing', 'market', 'mill', 'armoury'
 const spare = (h: HouseState, keep: number, more = 0): number => h.crowns - keep * (wageBill(h) + more);
 const potential = (k: Pick<HouseKnight, 'stats' | 'ceilings' | 'order' | 'age'>): number => overallOf({ ...k, stats: reachOf(k) });
 
-export interface Rode { competition: string; season: number; place: number; crowns: number; renown: number; fee: number; by: string; order: string; traits: readonly string[]; rating: number; level: number; won: number; ridden: number; /** On what sort of legs they set out. */ legs: Legs }
+/** Somebody to see to the armoury for `play`. The usual plans don't, until there is a page to do it on. armBots.ts has one who does. */
+export interface Arms { changed: { times: number; of: number }; /** Each Monday, first thing. */ week(g: Game): Game; /** What these knights are told to wear against these rivals. */ asked(g: Game, ids: readonly string[], foes: readonly string[]): G.Asked | undefined; /** Once it is over. */ after(c: Competition): void }
+
+export interface Rode { /** Whether it was a joust. */ joust: boolean;  competition: string; season: number; place: number; crowns: number; renown: number; fee: number; by: string; order: string; traits: readonly string[]; rating: number; level: number; won: number; ridden: number; /** On what sort of legs they set out. */ legs: Legs }
 /** Somebody who has left. `lost` is a house that didn't choose it. `retired` is somebody who was too old, which counts as neither. */
 export interface Gone { id: string; season: number; lost: boolean; retired?: true }
 /** A joust one of yours rode against somebody who used to be. */
@@ -134,7 +137,7 @@ export interface Met { id: string; season: number }
 export const formerIn = ({ mine, bouts }: Pick<Competition, 'mine' | 'bouts'>, gone: readonly Gone[]): string[] => bouts.flatMap(({ left, right }) => [[left, right], [right, left]] as const)
   .filter(([yours, theirs]) => mine.includes(yours) && !mine.includes(theirs) && gone.some((g) => g.id === theirs)).map(([, theirs]) => theirs);
 
-function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: Met[]): Game {
+function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: Met[], arms?: Arms): Game {
   const saved = (o: Offer, id: string): boolean => o.competition !== 'grand' && promisedGrand(game, plan, id);
   // Dearest first, counting a point of renown as six crowns, as the quest and contest bots do.
   const top = (o: Offer): number => { const p = numbersOf(o).prizes[0]!; return p.crowns + 6 * p.renown; };
@@ -146,7 +149,7 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
     let ids = able.map((k) => k.id);
     while (ids.length > fewest && G.whyNotEnter(game, offer, ids)) ids = ids.slice(0, -1);
     if (ids.length < fewest) continue;
-    const before = game.house, setOut = Object.fromEntries(ids.map((id) => [id, G.legsIn(game, id)])), tired = plan.stable?.bold ? Object.fromEntries(ids.flatMap((id) => { const on = game.armoury.wearing[id], t = thingIn(game.armoury, on?.horse); return on && t && horseLegs(t) === 'tired' ? [[id, on]] : []; })) : {}, went = G.enterCompetition(game, offer.id, ids, tired);
+    const before = game.house, setOut = Object.fromEntries(ids.map((id) => [id, G.legsIn(game, id)])), tired = plan.stable?.bold ? Object.fromEntries(ids.flatMap((id) => { const on = game.armoury.wearing[id], t = thingIn(game.armoury, on?.horse); return on && t && horseLegs(t) === 'tired' ? [[id, on]] : []; })) : {}, joust = (n.sport ?? 'joust') === 'joust', asked = joust && arms?.asked(game, ids, G.othersAt(game, offer, ids).map((r) => r.id)), went = G.enterCompetition(game, offer.id, ids, asked || tired);
     if (!went.ok) continue;
     const fee = before.crowns - went.game.house.crowns;
     game = went.game;
@@ -160,11 +163,12 @@ function ride(game: Game, plan: Plan, rode: Rode[], gone: readonly Gone[], met: 
       } else game = G.leaveThemToIt(game);
     }
     met.push(...formerIn(game.competitions.running!, gone).map((id) => ({ id, season: before.season })));
+    arms?.after(game.competitions.running!);
     const { game: over, result } = G.finish(game);
     game = over;
     for (const f of result.finishes) {
       const k = able.find((o) => o.id === f.knightId)!, r = result.record[k.id];
-      rode.push({ competition: offer.competition, season: before.season, place: f.place, crowns: result.crowns / result.finishes.length, renown: result.renown / result.finishes.length, fee: fee / ids.length, by: k.id, order: k.order, traits: k.traits, rating: suitability(n, k), level: n.level, won: r?.won ?? 0, ridden: r?.ridden ?? 0, legs: setOut[k.id]! });
+      rode.push({ joust, competition: offer.competition, season: before.season, place: f.place, crowns: result.crowns / result.finishes.length, renown: result.renown / result.finishes.length, fee: fee / ids.length, by: k.id, order: k.order, traits: k.traits, rating: suitability(n, k), level: n.level, won: r?.won ?? 0, ridden: r?.ridden ?? 0, legs: setOut[k.id]! });
     }
   }
   return game;
@@ -304,7 +308,7 @@ function source(text: string, what: string): string {
   return text.replace(/^Entry: .*/, 'entry fees').replace(/[0-9]+/g, '#').slice(0, 40);
 }
 
-export function play(seed: number, seasons: number, plan: Plan, start: (g: Game) => Game = (g) => g, /** Something done to the house each Monday, to try a rule out. */ each: (h: HouseState) => HouseState = (h) => h): Career {
+export function play(seed: number, seasons: number, plan: Plan, start: (g: Game) => Game = (g) => g, /** Something done to the house each Monday, to try a rule out. */ each: (h: HouseState) => HouseState = (h) => h, arms?: Arms): Career {
   let game = start(G.newGame({ seed, name: 'Bot', colours: 'lastlight-teal' })), ledger: Record<string, number> = {};
   const unwanted = new Set<string>();
   const out: Career = { game, word: { promised: 0, kept: 0, broke: 0, couldnt: 0, unwarned: 0 }, court: [], seasons: [], owing: 0, rode: [], gone: [], met: [], warned: [] };
@@ -315,8 +319,9 @@ export function play(seed: number, seasons: number, plan: Plan, start: (g: Game)
     for (const k of G.contractsEnding(game)) ending[k.id] ??= turnOf(game.house);
     // Somebody who has signed again starts afresh.
     for (const id of Object.keys(ending)) if (!game.house.knights.some((k) => k.id === id && (k.contract.over || G.inTalks(game, k)))) delete ending[id];
+    if (arms) game = arms.week(game);
     game = stock(chores({ ...game, house: each(game.house) }, plan), plan);
-    game = ride(game, plan, out.rode, out.gone, out.met);
+    game = ride(game, plan, out.rode, out.gone, out.met, arms);
     if (plan.quests) game = quest(game, plan);
     game = sign(game, plan, unwanted);
     leaving(monday, game, true);

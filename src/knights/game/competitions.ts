@@ -13,8 +13,9 @@ import {
   type Applicant, type Competition, type CompetitionId, type CompetitionResult, type Entrant, type Legs, type LiveBout, type Offer, type Outlook, type RaceRow, type RivalHouse, type SportId, type Tent, type TentJob,
 } from '../tourney';
 import type { Bill, HorseNews } from '../armoury';
-import { geared, inTheirGear, rivalsGeared, sentOut, settleGear, type Asked } from './armoury';
+import { geared, inTheirGear, sentOut, settleGear, type Asked } from './armoury';
 import { asKnown } from './ready';
+import { afterThem, rivalsGeared } from './rivalGear';
 import { asSeen, settleHats } from './hats';
 import { settleHorses } from './horses';
 import { heavy, tiredRiders } from './legs';
@@ -61,7 +62,7 @@ const entrantOf = ({ house: h, legs }: Game, k: HouseKnight): Entrant => ({ id: 
 export const ratedFor = (game: Game, offer: Offer, k: HouseKnight): number => suitability(numbersOf(offer), onTheirLegs(entrantOf(game, k)));
 
 /** The seven rival houses as they ride today, with every signature move they have earned, on the legs they have, in what they own. */
-export const ridersNow = (game: Game): RivalHouse[] => rivalsGeared(game.house.seed, tiredRiders(game.legs, withMoves(rivalsOf(game), game.competitions.rivalWays ?? {})));
+export const ridersNow = (game: Game): RivalHouse[] => rivalsGeared(game, tiredRiders(game.legs, withMoves(rivalsOf(game), game.competitions.rivalWays ?? {})));
 
 /** The race to the Grand Tourney as it stands, best first. It moves on as each week ends. */
 export const raceIn = (game: Game): RaceRow[] => raceTable(game.circuit, rivalsOf(game), game.house.colours, game.house.knights);
@@ -182,7 +183,7 @@ export function finish(game: Game): { game: Game; result: CompetitionResult; new
   // The smith's bill comes once the prize is in, so that the lances can be paid for out of it.
   const { game: mended, bill } = settleGear({ ...game, house }, c, result), { game: home, horses } = settleHorses(mended, c);
   const over = with_({ ...home, rivals: paid.ledger, stranger, legs: { tiredness: tireFrom(game.legs.tiredness, c) } }, homeEarly(game.keep, home.house, c.mine), { rivalWays, running: null, ridden: [...ridden, c], finished: [...finished, { id, week, crowns, renown, hurts, finishes, ...(bill.length ? { bill } : {}), ...(horses.some((h) => h.what === 'died') ? { mourns: true as const } : {}) }] });
-  return { result, bill, horses, news: [...paid.news, ...news], game: rememberResult(over, c, result) };
+  return { result, bill, horses, news: [...paid.news, ...news], game: rememberResult(afterThem(over, c), c, result) };
 }
 
 export { isOver, nextJoust };

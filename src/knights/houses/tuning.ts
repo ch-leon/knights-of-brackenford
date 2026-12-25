@@ -12,7 +12,7 @@ export const HOUSES_TUNING = {
   /** The best this many of a house's riders are what people mean by its squad. An empty place counts as `nobody`. */
   squad: { counts: 3, nobody: 25 },
   /** Crowns to start with, crowns every week whatever happens, and the share of a prize that reaches the house. With `full` in the purse, a lord spends the week's income on himself, so nobody buys the whole valley. */
-  purse: { opens: [250, 500], income: 84, prizes: 0.55, full: 1000 },
+  purse: { opens: [250, 500], income: 112, prizes: 0.55, full: 1000 },
   /** The weeks of a season when anybody with a contract can be bought. */
   fairs: [[1, 3], [7, 10]] as readonly (readonly [from: number, to: number])[],
   /** From this week a house can sign its own riders again before their contract is up. */
@@ -37,9 +37,35 @@ export const HOUSES_TUNING = {
   strangers: { tiers: { prospect: 10, solid: 10, star: 3 } as Readonly<Record<Tier, number>>, looksAt: 3 },
   /** Where all the riders should be on average, and how far they may drift before the strangers who turn up are better or worse than usual. */
   rail: { should: 59, drift: 5 },
+  /** What a house does about its horses and gear. Prices, the smith and the breakages are the ones you have (src/knights/armoury/tuning.ts). */
+  gear: {
+    /** Weeks of wages a house keeps back before it buys or upgrades anything, by its plan. Lower any of it and that house arms itself faster. */
+    keeps: { glory: 1.5, build: 2, again: 2, sell: 5 } satisfies Record<PlanId, number>,
+    /** The same for a horse, which nobody likes to be without. */
+    horseKeeps: 1,
+    /** The chance each week that somebody goes shopping, and that somebody calls on the smith about making things better. */
+    busy: { buys: 0.5, improves: 0.8 },
+    /** With fewer weeks of wages than this, a house sells what nobody is wearing. */
+    sellsAt: 1,
+    /** How many times running a house has to see the same set before it brings the answer. */
+    learns: { glory: 1, build: 2, again: 2, sell: 2 } satisfies Record<PlanId, number>,
+    /** How many of the five things have to be the same kind for it to count as the same set. */
+    alike: 3,
+    /** Weeks until it stops worrying about a set it saw, how many of your riders it remembers, and how many it answers at once. */
+    forgets: 12, remembers: 6, answers: 3,
+    /** What makes somebody pick one thing over another when they aren't thinking about you: their own taste, each step, and having had it on last time. */
+    fancy: { kind: 2, step: 2.5, used: 0.5 },
+    /** How many purchases a house is known for. */
+    tells: 6,
+  },
   /** Moves kept, for the page and the paper. */
   keeps: 60,
 } as const;
+
+/** Who learns from what you bring, who copies it, and who can't be predicted. */
+export const GEAR_HABITS: Readonly<Record<StyleId, { learns: boolean; copies?: true; whim?: true }>> = {
+  soup: { learns: true }, hedge: { learns: false, copies: true }, cows: { learns: true }, noon: { learns: true }, bills: { learns: true }, moon: { learns: false, whim: true }, blunt: { learns: true },
+};
 
 export interface Manner {
   /** What they pay and what they ask, as a share of what somebody is worth. */

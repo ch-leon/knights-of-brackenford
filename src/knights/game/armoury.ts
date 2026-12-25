@@ -2,10 +2,11 @@
 // The rules are in src/knights/armoury/, and what gear does in a joust is in src/match/joust/kit.ts.
 import type { Figure } from '../../art/knights';
 import type { Kit } from '../../match/joust';
-import { afterEvent, ARMOURY_TUNING, checkArmoury, dealerAt, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, plainKit, spareOf, takeOut, thingIn, workDone, type Armoury, type Bill, type Seen, type Wearing } from '../armoury';
+import { afterEvent, ARMOURY_TUNING, checkArmoury, dealerAt, dressed, dressFor, dueNow, kitOf, lentCoat, moveIn, onlyFor, spareOf, takeOut, thingIn, workDone, type Armoury, type Bill, type Seen, type Wearing } from '../armoury';
 import { change, turnOf } from '../house';
-import { isPassing, numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer, type RivalHouse } from '../tourney';
+import { isPassing, numbersOf, textOf, type Competition, type CompetitionResult, type Entrant, type Offer } from '../tourney';
 import { horseWeek } from './horses';
+import { theirThings } from './rivalGear';
 import { armouryStep } from './smith';
 import type { System } from './system';
 import type { Game } from './systems';
@@ -35,14 +36,13 @@ export function geared(game: Game, offer: Offer, riders: readonly Entrant[], ask
 export const sentOut = (game: Game, offer: Offer, ids: readonly string[], asked: Asked = {}): Game =>
   (wantsGear(offer) ? { ...game, armoury: takeOut(game.armoury, setsFor(game, ids, asked, packsSpares(offer)), turnOf(game.house), asked) } : game);
 
-/** What the rivals ride with this week. Piece 6 of docs/knights/armoury.md goes here: until then it's a Plain set each, to their house's taste. */
-export const rivalsGeared = (seed: number, houses: readonly RivalHouse[]): RivalHouse[] =>
-  houses.map((h) => ({ ...h, riders: h.riders.map((r) => ({ ...r, kit: plainKit(seed, r.id, r.mount.coat, h.style) })) }));
-
 /** Somebody at an event as they look in what they brought. */
 export function inTheirGear<F extends Figure>(game: Game, who: F, id: string, kit: Kit | undefined, mine: boolean): F {
   if (!kit) return who;
-  return dressed(who, kit, mine ? { coat: thingIn(game.armoury, kit.horse?.id)?.horse?.coat ?? lentCoat(game.house.seed, id) } : {});
+  if (mine) return dressed(who, kit, { coat: thingIn(game.armoury, kit.horse?.id)?.horse?.coat ?? lentCoat(game.house.seed, id) });
+  // The horse they were seen on may have been sold since, or they may have.
+  const theirs = thingIn(theirThings(game, id), kit.horse?.id), coat = theirs?.kind === kit.horse?.kind ? theirs?.horse?.coat : undefined;
+  return dressed(who, kit, coat ? { coat } : {});
 }
 
 /** What everybody else had on, remembered for next time. Somebody passing through is never the same person twice. */
