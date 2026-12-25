@@ -84,6 +84,24 @@ one part.
 In the lab, five of the eight named knights are yours. The other three are inside with two hired hands. The address
 holds the five, their jobs and the seed, so a good siege can be sent to someone.
 
+## Watching a beat
+
+The screen plays the saved beat. Each rise in gate damage supplies a knock, or two while the crew heeds Heave.
+The crew pull the log back together and brace on contact. The boards buckle on each knock and fall on the last
+one that breaks the gate. Anyone still waiting at the ladder walks through the open gate next beat.
+
+On the ladder, the opposite hand and boot stay planted while the other pair move up a rung. A slip costs no wind.
+A shove costs the recorded hit and can tip the ladder when nobody makes it over. A successful climber crosses
+the deck and drops into the yard. With reduced motion the poses still show who climbed, fell and struck the
+gate, without the swinging ladder, gate recoil or flying splinters.
+
+Arrows and kitchen scraps leave the drawn bow or throwing hand. The volley is simultaneous in the rules, so a
+guard about to be knocked out can start winding up sooner. Once loose the missile follows its own arc. A late
+shot passes without another hit, and the duck leaves the wall looking the wrong way for that beat.
+
+Try `#siegelab?jobs=rrbaf&seed=12` for a slip, a crest and a breach, `bbfff` for a contested ladder, or
+`rrrrr` with Heave queued during the first beat for the log at full strength.
+
 ## Not here yet
 
 - Sound of its own.
