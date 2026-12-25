@@ -31,6 +31,11 @@ case "$issue" in
     done
     mv "frames/$mode" proof/gallery
     ;;
+  219)
+    node postcards.cjs "$mode" frames
+    mv frames/*.mp4 frames/*.json proof/
+    exit 0
+    ;;
   216)
     node siege.cjs "$mode" 54203
     mv "siege-$mode"/*.mp4 "siege-$mode"/*.json proof/
