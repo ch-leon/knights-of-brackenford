@@ -12,6 +12,7 @@ import type { Company, VillageStage } from '../../labs/knights/villageStage';
 import { asSeen, CHEESE_BITES, cheeseBites, keepsakesIn, ridesIn, type Desk, type Game, type Ride } from '../game';
 import { processionAt, type Cargo, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
 import { knightIn, turnOf } from '../house';
+import { fieldAbout } from './horses';
 import { isCalm } from './motion';
 import { button } from './parts';
 import { houseAudio } from './settings';
@@ -120,7 +121,7 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
 
   function company(ms: number): Company {
     const game = desk.game(), p = on, { cargo = null } = p?.party ?? {};
-    const critters = keepsakesAbout(game, ms, hens, cargo), actors: Actor[] = [];
+    const critters = [...keepsakesAbout(game, ms, hens, cargo), ...fieldAbout(game.armoury.field, ms)], actors: Actor[] = [];
     if (!p) return { actors, critters, away: new Set() };
     for (const m of p.now.marchers) {
       const at = { gx: m.gx, gy: m.gy, right: m.right };

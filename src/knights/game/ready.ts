@@ -2,7 +2,7 @@
 // what the others bring. The things are in src/knights/armoury/, and the page is src/knights/ui/ready.ts.
 import type { Coat, Figure } from '../../art/knights';
 import { GEAR, SLOTS, type KindOf, type Kit, type Slot, type Step } from '../../match/joust';
-import { ARMOURY_TUNING, KIND_TEXT, kitOf, lentCoat, nameOf, OLD_SET, pieceName, ready, TASTES, thingIn, usualKit, whyNotUse, type Thing, type Wearing } from '../armoury';
+import { ARMOURY_TUNING, horseLegs, horseNotes, KIND_TEXT, kitOf, knowsRider, lentCoat, nameOf, OLD_SET, pieceName, ready, TASTES, thingIn, usualKit, whyNotUse, type Thing, type Wearing } from '../armoury';
 import { knightIn, turnOf } from '../house';
 import { NEIGHBOURS } from '../neighbours';
 import type { Offer, RivalHouse } from '../tourney';
@@ -44,8 +44,10 @@ export function asDressed(game: Game, offer: Offer, ids: readonly string[], aske
 /** What there is to know about this rider taking this thing, before they do. */
 export function notesOn(game: Game, thing: Thing, rider: string): Note[] {
   if (thing.slot !== 'horse') return [];
-  const { wearing } = game.armoury, others = Object.keys(wearing).filter((id) => id !== rider && wearing[id]!.horse === thing.id);
-  return wearing[rider]?.horse === thing.id ? [{ tone: 'good', text: `${nameFor(game, rider)}’s usual horse` }] : others.length ? [{ text: `${nameFor(game, others[0]!)} usually rides this one` }] : [];
+  const { wearing } = game.armoury, name = nameFor(game, rider), notes = horseNotes(thing, { id: rider, name }, turnOf(game.house)), other = Object.keys(wearing).find((id) => id !== rider && wearing[id]!.horse === thing.id);
+  // Knowing them says more than being the usual one.
+  if (wearing[rider]?.horse === thing.id) return knowsRider(thing, rider) ? notes : [...notes, { tone: 'good', text: `${name}’s usual horse` }];
+  return other ? [...notes, { text: `${nameFor(game, other)} usually rides this one` }] : notes;
 }
 
 /** Everything that could go in one place on one rider, best first, with the reason beside whatever can't. */
@@ -72,15 +74,20 @@ export function choicesFor(game: Game, offer: Offer, ids: readonly string[], ask
 
 /** What they were last told, here or at another event, even if it can't all be had today. Changing one thing mustn't make them forget the rest. */
 const wish = (game: Game, sets: Readonly<Record<string, Wearing>>, asked: Asked, rider: string): Wearing => asked[rider] ?? game.armoury.wearing[rider] ?? sets[rider] ?? {};
+/** The same, to be changed. Their usual horse is only that until somebody picks it, so a Tired one stays at home. */
+function wishFor(game: Game, sets: Readonly<Record<string, Wearing>>, asked: Asked, rider: string): Wearing {
+  const on = wish(game, sets, asked, rider);
+  return !asked[rider] && horseLegs({ horse: thingIn(game.armoury, on.horse)?.horse }) === 'tired' ? { ...on, rests: true } : on;
+}
 const without = (on: Wearing, slot: keyof Wearing): Wearing => { const { [slot]: _, ...rest } = on; return rest; };
 
 /** Tell one rider to put this there. `null` empties the bag. */
 export function putOn(game: Game, offer: Offer, ids: readonly string[], asked: Asked, rider: string, place: Place, what: Pick<Choice, 'slot' | 'id' | 'lance'> | null): Asked {
-  const sets = setsFor(game, ids, asked, packsSpares(offer)), was = wish(game, sets, asked, rider);
+  const sets = setsFor(game, ids, asked, packsSpares(offer)), was = wishFor(game, sets, asked, rider);
   if (!what) return { ...asked, [rider]: without(was, 'spare') };
   const { slot, id, lance } = what;
   if (place === 'spare') return { ...asked, [rider]: { ...was, spare: { slot, ...(id === undefined ? {} : { id }), ...(lance ? { lance } : {}) } } };
-  const rest = without(was, slot), next: Wearing = slot === 'lance' ? { ...rest, lance: lance! } : id === undefined ? rest : { ...rest, [slot]: id };
+  const rest = without(slot === 'horse' ? without(was, 'rests') : was, slot), next: Wearing = slot === 'lance' ? { ...rest, lance: lance! } : id === undefined ? rest : { ...rest, [slot]: id };
   // What came out of the bag is not still in it.
   const { spare } = was, same = spare?.slot === slot && spare.id === id && spare.lance === lance;
   return { ...asked, [rider]: same ? without(next, 'spare') : next };
@@ -93,7 +100,7 @@ export function unready(game: Game, offer: Offer, ids: readonly string[], asked:
     const t = thingIn(game.armoury, id);
     if (!t || has === id) return;
     const holder = ids.find((o) => o !== rider && Object.values(sets[o]!).includes(t.id));
-    out[place] = `${nameOf(t)}: ${whyNotUse(t, turn) ?? (holder ? `${nameFor(game, holder)} has this one` : 'Staying at home')}`;
+    out[place] = `${nameOf(t)}: ${whyNotUse(t, turn) ?? (holder ? `${nameFor(game, holder)} has this one` : horseLegs(t) === 'tired' ? 'Tired, so staying at home' : 'Staying at home')}`;
   };
   for (const slot of SLOTS) if (isWorn(slot)) say(slot, want[slot], on[slot]);
   if (spares) say('spare', want.spare?.id, on.spare?.id);
@@ -110,13 +117,13 @@ export function getReady(game: Game, offer: Offer, ids: readonly string[]): Aske
     const horse = id !== undefined && slot === 'horse', own = horse && a.wearing[rider]?.horse === id, theirs = horse && !own && Object.values(a.wearing).some((w) => w.horse === id);
     return (S[slot] as Readonly<Record<string, number>>)[kind]! + step * S.step + (own ? S.own : theirs ? -S.theirs : 0);
   };
-  const best = (rider: string, slot: Worn): Thing | undefined => a.things.filter((t) => t.slot === slot && !taken.has(t.id) && ready(t, turn))
+  const best = (rider: string, slot: Worn): Thing | undefined => a.things.filter((t) => t.slot === slot && !taken.has(t.id) && ready(t, turn) && horseLegs(t) !== 'tired')
     .map((t) => [worth(rider, slot, t.kind, t.step, t.id), t] as const).filter(([n]) => n > worth(rider, slot, OLD_SET[slot].kind, 0)).sort((x, y) => y[0] - x[0])[0]?.[1];
   for (const rider of ids) {
     let on: Wearing = {};
     for (const slot of SLOTS) if (isWorn(slot)) { const t = best(rider, slot); if (t) { on = { ...on, [slot]: t.id }; taken.add(t.id); } }
-    // A horse that's lame today, or armour at the smith's, is still theirs.
-    for (const slot of SLOTS) if (isWorn(slot) && !on[slot]) { const usual = thingIn(a, a.wearing[rider]?.[slot]); if (usual && !ready(usual, turn)) on = { ...on, [slot]: usual.id }; }
+    // A horse that's lame or Tired today, or armour at the smith's, is still theirs.
+    for (const slot of SLOTS) if (isWorn(slot) && !on[slot]) { const usual = thingIn(a, a.wearing[rider]?.[slot]); const rests = horseLegs({ horse: usual?.horse }) === 'tired'; if (usual && (rests || !ready(usual, turn))) on = { ...on, [slot]: usual.id, ...(rests ? { rests } : {}) }; }
     out[rider] = on;
   }
   // Then a second shield each, because that's what breaks first.

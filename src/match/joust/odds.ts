@@ -1,6 +1,6 @@
 // src/match/joust/odds.ts — how two riders and two calls become the chance of each outcome.
 import { callEdge } from './calls';
-import { knobsOn, strikes, sum, times } from './kit';
+import { knobsOn, spursIn, strikes, sum, times } from './kit';
 import { GEAR_TUNING as G } from './kitTuning';
 import { JOUST_TUNING as T, type CallKnobs } from './tuning';
 import { OUTCOMES, type Call, type Condition, type Jouster, type Odds, type Outcome } from './types';
@@ -32,7 +32,9 @@ export function attack(me: Rider, them: Rider, pressure: boolean): Attack {
     T.aim.base + (a.melee - 50) * T.aim.melee - (d.speed - 50) * T.aim.rivalSpeed + mine.aim + edge * T.aim.edge
       + (pressure ? (a.nerve - 50) * T.aim.nerve + sum(own, 'nerve') : 0) + sum(own, 'aim') - sum(facingMe, 'dodge') - hurt * G.hurt.aim,
     T.aim.min, T.aim.max);
-  const tired = me.call === 'spur' ? me.condition.spurs * T.tired * times(own, 'tire') : 0;
+  // Coming out tired is a steady horse's trouble too, even though no amount of spurring is.
+  const tire = times(own, 'tire'), early = spursIn(me.who.kit, me.condition) - me.condition.spurs;
+  const tired = me.call === 'spur' ? T.tired * (me.condition.spurs * tire + early * Math.max(1, tire)) : 0;
   const heft = (a.strength - 50) * T.heft.strength + (a.speed - 50) * T.heft.speed + mine.force - tired
     - (d.defense - 50) * T.heft.defense - theirs.guard + them.condition.cracks * T.heft.cracked + edge * T.heft.edge
     + sum(own, 'force') + (me.call === 'spur' ? sum(own, 'spur') : 0) - hurt * G.hurt.force - sum(facingMe, 'guard');

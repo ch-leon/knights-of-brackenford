@@ -9,7 +9,7 @@ const each = <K extends string>(kinds: readonly K[], price: number): Record<K, n
 export const ARMOURY_TUNING = {
   /** The first turn anybody is asked what to wear: the first Quarter-Day. Until then everybody rides in what they have. */
   opens: 4,
-  /** Plain ones. A horse from the dealer is asked for between `horse` from and to, by how good a name it has. Raise any of it and rooms in the keep are what suffers. */
+  /** Plain ones. A young horse from the dealer is asked for between `horse` from and to, by how good a name it has, and an older one for less (`horseAges`). Raise any of it and rooms in the keep are what suffers. */
   price: {
     armour: { light: 15, mail: 40, plate: 90 },
     shield: each(['tower', 'curved', 'small'], 25),
@@ -23,8 +23,16 @@ export const ARMOURY_TUNING = {
   lance: { long: 0, oak: 3, hollow: 3 } satisfies Record<KindOf<'lance'>, number>,
   /** Fine is this much of the price again, then Master this much. A horse is trained as if it had cost `horse`, and the house's lances as if they had cost `lances`. */
   upgrade: { share: [0.5, 1], weeks: [1, 3], horse: 90, lances: 60 },
-  /** Not used until the page that sells things opens. */
-  sellsFor: 0.5,
+  /** What you get back of everything you've put in. A horse then loses this much of that for each season it has been about. */
+  sellsFor: 0.5, horseAges: 1 / 6,
+  /** The horse dealer: his first week, how often he comes back, how many weeks he stays, and how many horses he brings. */
+  dealer: { from: 7, every: 4, stays: 2, brings: 3 },
+  /** How many things are mended in a week. */
+  mends: { village: 1, withSmithy: 3 },
+  /** What the smithy doesn't earn in a week, for each thing it is working on for you. Never more than the village made. */
+  smithyLoses: 10,
+  /** What each horse eats in a week. */
+  eats: 3,
   room: { horses: 3, withStables: 6, things: 8, withArmoury: 24 },
   /** What mending costs. `split` is for a Fine or Master shield, which comes back a step down. */
   mend: { cracked: 5, split: 5, saddle: 6, armour: { light: 0, mail: 5, plate: 6 } satisfies Record<KindOf<'armour'>, number> },
@@ -47,3 +55,29 @@ export const ARMOURY_TUNING = {
 export const COAT_KIND: Readonly<Record<Coat, KindOf<'horse'>>> = {
   grey: 'fast', white: 'fast', chestnut: 'fast', dun: 'steady', roan: 'steady', palomino: 'steady', bay: 'heavy', black: 'heavy',
 };
+
+/** Horses as animals (horses.ts). How tired they get, and how fast they get over it, is the riders' own: `legs` in src/knights/tourney/tuning.ts. */
+export const HORSE_TUNING = {
+  /** The chance in each joust of coming home lame, and the weeks it then misses. A village horse can go lame too, and the village lends another. */
+  lame: 1 / 25, lameWeeks: 3,
+  /** The chance in each joust of dying. Raise either and check that a house still loses one to three in ten seasons. */
+  dies: { rested: 1 / 400, tired: 1 / 100 },
+  /** What the last season multiplies that by. */
+  lastSeason: 2,
+  /** Events together before a horse knows somebody. What that is worth is `known` in src/match/joust/kitTuning.ts. */
+  knows: 6,
+  /** Seasons a horse is ridden before it goes to the field, give or take one. */
+  seasons: [5, 7],
+  /** How old it is when it is first ridden, in years. A season is a year. */
+  startsAt: 4,
+  /** Seasons a dealer's horse may already have behind it. */
+  dealer: [0, 3],
+  /** What a week at home takes off, for a horse who sleeps well. Any other takes the riders' own. */
+  sleeperRest: 35,
+  /** What a noisy event adds for one who hates drums, on top of the ride. */
+  drums: 10,
+  /** Events together for one who is quick, or slow, to take to people. */
+  quick: 4, slow: 9,
+  /** What to multiply the chance of going lame by, for one who watches its feet. */
+  careful: 0.5,
+} as const;

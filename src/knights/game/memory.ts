@@ -11,7 +11,7 @@ import { answerLetter, type Answered, type LetterId } from '../neighbours';
 import { EARNED_NAMES } from '../people';
 import type { Competition, CompetitionResult, Offer } from '../tourney';
 import { canEnter, finishedIn, onThisWeek, ratedFor, whyNot } from './competitions';
-import { joinRivals } from './houses';
+import { joinRivals, rivalsOf } from './houses';
 import { heavy } from './legs';
 import { brokenNews, brokenWord } from './promises';
 import { firstProblem, isRecord, type System } from './system';
@@ -44,7 +44,7 @@ export function putOnRecord(game: Game, facts: readonly Omit<Fact, 'turn'>[], we
     const was = house.knights[i]!.loyalty.now, word = loyaltyWord(k.loyalty.now), text = TURNED[word];
     return text && k.loyalty.now < was && word !== loyaltyWord(was) ? [{ what: 'news', knightId: k.id, text: say(text, k) }] : [];
   });
-  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, [...first, ...then], were.house.knights) };
+  return { ...game, house: note({ ...house, knights }, ...lines), memory: record(game.memory, turn, [...first, ...then], [...rivalsOf(game).flatMap((h) => h.riders), ...were.house.knights]) };
 }
 
 export interface Reason { text: string; points: number; /** It was about what they wanted most, so it counted twice. */ double: boolean }

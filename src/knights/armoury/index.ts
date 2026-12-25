@@ -3,7 +3,11 @@ export { add, dressFor, EMPTY, kitOf, kitWords, lentCoat, moveIn, nameOf, OLD_SE
 export { CART_KINDS, FOOT_KINDS, KIND_TEXT, MATTERED, PART_KINDS, STEP_NAMES, type CartKind, type FootKind, type KindText, type PartKind } from './content';
 export { checkArmoury } from './check';
 export { dressed, type Dress } from './dress';
+export { ageOf, habitOf, horseLegs, horseNotes, horsesAfter, horsesWeek, horseWords, inLastSeason, isHorse, knowsRider, onlyKnow, rollHorse, seasonsOf, type HorseNews, type HorseNote, type HorseThing } from './horses';
+export { DEATH, HABITS, horseText, WHY, type HabitId } from './horseWords';
 export { plainKit, TASTES, usualKit } from './tastes';
-export { ARMOURY_TUNING, COAT_KIND } from './tuning';
-export type { Armoury, Bill, Cost, Damage, HorseSelf, Kinds, Outing, Packed, Seen, Step, Thing, ThingSlot, Wearing } from './types';
+export { dealerAt, dealerBack, horsesOn, lookedAt } from './dealer';
+export { buy, FOR_SALE, improve, mend, mendQueue, roomFor, sell, takes, worth, workDone, type Deal, type Yard } from './shop';
+export { ARMOURY_TUNING, COAT_KIND, HORSE_TUNING } from './tuning';
+export type { Armoury, Bill, Cost, Damage, FieldHorse, ForSale, HorseSelf, Kinds, Outing, Packed, Seen, Step, Thing, ThingSlot, Wearing } from './types';
 export { afterEvent, billTotal, costText, dueNow } from './wear';

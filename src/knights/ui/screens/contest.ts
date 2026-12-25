@@ -5,7 +5,7 @@ import { tellOf, withAsk } from '../../../match/joust';
 import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
 import { openContest } from '../../contest/screen';
 import { knightIn, weeksHurt } from '../../house';
-import { billTotal, costText, dueNow, type Bill } from '../../armoury';
+import { billTotal, costText, DEATH, dueNow, horseText, WHY, type Bill, type HorseNews } from '../../armoury';
 import { learns } from '../../people';
 import { afterBaths } from '../../keep';
 import type { RivalNews } from '../../rivals';
@@ -17,6 +17,7 @@ import { openPopinjay } from '../../popinjay';
 import { competitionPostcard } from '../../postcard';
 import { COMPETITION_NUMBERS, currentContest, currentJoust, currentMelee, currentPopinjay, currentStorm, kitOn, type Bout, type Competition, type CompetitionResult, type LiveBout, type SportId, textOf } from '../../tourney';
 import { face } from '../faces';
+import { drawHorse } from '../horses';
 import { hatPage, hatStory } from '../hatDare';
 import { talkCard } from '../rivalTalk';
 import { button, change, iconButton, screen, toned } from '../parts';
@@ -187,11 +188,31 @@ export function open(desk: Desk<Game>): OpenScreen {
   }
 
   function result(c: Competition): void {
-    const { game, result: r, news, bill } = finish(desk.game()), { title } = textOf(c.offer);
+    const { game, result: r, news, bill, horses } = finish(desk.game()), { title } = textOf(c.offer), hatsToo = hatNews();
     desk.set(game); desk.saveNow();
-    node.replaceChildren(screen({ title, body: [...hatNews(), prizes(game, c, r, news), ...bills(bill), ...(c.bouts.length > 1 ? [board(c)] : [])],
+    // The event stops for a horse. Prizes can wait.
+    const died = horses.filter((h) => h.what === 'died'), page = (): void => {
+      const lost = died.shift();
+      if (lost) { node.replaceChildren(farewell(lost, title, page)); return; }
+      prizeGiving();
+    };
+    const prizeGiving = (): void => node.replaceChildren(screen({ title, body: [...hatsToo, prizes(game, c, r, news), ...stable(horses), ...bills(bill), ...(c.bouts.length > 1 ? [board(c)] : [])],
       left: c.offer.competition === 'stranger' ? [caseButton(desk)] : [], right: [...competitionPostcard(game, c), c.offer.hosted ? button('Count the takings', () => desk.go('hosting'), { kind: 'main' }).node : button('Home', () => desk.home(), { kind: 'main' }).node] }));
-    if (c.offer.competition === 'goose') desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
+    page();
+    if (c.offer.competition === 'goose' && !horses.some((h) => h.what === 'died')) desk.tell(r.finishes[0]?.place === 1 ? 'gooseWon' : 'gooseLost');
+  }
+
+  /** A horse who died: who it was, and nothing else on the page. */
+  function farewell({ horse, coat, rider, risked }: HorseNews, title: string, go: () => void): HTMLElement {
+    const { house } = desk.game(), k = knightIn(house, rider!.id), art = el('canvas', { attrs: { 'aria-hidden': 'true' } });
+    drawHorse(art, coat!);
+    return screen({ title, body: [el('section', { class: 'kn-card kn-paper kh-farewell' }, art, el('div', {}, el('h2', { text: DEATH.title(horse) }), el('p', { text: DEATH.how(horse, k?.name ?? rider!.name) }), el('p', { text: DEATH.crowd }), ...(risked ? [toned('bad', DEATH.risked(horse, WHY[risked]))] : []), el('p', { class: 'kn-soft', text: DEATH.stone })))],
+      left: [], right: [button(DEATH.go, go, { kind: 'main' }).node] });
+  }
+
+  /** What else became of the horses. */
+  function stable(horses: readonly HorseNews[]): HTMLElement[] {
+    return horses.length ? [el('section', { class: 'kn-card kn-paper kh-bill' }, el('h2', { text: 'The horses' }), ...horses.map((h) => toned(h.what === 'knows' ? 'good' : 'bad', `${horseText(h)}.`)))] : [];
   }
 
   /** What it broke. Lances are paid for already; the rest is waiting for the smith. */

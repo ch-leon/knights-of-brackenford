@@ -103,7 +103,7 @@ export function openVillage(desk: Desk<Game>): VillageScreen {
         ...(bonuses.length ? [el('h3', { text: 'Helped by' }), el('ul', {}, ...bonuses.map((b) => el('li', {}, toned('good', `${b.name}: ${effectWords(b.effect)}`))))] : []),
         ...(odd.length ? [el('h3', { text: 'Lodgers' }), el('ul', {}, ...odd.map((q) => el('li', {}, toned(q.effect.coins! < 0 || q.effect.rest! < 0 ? 'bad' : 'good', `${q.name}: ${effectWords(q.effect)}`))))] : []),
         ...(wants.length ? [el('h3', { text: 'Put it next to' }), el('ul', {}, ...wants.map((f) => el('li', { text: `${f.who[0]!.toUpperCase()}${f.who.slice(1)}: ${f.effect}` })))] : []));
-      foot.replaceChildren(...SCREENS.filter((o) => o.at === p.id && o.when?.(game) !== false).map((o) => button(o.label, () => desk.go(o.id)).node), ...(p.id === 'keep' ? [] : [button('Move', () => begin(p.id, { x: p.gx, y: p.gy }, openSpots(villageOf(desk.game()), p.id, p.uid), p.uid)).node,
+      foot.replaceChildren(...SCREENS.filter((o) => [o.at].flat().includes(p.id) && o.when?.(game) !== false).map((o) => button(o.label, () => desk.go(o.id)).node), ...(p.id === 'keep' ? [] : [button('Move', () => begin(p.id, { x: p.gx, y: p.gy }, openSpots(villageOf(desk.game()), p.id, p.uid), p.uid)).node,
         button(sure ? `Sure? ${refundFor(p.id)} back` : 'Take down', () => {
           if (real >= sureUntil) { sureUntil = real + SURE_MS; fill(); return; }
           const done = takeDown(desk.game(), p.uid);

@@ -39,7 +39,7 @@ several usually work at once.
 | `src/knights/memory/` | The long memory: one record of who did what to whom |
 | `src/knights/court/` | The morning court: its numbers and names. What people come about is in `src/knights/game/matters/` |
 | `src/knights/loyalty/` | How loyal your knights are, why, and the one thing each wants most |
-| `src/knights/armoury/` | The horses and gear the house owns, who wears what, and what events break. What gear does in a joust is `src/match/joust/kit.ts` |
+| `src/knights/armoury/` | The horses and gear the house owns, who wears what, what events break, and how horses tire, age and die. What gear does in a joust is `src/match/joust/kit.ts` |
 | `src/knights/contracts/` | How long each knight is yours for, and what they ask to stay |
 | `src/knights/captain/` | Your captain, and which of your knights look up to which |
 | `src/knights/promises/` | The six things you can promise a knight. Giving, keeping and breaking them is `src/knights/game/promises.ts` |

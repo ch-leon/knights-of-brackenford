@@ -54,6 +54,8 @@ const inPassing = (title: string): string => title.replace(/^The /, 'the ');
 /** Everything in the week worth a mention: what happened, then the small talk for when there is nothing left to say about that. */
 function subjects(h: HouseState, lines: readonly Line[], table: readonly HouseKnight[], dice: Rng): Subject[][] {
   const out: Subject[] = [], small: Subject[] = [], hurt = new Set(lines.filter((l) => l.what === 'hurt').map((l) => l.knightId));
+  // Nobody makes jokes about the day a horse died under them.
+  const grieving = new Set(lines.filter((l) => l.what === 'horse').map((l) => l.knightId));
   let title: string = WORDS.result;
   for (const l of lines) {
     const k = l.knightId ? knightIn(h, l.knightId) : undefined;
@@ -66,6 +68,7 @@ function subjects(h: HouseState, lines: readonly Line[], table: readonly HouseKn
       if (who) out.push(about('contest', who, { on: [id], words: { event: inPassing(title) } }));
     }
     else if (l.what === 'result' && k) {
+      if (grieving.has(k.id)) continue;
       const [, ridden, won] = (/ rode (\d+) and won (\d+)$/.exec(l.text) ?? []).map(Number);
       if (!ridden || won === undefined) continue;
       const id = COMPETITION_IDS.find((c) => COMPETITIONS[c].title === title), event = title === WORDS.result ? 'the competition' : inPassing(title);

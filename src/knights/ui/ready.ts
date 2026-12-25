@@ -4,7 +4,7 @@ import { dressed as livery, figureFrame, gearArt, type Figure, type HouseId } fr
 import { SLOTS, type Slot } from '../../match/joust';
 import { el } from '../../ui/dom';
 import { kitWords } from '../armoury';
-import { asDressed, choicesFor, getReady, lastSeen, packsSpares, putOn, SCREENS, unready, type Asked, type Choice, type Desk, type Game, type Place, type Rider } from '../game';
+import { asDressed, choicesFor, getReady, horseWarnings, lastSeen, packsSpares, putOn, SCREENS, unready, type Asked, type Choice, type Desk, type Game, type Place, type Rider } from '../game';
 import { knightIn } from '../house';
 import { toCanvas } from '../joust/canvas';
 import { isPassing, textOf, type Offer } from '../tourney';
@@ -50,9 +50,11 @@ export function readyPage({ desk, offer, ids, others, asked: before, onAsked, on
   const choices = (id: string, at: Place): Choice[] => choicesFor(game, offer, ids, asked, id, at);
   const nameOf = (id: string): string => knightIn(game.house, id)?.name ?? '';
 
-  const main = el('div', { class: 'kh-dressing' }), said = el('p', { class: 'kn-soft', attrs: { role: 'status' } });
+  const main = el('div', { class: 'kh-dressing' }), said = el('p', { class: 'kn-soft', attrs: { role: 'status' } }), risks = el('div', { class: 'kh-weary', attrs: { role: 'status' } });
   const tell = (next: Asked): void => { asked = next; onAsked(next); };
-  const show = (focus?: string): void => { main.replaceChildren(...(place ? options(place) : wardrobe())); if (focus) main.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true }); };
+  /** Every risk to a horse, whoever is on show, because the button to ride is on this page. */
+  const warn = (): void => risks.replaceChildren(...horseWarnings(game, offer, ids, asked).filter((n) => n.tone === 'bad').map((n) => toned('bad', n.text)));
+  const show = (focus?: string): void => { warn(); main.replaceChildren(...(place ? options(place) : wardrobe())); if (focus) main.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true }); };
 
   /** One rider, and everything they have on. */
   function wardrobe(): HTMLElement[] {
@@ -96,7 +98,7 @@ export function readyPage({ desk, offer, ids, others, asked: before, onAsked, on
   return screen({
     title: `Ready for ${lower(textOf(offer).title)}`, back: { name: 'Back to who rides', go: onBack },
     body: [el('style', { text: READY_CSS }), el('div', { class: 'kh-getting-ready' }, main, them)],
-    left: [squire.node, ...shop, said], right: [button('Ride', onRide, { kind: 'main' }).node],
+    left: [squire.node, ...shop, el('div', {}, risks, said)], right: [button('Ride', onRide, { kind: 'main' }).node],
   });
 }
 /** "The Pig Fair" in the middle of a sentence. */

@@ -2,10 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { COMPETITION_IDS, COMPETITIONS } from '../../src/knights/tourney';
 import { canEnter, enterCompetition, finish, leaveThemToIt, isOver, LINES, newGame, nextWeek, onThisWeek, OPENS, SCREENS, playable, sportFor, whyNotEnter, type Game } from '../../src/knights/game';
+import { ARMOURY_TUNING } from '../../src/knights/armoury';
 import { FAVOUR } from '../../src/knights/liege';
 import { LODGERS } from '../../src/knights/lodgers';
 import { GAME_CSS } from '../../src/knights/ui/gameStyle';
 import { comfortProblems } from '../../src/knights/ui/rules';
+import { ARMOURY_CSS } from '../../src/knights/ui/screens/armoury';
 import { OPENERS } from '../../src/knights/ui/screens/contest';
 import { firstPick } from '../../src/knights/ui/screens/entry';
 import { howItWent, howMany, list, shapeOf, whoFor } from '../../src/knights/ui/words';
@@ -13,7 +15,7 @@ import { howItWent, howMany, list, shapeOf, whoFor } from '../../src/knights/ui/
 const start = (seed = 7): Game => newGame({ seed, name: 'House Test', colours: 'lastlight-teal' });
 
 describe('the look', () => {
-  it('keeps the phone comfort rules', () => expect(comfortProblems(GAME_CSS)).toEqual([]));
+  it('keeps the phone comfort rules', () => expect(comfortProblems(GAME_CSS + ARMOURY_CSS)).toEqual([]));
   it('keeps every line of the steward short enough for the strip', () => {
     for (const line of Object.values(LINES)) expect(line.length, line).toBeLessThanOrEqual(90);
   });
@@ -31,6 +33,8 @@ describe('the list of screens', () => {
     const weeks = [...Object.values(OPENS), FAVOUR.firstWeek, LODGERS.first + 1];
     expect(new Set(weeks).size).toBe(weeks.length);
     for (const big of [4, 12]) expect(weeks).not.toContain(big);
+    // The armoury is the one thing that opens on a big day: the first Quarter-Day is when anybody first asks what to wear.
+    expect(ARMOURY_TUNING.opens).toBe(4);
     // A button that comes and goes with somebody hurt or renamed is not one of them.
     const corner = (g: Game): string[] => SCREENS.filter((s) => s.place === 'home' && s.hello && s.when?.(g) !== false).map((s) => s.id);
     let game = start(), was = corner(game);
@@ -38,7 +42,7 @@ describe('the list of screens', () => {
       game = nextWeek(game); const now = corner(game);
       expect(now.length - was.length, `week ${game.house.week}`).toBeLessThanOrEqual(1); was = now;
     }
-    expect(was.sort()).toEqual(['calendar', 'knights', 'letters', 'quests']);
+    expect(was.sort()).toEqual(['armoury', 'calendar', 'knights', 'letters', 'quests']);
   });
 });
 
