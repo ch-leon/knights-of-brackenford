@@ -7,7 +7,7 @@ import { HOUSES, type Figure, type HouseId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import {
   bestPlacing, canShout, formOn, formWord, MELEE_TUNING, meleeInfo, muster as mustered, musterCall, musterCalls, placingCall, POST_INFO, POSTS, rumourAt, SHOUT_INFO, SHOUTS, startMelee, WAIT, whyItWent,
-  type Man, type Melee, type Muster, type Placing, type Post, type Shout, type Side,
+  type Melee, type Muster, type Placing, type Post, type Shout, type Side,
 } from '..';
 import { css } from '../../joust/backdrop';
 import { likeness, tap } from '../../joust/hud';
@@ -200,15 +200,24 @@ export function openMelee(host: HTMLElement, o: MeleeScreenOptions): MeleeScreen
     shoutButtons.forEach((b, i) => { const s = SHOUTS[i]!; b.setAttribute('aria-pressed', String(replaying ? latest?.shouts.left === s : next === s)); b.disabled = replaying !== null || (next !== s && !canShout(melee, 'left', s)); });
     if (phase === 'after') why.replaceChildren(...whyItWent(melee).map((text) => el('li', { text })));
     told = scene.told;
-    // The plates keep the old state until the beat has been seen.
-    const men: readonly Man[] = (phase === 'fight' && !told ? shown : melee).men, up = (side: Side): number => men.filter((k) => k.side === side && k.wind > 0).length;
-    for (const k of men) {
-      const node = plates.get(k.who.id)!, wind = k.wind / k.full;
+    showWind(true);
+    wantsSize = true;
+  }
+  // A fall and a second wind can occur in the same beat. The headline alone cannot time the plates.
+  const displayed: number[] = [];
+  function showWind(force = false): void {
+    const up = { left: 0, right: 0 };
+    let changed = force;
+    melee.men.forEach((k, i) => {
+      const wind = scene.wind(i);
+      if (wind > 0) up[k.side]++;
+      if (!force && displayed[i] === wind) return;
+      changed = true; displayed[i] = wind;
+      const node = plates.get(k.who.id)!;
       node.style.setProperty('--wind', String(wind)); node.classList.toggle('is-low', wind < 0.35); node.classList.toggle('is-down', wind <= 0);
       node.setAttribute('aria-label', `${k.who.name}, ${k.who.order}, ${wind <= 0 ? 'on the floor' : wind < 0.35 ? 'nearly done' : 'still going'}`);
-    }
-    canvas.setAttribute('aria-label', `The field. ${up('left')} of yours standing, ${up('right')} of theirs. ${caller.textContent}`);
-    wantsSize = true;
+    });
+    if (changed) canvas.setAttribute('aria-label', `The field. ${up.left} of yours standing, ${up.right} of theirs. ${caller.textContent}`);
   }
 
   function resize(): void {
@@ -224,6 +233,7 @@ export function openMelee(host: HTMLElement, o: MeleeScreenOptions): MeleeScreen
     if (wantsSize) resize();
     scene.tick(held ? 0 : real * (phase === 'fight' ? speed : 1));
     if (scene.told !== told) sync();
+    else if (phase === 'fight' && !held) showWind();
     if (phase === 'fight' && !covered && !paused && (scene.done || scene.waiting)) { if (melee.verdict) { phase = 'after'; replaying = null; sync(); } else step(); }
     if (!closed) scene.draw();
   }

@@ -89,7 +89,24 @@ the fight doesn't stop for you: a shout is heard at the start of the next beat, 
 again to change your mind.
 
 It borrows the stands, dust and confetti from the joust. Everyone wears their side's colours, and lying down uses
-the joust's fall. There is no bow drawn yet, so guards loose arrows without one.
+the joust's fall. A guard draws a bow only for an arrow in the recorded beat. Its shaft starts on
+the same string as the [Popinjay](popinjay-screen.md), facing the mark, and has 380 ms to get there.
+
+Each pair steps into reach for its blow while the rest of that line make room. The blade pauses
+briefly when it connects. A miss or a late swing costs no wind and never triggers another fall.
+The portrait strip and the bar above the fighter change on each hit or rise, even when a knight
+goes down and gets a second wind in the same beat. Fallen figures are painted behind the standing
+fighters, with the cream and red marks drawn last. Reduced motion keeps the same beat and shout
+times, showing still poses, wind changes and the results of each exchange.
+
+To check the screen at 844 × 390, sound the horn and let the fight run without shouting.
+
+| Lab | What to watch |
+| --- | --- |
+| `#meleelab?place=ffsb&seed=12` | Osric misses, Pip takes two blows and gets back up next beat. In beat three Aldous swings after Pip has fallen. |
+| `#meleelab?place=ffsb&seed=3` | Osric and Aldous shoot from opposite ends. |
+| `#meleelab?place=fbsf&seed=12` | Cael’s arrow and Pip’s strike land together. |
+| `#meleelab?place=ffsb&seed=1` | In beat three the banner moves and Cael catches a second wind. |
 
 ## Open, for Leon
 
