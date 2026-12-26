@@ -20,6 +20,20 @@ and week 12 has the Grand Tourney. An ordinary week has two other competitions a
 beside the main event. A knight can only be in one place, so who goes where is the puzzle.
 Once a season the house can add [a tourney of its own](hosting.md).
 
+## Harder each season
+
+Leon's call, 26 December 2026. Your knights get better every season, so the competitions do too. Every level goes up **half a point
+each season** after the first: a Quarter-Day is 50 in season one, 50.5 in season two and 54.5 in season ten. It is `harder` in
+`tuning.ts`, and `numbersOf(offer)` adds it, so ask there and never read a level from the table when there is an offer to hand.
+
+- **The level decides who turns up.** Better rivals come, and better wandering knights make up the numbers. The entry page already shows
+  who is coming and your chances against them. Fees, prizes and who may enter stay the same.
+- **Not the Squeaky Boots Cup,** which is for beginners whatever the year, **or a tourney of your own,** which goes by the purse you put up.
+- **The race to the Grand Tourney** counts stars from the level in the table, so no competition is worth more later on.
+- **It stops nine points up,** in season nineteen. That limit is a first guess: the live rule has been measured for ten seasons.
+
+What it does to a house is in [balance.md](balance.md#half-a-point-harder-each-season).
+
 ## The fourteen jousts
 
 | Competition | How it runs | Who may enter | Fee each | First prize |

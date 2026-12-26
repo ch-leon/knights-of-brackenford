@@ -8,7 +8,7 @@ import { applyResult, askingWage, atHome, buildAt, change, endWeek, hire, letGo,
 import { addRoom, homeEarly, hosted, keepSteps, newKeep, whyNotRoom, hasRoom, roomCost, type HasKeep, type Keep, type Rode, type RoomId } from '../../src/knights/keep';
 import { addWays, nextWeek, openBoard, type Ways } from '../../src/knights/people';
 import { bestFirst, chanceFor, questDef, startQuests, type QuestState } from '../../src/knights/quests';
-import { COMPETITION_NUMBERS, COMPETITIONS, enter, rating, refusal, rideOut, rivalHouses, seasonCalendar, settle, withMoves, type Offer, type RivalHouse } from '../../src/knights/tourney';
+import { COMPETITION_NUMBERS, COMPETITIONS, enter, numbersOf, rating, refusal, rideOut, rivalHouses, seasonCalendar, settle, withMoves, type Offer, type RivalHouse } from '../../src/knights/tourney';
 import { suggestSpot, TRADES } from '../../src/knights/village';
 import type { BuildingId } from '../../src/art/knights/village/catalogue';
 
@@ -73,7 +73,7 @@ export function compete(h: HouseState, year: readonly Offer[], rivals: readonly 
   const today = year.filter((o) => o.week === h.week)
     .sort((a, b) => COMPETITION_NUMBERS[b.competition].prizes[0]!.crowns - COMPETITION_NUMBERS[a.competition].prizes[0]!.crowns);
   for (const offer of today) {
-    const { level, enter: [fewest, most] } = COMPETITION_NUMBERS[offer.competition], who = { house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') };
+    const { level, enter: [fewest, most] } = numbersOf(offer), who = { house: h.colours, crowns: h.crowns, renown: h.renown, disguised: hasRoom(keep, 'costumes') };
     const able = atHome(h).filter((k) => rating(k) >= level - dare).sort((a, b) => rating(b) - rating(a));
     let team: HouseKnight[] = [];
     if (fewest > 1) team = able.slice(0, fewest);

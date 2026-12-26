@@ -425,7 +425,7 @@ was 10% up. Light, fair and heavy are still each the best for somebody ([the tab
 | takes light dues (48 houses) | 48% / 42% | 38% | 4 | 0.6% | 1.7 | 9.0 / 9.0 |
 | takes heavy dues (48 houses) | 50% / 43% | 42% | 4 | 0.1% | 2.1 | 3.4 / 1.0 |
 
-**Three targets are missed, and no number in the land fixes them:**
+**Three targets were missed, and no number in the land fixes them.** Harder seasons, below, fixed the first and the last:
 
 - **Season ten is too easy whatever you do with your land.** A house that ignores it still takes 47%.
 - **A full village wins about 4 more events in a hundred in season ten,** give or take 2, and 2 over a career. It shows most in the Grand Tourney, 46% against
@@ -436,29 +436,41 @@ was 10% up. Light, fair and heavy are still each the best for somebody ([the tab
 
 **Also tried and not kept:** knights who don't rest in a week the grain runs out. The gap between a full village and an ignored one stayed the same (48 houses).
 
-**If competitions got a little harder each season.** Not in the game: this is Leon's choice. Every level but the Novices' goes up by this much each season. 96 houses:
+**Harder seasons** came next, on their own: see below.
 
-| | As it is | Half a point | One point | Target |
+## Half a point harder each season
+
+Leon's call, 26 December 2026 ([the rule](competitions.md#harder-each-season)). Every level but the Novices' goes up half a point a season.
+96 houses of each kind, ten seasons. "Before" is the table above, and "One point" was only a trial:
+
+| | Before | Now | One point | Target |
 |---|---|---|---|---|
 | First places in season ten, sensible house | 49% | **43%** | 36% | 35% to 45% |
 | Weeks of wages saved, never hiring | 12 | **9** | 6 | 9 or fewer |
 | Rooms a sensible house builds | 1.9 | **1.2** | 0.6 | At least 1 |
-| Knights it loses against its will | 2.7 | **4.0** | 5.8 | 2 to 5 |
-| Weeks it owes wages | 0.7% | **1.1%** | 2.3% | Under 2% |
-| Weeks the house that ignores everything owes wages | 4.5% | **5.5%** | 8.1% | |
-| Crowns that came in, sensible house | 62,800 | 56,300 | 50,200 | 54,500 to 66,600 |
-| Events won in season ten, a full village / an ignored one | 58% / 55% | 50% / 47% | | 5 to 10 apart |
+| Knights it loses against its will | 2.7 | **4.2** | 5.8 | 2 to 5 |
+| Weeks it owes wages | 0.7% | **1.4%** | 2.3% | Under 2% |
+| Crowns that came in, sensible house | 62,800 | 56,400 | 50,200 | 54,500 to 66,600 |
+| Events won in season ten, a full village / an ignored one | 58% / 55% | 50% / 46% | | 5 to 10 apart |
 
-- **Half a point meets every target but the last,** and the careless house doesn't go broke, as it did when levels rose by 2.
+| A house that | First places, season 10 / career | Won the Grand in season 10 | Weeks saved | Owing | Rooms |
+|---|---|---|---|---|---|
+| plays sensibly, with a full village | 43% / 41% | 30% | 4 | 1.4% | 1.2 |
+| never answers a family at all (`ignores`) | 39% / 39% | 22% | 3 | 3.5% | 0.8 |
+| never hires (`family`) | 35% / 35% | 22% | 9 | 0.2% | 3.4 |
+| ignores everything it can (`plain`) | 30% / 35% | 5% | 5 | 5.5% | 0 |
+
+- **It meets every target but the last,** and the careless house doesn't go broke, as it did when levels rose by 2.
+- **It costs weak houses most.** One that ignores its village owes wages in 3.5% of weeks, and the careless one in 5.5%, up from 2.1% and 4.5%.
 - **48 houses are too few for this.** One point a season gave 41% in the first 48, just before the dues came down, and 36% in 96 after.
 
 ## Still out of line
 
 Each of these needs a choice, not a correction.
 
-- **A house that never hires is still the richest.** It enters 26 competitions a season, against 39 for up to twelve knights, and costs half as much. Tired legs have narrowed it.
-- **Winning gets easier every season.** Knights grow and the competitions don't. Half a point harder each season looks right
-  ([the table](#after-balancing-the-land)). By 2 a season (15 at most), the house that ignores half the game goes broke by season ten.
+- **A house that never hires is still the richest,** though it now saves 9 weeks of wages, the limit. It enters 26 competitions a season, against 39 for up to twelve knights, and costs half as much. Tired legs have narrowed it.
+- **Weak houses pay for the harder seasons.** They owe wages a little more often ([the table](#half-a-point-harder-each-season)). Nothing past
+  season ten has been measured with the live rule.
 - **Renown stops mattering.** Nothing asks for more than 40, and a house has about 130 after one season.
 - **Lodgers hardly change the money.** All of them were within the noise except the dragon, and it only just.
 - **Traits are gentle.** Given to all four starters, the strongest moved jousts won by about 4 in 100.
