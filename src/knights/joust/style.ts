@@ -55,7 +55,11 @@ export const JOUST_CSS = `
 .jl-badge.is-hot { color: var(--gold); }
 .jl-sub { font-size: 11px; line-height: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 
-
+.kh:has(.jl), .jl { --jl-salute-width: min(12vw, 26dvh, 100px); }
+.jl-salutes { display: flex; justify-content: space-between; padding: 0 max(8px, var(--r)) 0 max(8px, var(--l)); }
+.jl-salutes canvas { width: var(--jl-salute-width); height: auto; background: linear-gradient(var(--panel),var(--ink)); border: 2px solid var(--left-cloth); border-bottom: 4px solid var(--gold); border-radius: 6px 6px 45% 45%; }
+.jl-fired:has(.jl-pop + .jl-pop) + .jl-salutes canvas { max-width: 16dvh; }
+.jl-salutes canvas:last-child { transform: scaleX(-1); border-color: var(--right-cloth); border-bottom-color: var(--gold); }
 .jl-fired { display: flex; justify-content: space-between; gap: 8px; padding: 6px max(8px, var(--r)) 0 max(8px, var(--l)); }
 .jl-bent { display: grid; gap: 4px; align-content: start; justify-items: start; max-width: 32%; } .jl-bent:last-child { justify-items: end; }
 .jl-pop { display: grid; gap: 1px; padding: 4px 10px 5px 12px; border-radius: 6px; background: var(--panel); box-shadow: inset 5px 0 0 var(--left-cloth, var(--gold)); font-size: 12px; line-height: 15px; }

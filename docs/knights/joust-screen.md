@@ -42,6 +42,13 @@ const screen = openJoust(document.body, {
   goes with the next call, as the third thing `onCall` is given. Pass it on: a pass ridden without it is refused.
 - **Resuming.** Open it with the saved joust. The pass, score and tell are the same as before. A
   joust that is already decided has nothing to ride, so the screen refuses it: show the result instead.
+- **Salutes.** The player’s [preparation](recruits.md#how-they-salute) appears below
+  the scoreboard for the first 1.1 seconds or until a call is made. The rival gives only
+  the existing tell. At the final verdict both riders react below their gear and trait
+  messages. The pennants clear for replay and stay out of intermediate passes. They
+  take no input and use the film clock, with a single held pose under reduced motion.
+  On the first house ride the steward’s tip sits beside the pennant and stays put when it clears.
+  Try `#joustlab?left=torra&right=bram&seed=2&words=1`, watch Bram, then aim high.
 - **Tells.** The player watches the rival instead of reading a label. The lance comes down level
   (aiming high), the shield creeps up as they hunch (setting the shield), or the horse paws and
   snorts (spurring on). Some riders also have a nervous habit: one who is easy to read sweats, one

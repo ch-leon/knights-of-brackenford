@@ -92,6 +92,12 @@ export const KNIGHTS_LAB_CSS = `
 
 .kl-sheet { min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 8px 8px calc(12px + var(--b)); -webkit-overflow-scrolling: touch; }
 .kl-sheet > * + * { margin-top: 12px; }
+.kl-gestures { display: grid; grid-template-columns: repeat(5, minmax(105px, 1fr)); gap: 6px; }
+.kl-gestures figure { display: grid; height: 155px; justify-items: center; align-content: end; background: var(--panel); border-radius: 6px; padding: 4px 0 8px; }
+.kl-gestures canvas { height: 111px; width: auto !important; max-width: 100%; object-fit: contain; }
+.kl-gestures figcaption { display: flex; gap: 4px; align-items: baseline; }
+.kl-gestures small { color: var(--soft); }
+@media (max-width: 760px) { .kl-gestures { grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); } }
 .kl-sheet h2 { font-size: 20px; line-height: 1.1; }
 .kl-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 6px; }
 .kl button.kl-card { flex-direction: column; height: auto; padding: 4px 4px 7px; gap: 3px; background: var(--panel); }

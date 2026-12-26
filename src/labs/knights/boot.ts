@@ -3,6 +3,7 @@
 // Opens before any career is read, like #artlab, and saves nothing. The address can carry a
 // starting point: #knightslab?knight=iri&house=emerald&state=lanceCharge&mode=mounted&frame=4
 import { beatAt, frameCount, HOUSES } from '../../art/knights';
+import { isGesture } from '../../art/knights/gesture';
 import { BRAND } from '../../brand';
 import { FrameCache } from './canvas';
 import { button, choice, h, housePicker, knightCard, knightPicker, labLink, modePicker, reloadOnHop, statePicker } from './controls';
@@ -15,7 +16,7 @@ import { VILLAGE_CSS } from './villageStyle';
 import { VillageView } from './villageView';
 
 const VIEW_NAMES = { knights: 'Knights', village: 'Village', roster: 'Roster' } as const;
-const SHEET_NAMES = { cast: 'Cast', frames: 'Frames', horses: 'Horses', imported: 'Imported' } as const;
+const SHEET_NAMES = { cast: 'Cast', frames: 'Frames', horses: 'Horses', imported: 'Imported', prepare: 'Prepare', victory: 'Victory', defeat: 'Defeat' } as const;
 
 export interface KnightsLab { root: HTMLElement; state(): LabState; send(c: Change): void; stop(): void }
 
@@ -75,6 +76,7 @@ export function bootKnightsLab(): KnightsLab {
 
   function sync(): void {
     knightsView.hidden = s.view !== 'knights'; villageView.hidden = s.view !== 'village'; rosterView.hidden = s.view !== 'roster';
+    rosterStates.node.hidden = isGesture(s.sheet);
     views.show(s.view); sheets.show(s.sheet); speeds.show(s.speed);
     for (const p of [who[0], rosterWho]) p.show(s.knight);
     for (const p of [pose, rosterPose]) p.show(s.mode);
