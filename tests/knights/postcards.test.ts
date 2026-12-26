@@ -1,7 +1,7 @@
 // Postcards from quests: a painted scene for every quest, with whoever went in it.
 import { describe, expect, it } from 'vitest';
 import { KNIGHTS, type Figure } from '../../src/art/knights';
-import { CARD, ENDINGS, MOST, postcardAlt, postcardArt, SCENE_IDS, SCENES, sceneFor, type Postcard, type SceneId } from '../../src/art/knights/quests';
+import { CARD, ENDINGS, MOST, postcardAlt, postcardArt, postcardFilm, SCENE_IDS, SCENES, sceneFor, type Postcard, type SceneId } from '../../src/art/knights/quests';
 import type { PixelBuffer } from '../../src/art/pixel';
 import { makeHousehold } from '../../src/knights/people';
 import { QUEST_IDS, QUEST_KINDS, questDef, type QuestId } from '../../src/knights/quests';
@@ -54,5 +54,25 @@ describe('the gallery\'s address', () => {
   it('is a view of the quest lab', () => {
     expect(postcardsRequested('#questlab?view=postcards')).toBe(true);
     for (const hash of ['#questlab', '#questlab?seed=12', '']) expect(postcardsRequested(hash)).toBe(false);
+  });
+});
+
+describe('the moving postcards', () => {
+  it.each(['lake', 'ford', 'dragonWedding'] as const)('plays all three %s moments and settles on the export', (scene) => {
+    for (const ending of ENDINGS) for (const who of [four.slice(0, 1), four]) {
+      const card = { scene, ending, house: 'emerald', who } as const;
+      const { still, frame } = postcardFilm(card);
+      const original = print(postcardArt(card));
+      expect(print(still) === original, ending).toBe(true);
+      expect(print(frame!(450)) === original, ending).toBe(false);
+      expect(print(frame!(1600)) === original, ending).toBe(true);
+      expect(print(still) === original).toBe(true);
+      expect(frame!(250)).toBe(frame!(950));
+    }
+  });
+  it('leaves all other scenes still', () => {
+    for (const scene of SCENE_IDS.filter((id) => !['lake', 'ford', 'dragonWedding'].includes(id))) {
+      expect(postcardFilm({ scene, house: 'dragon', ending: 'won', who: four }).frame).toBeUndefined();
+    }
   });
 });

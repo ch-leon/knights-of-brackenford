@@ -94,8 +94,14 @@ a row in `OWN` in `index.ts`. Until then it uses its kind's, and so does any que
 All 24 quests have their own now, and so has every later part of a story. The creatures are in `beasts.ts`, and everybody else (villagers, monks, a duke, a
 baron, several aunts) is in `folk.ts`: pick a gown, a hat, a face and what their arms are doing.
 
-The screens in the main game only need `postcardArt()` for the picture and `postcardAlt()` for the words a
-screen reader says.
+The board and `#questlab?view=postcards` play one 1.6-second action when a player opens the lake,
+the ford or the dragon wedding. The landlord checks the lease, the first goose rushes the knights
+and a dragon makes the guests jump. Each result has its own reaction. Only the selected card plays.
+The foreground party and background are painted once. The moving layer uses the same working
+buffer at 20 frames a second. Changing selection, leaving or opening the share page stops playback.
+
+`postcardAlt()` still names the party sent, even if a knight has gone. Only those still in the house
+are painted. Reduce Motion, shared pictures and the other scenes keep the original `postcardArt()` still.
 
 ## The stand-in tourney
 

@@ -2,6 +2,7 @@
 import { dye } from '../../../labs/art/chibi/ink';
 import { bayer, noise2 } from '../../pixel';
 import { GOLD, SKIN, WOOD, type Ramp } from '../palette';
+import { beat } from './beat';
 import { dragon, DUSK, EMBER } from './beasts';
 import { heart, note } from './props';
 import { enter, type Scene } from './scene';
@@ -10,10 +11,13 @@ import type { Stage } from './stage';
 const LAWN: Ramp = [0x20383f, 0x33594b, 0x4d7c55, 0x7ba564, 0xc4d98c];
 
 /** The in-laws, dressed for it. In the pond, only the hats have to survive. */
-function inlaw({ b }: Stage, x: number, y: number, i: number, shocked: boolean): void {
+function inlaw({ b }: Stage, x: number, y: number, i: number, shocked: boolean, lift: number, duck = 0): void {
   const c = dye([0xc9533f, 0x3a78b4, 0xb8862f, 0x7b4fa3][i % 4]!);
-  b.poly(c, (px) => (px < x - 1 ? 3 : px > x + 4 ? 1 : 2), x - 6, y - 17, x + 6, y - 17, x + 8, y, x - 8, y); b.stamp(); b.ball(SKIN, x, y - 23, 6.2); b.stamp();
-  b.ball(c, x, y - 29, 9, 3); b.ball(c, x, y - 32, 5, 4); b.stamp(); for (const e of [-2, 2]) b.dot(0x191629, x + e, y - 23);
+  b.poly(c, (px) => (px < x - 1 ? 3 : px > x + 4 ? 1 : 2), x - 6, y - 17, x + 6, y - 17, x + 8, y, x - 8, y); b.stamp();
+  // Keep the bottom of the dress submerged while the head ducks under the brim.
+  y += duck;
+  b.ball(SKIN, x, y - 23, 6.2); b.stamp();
+  b.ball(c, x, y - 29 - lift, 9, 3); b.ball(c, x, y - 32 - lift, 5, 4); b.stamp(); for (const e of [-2, 2]) b.dot(0x191629, x + e, y - 23);
   if (shocked) b.ball([0x5a1f2c, 0x5a1f2c, 0x5a1f2c, 0x5a1f2c, 0x5a1f2c], x, y - 19, 1.5, 2); else b.line(0x74383a, x - 1, y - 20, x + 1, y - 20); b.stamp(null);
 }
 
@@ -42,12 +46,30 @@ export const dragonWedding: Scene = {
     if (lost) for (let i = 0; i < 6; i++) { const x = 172 + i * 14, y = 44 - Math.sin((i / 5) * Math.PI) * 10; b.poly([0xd8432b, 0xf07a2c, 0xffb03a, 0xffdc6a, 0xfffbd8], 2, x - 5, y, x - 3, y - 12, x, y - 6, x + 3, y - 17, x + 6, y); b.stamp(0x8a2320); b.poly([0xd8432b, 0xf07a2c, 0xffb03a, 0xffdc6a, 0xfffbd8], 4, x - 2, y, x + 1, y - 7, x + 3, y); b.stamp(null); }
 
     s.shadow(186, 132, 26); s.shadow(232, 132, 24);
-    s.put(won ? 182 : 178, 132, false, (k) => dragon(k, { skin: DUSK, size: 0.86, mood: won ? 'happy' : lost ? 'cross' : 'calm', dress: 'veil' }));
-    s.put(won ? 232 : 238, 132, true, (k) => dragon(k, { skin: EMBER, size: 0.94, mood: won ? 'happy' : lost ? 'startled' : 'calm', dress: 'tie' }));
-    if (won) { heart(s, 207, 42); heart(s, 200, 30); heart(s, 216, 26); note(s, 92, 58); note(s, 106, 46); note(s, 70, 50); }
-
-    if (lost) { for (let i = 0; i < 4; i++) { const x = 16 + i * 20, y = 134 + (i % 2) * 5; inlaw(s, x, y, i, true); pond(y - 10, x - 10, x + 11); s.oval(light, x, y - 10, 10, 2, 0.7); } }
-    else for (let i = 0; i < 3; i++) inlaw(s, 16 + i * 21, 110 + (i % 2) * 3, i, false);
+    s.action((ms) => {
+      // A gasp, a dance, or hats left bobbing above the pond.
+      const breath = beat(ms, 60, 310, 540);
+      s.put(won ? 182 : 178, 132, false, (k) => dragon(k, { skin: DUSK, size: 0.86, mood: won ? breath > 0.5 ? 'calm' : 'happy' : lost ? 'cross' : 'calm', dress: 'veil' }));
+      s.put(won ? 232 : 238, 132, true, (k) => dragon(k, { skin: EMBER, size: 0.94, mood: won ? 'happy' : lost ? 'startled' : 'calm', dress: 'tie', puff: !won && breath > 0.3 }));
+      if (won) {
+        const up = Math.round(10 * beat(ms, 360, 820, 1540));
+        heart(s, 207, 42 - up); heart(s, 200, 30 - up); heart(s, 216, 26 - up);
+        note(s, 92, 58 - up); note(s, 106, 46 - up); note(s, 70, 50 - up);
+      }
+      for (let i = 0; i < (lost ? 4 : 3); i++) {
+        const t = ms - ((lost ? 3 : 2) - i) * 110;
+        const move = beat(t, 240, 460, 780) + (won ? beat(t, 820, 1030, 1260) : 0);
+        const lift = Math.round((won ? 3 : 11) * beat(t, 350, 610, 1030));
+        if (lost) {
+          const x = 16 + i * 20, y = 134 + (i % 2) * 5;
+          inlaw(s, x, y, i, true, lift, Math.round(12 * move));
+          pond(y - 10, x - 10, x + 11);
+          s.oval(light, x, y - 10, 10 + 3 * move, 2, 0.7);
+        } else {
+          inlaw(s, 16 + i * 21, 110 + (i % 2) * 3 - Math.round((won ? 9 : 4) * move), i, !won && move > 0.1, lift);
+        }
+      }
+    });
     const at = enter(s, cast, won
       ? [{ x: 122, y: 149, pose: 'cheer' }, { x: 78, y: 151, pose: 'cheer' }, { x: 160, y: 155, pose: 'cheer', flip: true }, { x: 38, y: 154, pose: 'cheer' }]
       : lost ? [{ x: 122, y: 150, pose: 'sit', state: 'sooty' }, { x: 170, y: 155, pose: 'flat', state: 'sooty' }, { x: 88, y: 156, pose: 'sit', state: 'sooty' }, { x: 220, y: 155, pose: 'sit', state: 'sooty' }]
