@@ -79,7 +79,8 @@ Open, for Leon: should your first four knights be able to ask for one too? Is a 
 ## Faces and expressions
 
 A recruit's hairstyle and iris colour pick one of four jaw and nose shapes in
-`src/art/knights/people/faceShape.ts`. Both portrait and field painters use that shape.
+`src/art/knights/people/faceShape.ts`. The portrait and the moving figure share the same head drawing. The field version
+leaves out the background, shoulders and weapons and looks towards the opponent.
 A hat, a change of house, grey hair or a new result leaves it alone. Existing saves
 already contain everything the painters need. No extra dice are rolled.
 
@@ -89,7 +90,11 @@ laughs or tears up. A fierce knight roars or grits their teeth. A helmet stays s
 with a glint through the visor. Rival bruises and the other signs of temper remain visible.
 
 The eight named knights use three 72 × 72 portraits each from
-`src/art/knights/assets/expressions/`. The original reference portraits stay in the
+`src/art/knights/assets/expressions/`. Run `node src/art/knights/tools/fieldHeads.mjs` with
+`sharp` installed after changing these pictures. It removes the navy background and
+packs the same pixels in `fieldHeads.json` so the game can draw them synchronously.
+Each head turns about its own anchor on the neck, on foot and on horseback.
+The original reference portraits stay in the
 imported sheet gallery. Borrowed hats still use the generated painter.
 `withReaction` makes a temporary figure for a result, homecoming or remembered story.
 The normal roster and the save keep the original figure.

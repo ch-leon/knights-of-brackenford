@@ -83,12 +83,12 @@ export function poseAt(state: State, frame: number, mounted: boolean): Pose {
     case 'idle': {
       const base: Pose = { ...REST, sink: BREATH[f], hip: [SHIFT[f], 0], sway: DRIFT[f], blink: f === 5 };
       if (!mounted) return { ...base, near: [-5 - SHIFT[f], 9 - BREATH[f]], aim: REST.aim - SHIFT[f] * 3 };
-      return { ...base, hip: [0, 0], held: 'lance', near: [1, 9], aim: -86 + SHIFT[f], far: [8, 8] };
+      return { ...base, hip: [0, 0], held: 'lance', near: [-6, 9], aim: -94 + SHIFT[f], far: [8, 8] };
     }
     case 'walk': {
       const p = f / 8, bob = [0, 1, 0, -1][f % 4], swing = Math.cos(p * 2 * Math.PI);
       if (mounted) {
-        return { ...REST, sink: [0, 1, 1, 0][f % 4], lean: 2, held: 'lance', near: [1, 9], aim: -84 + [0, 1, 2, 1][f % 4], far: [8, 8], sway: -0.8 + DRIFT[f] * 0.6 };
+        return { ...REST, sink: [0, 1, 1, 0][f % 4], lean: 2, held: 'lance', near: [-6, 9], aim: -94 + [0, 1, 2, 1][f % 4], far: [8, 8], sway: -0.8 + DRIFT[f] * 0.6 };
       }
       const half = CLIPS.walk.travel.foot * 2;
       return {
@@ -139,6 +139,6 @@ export function fidget(pose: Pose, what: Fidget, frame: number): Pose {
     case 'lance': return { ...pose, hip: [2, -6], sink: 0, lean: 7, near: [3, 3], aim: POINT[f]!, head: [2, 0], nod: 2, blink: false };
     // Down in the saddle, chin in, the shield creeping up in front of it.
     case 'seat': return { ...pose, hip: [-3, 1], sink: 4 + BREATH[f]!, lean: 20, near: [4, 5], aim: -96, far: [9, CREEP[f]!], head: [2, 4], nod: 8, sway: pose.sway * 0.4 };
-    case 'horse': return { ...pose, hip: [0, JIG[f]!], lean: 4, aim: -78 + DRIFT[f]! * 5, sway: DRIFT[f]! * 1.6 };
+    case 'horse': return { ...pose, hip: [0, JIG[f]!], lean: 4, aim: -84 + DRIFT[f]! * 5, sway: DRIFT[f]! * 1.6 };
   }
 }

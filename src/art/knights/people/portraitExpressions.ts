@@ -13,9 +13,9 @@ const WIN = { bright: 'laugh', stern: 'grin', fierce: 'roar', sleepy: 'content',
 const LOSS = { bright: 'tearful', stern: 'glum', fierce: 'snarl', sleepy: 'dismayed', wry: 'grimace' } as const;
 type Mood = Expression | Temper | (typeof WIN)[Expression] | (typeof LOSS)[Expression];
 
-function mood({ face, look }: Sitter): Mood {
-  if (look.reaction === 'victory') return WIN[face.expression];
-  if (look.reaction === 'defeat') return LOSS[face.expression];
+function mood({ face, reaction }: Sitter): Mood {
+  if (reaction === 'victory') return WIN[face.expression];
+  if (reaction === 'defeat') return LOSS[face.expression];
   return face.temper ?? face.expression;
 }
 
@@ -44,7 +44,7 @@ export function eyes(s: Sitter): void {
     if (side > 0 && face.mark === 'patch') continue;
     const x = X + side * 7.4;
     const swollen = side < 0 && face.temper === 'bruised';
-    const closed = !open || (kind === 'wink' && side > 0);
+    const closed = s.field?.blink || !open || (kind === 'wink' && side > 0);
     e.dot(skin[0], x, Y - 1.4, 5.8, 4.7); e.glaze(0.13);
     if (swollen) {
       e.dot(0x8a7a2e, x, Y + 1, 6.5, 5.6); e.glaze(0.4);
@@ -52,7 +52,7 @@ export function eyes(s: Sitter): void {
       e.dot(0x432052, x + 0.6, Y - 0.8, 4, 2.4); e.glaze(0.5);
     }
     if (closed || swollen) {
-      const bend = swollen ? 1.4 : -2.3;
+      const bend = swollen ? 1.4 : s.field?.blink ? 0.5 : -2.3;
       e.stroke(INK, 2.3, x - 4.3, Y + 1, x - 1.4, Y + bend, x + 1.4, Y + bend, x + 4.3, Y + 1);
       e.stamp(null);
     } else {
@@ -62,7 +62,7 @@ export function eyes(s: Sitter): void {
       const lid = [inside, a, x - side * 1.8, top + tilt * 0.4, x + side * 1.6, top - tilt * 0.4, outside, b];
       e.shape(CREAM, 3.9, [...lid, x + side * 3.5, Y + open * 0.69, x, Y + open, x - side * 3.4, Y + open * 0.75], false);
       e.stamp(skin[0], 0.8);
-      const glance = kind === 'wry' || kind === 'smug' || kind === 'grimace' ? 1.3
+      const glance = s.field ? 1.5 : kind === 'wry' || kind === 'smug' || kind === 'grimace' ? 1.3
         : kind === 'bright' ? 0.75 : 0;
       const px = x - side * 0.7 + glance, py = Y - (kind === 'dismayed' ? 1.9 : 0.2);
       const r = kind === 'nervous' ? 1.6 : open > 4 ? 2.9 : 2.3, h = Math.min(open - 0.1, r + 0.8);
@@ -94,7 +94,7 @@ export function eyes(s: Sitter): void {
 
 const CAVITY: Ramp = [INK, 0x361322, 0x5e1f30, 0xae4441, 0xf68069];
 export function mouth(s: Sitter): void {
-  const { e, skin, face } = s, kind = mood(s);
+  const { e, skin, face } = s, kind = s.field?.shout && !s.reaction ? 'roar' : mood(s);
   const y = face.beard === 'none' || face.beard === 'stubble' ? 44 : 45.6;
   // Local coordinates keep teeth, tongue and lip moving together under a moustache.
   const pts = (...v: number[]): number[] => v.map((n, i) => n + (i % 2 ? y : X));

@@ -56,7 +56,8 @@ export function bowPose(figure: Figure, s: ArcherSpec) {
     pose.nearFoot = { x: -5, y: 0, toe: 20 }; pose.hip = [2, 1]; pose.sink = 2;
   }
   pose.lean += 6 - load * 9;
-  pose.far = along([1, -4 * load], aim, 9 + 5 * load);
+  // Keep the resting bow clear of the eyes. Full draw and release share the original grip.
+  pose.far = along([1, -4 * load], aim, 18 - 4 * load);
   const { f } = kit(figure, dressed(s.house, figure.look.pattern));
   const { farShoulder, nearShoulder } = torsoAt(f, pose);
   const grip: Vec = [farShoulder[0] + pose.far[0], farShoulder[1] + pose.far[1]];

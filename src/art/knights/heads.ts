@@ -3,9 +3,9 @@
 //
 // Origin is the middle of the skull, facing right in three-quarter view.
 import type { Brush, ToneAt } from './brush';
-import { eyes, faceGrid, mouth, nose } from './facePixels';
-import { IRIS_TONES } from './people/face';
-import { CREAM, GOLD, IRON, SILVER, SKIN, STEEL, TAN, type Livery, type Ramp } from './palette';
+import { faceGrid } from './facePixels';
+import { portraitHead } from './portraitHead';
+import { CREAM, GOLD, IRON, SILVER, STEEL, type Livery, type Ramp } from './palette';
 import type { Head } from './roster';
 
 export interface Mood { blink: boolean; shout: boolean; sway: number; reaction?: 'victory' | 'defeat' }
@@ -72,7 +72,8 @@ function crown(b: Brush, c: Livery): void {
   b.stamp(null);
 }
 
-const HEADS: Readonly<Record<Head, DrawHead>> = {
+// Detached helmets only. The portraits supply the head when worn.
+const HELMETS = {
   // Torra: a full helm with a crossed eye slit and a big house plume.
   bascinet(b, c, m) {
     plume(b, c.cloth, -3, -11, m.sway * 1.4, 1.35);
@@ -94,58 +95,6 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     b.stamp(null);
   },
 
-  // Cael: a deep green hood, point falling back, one white feather.
-  hood(b, c, m) {
-    b.limb(c.cloth, [-7, -5], [-15, 1 + m.sway], 6, 1.6);
-    b.ball(c.cloth, -1, -1, 14.4, 14.5);
-    b.limb(c.cloth, [0, -8], [-8, -14 + m.sway], 6.5, 2.8);
-    b.limb(c.cloth, [-6, 5], [6, 12], 5, 2.6);
-    b.limb(c.cloth, [12, 0], [7, 11], 3.4, 3);
-    b.stamp();
-    b.ball(TAN, 3, 1, 10.2, 9.3, 0, 0.34);
-    b.poly(TAN, (x, y) => y > 10 || x > 10 ? 1 : x > 7 ? 2 : 3, -4, 4, 12, 1, 10, 11, 7, 12, 0, 9);
-    b.stamp(BROWN[0]);
-    b.poly(BROWN, (x) => (x < 2 ? 2 : 3), -5, -2, -3, -7, 5, -9, 12, -5, 12.5, -1, 9, -4, 6, 0, 3, -5, 0, -4, -3, 1);
-    b.stamp(null);
-    b.ball(TAN, -5, 3, 2.7, 2.6); b.stamp(BROWN[0]);
-    b.line(TAN[0], -6, 3, -5, 2, -4, 4);
-    b.line(BROWN[0], -3, -3, 0, -5, 4, -4, 6, 0, 8, -4, 11, -3);
-    b.line(BROWN[3], 1, -6, 4, -5, 5, -3);
-    eyes(b, m, 'wry', TAN, BROWN[0], IRIS_TONES.green);
-    faceGrid(b, ['.h....', '.hh...', '.hhhl.', '...lll', '.sssdd'], { h: TAN[3], l: TAN[2], s: TAN[1], d: TAN[0] }, 8, 4.5);
-    mouth(b, m, 'wry');
-    b.line(c.cloth[3], -10, -2, -5, -8, 3, -11, 9, -10);
-    b.line(c.cloth[1], -9, 4, -5, 9, 1, 12);
-    b.line(c.cloth[0], -9, 0, -5, -6, 4, -10, 10, -8, 13, -5);
-    faceGrid(b, ['kkkkk', 'khhhk', 'khdhk', 'khhhk', 'kkkkk'], { k: BROWN[0], h: c.trim[3], d: c.cloth[0] }, 4, 13);
-    b.stamp(null);
-    b.limb(CREAM, [-5, -9], [-13, -20 + m.sway], 1.4, 2.6); b.limb(CREAM, [-13, -20 + m.sway], [-15, -23 + m.sway], 2, 0.8);
-    b.stamp();
-    b.line(CREAM[1], -6, -10, -14, -22 + m.sway); b.stamp(null);
-  },
-
-  // Pip: all face, tufts of brown hair and a soft feathered cap.
-  cap(b, c, m) {
-    b.ball(BROWN, -2, 1, 12.2, 11);
-    b.poly(BROWN, 2, -10, -4, -16, -2, -13, 0, -17, 3, -13, 4, -15, 8, -10, 6);
-    b.poly(BROWN, 2, 7, -5, 16, -6, 14, -2, 11, -1);
-    b.stamp();
-    b.ball(SKIN, 2.5, 2, 11.5, 11.2, 0, 0.34);
-    b.stamp(BROWN[0]);
-    b.poly(BROWN, 2, -8, -1, -7, -7, 12, -7, 14, -3, 9, -5, 7, -2, 4, -5, 0, -4, -2, -4, -5, 3);
-    b.stamp(null);
-    b.line(BROWN[0], -7, 1, -5, -3, -2, -5, 2, -5, 5, -4, 6, -2, 8, -5, 12, -3);
-    b.line(BROWN[1], -15, 2, -12, 2, -10, 0);
-    b.line(BROWN[3], -6, -3, -3, -5); b.line(BROWN[3], 4, -5, 6, -3);
-    b.stamp(null); b.ball(SKIN, -7, 4, 2.8, 3); b.stamp(BROWN[0]);
-    b.line(SKIN[1], -9, 4, -8, 3, -6, 4);
-    eyes(b, m, 'bright', SKIN, BROWN[0], IRIS_TONES.green);
-    for (const [x, y] of [[-2, 5], [0, 6], [2, 5], [10, 6], [12, 5]]) b.dot(SKIN[1], x, y);
-    nose(b, SKIN, 'round');
-    mouth(b, m, 'bright');
-    softCap(b, c, m);
-  },
-
   // Iri: silver helm, tall white wings, eyes lit from inside.
   winged(b, c, m) {
     const wing = (x: number, k: number, far: boolean): void => {
@@ -162,10 +111,6 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     b.stamp();
     // Face opening, with the glow the sheet gives the Paladin.
     b.poly(IRON, 0, 0, -3, 6, -2, 13, -3, 12, 4, 9, 10, 4, 10, 1, 5);
-    const glow = { a: 0x4fc3ff, w: 0xe9fbff };
-    if (!m.reaction || m.blink) {
-      for (const x of [2.5, 10.5]) faceGrid(b, m.blink ? ['aaa'] : ['www', 'aaa'], glow, x, 1);
-    }
     b.stamp(SILVER[0]);
     b.poly(SILVER, (x) => (x < 6 ? 4 : 2), 4.5, -6, 8, -6, 7.6, 5, 5.4, 5);
     b.stamp();
@@ -199,90 +144,16 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     b.stamp(null);
   },
 
-  // Bram: horns, a nose guard, and mostly beard.
-  horned(b, c, m) {
-    horn(b, 9, 0.75, FAR_BONE);
-    b.ball(BROWN, 1, 6, 12.5, 9.5); b.stamp();
-    b.ball(TAN, 4, 1, 9, 8.5, 0, 0.2); b.stamp(BROWN[0]);
-    eyes(b, m, 'fierce', TAN, BROWN[0], IRIS_TONES.brown);
-    // Beard in three locks, swinging a beat behind the head.
-    b.limb(BROWN, [-5, 8], [-3, 14 + m.sway * 0.4], 4.4, 2.2); b.limb(BROWN, [11, 9], [9, 13], 3.4, 2);
-    b.limb(BROWN, [3, 10], [4 + m.sway * 0.5, 17], 4.2, 1.8);
-    b.stamp();
-    b.limb(BROWN, [5, 6], [-1, 9], 1.6, 1); b.limb(BROWN, [6, 6], [12, 9], 1.6, 1);
-    b.line(BROWN[3], 0, 8, 5, 6, 11, 8);
-    for (const [x, y] of [[-3, 9], [1, 12], [5, 13], [8, 10]]) b.line(BROWN[1], x, y, x, y + 2);
-    b.stamp(null);
-    nose(b, TAN, 'square');
-    mouth(b, m, 'fierce');
-    ironDome(b, c);
-    horn(b, -9, -1, BONE);
-  },
+} satisfies Record<'bascinet' | 'winged' | 'greatHelm', DrawHead>;
 
-  // Osric: a bald crown, a ring of grey, and patience.
-  tonsure(b, c, m) {
-    b.ball(GREY_HAIR, -3, 3, 11.8, 9.4); b.stamp();
-    b.ball(SKIN, 1.5, 0, 11.7, 12.2, 0, 0.3);
-    b.ball(SKIN, 7, 9, 5.5, 4.6, 0, 0.42); b.stamp(SKIN[0]);
-    b.ball(SKIN, -7, 4, 2.4, 3.2); b.stamp(SKIN[0]);
-    b.limb(GREY_HAIR, [-11, -1], [-6, -4], 2.6, 2.2); b.limb(GREY_HAIR, [-10, 3], [-11, 7], 2.6, 1.6);
-    b.stamp(GREY_HAIR[0]);
-    faceGrid(b, ['.ddddd.', '..hhhsd', '...dsdd', '..dssd.', '...dd..'], { d: GREY_HAIR[0], h: GREY_HAIR[3], s: GREY_HAIR[2] }, 2, -10);
-    b.line(SKIN[1], 3, -6, 7, -5, 10, -6); b.line(SKIN[1], 5, -8, 9, -8);
-    b.line(SKIN[1], -8, 4, -7, 3, -6, 4);
-    b.line(SKIN[1], -2, 4, 1, 5, 4, 4); b.line(SKIN[1], 4, 5, 1, 7, 1, 9);
-    eyes(b, m, 'sleepy', SKIN, GREY_HAIR[0], IRIS_TONES.brown, GREY_HAIR);
-    faceGrid(b, ['..hhhhl..', '.lhhllll.', 'dllllllls', '.dssssssd', '..dddddd.'],
-      { d: SKIN[0], s: SKIN[1], l: 0xeb885e, h: SKIN[3] }, 11, 5.5);
-    b.line(SKIN[1], 5, 11, 8, 10, 10, 11);
-    b.at(0.5, 1, 0, () => mouth(b, m, 'sleepy'));
-    // The cowl, down round his neck.
-    b.limb(c.cloth, [-10, 10], [4, 15], 3.4, 2.6); b.limb(c.cloth, [-10, 9], [-14, 13 + m.sway * 0.5], 3.4, 1.6);
-    b.stamp();
-    b.line(c.trim[2], -8, 9, -1, 12, 3, 13);
-    faceGrid(b, ['..h..', '..h..', 'hhhhh', '..h..', '..h..', '..h..'], { h: GOLD[3] }, 0, 15);
-    b.stamp(null);
-  },
-
-  // Aldous: the crown over a mail coif, and a white beard.
-  crowned(b, c, m) {
-    b.ball(STEEL, -1, 1, 12.6, 12.6);
-    for (let y = -6; y < 12; y += 3) for (let x = -11; x < -2; x += 3) b.dot(STEEL[1], x + (y % 2 ? 1 : 0), y);
-    b.stamp();
-    b.ball(SKIN, 4, 1.5, 9, 9, 0, 0.22); b.stamp(STEEL[0]);
-    eyes(b, m, m.reaction === 'victory' ? 'wry' : 'stern', SKIN, WHITE_HAIR[1], IRIS_TONES.blue, WHITE_HAIR);
-    b.limb(WHITE_HAIR, [-3, 8], [0, 11], 3, 2.6); b.limb(WHITE_HAIR, [11, 8], [8, 11], 2.4, 2.2);
-    b.limb(WHITE_HAIR, [4, 9], [5 + m.sway * 0.4, 15], 4, 1.8);
-    b.stamp(WHITE_HAIR[0]);
-    b.limb(WHITE_HAIR, [5, 6], [-1, 9], 1.6, 1); b.limb(WHITE_HAIR, [6, 6], [12, 9], 1.6, 1);
-    b.line(WHITE_HAIR[4], 1, 6, 5, 5.5, 10, 6); b.line(WHITE_HAIR[1], 3, 11, 4, 14);
-    b.stamp(null);
-    nose(b, SKIN, 'long');
-    mouth(b, m, 'stern');
-    crown(b, c);
-  },
-};
-
-/** Draw a head, its middle at (0, 0) of the current frame. */
-export function drawHead(b: Brush, head: Head, colours: Livery, mood: Mood): void {
-  HEADS[head](b, colours, mood);
-  // Light through the visor only while the knight is wearing it. An empty helm
-  // (drawHat below) must not celebrate as it flies off.
-  if (!mood.reaction || mood.blink || (head !== 'bascinet' && head !== 'greatHelm' && head !== 'winged')) return;
-  const shine = mood.reaction === 'victory' ? ['.ww.', 'w..w'] : ['ww..', '..ww'];
-  const glow = { w: head === 'winged' ? 0xcdfaff : 0xfff2cd };
-  const y = head === 'winged' ? 1 : -0.5;
-  faceGrid(b, shine, glow, head === 'greatHelm' ? 1 : 3, y);
-  faceGrid(b, mood.reaction === 'victory' ? shine : ['..ww', 'ww..'], glow, 10.5, y);
-  b.stamp(null);
+export function drawHead(b: Brush, head: Head, _colours: Livery, mood: Mood): void {
+  portraitHead(b, head, mood);
 }
-
 
 /** The hat on its own, with nobody in it. A hood and a shaved head have nothing to lose. */
 const LOOSE: Partial<Record<Head, DrawHead>> = {
-  bascinet: HEADS.bascinet, greatHelm: HEADS.greatHelm, cap: softCap, crowned: crown,
-  // No light behind the eyes once it is empty.
-  winged(b, c, m) { HEADS.winged(b, c, { ...m, blink: true }); b.poly(IRON, 0, 1, -2, 13, -2, 12, 4, 9, 10, 5, 10, 2, 5); b.stamp(null); },
+  bascinet: HELMETS.bascinet, greatHelm: HELMETS.greatHelm, cap: softCap, crowned: crown,
+  winged: HELMETS.winged,
   horned(b, c) { horn(b, 9, 0.75, FAR_BONE); ironDome(b, c); horn(b, -9, -1, BONE); },
 };
 export const losesHat = (head: Head): boolean => head in LOOSE;

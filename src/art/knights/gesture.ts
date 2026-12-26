@@ -46,17 +46,17 @@ function signature(name: KnightId, moment: Gesture, who: Figure): Stance {
   const ready = moment === 'prepare', won = moment === 'victory';
   switch (name) {
     // Tap the hinge, then punch straight up.
-    case 'torra': return ready ? stance([3, -12], [5, 7], 3, 6)
-      : won ? stance([-12, -14], [8, 3], -8, -13) : stance([6, -9], [2, 12], 9, 21);
+    case 'torra': return ready ? stance([-1, -12], [5, 7], 3, 6)
+      : won ? stance([-12, -14], [8, 3], -8, -13) : stance([1, -9], [2, 12], 9, 21);
     // Roll the fur mantle, roar, or throw both hands out in disbelief.
     case 'bram': return ready ? stance([-10, -4], [10, -4], -9, 15)
       : won ? stance([-13, -10], [13, -10], -12, -20) : stance([-14, 0], [14, 0], -6, -12);
     // Reach back for a fletching. Trace an imaginary shot with the other hand.
     case 'cael': return ready ? stance([-8, -9], [6, 5], 9, -13)
-      : won ? stance([3, -7], [16, -4], 12, -9) : stance([-8, 5], [13, 4], -12, 17);
+      : won ? stance([-3, -7], [16, -4], 12, -9) : stance([-8, 5], [13, 4], -12, 17);
     // Get both hands under that brim. Without a hat, smooth the hair.
-    case 'pip': return ready ? stance([-1, hat === 'none' ? -13 : -16], [6, -14], 1, 10)
-      : won ? stance([-13, -7], [11, 5], -17, 9) : stance([9, -10], [2, 10], 13, 14);
+    case 'pip': return ready ? stance([-4, hat === 'none' ? -13 : -16], [6, -14], 1, 10)
+      : won ? stance([-13, -7], [11, 5], -17, 9) : stance([-5, -8], [2, 10], 13, 14);
     // Fasten the cape, then echo the wings of the helm.
     case 'iri': return ready ? stance([10, -2], [9, 5], -6, 10)
       : won ? stance([-15, -4], [15, -4], 0, -13) : stance([11, 2], [-7, 4], 6, 18);
@@ -68,7 +68,7 @@ function signature(name: KnightId, moment: Gesture, who: Figure): Stance {
       : won ? stance([5, -7], [14, -9], -5, -14) : stance([8, 7], [-5, 6], -8, -20);
     // Settle the belt. Salute at the temple below the crown.
     case 'aldous': return ready ? stance([6, 10], [-3, 10], -4, 12)
-      : won ? stance([2, -14], [5, 7], -3, -6) : stance([-6, 9], [6, 9], 0, 16);
+      : won ? stance([-4, -14], [5, 7], -3, -6) : stance([-6, 9], [6, 9], 0, 16);
   }
 }
 

@@ -4,7 +4,8 @@ import { mix, type PixelBuffer } from '../../pixel';
 import { Brush, type Vec } from '../brush';
 import { drawEmblem } from '../gear';
 import { CREAM, FUR, GOLD, IRON, LEATHER, STEEL, WOOD, livery, type HouseId, type Livery, type Ramp } from '../palette';
-import type { Look } from '../roster';
+import type { Mood } from '../heads';
+import type { Look, Metal } from '../roster';
 import { Easel, EDGE, type Shade } from './easel';
 import { CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, METAL_TONES, SHAVEN, type Face } from './face';
 import { faceShape, type FaceShape } from './faceShape';
@@ -16,7 +17,15 @@ import { complexion, largeBandage, largeTrimmings } from './temper';
 
 /** The middle of the picture. Portraits look straight out, so most parts come in pairs about it. */
 export const CX = 36;
-export interface Sitter { e: Easel; look: Look; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery }
+export interface Sitter {
+  e: Easel; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery;
+  reaction: Look['reaction'];
+  field?: Mood;
+}
+
+function sitter(face: Face, metal: Metal, c: Livery, reaction: Look['reaction']): Sitter {
+  return { e: new Easel(), face, c, reaction, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal] };
+}
 
 /** Lit from the left, falling into shadow on the right and underneath. */
 const lit = (base: number, foot = 99): Shade => (x, y) => base + Math.max(0, CX - x) * 0.025 - Math.max(0, x - CX - 5) * 0.09 - Math.max(0, y - foot) * 0.14;
@@ -34,7 +43,7 @@ function backdrop(e: Easel): void {
 }
 
 /** Whatever they fight with, over the right shoulder. */
-function prop({ e, look }: Sitter): void {
+function prop({ e }: Sitter, look: Look): void {
   const blade = (from: Vec, to: Vec, w: number): void => {
     const dx = to[0] - from[0], dy = to[1] - from[1], n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
     e.shape(STEEL, (x, y) => ((x - from[0]) * uy - (y - from[1]) * ux > 0 ? 3.4 : 1.8), [
@@ -94,8 +103,8 @@ function emblem(e: Easel, look: Look, c: Livery, x: number, y: number, size: num
   e.stamp(null);
 }
 
-function bust(s: Sitter): void {
-  const { e, look, skin, metal, c } = s, coat = look.creamSurcoat ? CREAM : c.cloth, light = look.head === 'hood' || look.head === 'cap';
+function bust(s: Sitter, look: Look): void {
+  const { e, skin, metal, c } = s, coat = look.creamSurcoat ? CREAM : c.cloth, light = look.head === 'hood' || look.head === 'cap';
   const w = look.build === 'heavy' ? 34 : look.build === 'balanced' ? 31 : 27.5;
   if (look.cape) { both([8, 52, w - 6, 53, w + 3, 60, w + 6, 74, 6, 74], (p) => e.shape(c.cloth, (x, y) => 1.7 + Math.sin(x * 0.75 + y * 0.1) * 0.7, p)); e.stamp(); }
   // Shoulders and chest.
@@ -261,14 +270,12 @@ function topHair({ e, face, hair }: Sitter): void {
   }
 }
 
-/** Paint a portrait of anyone with a `look.face`, in a house's colours, with whatever their traits give away. 72 × 72, no transparency. */
-export function portraitArt(look: Look & { face: Face }, house: HouseId, traits: readonly string[] = []): PixelBuffer {
-  const { face } = look, e = new Easel();
-  const s: Sitter = { e, look, face, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[look.metal], c: livery(house) };
-  const shows = HAIR_UNDER[face.headgear];
-  backdrop(e); prop(s);
+/** Keep the layering identical on the field and on a card. Long hair falls behind
+ * the shoulders, if present. Plaits hang down in front. */
+function head(s: Sitter, shoulders?: Look): void {
+  const { e, face, reaction } = s, shows = HAIR_UNDER[face.headgear];
   if (shows !== 'none') backHair(s);
-  bust(s);
+  if (shoulders) bust(s, shoulders);
   behindHat(s);
   if (!CLOSED.has(face.headgear)) {
     if (face.hair === 'braids' && shows !== 'none') plaits(s);
@@ -277,7 +284,21 @@ export function portraitArt(look: Look & { face: Face }, house: HouseId, traits:
     facialHair(s); mouth(s); largeBandage(e, face, 'brow');
   }
   frontHat(s); largeTrimmings(e, face, s.c);
-  if (CLOSED.has(face.headgear) && look.reaction) visor(e, look.reaction);
-  paintTelltales(e, telltalesOf({ traits }), face);
-  return e.finish();
+  if (CLOSED.has(face.headgear) && reaction) visor(e, reaction);
+}
+
+/** A transparent head for a moving figure, or just its loose hat during a fall. */
+export function headArt(face: Face, metal: Metal, c: Livery, field: Mood, loose: boolean): PixelBuffer {
+  const s = sitter(face, metal, c, field.reaction);
+  if (loose) { behindHat(s); frontHat(s); }
+  else head({ ...s, field });
+  return s.e.finish(true);
+}
+
+/** Paint a portrait of anyone with a `look.face`, in a house's colours, with whatever their traits give away. 72 × 72, no transparency. */
+export function portraitArt(look: Look & { face: Face }, house: HouseId, traits: readonly string[] = []): PixelBuffer {
+  const s = sitter(look.face, look.metal, livery(house), look.reaction);
+  backdrop(s.e); prop(s, look); head(s, look);
+  paintTelltales(s.e, telltalesOf({ traits }), look.face);
+  return s.e.finish();
 }
