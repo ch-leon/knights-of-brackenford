@@ -75,13 +75,29 @@ export const honour: Field = {
 // ── The Masked Stranger ─────────────────────────────────────────────────────
 
 const NIGHT = [0x24485a, 0x294f60, 0x2f5866, 0x37636d] as const, ROAD = [0x4c4a63, 0x56536c, 0x615d75, 0x6d687f] as const;
+// One set of ground coordinates for each lamp and its light.
+export const LAMPS = { far: [[-236, -84], [-118, -84], [118, -84], [236, -84]], near: [[-236, 110], [30, 118]] } as const;
+
+/** A small amber halo around the flame, well above the larger pool at the post. */
+function litLamp(u: number, v: number, beat: 0 | 1): Piece[] {
+  const halo = new PixelBuffer(38, 38);
+  for (let y = 0; y < 38; y++) for (let x = 0; x < 38; x++) {
+    const r = Math.hypot(x - 19, y - 19);
+    if (r < 18) halo.set(x, y, 0xffb438, Math.ceil((18 - r) / 4) * 0.075);
+  }
+  return [put({ image: toCanvas(halo), x: 19, y: 19 }, u, v, 54), stood(lantern(beat), u, v)];
+}
+
 /** Midnight, lanterns, and flour everywhere for no reason anyone will give. */
 export const stranger: Field = {
   surround: () => tinted(0x1c2350, 0.62),
   ground: () => lay(plain(floorTile(NIGHT, 201, [0x1e3d50, 0x4f7f86]), floorTile(ROAD, 205, [0x3b3a55, 0x8f8a9e])), false),
   tilt: ({ houses }) => ({ art: barrier(houses), v: -3 }),
   floor: (_d, { beat, fell }) => [
-    ...[-236, -118, 0, 118, 236].flatMap((u) => [put(pool(150 + beat * 6, 90, 0xf9d765, 0.4), u, 66), put(pool(150 + beat * 6, 90, 0xf9d765, 0.4), u, -66)]),
+    ...[...LAMPS.far, ...LAMPS.near].flatMap(([u, v]) => [
+      put(pool(184 + beat * 4, 176, 0xffad43, 0.39), u, v),
+      put(pool(88, 92, 0xffe596, 0.48), u, v),
+    ]),
     ...atBothEnds(fell, (u, v, hit) => [put(patch(FALL.long + (hit ? 16 : -20), FALL.deep + (hit ? 8 : -10), 37, (inward, a, b) => (inward < 0.12 ? CREAM[1] : noise2(Math.floor(a / 2), Math.floor(b / 2), 202) < 0.3 ? CREAM[2] : CREAM[3])), u, v), ...strewn(hit ? 5 : 8, 17, () => flourSack(hit))(u, v)]),
   ],
   far: (d, { beat, fell }) => {
@@ -92,10 +108,10 @@ export const stranger: Field = {
         ...[-430, -308, -186, 76, 198, 320].map((u, i) => put(throng(112, 30, 261 + i, beat, (_k, roll) => (roll < 0.35 ? (u < 0 ? c.left : c.right) : null)), u, -134)), ...[-430, -254, 84, 260].map((u) => put(railing(170), u, -98)), stood(pavilion(c.left), -440, -42), stood(pavilion(silk(0x2a2440, 0x6d687f)), 420, -56),
       ], 0.46),
       // The bakery is shut. The baker cannot be found. His hat can.
-      ...moonlit([stood(bakery(), 0, -122)], 0.18), ...[-30, 50, 66].map((u, i) => stood(flourSack(fell !== null && i === 1), u, -104)), ...[-236, -118, 118, 236].map((u, i) => stood(lantern(((beat + i) % 2) as 0 | 1), u, -84)), flag(d, 'left', -84, -92, beat),
+      ...moonlit([stood(bakery(), 0, -122)], 0.18), ...[-30, 50, 66].map((u, i) => stood(flourSack(fell !== null && i === 1), u, -104)), ...LAMPS.far.flatMap(([u, v], i) => litLamp(u, v, ((beat + i) % 2) as 0 | 1)), flag(d, 'left', -84, -92, beat),
     ];
   },
-  near: (_d, { beat }) => [...moonlit([...[-420, -246, 40, 214].map((u) => put(railing(150), u, 92)), stood(oak(4), 236, 186), stood(shrub(2), 60, 124)], 0.46), stood(lantern(beat), -236, 110), stood(lantern(beat ? 0 : 1), 30, 118), stood(flourSack(), 60, 112)],
+  near: (_d, { beat }) => [...moonlit([...[-420, -246, 40, 214].map((u) => put(railing(150), u, 92)), stood(oak(4), 236, 186), stood(shrub(2), 60, 124)], 0.46), ...LAMPS.near.flatMap(([u, v], i) => litLamp(u, v, ((beat + i) % 2) as 0 | 1)), stood(flourSack(), 60, 112)],
   landing: { splash: ['#ffffff', '#f9f2df', '#e8dcc3'], across: { left: 62, right: -62 }, drop: 0, wet: false },
   side: { ...PLAIN, turf: [0x2f5866, 0x294f60], fleck: [0x1e3d50, 0x4f7f86], flowers: false, lane: [0x615d75, 0x4c4a63, 0x3b3a55], grit: [0x4c4a63, 0x8f8a9e], hazard: [CREAM[1], CREAM[3], CREAM[2]], crowd: [0x1e2a4a, 0x2c3a5c, 0x55618a], night: true, props: (beat) => [{ prop: bakery(), x: 0 }, ...[-320, -160, 160, 320].map((x, i) => ({ prop: lantern(((beat + i) % 2) as 0 | 1), x })), { prop: flourSack(), x: 70 }, { prop: flourSack(), x: -74 }] },
 };

@@ -87,6 +87,14 @@ export function filmTime(s: Pick<Script, 'contact' | 'stop' | 'slow'>, motion: n
 /** First moment on the ground, including any hold and slow motion. */
 export const landingTime = (s: Script): number | null => s.pass.fallen ? filmTime(s, s.contact + AIR) : null;
 
+/** Match the crowd bed in sound/joust. Hold back during flight and on a miss. */
+export const CROWD_DELAY = { landing: 60, strike: 40 } as const;
+export function cheerTime(s: Script, time: number): number {
+  if (s.still || s.pass.outcome === 'miss' || s.pass.outcome === 'glance') return -1;
+  const lands = landingTime(s);
+  return time - (lands === null ? filmTime(s, s.contact + 1) + CROWD_DELAY.strike : lands + CROWD_DELAY.landing);
+}
+
 /** The frame a clip has reached after `ms`, looping the way the clip loops. */
 export function clipFrame(state: State, ms: number): number {
   const { hold, loopFrom } = CLIPS[state], intro = hold.slice(0, loopFrom).reduce((a, b) => a + b, 0);

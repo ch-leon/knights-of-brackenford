@@ -1,7 +1,7 @@
 // src/knights/joust/backdrop.ts — the tiltyard, painted once per matchup: stands full of
 // supporters in both houses' colours, banners, the two lanes, and the barrier between them.
 import { assetUrl, livery, type HouseId } from '../../art/knights';
-import { CREAM, GOLD, luma, SKIN, TAN, WOOD } from '../../art/knights/palette';
+import { CREAM, GOLD, luma, WOOD } from '../../art/knights/palette';
 import { makeRng } from '../../utils/rng';
 import { supporter } from '../../art/knights/iso';
 import { PixelBuffer } from '../../art/pixel';
@@ -28,9 +28,6 @@ const sheet = (w: number, h: number, paint: (ctx: Ctx) => void): HTMLCanvasEleme
 };
 const box = (ctx: Ctx, color: number, x: number, y: number, w: number, h: number): void => { ctx.fillStyle = css(color); ctx.fillRect(x, y, w, h); };
 
-const HAIR = [0x3b2a26, 0x65493a, 0xc0803a, 0xe6c07a, 0x8a8494, 0x2a2230] as const;
-const SMOCK = [0x7d5a48, 0x5d6b7a, 0x8a7a4a, 0x6b4a6a, 0xb8a99d] as const;
-
 /** The stands with everyone sitting (0) or half of them on their feet (1). */
 function paintStands(ctx: Ctx, houses: { left: HouseId; right: HouseId }, beat: 0 | 1): void {
   const rng = makeRng(77), blocks = [-520, -330, -86, 104, 294].map((x, i) => ({ x, w: 172, royal: i === 2 }));
@@ -49,15 +46,20 @@ function paintStands(ctx: Ctx, houses: { left: HouseId; right: HouseId }, beat: 
     for (let row = 0; row < 4; row++) {
       const y = 33 + row * 13;
       box(ctx, WOOD[1], at + 2, y + 7, w - 4, 6); box(ctx, WOOD[2], at + 2, y + 7, w - 4, 1);
-      for (let px = at + 5 + (row % 2) * 4; px < at + w - 8; px += 8) {
-        const seat = rng.next(), up = rng.next() < 0.55, loyal = rng.next() < 0.6, skin = rng.next() < 0.5 ? SKIN : TAN, hair = rng.pick(HAIR), smock = rng.pick(SMOCK), waves = rng.next() < 0.45;
+      const neighbours = new PixelBuffer(w, 32);
+      for (let px = at + 6 + (row % 2) * 4; px < at + w - 8; px += 12) {
+        const seat = rng.next(), up = rng.next() < 0.55, loyal = rng.next() < 0.6;
+        const pick = [rng.next(), rng.next(), rng.next()] as const;
         if (seat < 0.07) continue;
-        const lift = beat && up ? 3 : 0, c = livery(side(px)), coat = loyal ? c.cloth[2] : smock;
-        box(ctx, coat, px - 1, y + 2 - lift, 7, 6 + lift); box(ctx, skin[2], px, y - 3 - lift, 5, 5); box(ctx, hair, px, y - 4 - lift, 5, 2);
-        if (lift && waves) { box(ctx, skin[2], px - 2, y - 4 - lift, 1, 6); box(ctx, skin[2], px + 6, y - 4 - lift, 1, 6); }
-        // A few have brought flags.
-        if (loyal && seat > 0.86) { box(ctx, WOOD[3], px + 6, y - 9 - lift, 1, 11); box(ctx, c.trim[3], px + 7, y - 9 - lift, 6, 2); box(ctx, c.cloth[3], px + 7, y - 7 - lift, 6, 2); }
+        const lift = beat && up ? 3 : 0, c = livery(side(px));
+        supporter(neighbours, px - at, 30, loyal ? c : null, pick, !!lift, 'bench');
+        if (loyal && seat > 0.86) {
+          box(ctx, WOOD[3], px + 6, y - 17 - lift, 1, 19);
+          box(ctx, c.trim[3], px + 7, y - 17 - lift, 6, 2);
+          box(ctx, c.cloth[3], px + 7, y - 15 - lift, 6, 2);
+        }
       }
+      ctx.drawImage(toCanvas(neighbours), at, y - 22);
     }
     // Front rail, hung with cloth.
     box(ctx, WOOD[2], at, STANDS_TALL - 9, w, 9); box(ctx, WOOD[3], at, STANDS_TALL - 9, w, 1);

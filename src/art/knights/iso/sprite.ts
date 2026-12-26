@@ -35,7 +35,7 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   return measuredIso(s).pixels;
 }
 
-export function measuredIso(s: IsoSpec) {
+export function measuredIso(s: IsoSpec, castShadow?: (body: PixelBuffer) => void) {
   const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = figureOf(s.knight), f = wrapFrame(s.state, s.frame);
   const tic = s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, true);
   if (s.state === 'lanceCharge' && f >= 2) {
@@ -54,6 +54,8 @@ export function measuredIso(s: IsoSpec) {
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
   const anchors = drawIsoRider(b, s.heading, knight, dressed(s.house, knight.look.pattern), s.state, f, pose, tic === 'horse', s.step);
+  // Only the horse and rider intercept sunlight. The charge streaks, turf and glints come later.
+  castShadow?.(b.out);
   const { head } = anchors;
   // Seen from behind, the horse hides its own forelegs, so the turf it throws up has to show, clear of its rump.
   if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);

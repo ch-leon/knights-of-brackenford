@@ -178,6 +178,15 @@ film.replay()
 `src/knights/joust/fields/` has one file for each kind of field. Each brings its ground, its crowd and
 something to fall into, and reacts when somebody does. `fieldOf()` in `index.ts` says who rides where.
 
+The isometric stands, rail and boats use the village cast. Each group has three cached pictures.
+The first few people stand, the rest follow, then they sit again. The section seed sets the delay.
+They stay seated on a glance or miss. A fall waits for the landing and [crowd sound](sound.md).
+Reduce Motion keeps the seated picture and the lanterns steady.
+
+In daylight the rider and mount cast a short shadow down the slope alongside the contact shadow
+under the hooves. It is sampled before glints, turf and speed lines. At midnight the six lamps
+share coordinates with their individual warm pools, leaving the road outside the light cool.
+
 | Competition | Where | What you land in |
 |---|---|---|
 | The Pig Fair Tilt | Mud and hurdles, with farmers and the evicted pigs looking on | A wallow, sometimes occupied |

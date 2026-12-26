@@ -6,7 +6,7 @@ import { boat, duck, oak, pavilion, pig, shrub, slipper, supporter, tollBooth } 
 import { mix, noise2, PixelBuffer, shade } from '../../../art/pixel';
 import { masonry } from '../../../art/knights/village/parts';
 import { toCanvas } from '../canvas';
-import { barrier, built, floorTile, lawnWith, lay, put, stood, throng, type Built, type Piece, type Tiles } from './kit';
+import { barrier, built, floorTile, lawnWith, lay, put, section, stood, throng, type Built, type Piece, type Tiles } from './kit';
 import { flag, PLAIN } from './tiltyard';
 import type { Field, Mood } from './types';
 
@@ -50,9 +50,12 @@ function glints(s: Look, beat: 0 | 1): Piece {
 
 /** A boatful, best seats in the house. */
 function boatful(paint: number, seed: number, loyal: Parameters<typeof supporter>[3], { beat }: Mood, u: number, v: number): Piece {
-  const b = boat(paint);
-  b.seats.forEach(([x, y], i) => supporter(b.buf, b.x + x, b.y + y, (seed + i) % 2 ? loyal : null, [noise2(seed, i, 152), noise2(seed, i, 153), noise2(seed, i, 154)], beat === 1 && i % 2 === 0));
-  return stood(b, u, v, -DROP - beat);
+  return section(seed, beat, (phase) => {
+    const b = boat(paint);
+    b.seats.forEach(([x, y], i) => supporter(b.buf, b.x + x, b.y + y, (seed + i) % 2 ? loyal : null,
+      [noise2(seed, i, 152), noise2(seed, i, 153), noise2(seed, i, 154)], phase === 2 ? i % 2 === 0 : phase === 1 && i === 0, 'bench'));
+    return stood(b, u, v, -DROP - beat);
+  });
 }
 
 const over = (s: Look): Field => ({
