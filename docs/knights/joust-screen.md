@@ -68,10 +68,17 @@ const screen = openJoust(document.body, {
   clocks: film time, which is what the screen counts, and motion time, which is what the riders,
   dust and splinters follow. `motionTime()` and `filmTime()` turn one into the other, so time a
   sound for a landing with `filmTime(film, …)`. Reduced motion has no hold and no slow motion.
+  The 640 ms flight has 24 drawings in either view. The shoulders lead the turn, the boots
+  clear the saddle in sequence and one hand reaches down. The horse runs on. The crowd waits
+  for touchdown. The 200 ms bounce and slide lead into four looping drawings of stars.
+  Only the fallen rider needs the 30 pictures prepared during the charge. Melee and siege
+  keep their shorter strip.
 - **The helmet.** Whatever comes off is drawn by `src/art/knights/helmet.ts`, which also draws its
   owner without it. Hoods, coifs and head wraps stay on, and so does the Masked Stranger's helm
   (`keepsHat` on a look). The faces under the named knights' helmets
-  are drafts.
+  are drafts. A loose helmet starts at the drawn head and joins the existing arc by the first
+  quarter of the flight. The camera allows space below the scoreboard for the turning helmet.
+  The three ground contacts and roll use the original motion clock and 16 cached helmet angles.
 - **Traits.** Whatever is in the pass's `fired` pops up under the rider it belongs to, just after the
   hit. A call the player's knight refuses (`allowedCalls()`) is greyed out and names the trait.
 - **The field.** Pass `field`, the competition's id, and it is ridden on that competition's ground.
@@ -143,6 +150,12 @@ seeds 67, 12, 1, 3 and 2 respectively for miss, glance, shatter, crack and unhor
 lands both blows. On seed 7 try `&gear=heavy.plate2.tower.oak1.low~fast.light.small.long.high&speed=2`,
 then reverse those kits on seed 43. Step through contact and the end of the hold with sound off.
 Check which shield breaks and that the lance point still meets it when the view changes.
+
+For the fall, follow Bram on seed 2 from the seat through the crest, first contact with the
+ground at 4.560 s, the bounce and the stars. Track his horns separately. Repeat with Reduce
+motion for the fixed shot and touchdown at 3.340 s. With Iri against Aldous, compare
+`&field=bridge` on seeds 15 and 2 for the two sides of the water, then `&field=stranger` on
+seed 2 for the flour sacks. Try Torra against Cael on seed 2 for a hood that stays put.
 
 For a repeatable capture, load each revision in a fresh browser context. Record the first ride
 and then press **R** for a warm replay. Keep the HUD in frame. Repeat with reduced motion set

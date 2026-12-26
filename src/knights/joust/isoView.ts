@@ -2,6 +2,8 @@
 // top left to the bottom right: the player's rider comes toward us, the rival goes away.
 import { bareheaded, HELMET_SIZE, helmetFrame, helmetTurn, livery, type State } from '../../art/knights';
 import { GROUND, ISO_FALL_SIZE, ISO_SIZE, isoFallFrame, isoHorseFrame, isoKnightFrame, type Heading } from '../../art/knights/iso';
+import { fallIndex } from '../../art/knights/fall';
+import type { Vec } from '../../art/knights/brush';
 import { CREAM } from '../../art/knights/palette';
 import { contacts, strikePose, type Contacts } from './impact';
 import { measuredIso } from '../../art/knights/iso/sprite';
@@ -13,7 +15,7 @@ import { ISO_LANE, IsoYard } from './isoYard';
 import type { Landing } from './fields';
 import type { Particles } from './particles';
 import { cameraAt, riderAt, START, waitingCamera, type Camera, type Framing, type RiderAt, type Script } from './script';
-import { chargeShot, drawBurst, plantedHind, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
+import { chargeShot, drawBurst, frameFall, helmetLift, plantedHind, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
 
 /**
  * The lane drops as it goes, so there is less to see ahead of a rider and more above them. With lances
@@ -61,6 +63,7 @@ export class IsoView implements JoustView {
     return this.frames.get(`horse-${side}-${state}-${frame}-${step}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem, look.pattern, step));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
+    frame = fallIndex(frame);
     return this.frames.get(`fall-${side}-${frame}`, () => isoFallFrame(bareheaded(this.cast.figures[side]), this.cast.houses[side], HEADING[side], frame));
   }
 
@@ -73,11 +76,12 @@ export class IsoView implements JoustView {
 
   shoot(s: Script, t: number): Shot {
     const at = chargeShot(s, t, (side, x) => isoSpot(x, ISO_LANE[side]), shot(cameraAt(s, t, ISO_FRAMING))), { fallen } = s.pass, { drop, across } = this.yard.landing;
-    if (s.still || !drop || fallen !== 'left') return at;
-    // Someone who has gone off our side of a bridge is lower than anyone else gets. Follow them down.
-    // The fixed reduced-motion shot already contains the water.
-    const gone = riderAt(s, 'left', t).fall?.gone ?? 0;
-    return { ...at, y: at.y + (drop + (across.left - ISO_LANE.left) * GROUND.y) * gone ** 2 };
+    if (s.still || !fallen) return at;
+    const f = riderAt(s, fallen, t).fall;
+    if (!f) return at;
+    // Follow a fall off our side of the bridge down to the water.
+    if (drop && fallen === 'left') at.y += (drop + (across.left - ISO_LANE.left) * GROUND.y) * f.gone ** 2;
+    return frameFall(at, f, restingSpot(fallen, f.helmet.x, this.yard.landing, f.gone).y);
   }
   shootWaiting(t: number, opening: boolean, still: boolean): Shot { return shot(waitingCamera(t, opening, still, { ...ISO_FRAMING, close: 130 })); }
 
@@ -108,12 +112,12 @@ export class IsoView implements JoustView {
     const mood = { beat, fell: SIDES.find((s) => (s === 'left' ? left : right).fall?.landed) ?? null };
     this.yard.behind(ctx, w, h, ox, oy, mood);
     this.mount(ctx, 'right', right, ox, oy, burst ? strikePose(hits, 'right', burst.sinceRelease) : {});
-    if (right.fall) this.body(ctx, 'right', right.fall, ox, oy);
+    if (right.fall) this.body(ctx, 'right', right.fall, ox, oy, hits.left!.head);
     bits.draw(ctx, ox, oy, ['dust'], [-Infinity, 0], SLOPE);
     this.yard.tilt(ctx, ox, oy);
     bits.draw(ctx, ox, oy, ['dust'], [0, Infinity], SLOPE);
     this.mount(ctx, 'left', left, ox, oy, burst ? strikePose(hits, 'left', burst.sinceRelease) : {});
-    if (left.fall) this.body(ctx, 'left', left.fall, ox, oy);
+    if (left.fall) this.body(ctx, 'left', left.fall, ox, oy, hits.right!.head);
     this.yard.front(ctx, ox, oy, mood);
     bits.draw(ctx, ox, oy, ['splinter', 'spark', 'confetti']);
     drawBurst(ctx, ox, oy, hits, alpha);
@@ -126,7 +130,7 @@ export class IsoView implements JoustView {
     ctx.drawImage(art, x - ISO_SIZE.x, y - ISO_SIZE.y);
   }
 
-  private body(ctx: CanvasRenderingContext2D, side: Side, f: NonNullable<RiderAt['fall']>, ox: number, oy: number): void {
+  private body(ctx: CanvasRenderingContext2D, side: Side, f: NonNullable<RiderAt['fall']>, ox: number, oy: number, head: Vec): void {
     // Away from the barrier on either side, so nothing stands between them and us.
     const { landing } = this.yard, at = restingSpot(side, f.x, landing, f.gone), x = Math.round(ox + at.x), y = Math.round(oy + at.y), afloat = landing.wet && f.landed;
     if (afloat) this.float(ctx, this.faller(side, f.frame), x, y, f.frame);
@@ -136,9 +140,10 @@ export class IsoView implements JoustView {
     }
     const loose = this.helmet(side, f.helmet.turn);
     if (!loose) return;
+    const [dx, dy] = helmetLift(f.gone, head);
     const to = restingSpot(side, f.helmet.x, landing, f.gone), hx = Math.round(ox + to.x), hy = Math.round(oy + to.y);
     if (afloat) this.ripple(ctx, hx, hy, 11 + (f.frame % 2) * 2); else this.shadow(ctx, hx, hy, 9, 3);
-    ctx.drawImage(loose, hx - HELMET_SIZE.x, hy - Math.round(f.helmet.height) - HELMET_SIZE.y + (afloat ? 4 + (f.frame % 2) : 0));
+    ctx.drawImage(loose, hx + dx - HELMET_SIZE.x, dy + hy - Math.round(f.helmet.height) - HELMET_SIZE.y + (afloat ? 4 + (f.frame % 2) : 0));
   }
 
   /** Up to the middle in water, with the ripples still going out. */

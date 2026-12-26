@@ -15,6 +15,8 @@ interface Contact {
   outcome: Exclude<Outcome, 'miss'>;
   /** Point in world pixels and the very same point in the incoming rider's frame. */
   x: number; y: number; floor: number; tip: Vec;
+  /** The receiving head in its lane, where loose headgear leaves the rider. */
+  head: Vec;
 }
 export type Contacts = Partial<Record<Side, Contact>>;
 
@@ -34,7 +36,7 @@ export function contacts(s: Script, cast: Cast, base: number, measure: (side: Si
     const gap = Math.hypot(dx, dy), reach = lanceReach(base, cast.figures[side].look.lance);
     const scale = 1 + Math.max(-4, Math.min(0, reach - gap)) / Math.max(1, gap);
     const x = Math.round(hx + dx * scale), y = Math.round(hy + dy * scale);
-    hits[side] = { x, y, floor: b.y, tip: [(x - a.x) * a.mirror, y - a.y], outcome };
+    hits[side] = { x, y, floor: b.y, head: [b.anchors.head[0] * b.mirror, b.anchors.head[1]], tip: [(x - a.x) * a.mirror, y - a.y], outcome };
   }
   return hits;
 }

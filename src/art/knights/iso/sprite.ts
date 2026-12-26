@@ -5,7 +5,7 @@ import { FRAMES, drawKnight } from '../body';
 import { Brush } from '../brush';
 import { wrapFrame, type Fidget, type Nerves, type State } from '../clips';
 import { drawNerves, drawSparkles, drawTurf } from '../effects';
-import { DAZED, FALL_FRAMES, fallPose } from '../fall';
+import { AIR_FRAMES, fallIndex, fallPose, JOUST_DAZED, LANDED, tumble } from '../fall';
 import { dressed, type Pattern } from '../arms';
 import { STEEL, IRON, SILVER, type HouseId } from '../palette';
 import { contactKey, type ContactPose, fidget, poseAt } from '../pose';
@@ -106,15 +106,17 @@ export function isoHorseFrame(coat: Coat, heading: Heading, state: State, frame:
  * the lane: up it if they were coming toward us, down it with their head to us if they were going away.
  */
 const TURN: Readonly<Record<Heading, readonly number[]>> = {
-  toward: [-20, -38, -54, -66, -60, -70, -63, -63, -63, -63], away: [-30, -62, -94, -120, -112, -124, -117, -117, -117, -117],
+  toward: [-60, -70, -63], away: [-112, -124, -117],
 };
 
 /** Someone falling, their middle at (ISO_FALL_SIZE.x, ISO_FALL_SIZE.y). The caller moves them along the arc. */
 export function isoFallFrame(who: Someone, house: HouseId, heading: Heading, frame: number): PixelBuffer {
-  const f = Math.min(FALL_FRAMES - 1, Math.max(0, Math.trunc(frame))), knight = figureOf(who), { w, h, x, y } = ISO_FALL_SIZE, b = new Brush(w, h, x, y);
-  b.at(0, 0, TURN[heading][f]!, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, dressed(house, knight.look.pattern), fallPose(f)); }));
-  if (f >= DAZED) {
-    const a = ((f - DAZED) / 4) * Math.PI, at = heading === 'toward' ? [-25, -30] as const : [-25, -8] as const;
+  const f = fallIndex(frame), knight = figureOf(who), { w, h, x, y } = ISO_FALL_SIZE, b = new Brush(w, h, x, y);
+  const angles = TURN[heading], ground = f - AIR_FRAMES;
+  const { turn, pose } = ground < 0 ? tumble(f, angles[0]!) : { turn: angles[Math.min(ground, 2)]!, pose: fallPose(LANDED + ground) };
+  b.at(0, 0, turn, () => b.at(0, -FRAMES[knight.look.build].hip + 6, 0, () => { drawKnight(b, knight, dressed(house, knight.look.pattern), pose); }));
+  if (f >= JOUST_DAZED) {
+    const a = ((f - JOUST_DAZED) / 4) * Math.PI, at = heading === 'toward' ? [-25, -30] as const : [-25, -8] as const;
     for (let i = 0; i < 3; i++) { const r = a + (i * 2 * Math.PI) / 3; drawSparkles(b, [[at[0] + Math.cos(r) * 13, at[1] + Math.sin(r) * 4]], 1); }
   }
   // Going away the hit spins them round to face us, so the picture is the other hand's.
