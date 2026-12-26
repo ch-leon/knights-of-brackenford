@@ -167,7 +167,7 @@ export class Daily {
     this.walkers.forEach((w, i) => {
       if (w.inside) return;
       const act = w.way.length ? w.gait : w.act, { frames, ms: each } = VILLAGER_CLIPS[act], image = pictureOf(w, act, Math.floor((ms + i * 271) / each) % frames);
-      if (image) out.push({ id: `${w.family}/${w.n}`, gx: w.gx, gy: w.gy, right: w.right, image, shadow: w.soul.look.kid ? 4 : 6, soul: { family: w.family, n: w.n }, ...(w.part === 'court' && !w.n && !w.way.length ? { calls: true } : {}) });
+      if (image) out.push({ id: `${w.family}/${w.n}`, gx: w.gx, gy: w.gy, right: w.right, image, react: (act, frame) => pictureOf(w, act, frame), shadow: w.soul.look.kid ? 4 : 6, soul: { family: w.family, n: w.n }, ...(w.part === 'court' && !w.n && !w.way.length ? { calls: true } : {}) });
     });
     for (const [id, [cart, pet]] of this.trailers) {
       out.push({ id: `${id}/cart`, ...cart!, image: once(`cart/${cart!.moving ? Math.floor(ms / 110) % CART_FRAMES : 0}`, () => cartloadArt(cart!.moving ? Math.floor(ms / 110) % CART_FRAMES : 0)), shadow: 14, mute: true });

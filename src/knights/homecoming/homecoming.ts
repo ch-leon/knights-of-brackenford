@@ -149,3 +149,16 @@ export function processionAt(h: Pick<Homecoming, 'mood' | 'cargo'> & { knights: 
   });
   return { marchers, gathered: ms >= all && ms < all + MARCH.cheerMs, done };
 }
+
+/** Only people close to the head of the procession notice it. The approach,
+ * response and recovery follow the distance travelled, even at a slow frame rate. */
+export function reactionAt(mood: Homecoming['mood'], lead: Marcher | undefined, gx: number, gy: number) {
+  if (!lead || mood === 'out' || lead.gy < SQUARE[0]![1]) return null;
+  const dx = lead.gx - gx, dy = lead.gy - gy;
+  if (Math.hypot(dx, dy) > 2.4 || dy < -1.6) return null;
+  const right = dx > dy;
+  if (lead.moving && (dy > 1.15 || dy < -1.05)) return { right, act: 'idle' as const, frame: 0 };
+  const act = mood === 'won' ? 'cheer' as const : 'wince' as const;
+  const frame = lead.moving ? Math.min(3, Math.floor((1.15 - dy) / 0.55)) : Math.floor((lead.cheering ?? 0) / 130) % 4;
+  return { right, act, frame };
+}

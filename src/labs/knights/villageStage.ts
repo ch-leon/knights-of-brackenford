@@ -55,22 +55,24 @@ export type Pick = { kind: 'building'; uid: number } | { kind: 'knight'; id: str
 /** Plots somebody has cleared, and whose colours fly over each. The rest are wild. */
 export type Cleared = Readonly<Partial<Record<PlotId, HouseId>>>;
 /** Somebody who isn't a knight, standing about. */
-export interface Guest extends Critter { id: string; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean; /** One of a family, and which. */ soul?: { family: string; n: number }; /** Taps go through. */ mute?: boolean }
+type Response = { act: 'idle' | 'cheer' | 'wince'; frame: number; right: boolean };
+export interface Guest extends Critter { id: string; react?(act: Response['act'], frame: number): HTMLCanvasElement | undefined; /** Wants to be noticed: an arrow hangs over them. */ calls?: boolean; /** One of a family, and which. */ soul?: { family: string; n: number }; /** Taps go through. */ mute?: boolean }
 /** A building being placed or moved: where it would go and what that would mean. */
 export interface Ghost { id: BuildingId; gx: number; gy: number; moving?: number; check: Check; bonuses: readonly NewBonus[]; open: readonly Cell[] }
 
 /** Whoever is in the village for show: a procession, a goose. The rules don't know about them, and taps go through. */
 export interface Company {
-  actors: readonly Actor[];
   critters: readonly Critter[];
-  /** Residents to leave out, because they are in `actors` just now. */
+  /** Residents to leave out, because they are in the procession just now. */
   away: ReadonlySet<string>;
+  /** A visitor passing on the road. Turn only the picture, never the resident. */
+  notice?(gx: number, gy: number): Response | null;
   /** Painted over the village, given the view's corner in world pixels. */
   over?(ctx: CanvasRenderingContext2D, corner: { x: number; y: number }): void;
 }
 /** The keep at the top and the crossroads in the middle. */
 const HOME = gridToScreen(TOWN.gx, TOWN.gy);
-const NOBODY: Company = { actors: [], critters: [], away: new Set() };
+const NOBODY: Company = { critters: [], away: new Set() };
 
 /** Which building's painted pixels are under a world point, front first. */
 export function pickBuilding(stills: readonly { left: number; top: number; art?: PixelBuffer; uid?: number }[], x: number, y: number): number | null {
@@ -118,6 +120,7 @@ export class VillageStage {
   /** Asked once a frame, with the village's time. */
   company: (ms: number) => Company = () => NOBODY;
   readonly cast = new Cast();
+  private away = NOBODY.away;
   private readonly motion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   private readonly habits: Habits;
   private readonly critters = new Critters();
@@ -313,7 +316,7 @@ export class VillageStage {
     const reach = (16 * this.box.dpr) / this.fit.zoom;
     let best: Actor | null = null, least = reach;
     for (const a of this.cast.actors) {
-      if (a.indoors) continue;
+      if (a.indoors || this.away.has(a.id)) continue;
       const p = gridToScreen(a.gx, a.gy), d = Math.hypot(p.x - x, p.y - 12 - y);
       if (d < least) { best = a; least = d; }
     }
@@ -435,6 +438,7 @@ export class VillageStage {
     }
     const gone = Math.max(0, ms - this.lastMs); this.lastMs = ms;
     const shown = this.company(ms), { habits, cast: { actors } } = this, loose = [...shown.critters];
+    this.away = shown.away;
     if (!loose.some((k) => k.goose) && habits.wantsGoose(actors)) {
       const at = CROSSROADS, near = actors.some((a) => !a.indoors && habits.has(a.id, 'geese') && Math.hypot(a.gx - at.gx, a.gy - at.gy) < FEAR);
       loose.push(this.critters.goose(at, ms, near));
@@ -457,15 +461,25 @@ export class VillageStage {
     if (this.selected?.kind === 'plot') this.rim(ctx, PLOTS[this.selected.id], GOLD, o);
     if (g) for (const t of g.open) this.stamp(ctx, this.stamps.open, t.x, t.y, o);
 
-    const pip = this.cast.actors.find((a) => a.id === 'pip');
-    const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : []), ...this.guests(ms)];
+    const pip = this.cast.actors.find((a) => a.id === 'pip' && !shown.away.has(a.id));
+    const guests = this.guests(ms).map((a) => {
+      if (!a.react) return a;
+      const notice = shown.notice?.(a.gx, a.gy);
+      return notice ? { ...a, right: notice.right, image: a.react(notice.act, notice.frame) ?? a.image } : a;
+    });
+    const about = [...this.critters.flock(ms, (x, y) => !this.taken.has(`${x},${y}`)), ...(pip ? [this.critters.heel(pip, ms, gone)] : []), ...guests];
     this.near = this.stills.flatMap((s, i) => (s.left < o.x + w && s.right > o.x && s.top < o.y + h && s.bottom > o.y ? [i] : []));
     this.strips = Array.from({ length: Math.ceil(w / STRIP) + 1 }, () => []);
     for (const i of this.near) { const s = this.stills[i]!; for (let k = Math.max(0, Math.floor((s.left - o.x) / STRIP)), to = Math.min(this.strips.length - 1, Math.floor((s.right - o.x) / STRIP)); k <= to; k++) this.strips[k]!.push(i); }
     const inView = (a: { gx: number; gy: number }): boolean => { const p = gridToScreen(a.gx, a.gy); return Math.abs(p.x - o.x - w / 2) < w / 2 + 60 && p.y > o.y - 20 && p.y < o.y + h + 90; };
     const work = workAt(actors, this.village.buildings, ms, !!this.motion?.matches, shown.away, g?.moving);
+    const residents = actors.filter((a) => !a.indoors && !shown.away.has(a.id)).map((a): Actor => {
+      const seen = a.at === null && shown.notice?.(a.gx, a.gy);
+      if (!seen) return a;
+      return { ...a, right: seen.right, state: seen.act === 'cheer' ? 'cheer' : 'idle', frame: seen.frame };
+    });
     const people = new Map<number, ReturnType<typeof this.person>[]>();
-    for (const a of [...this.cast.actors.filter((a) => !a.indoors && !shown.away.has(a.id)), ...shown.actors, ...about, ...loose].filter(inView).sort((a, b) => a.gx + a.gy - b.gx - b.gy)) {
+    for (const a of [...residents, ...about, ...loose].filter(inView).sort((a, b) => a.gx + a.gy - b.gx - b.gy)) {
       const p = 'image' in a ? this.critter(a, o) : this.person(a, o, work.get(a)), same = people.get(p.after);
       if (same) same.push(p); else people.set(p.after, [p]);
     }
@@ -612,7 +626,7 @@ export class VillageStage {
 
     for (const p of this.village.buildings) {
       if (p.uid === this.ghost?.moving) continue;
-      const { inside } = visitorsOf(this.village, p.uid), s = this.stills.find((k) => k.uid === p.uid);
+      const inside = visitorsOf(this.village, p.uid).inside.filter((r) => !this.away.has(r.id)), s = this.stills.find((k) => k.uid === p.uid);
       if (!inside.length || !s) continue;
       if (!outdoors(p.id)) {
         const [x, y] = on((s.left + s.right) / 2, s.top + (p.id === 'chapel' ? 26 : 2)); this.drawFaces(g, inside, x, Math.max(16 * d, y));

@@ -1,10 +1,12 @@
 // Coming home: who gets a parade, who walks, how long it lasts, and the prizes that stay.
 import { describe, expect, it } from 'vitest';
 import { BADGES, dressed, FLAG_FRAMES, groundAt, keepsakeArt, muddied, paradeBannerArt, PATTERNS, prizeCartArt, TOWN, VILLAGE_H, type KeepsakePose } from '../../src/art/knights';
-import { CHEESE_BITES, cheeseBites, comingHome, enterCompetition, finish, gameFrom, isOver, keepsakesIn, leaveThemToIt, newGame, nextWeek, onThisWeek, ridesIn, saveOf, sendParty, whyNotSend, SYSTEMS, type Game } from '../../src/knights/game';
-import { homecomingOf, KEEPSAKES, LOSSES, MARCH, headStart, offQuesting, offTo, PRIZE_OF, processionAt, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, questHomecoming, WINS, type Homecoming } from '../../src/knights/homecoming';
+import { CHEESE_BITES, cheeseBites, comingHome, enterCompetition, finish, gameFrom, isOver, keepsakesIn, leaveThemToIt, newGame, nextWeek, onThisWeek, riderIn, ridesIn, saveOf, sendParty, whyNotSend, SYSTEMS, type Game } from '../../src/knights/game';
+import { homecomingOf, KEEPSAKES, LOSSES, MARCH, headStart, offQuesting, offTo, PRIZE_OF, processionAt, reactionAt, QUEST_CARGO, QUEST_LOSSES, QUEST_WINS, questHomecoming, WINS, type Homecoming } from '../../src/knights/homecoming';
 import { SEASON, turnOf } from '../../src/knights/house';
 import { COMPETITION_IDS, type CompetitionId } from '../../src/knights/tourney';
+import { trudgeFrame } from '../../src/art/knights/village/trudge';
+import { castFor } from '../../src/knights/ui/roadside';
 import { HOMES } from '../../src/knights/ui/homecoming';
 import { coinsFor, countAt, MOST_COINS } from '../../src/knights/ui/winnings';
 
@@ -41,6 +43,42 @@ describe('who comes home how', () => {
   it('has short words for every competition, that suit one knight or three', () => {
     for (const id of COMPETITION_IDS) expect(WINS[id], id).toBeTruthy();
     for (const line of [...Object.values(WINS), ...LOSSES, ...Object.values(QUEST_WINS), ...QUEST_LOSSES]) { expect(line.length, line).toBeLessThanOrEqual(70); expect(line, line).not.toMatch(/^(is|was|has) /); }
+  });
+});
+
+describe('the returning party', () => {
+  it('uses the final competition kit, never doubles a knight or substitutes a horse', () => {
+    const g = goose(true), ride = ridesIn(g)[0]!, day = g.competitions.ridden[0]!, saved = saveOf(g).sections;
+    expect(ride.competition).toBe(day);
+    const [torra] = castFor(g, ride);
+    expect(torra).toMatchObject({ id: 'torra', mounted: true, figure: riderIn(g, day, 'torra') });
+    const onlyOnce = { ...ride, party: { ...ride.party, knights: ['gone', 'torra', 'torra'] } };
+    expect(castFor(g, onlyOnce)).toEqual([torra]);
+    const things = g.armoury.things.filter((t) => t.id !== g.armoury.wearing.torra!.horse);
+    expect(castFor({ ...g, armoury: { ...g.armoury, things } }, ride)).toMatchObject([{ id: 'torra', mounted: false }]);
+    expect(castFor({ ...g, house: { ...g.house, knights: g.house.knights.filter((k) => k.id !== 'torra') } }, ride)).toEqual([]);
+    expect(saveOf(g).sections).toEqual(saved);
+  });
+  it('guards only an active injury, including when standing still', () => {
+    const g = goose(false), turn = turnOf(g.house), ride = ridesIn(g)[0]!;
+    const returning = (until: number) => castFor({ ...g, house: { ...g.house, hurt: { torra: until } } }, ride)[0]!;
+    expect(returning(turn).hurt).toBe(false);
+    const { figure, hurt } = returning(turn + 1);
+    expect(hurt).toBe(true);
+    const paint = (frame: number, guarded: boolean, moving: boolean) => trudgeFrame(figure, g.house.colours, frame, guarded, moving).data.join();
+    for (const moving of [true, false]) expect(paint(0, true, moving)).not.toBe(paint(0, false, moving));
+    for (const guarded of [true, false]) expect(new Set(Array.from({ length: 8 }, (_, i) => paint(i, guarded, true))).size).toBeGreaterThan(4);
+  });
+  it('elicits looks, cheers or winces in road order and leaves distant villagers alone', () => {
+    const lead = processionAt(party('goose', [1])!, headStart('won')).marchers[0]!, { gx, gy } = lead;
+    expect(reactionAt('won', lead, gx, gy - 3)).toBeNull();
+    expect(reactionAt('won', lead, gx, gy - 1.8)).toMatchObject({ act: 'idle', right: false });
+    expect(reactionAt('won', lead, gx - 1, gy)).toMatchObject({ act: 'cheer', right: true });
+    expect(reactionAt('lost', lead, gx + 1, gy)).toMatchObject({ act: 'wince', right: false });
+    expect(reactionAt('won', lead, gx, gy + 2)).toBeNull();
+    expect(reactionAt('won', lead, gx + 3, gy)).toBeNull();
+    expect(reactionAt('out', lead, gx, gy)).toBeNull();
+    expect(reactionAt('won', undefined, gx, gy)).toBeNull();
   });
 });
 

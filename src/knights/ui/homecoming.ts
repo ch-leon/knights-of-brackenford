@@ -2,16 +2,19 @@
 // A win is a ride up the south road with the prize on a cart; a beating is a muddy walk with the horse in tow. It
 // looks for new rides itself each time the village comes back into view, so every quest and competition gets them.
 import { dressed, inTown, TOWN, flagArt, FLAG_FRAMES, horseFrame, keepsakeArt, knightFrame, muddied, paradeBannerArt, prizeCartArt, type KeepsakePose } from '../../art/knights';
+import { villagerArt, type Looks } from '../../art/knights/village/villagers';
+import { trudgeFrame } from '../../art/knights/village/trudge';
+import { castFor, type Traveller } from './roadside';
 import { noise2, type PixelBuffer } from '../../art/pixel';
 import { el } from '../../ui/dom';
 import { gridToScreen } from '../../world/iso';
 import { toCanvas } from '../../labs/knights/canvas';
-import { frameAt, standing, type Actor } from '../../labs/knights/villageCast';
+import { frameAt, standing } from '../../labs/knights/villageCast';
 import { Critters, roam, type Critter } from '../../labs/knights/villageCritters';
 import type { Company, VillageStage } from '../../labs/knights/villageStage';
-import { asSeen, CHEESE_BITES, cheeseBites, keepsakesIn, ridesIn, type Desk, type Game, type Ride } from '../game';
-import { BEYOND, headStart, processionAt, ROAD_HOME, SQUARE, type Cargo, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
-import { knightIn, turnOf } from '../house';
+import { CHEESE_BITES, cheeseBites, keepsakesIn, ridesIn, type Desk, type Game, type Ride } from '../game';
+import { BEYOND, headStart, processionAt, reactionAt, ROAD_HOME, SQUARE, type Cargo, type Homecoming, type KeepsakeId, type Marcher, type Procession } from '../homecoming';
+import { turnOf } from '../house';
 import { fieldAbout } from './horses';
 import { isCalm } from './motion';
 import { button } from './parts';
@@ -31,9 +34,9 @@ export const HOMES = Object.fromEntries(Object.entries(IN_TOWN).map(([id, at]) =
 
 const pictures = new Map<string, HTMLCanvasElement>();
 /** Painted once and kept: there are only a couple of dozen. */
-function picture(key: string, paint: () => PixelBuffer): HTMLCanvasElement {
-  let c = pictures.get(key);
-  if (!c) pictures.set(key, c = toCanvas(paint()));
+function picture(key: string, paint: () => PixelBuffer, cache = pictures): HTMLCanvasElement {
+  let c = cache.get(key);
+  if (!c) cache.set(key, c = toCanvas(paint()));
   return c;
 }
 const prize = (pose: KeepsakePose): HTMLCanvasElement => picture(JSON.stringify(pose), () => keepsakeArt(pose));
@@ -68,7 +71,16 @@ const TOWN_END = { gx: ROAD_HOME[0]![0], gy: ROAD_HOME[0]![1] - BEYOND };
 /** What to look at while they ride. */
 const SQUARE_AT = inTown({ gx: 8.7, gy: 6 });
 
-interface Playing { party: Homecoming; ms: number; still: boolean; lead: string; next?: Ride['next']; now: Procession; hoof: number; cheered: boolean }
+// A few spectators on public ground, clear of the cart stop. These are
+// decorative village figures, never roster members, homes or tap targets.
+const CROWD: readonly { gx: number; gy: number; look: Looks }[] = [
+  inTown({ gx: 7.2, gy: 9.35, look: { gown: 0xc95b37, hat: 'cap' as const, beard: true } }),
+  inTown({ gx: 9.6, gy: 9.85, look: { gown: 0x5484bb, hat: 'hood' as const, skin: 'brown' as const } }),
+  inTown({ gx: 9.8, gy: 6.55, look: { gown: 0x944e84, hat: 'wimple' as const, long: true } }),
+  inTown({ gx: 7.05, gy: 5.65, look: { gown: 0xd39d42, hat: 'straw' as const, kid: true } }),
+];
+
+interface Playing { party: Homecoming; ms: number; still: boolean; cast: Traveller[]; frames: Map<string, HTMLCanvasElement>; next?: Ride['next']; now: Procession; hoof: number; cheered: boolean }
 
 export interface Homecomings { node: HTMLElement; /** Start one if there is a new result. */ look(): void; frame(passed: number): void; stop(): void }
 
@@ -83,22 +95,22 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
   function over(): void { const next = on?.next; stop(); if (next) desk.go(next); }
 
   function look(): void {
-    const fresh = ridesIn(desk.game()).filter((r) => !seen.has(r.key));
+    const game = desk.game(), fresh = ridesIn(game).filter((r) => !seen.has(r.key));
     for (const r of fresh) seen.add(r.key);
     // One is a treat and three is a queue: a competition that is waiting, then the last win, the last beating, or the last to leave.
-    const last = (ok: (r: Ride) => boolean): Ride | undefined => [...fresh].reverse().find(ok), ride = last((r) => !!r.next) ?? last((r) => r.party.mood === 'won') ?? last((r) => r.party.mood === 'lost') ?? last(() => true);
+    const ids = new Set(game.house.knights.map((k) => k.id));
+    const here = fresh.reverse().filter((r) => r.party.knights.some((id) => ids.has(id)));
+    const ride = here.find((r) => r.next) ?? here.find((r) => r.party.mood === 'won') ?? here.find((r) => r.party.mood === 'lost') ?? here[0];
     if (ride) begin(ride);
   }
 
-  function begin({ party, next }: Ride): void {
-    const { house } = desk.game(), knights = party.knights.filter((id) => knightIn(house, id));
-    if (!knights.length) return;
-    const names = list(knights.map((id) => knightIn(house, id)!.name)), still = isCalm(), one = { ...party, knights };
+  function begin(ride: Ride): void {
+    const { party, next } = ride, cast = castFor(desk.game(), ride);
+    if (!cast.length) return;
+    const names = list(cast.map((k) => k.name)), still = isCalm(), one = { ...party, knights: cast.map((k) => k.id) };
     // Standing still is no way to leave.
     if (still && party.mood === 'out') return;
-    // The first of them is painted before the door opens.
-    on = { party: one, next, ms: party.mood === 'out' ? -350 : 0, still, lead: knights[0]!, now: processionAt(one, 0, still), hoof: 0, cheered: false };
-    if (party.mood !== 'lost') for (const id of knights) stage.expect(id, 'mounted', still ? ['idle'] : party.mood === 'out' ? ['walk'] : ['walk', 'cheer']);
+    on = { party: one, next, ms: party.mood === 'out' ? -350 : 0, still, cast, frames: new Map(), now: processionAt(one, 0, still), hoof: 0, cheered: false };
     words.textContent = `${names} ${party.words}`;
     // On the way to a tourney, a hurried tap on Next week would leave it behind.
     node.classList.toggle('is-off', !!next); node.hidden = false;
@@ -122,35 +134,47 @@ export function homecomings(desk: Desk<Game>, stage: VillageStage): Homecomings 
   }
 
   // ── Drawing them ─────────────────────────────────────────────────────────
-  function sad(m: Marcher, ms: number): HTMLCanvasElement {
-    const { house } = desk.game(), knight = asSeen(desk.game(), knightIn(house, on!.party.knights[m.n]!)!), f = m.moving ? Math.floor(ms / 95) % 8 : 0, state = m.moving ? 'walk' : 'idle';
-    return picture(`${m.kind}/${JSON.stringify(knight.look)}/${knight.mount.coat}/${house.colours}/${state}/${f}`, () => muddied(m.kind === 'walker'
-      ? standing(knightFrame({ knight, house: house.colours, state, frame: f, mode: 'foot' }), 'foot') : standing(horseFrame(knight.mount.coat, state, f, house.colours, knight.look.emblem, knight.look.pattern), 'mounted')));
+  function traveller(p: Playing, m: Marcher): Critter {
+    const { figure, mounted, hurt } = p.cast[m.n]!, colour = desk.game().house.colours;
+    const state = m.moving ? 'walk' : m.cheering === null ? 'idle' : 'cheer';
+    const mode = m.kind === 'rider' && mounted ? 'mounted' : 'foot';
+    const f = p.still ? 0 : m.moving ? Math.floor(p.ms / (m.kind === 'rider' ? 60 : 95) + m.n * 3) % 8 : frameAt(state, (m.cheering ?? 0) + m.n * 120);
+    // The cast and kit are fixed for one procession. Release its frames with it.
+    const image = picture(`${m.n}/${m.kind}/${colour}/${state}/${f}`, () => {
+      if (m.kind === 'horse') return muddied(standing(horseFrame(figure.mount.coat, state, f, colour, figure.look.emblem, figure.look.pattern), 'mounted'));
+      if (m.kind === 'walker') return muddied(standing(trudgeFrame(figure, colour, f, hurt, m.moving), 'foot'));
+      return standing(knightFrame({ knight: figure, house: colour, state, frame: f, mode }), mode);
+    }, p.frames);
+    return { gx: m.gx, gy: m.gy, right: m.right, image, shadow: mode === 'mounted' || m.kind === 'horse' ? 16 : 7 };
   }
 
   function company(ms: number): Company {
     const game = desk.game(), p = on, { cargo = null } = p?.party ?? {};
-    const critters = [...keepsakesAbout(game, ms, hens, cargo), ...fieldAbout(game.armoury.field, ms)], actors: Actor[] = [];
-    if (!p) return { actors, critters, away: new Set() };
+    const critters = [...keepsakesAbout(game, ms, hens, cargo), ...fieldAbout(game.armoury.field, ms)];
+    if (!p) return { critters, away: new Set() };
     for (const m of p.now.marchers) {
       const at = { gx: m.gx, gy: m.gy, right: m.right };
-      if (m.kind === 'rider') {
-        const state = m.moving ? 'walk' : m.cheering === null ? 'idle' : 'cheer';
-        actors.push({ ...at, id: p.party.knights[m.n]!, at: null, spot: 0, indoors: false, mode: 'mounted', cheered: 0, state, frame: m.moving ? Math.floor(p.ms / 60 + m.n * 3) % 8 : p.still ? 0 : frameAt(state, (m.cheering ?? 0) + m.n * 120) });
-      } else if (m.kind === 'cart') {
+      if (m.kind === 'cart') {
         const pose: KeepsakePose = cargo === 'goose' ? { id: 'goose', honk: !p.still && Math.floor(p.ms / 300) % 3 === 0 } : cargo === 'pig' ? { id: 'pig', step: 0 } : cargo === 'goat' ? { id: 'goat', chew: false } : cargo === 'cheese' ? { id: 'cheese', bites: 0 } : cargo === 'egg' ? { id: 'egg', rock: 0 } : { id: cargo ?? 'chest' };
         critters.push({ ...at, image: picture(`cart/${JSON.stringify(pose)}`, () => prizeCartArt(keepsakeArt(pose))), shadow: 13, ...(cargo === 'goose' ? { goose: true } : {}) });
       } else if (m.kind === 'hen') critters.push({ ...at, image: Math.floor(p.ms / 140) % 2 && m.moving ? hens[0]!.down : hens[0]!.up });
-      else critters.push({ ...at, image: sad(m, p.ms), shadow: m.kind === 'horse' ? 16 : 7 });
+      else if (m.kind !== 'horse' || p.cast[m.n]!.mounted) critters.push(traveller(p, m));
     }
-    return { actors, critters, away: new Set(p.party.knights), ...(p.party.mood !== 'lost' ? { over: (ctx, corner) => festive(ctx, corner, p) } : {}) };
+    const lead = p.now.marchers.find((m) => m.n === 0 && (m.kind === 'rider' || m.kind === 'walker'));
+    const notice = (gx: number, gy: number) => p.still ? null : reactionAt(p.party.mood, lead, gx, gy);
+    if (!p.still && p.party.mood !== 'out') CROWD.forEach(({ gx, gy, look }, i) => {
+      const seen = notice(gx, gy), act = seen?.act ?? 'idle', frame = seen?.frame ?? 0;
+      const image = picture(`crowd/${i}/${act}/${frame}`, () => villagerArt(look, act, frame));
+      critters.push({ gx, gy, right: seen?.right ?? i % 2 === 0, image, shadow: 5 });
+    });
+    return { critters, notice, away: new Set(p.party.knights), ...(p.party.mood !== 'lost' ? { over: (ctx, corner) => festive(ctx, corner, p) } : {}) };
   }
 
   /** The house's banner over whoever leads, and confetti once they are all in. */
   function festive(ctx: CanvasRenderingContext2D, corner: { x: number; y: number }, p: Playing): void {
     const { house: { colours }, banner: { raised } } = desk.game(), c = dressed(colours, raised?.pattern), lead = p.now.marchers.find((m) => m.kind === 'rider' && m.n === 0);
     if (lead) {
-      const g = gridToScreen(lead.gx, lead.gy), x = Math.round(g.x) - corner.x - (lead.right ? 12 : -12), y = Math.round(g.y) - corner.y;
+      const g = gridToScreen(lead.gx, lead.gy), x = Math.round(g.x) - corner.x - (lead.right ? 12 : -12), y = Math.round(g.y) - corner.y + (p.cast[0]!.mounted ? 0 : 17);
       const f = p.still ? 0 : Math.floor(p.ms / 130) % FLAG_FRAMES;
       ctx.fillStyle = '#3a2219'; ctx.fillRect(x - 1, y - 68, 3, 46); ctx.fillStyle = '#bb8850'; ctx.fillRect(x, y - 67, 1, 44);
       // A house from before there were banners still has its plain flag.
