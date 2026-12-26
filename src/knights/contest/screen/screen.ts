@@ -92,7 +92,16 @@ export function openContest(host: HTMLElement, o: ContestScreenOptions): Contest
     film = filmOf(contest, follows(contest, move, after)); contest = after; time = 0; phase = 'play'; sync();
   }
   function skip(): void { if (phase === 'play' && !paused && film) { time = film.length; settle(); } }
-  function settle(): void { phase = 'after'; sync(); }
+  let winner = -1;
+  function settle(): void {
+    phase = 'after';
+    if (contestOver(contest)) {
+      const first = ranking(contest)[0]!.id;
+      winner = riders.findIndex((r) => r.id === first);
+      stage.finish(winner);
+    }
+    sync();
+  }
 
   // ── What the screen says ─────────────────────────────────────────────────
   const shown = (rider: string): Standing & { gained: number | null } => (film ? shownAt(film, time, rider) : { ...contest.standings[rider]!, gained: null });
@@ -170,7 +179,7 @@ export function openContest(host: HTMLElement, o: ContestScreenOptions): Contest
     const latest = now.gained !== null ? film?.beats.find((b) => b.round === round && b.turn.id === r.id) : undefined;
     return {
       strain: now.strain, last: latest?.turn.move ?? null, cue: mine ? beat.cue : latest?.cue ?? null,
-      out: now.out, fell: latest?.turn.mishap ?? false, scored: latest ? !latest.turn.mishap : false, lead: now.score / best, won: over() && ranking(contest)[0]!.id === r.id,
+      out: now.out, fell: latest?.turn.mishap ?? false, scored: latest ? !latest.turn.mishap : false, lead: now.score / best, won: winner === i,
       act: mine ? { move: beat.turn.move, mishap: beat.turn.mishap, at: time === beat.lands ? FILM.lands : (time - beat.from) / (beat.to - beat.from) } : null,
     };
   }

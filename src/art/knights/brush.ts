@@ -171,6 +171,36 @@ export class Brush {
     this.x0 = this.y0 = Infinity; this.x1 = this.y1 = -1;
   }
 
+  /** Place the portrait's transparent head on the moving neck. Sample backwards
+   * from each destination pixel so a nod or a fall cannot tear gaps in the face.
+   * Weight by coverage before snapping the outside edge to a solid sprite pixel. */
+  picture(src: PixelBuffer, originX: number, originY: number, scale: number): void {
+    this.stamp();
+    const { tx, ty, cos, sin, out } = this;
+    const { w, h, data } = src;
+    const c = cos / scale, s = sin / scale;
+    const [cx, cy] = this.p((w / 2 - originX) * scale, (h / 2 - originY) * scale);
+    const rx = (Math.abs(cos) * w + Math.abs(sin) * h) * scale / 2;
+    const ry = (Math.abs(sin) * w + Math.abs(cos) * h) * scale / 2;
+    const left = Math.max(0, Math.floor(cx - rx)), right = Math.min(out.w, Math.ceil(cx + rx));
+    const top = Math.max(0, Math.floor(cy - ry)), bottom = Math.min(out.h, Math.ceil(cy + ry));
+    for (let y = top; y < bottom; y++) for (let x = left; x < right; x++) {
+      const dx = x + 0.5 - tx, dy = y + 0.5 - ty;
+      const u = dx * c + dy * s + originX - 0.5, v = dy * c - dx * s + originY - 0.5;
+      const i = Math.floor(u), j = Math.floor(v);
+      if (i < -1 || i >= w || j < -1 || j >= h) continue;
+      const fx = u - i, fy = v - j;
+      let a = 0, r = 0, g = 0, b = 0;
+      for (let yy = j; yy <= j + 1; yy++) for (let xx = i; xx <= i + 1; xx++) {
+        if (xx < 0 || xx >= w || yy < 0 || yy >= h) continue;
+        const k = (yy * w + xx) * 4;
+        const weight = data[k + 3] * (xx === i ? 1 - fx : fx) * (yy === j ? 1 - fy : fy);
+        a += weight; r += weight * data[k]; g += weight * data[k + 1]; b += weight * data[k + 2];
+      }
+      if (a >= 127.5) out.set(x, y, (Math.round(r / a) << 16) | (Math.round(g / a) << 8) | Math.round(b / a));
+    }
+  }
+
   /** Put another finished picture behind or in front, pixel for pixel. */
   blit(src: PixelBuffer, x: number, y: number): void {
     this.stamp();

@@ -78,6 +78,8 @@ export class JoustScene {
     this.view.dress(this.cast);
     this.hits = this.script ? this.view.contacts(this.script) : {};
     this.queue = [];
+    // A result needs only its final poses. Replay will dress the original pair again.
+    if (this.cast.figures.left.look.reaction) return;
     // Paint the frames the match will need a few at a time while the player is choosing.
     const { view } = this;
     const ahead = (state: State, worn: Worn = {}, from = 0, to = frameCount(state)): void => {

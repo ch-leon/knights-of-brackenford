@@ -100,7 +100,8 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
     // Held up beside the horse's crest: any lower and its neck hides what the rival is aiming at.
     const guard: Vec = look.shield ? [shieldHand[0] + 1, shieldHand[1] - 12] : chest(0, -up + 6);
     if (look.shield) { const s = look.shield; b.at(guard[0], guard[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield, pose.cracked)); }
-    b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
+    const mood = look.reaction ? { ...pose, reaction: look.reaction } : pose;
+    b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, mood) : drawHead(b, look.head, c, mood)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
     carried(b, knight, [right[0] - f.pauldron, right[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);

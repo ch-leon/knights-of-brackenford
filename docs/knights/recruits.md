@@ -74,9 +74,30 @@ Open, for Leon: should your first four knights be able to ask for one too? Is a 
 - `knightFrame`, `isoKnightFrame`, `fallFrame` and `isoFallFrame` take a named knight's id or any
   figure, so a hired knight or a rival jousts, falls and walks the village as themselves. Cache their
   pictures by `spriteKey` or `isoKey`, which go by what is drawn, not by id.
-- To see a town full of them, open `/#knightslab?view=village&folk=hired`. The joust's own screen
-  still asks for one of the eight until it moves into the game (step A5).
-- The eight named knights are untouched, and their names are kept out of the lists by a test.
+- To see a town full of them, open `/#knightslab?view=village&folk=hired`. The eight named knights' names stay out of the hiring pool.
+
+## Faces and expressions
+
+A recruit's hairstyle and iris colour pick one of four jaw and nose shapes in
+`src/art/knights/people/faceShape.ts`. The portrait and the moving figure share the same head drawing. The field version
+leaves out the background, shoulders and weapons and looks towards the opponent.
+A hat, a change of house, grey hair or a new result leaves it alone. Existing saves
+already contain everything the painters need. No extra dice are rolled.
+
+At rest, the five expressions and any current rivalry set the eyes, brows and mouth.
+When the result is shown, the usual expression decides the reaction. A bright knight
+laughs or tears up. A fierce knight roars or grits their teeth. A helmet stays shut,
+with a glint through the visor. Rival bruises and the other signs of temper remain visible.
+
+The eight named knights use three 72 × 72 portraits each from
+`src/art/knights/assets/expressions/`. Run `node src/art/knights/tools/fieldHeads.mjs` with
+`sharp` installed after changing these pictures. It removes the navy background and
+packs the same pixels in `fieldHeads.json` so the game can draw them synchronously.
+Each head turns about its own anchor on the neck, on foot and on horseback.
+The original reference portraits stay in the
+imported sheet gallery. Borrowed hats still use the generated painter.
+`withReaction` makes a temporary figure for a result, homecoming or remembered story.
+The normal roster and the save keep the original figure.
 
 ## Traits you can see
 

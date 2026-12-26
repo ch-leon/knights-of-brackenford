@@ -3,6 +3,7 @@
 // It shows a joust and asks for calls. It never rides a pass itself: each call goes to `onCall`,
 // which rides it, saves it, and hands back the joust as it then stands. So a reload part way
 // through opens on the same joust, with the same tell, and no call can be taken back.
+import { withReaction } from '../../art/knights/reaction';
 import { HOUSES, type Figure, type HouseId } from '../../art/knights';
 import { allowedCalls, askable, CALL_INFO, callEdge, CALLS, effectsOn, fullCallOf, habitsOf, isSplit, other, passInfo, SIDES, tellOf, withAsk, type Call, type Habits, type Jouster, type JoustMatch, type Side } from '../../match/joust';
 import { moveOf } from '../people/moves';
@@ -155,9 +156,13 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
 
   // ── The joust ────────────────────────────────────────────────────────────
   const name = (side: Side): string => match.riders[side].name;
-  function dress(): void {
-    scene.dress(match, figures, field);
-    for (const side of SIDES) { plates[side].dress(match, figures[side]); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
+  let reactingTo: Side | undefined;
+  function dress(winner?: Side): void {
+    reactingTo = winner;
+    const rider = (side: Side): Figure => withReaction(figures[side], !winner ? undefined : winner === side ? 'victory' : 'defeat');
+    const cast = { left: rider('left'), right: rider('right') };
+    scene.dress(match, cast, field);
+    for (const side of SIDES) { plates[side].dress(match, cast[side]); root.style.setProperty(`--${side}-cloth`, css(HOUSES[match.riders[side].house as HouseId].cloth)); }
   }
   /** A shield in two pieces isn't coming back for the next pass. */
   function dropShields(): void {
@@ -238,7 +243,9 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   /** Bring the words up to date. Called every frame, so it only touches what has changed. */
   function speak(): void {
     const opening = phase === 'call' && !match.passes.length && scene.time < INTRO;
-    const result = phase === 'after' && match.verdict;
+    // The verdict is saved before the charge. Wait for the result pennants, including on a replay or seek.
+    const result = phase === 'after' ? match.verdict : null;
+    if (reactingTo !== result?.winner) dress(result?.winner);
     portraits.show(match, figures, paused ? null : opening ? 'prepare' : result ? 'result' : null, scene.time - (scene.film?.length ?? 0));
     const pops = phase !== 'call' && scene.film !== null && (phase === 'after' || scene.time >= scene.film.contact + POP);
     const text = line(wordy), aloud = line(true), shown = scene.film ? openCalls(scene.time) : [], key = `${text}|${aloud}|${shown.length}|${settled()}|${phase}|${pops}`;

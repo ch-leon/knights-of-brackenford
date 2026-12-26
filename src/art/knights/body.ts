@@ -228,7 +228,8 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   }
   b.at(hip[0], hip[1], lean, () => b.at(0, pose.sink, 0, () => torso(b, k)));
   const head = chest(2 + pose.head[0], -up - 9.5 + pose.head[1]);
-  b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
+  const mood = look.reaction ? { ...pose, reaction: look.reaction } : pose;
+  b.at(Math.round(head[0]), Math.round(head[1]), pose.nod + Math.round(lean / 5) * 2, () => (look.face ? drawFace(b, look.face, look.metal, c, mood) : drawHead(b, look.head, c, mood)));
   if (!pose.behind) held();
   arm(b, k, nearShoulder, near, false);
   carried(b, knight, [nearShoulder[0] - f.pauldron, nearShoulder[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);

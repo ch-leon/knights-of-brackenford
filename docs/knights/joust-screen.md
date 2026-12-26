@@ -17,6 +17,12 @@ around the same centre on a 76 × 76 canvas so the tip of the plume clears all 1
 Use `#joustlab?left=torra&right=bram&seed=2` and aim high to check Bramble’s eye and
 muzzle at 0.6 seconds. Compare the [equipped riders](armoury.md#checking-the-mounted-art).
 
+The scoreboard and the two riders switch expressions when the result pennants appear.
+The match may already be settled in the save during the charge. A replay or backward
+seek restores ready faces until the verdict is visible again. Reduced motion holds the
+main gesture with its expression clear. For a quick comparison, try the Prepare, Victory
+and Defeat sheets in the Knights lab with both foot and mounted figures.
+
 ## Using it
 
 ```ts

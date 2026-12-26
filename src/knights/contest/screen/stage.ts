@@ -2,6 +2,7 @@
 //
 // Drawn at one pixel per art pixel and enlarged once. It is told how each rider stands and how far
 // through their turn they are, and draws that: the same moment always gives the same picture.
+import { withReaction } from '../../../art/knights/reaction';
 import { CLIPS, livery, type Figure, type HouseId, type State } from '../../../art/knights';
 import { FrameCache } from '../../../labs/knights/canvas';
 import type { ContestId } from '../content';
@@ -55,9 +56,15 @@ export class ContestStage {
   private spots: Spot[] = [];
   private scale = 1; private w = 1; private h = 1; private horizon = 0;
 
-  constructor(readonly canvas: HTMLCanvasElement, private readonly id: ContestId, private readonly cast: readonly Costume[], private readonly still: boolean) {
+  constructor(readonly canvas: HTMLCanvasElement, private readonly id: ContestId, private cast: readonly Costume[], private readonly still: boolean) {
     this.ctx = canvas.getContext('2d')!;
     this.scenery = new Scenery(id, () => { this.stale = true; });
+  }
+
+  /** The final placings are visible. The same idle poses now need new faces. */
+  finish(winner: number): void {
+    this.cast = this.cast.map((who, i) => withReaction(who, i === winner ? 'victory' : 'defeat'));
+    this.frames.clear(); this.props.clear();
   }
 
   /** Stand everybody between `top` and `foot`, and between `left` and `right`, leaving `plate` px under each for their name. One row if they fit, two if not. */

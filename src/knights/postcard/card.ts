@@ -4,12 +4,12 @@ import { crestArt, HOUSES, type HouseId } from '../../art/knights';
 import { momentArt } from '../../art/knights/moments';
 import { postcardArt } from '../../art/knights/quests';
 import type { Edition, Story } from '../crier';
-import { asSeen, type Game } from '../game';
+import type { Game } from '../game';
 import { knightIn } from '../house';
 import { css } from '../joust/backdrop';
 import { toCanvas } from '../joust/canvas';
 import { likeness } from '../joust/hud';
-import type { Art, Moment } from './moments';
+import { storyFigure, type Art, type Moment } from './moments';
 import { fit, wrap, type Measure } from './text';
 import { GAME_NAME, PAPER_NAME, POST_TOWN, PRICE, weekLine } from './words';
 
@@ -109,13 +109,12 @@ export async function momentCard(game: Game, m: Moment): Promise<HTMLCanvasEleme
 /** The front page, portrait and all. */
 export async function crierCard(game: Game, paper: Edition): Promise<HTMLCanvasElement> {
   const { lead, others, ads, season, week } = paper, { house } = game;
-  const who = (s: Story) => (s.knightId ? knightIn(house, s.knightId) : undefined);
   const portraits = new Map<Story, CanvasImageSource>();
   await Promise.all([letters(), ...[lead, ...others].map(async (s) => {
-    const k = who(s);
+    const k = storyFigure(game, s);
     if (!k) return;
-    const face = likeness(asSeen(game, k), house.colours);
-    // The eight named knights are picture files. Without one the story still stands.
+    const face = likeness(k, house.colours);
+    // If an image fails to load the story still stands.
     if (face instanceof HTMLImageElement) { try { await face.decode(); } catch { return; } }
     portraits.set(s, face as HTMLImageElement | HTMLCanvasElement);
   })]);

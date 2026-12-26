@@ -4,6 +4,7 @@
 // It shows a siege and asks for calls, exactly as the melee's screen does. It never fights a beat itself:
 // each call goes to `onCall`, which plays it, saves it, and hands back the siege as it then stands. So a
 // reload part way through opens on the same one, and nothing already shouted can be taken back.
+import { withReaction } from '../../../art/knights/reaction';
 import { HOUSES, type Figure, type HouseId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import { css } from '../../joust/backdrop';
@@ -124,7 +125,7 @@ export function openSiege(host: HTMLElement, o: SiegeScreenOptions): SiegeScreen
     // One picked up part way waits, so nobody comes back to find it half over.
     paused = now.siege !== null;
     siege = shown = now.siege ?? lineUp(now, jobs);
-    scene.dress(siege, figures); dress();
+    dress();
     if (now.siege) { scene.ready(siege, false); sync(); } else waitForJobs();
   }
   function choose(i: number): void { if (phase !== 'jobs') return; chosen = i; waitForJobs(); }
@@ -162,26 +163,32 @@ export function openSiege(host: HTMLElement, o: SiegeScreenOptions): SiegeScreen
   function replay(): void {
     if (phase !== 'after' || covered) return;
     const [given, ...calls] = stormCalls(now), storm = stormCall(stormed(now.seed, now.yours, now.theirs), given);
-    replaying = { storm, calls }; siege = shown = storm.siege!; phase = 'fight'; paused = false; step();
+    replaying = { storm, calls }; siege = shown = storm.siege!; phase = 'fight'; paused = false; dressTeams(); step();
   }
 
   // ── What the screen says ─────────────────────────────────────────────────
   const plates = new Map<string, HTMLElement>();
-  const face = (id: string, house: string): HTMLElement => likeness(figures[id]!, house as HouseId);
-  function dress(): void {
+  function dressTeams(): void {
+    const winner = phase === 'after' ? siege.verdict?.winner : undefined;
+    const cast = winner ? Object.fromEntries(siege.men.map(({ who, camp }) =>
+      [who.id, withReaction(figures[who.id]!, winner === camp ? 'victory' : 'defeat')])) : figures;
+    scene.dress(siege, cast);
     plates.clear();
     for (const camp of CAMPS) {
       const men = siege.men.filter((k) => k.camp === camp), house = HOUSES[men[0]!.who.house as HouseId];
       teams[camp].setAttribute('aria-label', camp === 'storm' ? 'Your knights' : `The rivals, ${house.name}`);
       teams[camp].replaceChildren(...men.map(({ who }) => {
-        const node = el('span', { class: 'ml-man', attrs: { role: 'img', title: `${who.name}, ${who.order}` } }, face(who.id, who.house), el('i'));
+        const node = el('span', { class: 'ml-man', attrs: { role: 'img', title: `${who.name}, ${who.order}` } }, likeness(cast[who.id]!, who.house as HouseId), el('i'));
         node.style.setProperty('--cloth', css(house.cloth)); plates.set(who.id, node); return node;
       }));
     }
+  }
+  function dress(): void {
+    dressTeams();
     whoButtons = now.yours.map((who, i) => {
       const form = formOn(now.seed, who.id), word = formWord(form), job = el('em');
       const words = el('span', {}, el('b', { text: who.name }), job, el('small', { ...(word ? { class: form > 0 ? 'is-good' : 'is-bad' } : {}), text: word ? `${who.order}. ${word}` : who.order }));
-      const b = tap(face(who.id, who.house), () => choose(i), { class: 'sg-who' }); b.append(words);
+      const b = tap(likeness(figures[who.id]!, who.house as HouseId), () => choose(i), { class: 'sg-who' }); b.append(words);
       return { b, job };
     });
     cards.replaceChildren(
@@ -248,7 +255,7 @@ export function openSiege(host: HTMLElement, o: SiegeScreenOptions): SiegeScreen
     if (wantsSize) resize();
     scene.tick(held ? 0 : real * (phase === 'fight' ? speed : 1));
     if (scene.told !== told) sync();
-    if (phase === 'fight' && !covered && !paused && (scene.done || scene.waiting)) { if (siege.verdict) { phase = 'after'; replaying = null; sync(); } else step(); }
+    if (phase === 'fight' && !covered && !paused && (scene.done || scene.waiting)) { if (siege.verdict) { phase = 'after'; replaying = null; dressTeams(); sync(); } else step(); }
     if (!closed) scene.draw();
   }
 
