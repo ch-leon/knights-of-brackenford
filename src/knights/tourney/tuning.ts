@@ -85,6 +85,11 @@ export const TOURNEY_TUNING = {
   rest: 3,
   /** The share of a season's jousts with a twist of the day, and the first weeks of season 1, which have none while you learn. */
   twists: { share: 1 / 3, quiet: 2 },
+  /**
+   * Your knights get better, so the competitions do too: every level goes up this much each season after the first, until it
+   * is `most` higher. Not `never`, which is for beginners whatever the year, or a tourney you hold yourself. Measured in balance.md.
+   */
+  harder: { each: 0.5, most: 9, never: 'novices' as CompetitionId },
   field: {
     /** How far, in rating points, a rider's place in the queue can wander. Higher mixes the fields up more. */
     wander: 7,

@@ -3,7 +3,7 @@
 // tests/knights/liegeBots.ts play the same weeks.
 import { applyResult, atHome, change, endWeek, newHouse, send, spend, type HouseKnight, type WeekStep } from '../../../knights/house';
 import { answerDecree, enterUnder, liegeSteps, refusalUnder, resultUnder, startLiege, type Answer, type HasLiege } from '../../../knights/liege';
-import { COMPETITION_NUMBERS, COMPETITIONS, rating, rideOut, rivalHouses, seasonCalendar, settle } from '../../../knights/tourney';
+import { COMPETITION_NUMBERS, COMPETITIONS, numbersOf, rating, rideOut, rivalHouses, seasonCalendar, settle } from '../../../knights/tourney';
 import { VILLAGE } from '../../../knights/village';
 import { LIEGE_LAB_HASH } from '../route';
 
@@ -24,7 +24,7 @@ export function compete(game: LabGame): LabGame {
   const today = seasonCalendar(house.seed, house.season).filter((o) => o.week === house.week)
     .sort((a, b) => COMPETITION_NUMBERS[b.competition].prizes[0]!.crowns - COMPETITION_NUMBERS[a.competition].prizes[0]!.crowns);
   for (const offer of today) {
-    const { level, enter: [fewest, most] } = COMPETITION_NUMBERS[offer.competition], who = { house: house.colours, crowns: house.crowns, renown: house.renown };
+    const { level, enter: [fewest, most] } = numbersOf(offer), who = { house: house.colours, crowns: house.crowns, renown: house.renown };
     const able = atHome(house).filter((k) => rating(k) >= level - DARE).sort((a, b) => rating(b) - rating(a));
     let team: HouseKnight[] = [];
     if (fewest > 1) team = able.slice(0, fewest);

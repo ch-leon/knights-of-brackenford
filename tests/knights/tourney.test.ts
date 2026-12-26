@@ -5,8 +5,8 @@ import { CONTEST_IDS, CONTEST_NUMBERS, contestOver, MOVES } from '../../src/knig
 import { branch } from '../../src/knights/people/roll';
 import { CALLS, simulateJoust } from '../../src/match/joust';
 import {
-  barred, COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, isOver, makeCall, makeMove, nextJoust, prizeFor, rating, refusal, rideNext, rideOut,
-  rivalHouses, seasonCalendar, settle, SHAPES, skipToMine, sportOf, suitability, TOURNEY_TUNING,
+  barred, COMPETITION_IDS, COMPETITION_NUMBERS, COMPETITIONS, currentContest, currentJoust, enter, fieldFor, isOver, makeCall, makeMove, nextJoust, numbersOf, prizeFor, rating, refusal, rideNext, rideOut,
+  rivalHouses, seasonCalendar, settle, SHAPES, skipToMine, sportOf, suitability, TOURNEY_TUNING, type CompetitionId, type Offer,
 } from '../../src/knights/tourney';
 import { flat, offerOf, open, RICH, seeds, team } from './tourneyBots';
 
@@ -42,6 +42,42 @@ describe('the season calendar', () => {
     expect(seasonCalendar(5, 1)).toEqual(seasonCalendar(5, 1));
     expect(seasonCalendar(5, 1)).not.toEqual(seasonCalendar(5, 2));
     expect(seasonCalendar(5, 1)).not.toEqual(seasonCalendar(6, 1));
+  });
+});
+
+describe('how hard they are', () => {
+  const level = (competition: CompetitionId, season: number, hosted?: Offer['hosted']): number => numbersOf({ competition, season, ...(hosted ? { hosted } : {}) }).level;
+
+  it('goes up half a point a season, and stops nine points up', () => {
+    for (const id of COMPETITION_IDS.filter((c) => c !== 'novices')) {
+      const { level: base } = COMPETITION_NUMBERS[id];
+      expect([1, 2, 3, 10, 19, 20, 60].map((season) => level(id, season) - base), id).toEqual([0, 0.5, 1, 4.5, 9, 9, 9]);
+    }
+  });
+
+  it('never changes for beginners, or at a tourney of your own', () => {
+    expect(level('novices', 30)).toBe(COMPETITION_NUMBERS.novices.level);
+    expect(level('pigfair', 30, { title: 'Ours', pitch: '', level: 44, prizes: [] })).toBe(44);
+  });
+
+  it('changes who turns up, and nothing else about the day', () => {
+    const offer = offerOf('quarterday'), { level: _, ...now } = numbersOf(offer), { level: __, ...later } = numbersOf({ ...offer, season: 10 });
+    expect(later).toEqual(now);
+    // The same houses both times, so only the level moves.
+    const mean = (season: number): number => {
+      const all = seeds(60).flatMap((seed) => fieldFor({ ...offerOf('quarterday', seed), season }, rivalHouses(seed, 1, RICH.house), 7, RICH.house));
+      return all.reduce((sum, e) => sum + rating(e), 0) / all.length;
+    };
+    expect(mean(19)).toBeGreaterThan(mean(1) + 3);
+  });
+
+  it('still fills every competition with riders who are allowed in, twenty seasons on', () => {
+    for (const id of COMPETITION_IDS) for (const seed of seeds(6)) {
+      const n = COMPETITION_NUMBERS[id], entry = enter({ ...offerOf(id, seed), season: 20 }, RICH, team(id), rivalHouses(seed, 20, RICH.house));
+      if (!entry.ok) throw new Error(entry.message);
+      expect(entry.competition.entrants).toHaveLength(n.riders);
+      for (const e of entry.competition.entrants) expect(barred(n, e)).toBeNull();
+    }
   });
 });
 

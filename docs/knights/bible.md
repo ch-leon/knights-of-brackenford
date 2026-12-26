@@ -191,6 +191,9 @@ adding one is cheap.
 - **Who may enter:** anyone, only the young, only some classes, or only houses with enough renown.
 - **What it pays:** mostly crowns, mostly renown, or a gamble on finishing first.
 
+**Decided** (26 December 2026): competitions get **half a point harder each season**, all but the beginners' cup. The numbers
+are in [competitions.md](competitions.md#harder-each-season).
+
 Several can fall in the same week. A knight can only be in one place, so choosing is the game.
 
 **Open.**
@@ -248,3 +251,4 @@ and monsters are fair game for a joke, and the limits in NRL Sim's
 | 2026-12-23 | Odd competitions too, not just fighting | Leon |
 | 2026-12-24 | Knights can die, rarely: only in wars, plots and dungeons, never from sport or bad luck, always after a warning. Replaces "Nobody dies" | Leon |
 | 2026-12-24 | The first deep systems to spec are your knights and the seven rival houses | Leon |
+| 2026-12-26 | Competitions get half a point harder each season, all but the beginners' cup | Leon |

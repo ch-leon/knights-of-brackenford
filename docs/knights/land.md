@@ -11,7 +11,7 @@ built. Every number and name is Draft.
 | 4. Food, dues and moods | #185 | Built |
 | 5. Families at court | #186 | Built |
 | 6. What they bring | #187 | Built |
-| 7. Balance | #188 | Measured and tuned. Two targets are missed: see [Done when](#the-rest-of-the-first-version) |
+| 7. Balance | #188 | Measured and tuned. One target is missed: see [Done when](#the-rest-of-the-first-version) |
 
 ## The map
 
@@ -242,8 +242,9 @@ crowns can't buy, one family they are friends with and one they can't stand. No 
 
 - Twelve families walk about smoothly on a real phone.
 - A full, happy village wins 5 to 10 more events in a hundred than an ignored one, and a sensible house still takes 35%
-  to 45% of first places in season ten. **Neither yet:** about 4 more, and 49%. [Why, and what would fix it](balance.md#after-balancing-the-land).
-- Income over ten seasons stays within 10% of what it was before families. **Met:** 4% more.
+  to 45% of first places in season ten. **Half met:** 43% of first places since [seasons got harder](balance.md#half-a-point-harder-each-season),
+  but only about 4 more events. [Why](balance.md#after-balancing-the-land).
+- Income over ten seasons stays within 10% of what it was before families. **Met:** 4% more, then 7% less once seasons got harder.
 - Light, fair and heavy dues each suit some kind of house, and heavy loses at least one family by season three.
 - Nobody is at court in 25% to 40% of weeks, as now.
 - Two players with the same start have different families by season three.
