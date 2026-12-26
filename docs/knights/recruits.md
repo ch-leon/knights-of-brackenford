@@ -78,6 +78,8 @@ Open, for Leon: should your first four knights be able to ask for one too? Is a 
 
 ## Faces and expressions
 
+The [character design bible](character-design.md#recruits) shows the five expressions on generated knights, both on foot and mounted.
+
 A recruit's hairstyle and iris colour pick one of four jaw and nose shapes in
 `src/art/knights/people/faceShape.ts`. The portrait and the moving figure share the same head drawing. The field version
 leaves out the background, shoulders and weapons and looks towards the opponent.

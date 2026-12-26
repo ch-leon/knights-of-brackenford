@@ -8,6 +8,8 @@
 
 Last updated 26 December 2026.
 
+[Character design bible](character-design.md) · [Printable character guide](character-design.pdf)
+
 ---
 
 ## 1. The pitch
@@ -58,7 +60,7 @@ mostly won before the fight, and their units are controlled indirectly.
 - **Decided:** **landscape**. Dungeon Village 2 is portrait on phones, but Leon
   prefers landscape here. That matches NRL Sim, whose grounds and match are already
   landscape.
-- **Decided:** pixel art in the style of the chibi sheet. Give the whole roster expressive faces, including generated recruits. Use the brows and clear eyes of the approved Pip, Cael and Osric study, with individual noses and jaws. A win or loss should look different on each character.
+- **Decided:** pixel art in the style of the chibi sheet. Give the whole roster expressive faces, including generated recruits. Use the brows and clear eyes of the approved Pip, Cael and Osric study, with individual noses and jaws. A win or loss should look different on each character. Use the [same portrait head on the moving figure](character-design.md), including on horseback.
 - **Draft:** the same stack as NRL Sim: Phaser 3 for the village and the tourney, DOM
   menus over the top, and Capacitor for the Android (and later iOS) builds.
 
@@ -253,3 +255,4 @@ and monsters are fair game for a joke, and the limits in NRL Sim's
 | 2026-12-24 | The first deep systems to spec are your knights and the seven rival houses | Leon |
 | 2026-12-26 | Competitions get half a point harder each season, all but the beginners' cup | Leon |
 | 2026-12-26 | Apply the approved expressive chibi faces to named knights and generated recruits, with individual reactions to results ([#247](https://github.com/ch-leon/knights-of-brackenford/issues/247)) | Leon |
+| 2026-12-26 | Use the portrait artwork for moving heads and the same face painter for generated recruits. See the [illustrated character guide](character-design.md) and [approved revision](https://github.com/ch-leon/knights-of-brackenford/pull/248). | Leon |
