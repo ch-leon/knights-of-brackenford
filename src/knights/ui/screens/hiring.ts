@@ -1,11 +1,13 @@
 // src/knights/ui/screens/hiring.ts — knights for hire: who is at the gate down the left, one in full on the right.
 import { STAT_NAMES } from '../../../art/knights';
-import { el } from '../../../ui/dom';
-import { afterHiring, asksFor, givePromise, hasSaid, hireSworn, isOpen, promisesFor, promiseTerms, refusesOath, takeOn, takesPlaceOf, type Desk, type Game, type OpenScreen } from '../../game';
+import { el, hintScroll } from '../../../ui/dom';
+import { afterHiring, asksFor, givePromise, hasSaid, hireSworn, isOpen, promisesFor, promiseTerms, refusesOath, takeOn, takesPlaceOf, wearing, type Desk, type Game, type OpenScreen } from '../../game';
 import { CONTRACT_WORDS, CONTRACTS, feeFor, LENGTHS, type Length } from '../../contracts';
 import { hire, HOUSE, knightIn, overallOf, type HouseState } from '../../house';
 import { keyStats, learns, OATHS, type Candidate, type Recruit } from '../../people';
 import { crowns, face } from '../faces';
+import { hiringPreview } from '../hiringPreview';
+import { CALM_QUERY } from '../motion';
 import { button, picker, screen, toned } from '../parts';
 import { oathWords, promiseWords, statList, traitList, yearsText } from '../people';
 import { list, plural } from '../words';
@@ -19,7 +21,10 @@ export const staying = (c: Pick<Candidate, 'weeksLeft'>): string => (c.weeksLeft
 
 export function open(desk: Desk<Game>): OpenScreen {
   let shown: string | null = desk.game().hiring.candidates[0]?.recruit.id ?? null, joined: Recruit | null = null, seasons: Length = CONTRACTS.usual;
-  const rows = el('div', { class: 'kh-roster' }), card = el('section', { class: 'kn-card kh-knight', attrs: { 'aria-live': 'polite' } }), purse = el('span'), beds = el('span'), right = el('div', { class: 'kh-row' });
+  const rows = el('div', { class: 'kh-roster', attrs: { tabindex: '0', role: 'region', 'aria-label': 'At the gate' } }), card = el('section', { class: 'kn-card kh-knight', attrs: { tabindex: '0', 'aria-label': 'Recruit and terms', 'aria-live': 'polite' } }), purse = el('span'), beds = el('span'), right = el('div', { class: 'kh-row' });
+
+  const preview = hiringPreview();
+  const show = (r: Recruit) => preview.show(wearing(r, desk.game().banner.raised), desk.game().house.colours);
 
   function take(r: Recruit, sworn = false): void {
     const before = desk.game(), done = (sworn ? hireSworn : takeOn)(before, r.id, seasons);
@@ -29,7 +34,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     if (!desk.saveNow()) { joined = null; desk.set(before); }
     draw();
     // The news is at the top.
-    card.closest('.kn-body')?.scrollTo(0, 0);
+    card.scrollTop = 0;
   }
 
   /** Something to make them feel at home, on the day they join: one promise, or what you have just promised. */
@@ -48,7 +53,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     const { house, hiring: { candidates } } = desk.game(), c = joined ? undefined : candidates.find((o) => o.recruit.id === shown) ?? candidates[0], free = HOUSE.most - house.knights.length;
     purse.replaceChildren(crowns(house.crowns)); beds.textContent = `${house.knights.length} of ${HOUSE.most} beds taken`;
     rows.replaceChildren(
-      el('div', { class: 'kh-roster', attrs: { role: 'group', 'aria-label': 'Knights for hire' } }, ...candidates.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === c) }, onClick: () => { shown = o.recruit.id; joined = null; draw(); } },
+      el('div', { class: 'kh-roster', attrs: { role: 'group', 'aria-label': 'Knights for hire' } }, ...candidates.map((o) => el('button', { class: 'kn-btn kn-plain kh-pick', attrs: { type: 'button', 'aria-pressed': String(o === c) }, onClick: () => { shown = o.recruit.id; joined = null; draw(); card.scrollTop = 0; } },
         face(o.recruit, o.recruit.house, 44), el('span', { class: 'kh-pick-words' }, el('span', { class: 'kn-label', text: o.recruit.name }), el('small', { text: `${o.recruit.order}, ${o.recruit.overall}` }), el('small', {}, crowns(o.recruit.fee)))))),
       ...(candidates.length ? [] : [el('p', { class: 'kn-soft', text: 'You have hired the lot. More will turn up next week.' })]),
       ...(house.waiting.length ? [el('h3', { text: 'Promised to you' }), ...house.waiting.map((w) => el('div', { class: 'kh-who' }, face(w, w.house, 44), el('div', {}, el('b', { text: w.name }), el('small', { text: `${w.order}, ${w.overall}. No fee` })))),
@@ -56,17 +61,18 @@ export function open(desk: Desk<Game>): OpenScreen {
     );
     right.replaceChildren();
     if (joined) {
-      const { id, title, name, mount } = joined, oath = house.knights.find((k) => k.id === id)?.oath;
-      card.replaceChildren(el('div', { class: 'kh-who' }, face(joined, house.colours, 84), el('div', {}, el('h2', { text: `${title} has joined` }), el('p', { text: `${name} has picked a bed${mount.name ? `, and ${mount.name} has picked a fight with the other horses` : ' and is asking where the horse sleeps'}.` }))), ...(oath ? [el('h3', { text: 'You gave your word' }), oathWords(oath.id)] : []), ...welcomeWord(id));
+      const { id, title, name } = joined, oath = house.knights.find((k) => k.id === id)?.oath;
+      card.replaceChildren(el('div', { class: 'kh-intro' }, show(joined), el('div', {}, el('h2', { text: `${title} has joined` }), el('p', { text: `${name} has picked a bed. The village lends a horse until you assign one.` }))), ...(oath ? [el('h3', { text: 'You gave your word' }), oathWords(oath.id)] : []), ...welcomeWord(id));
       right.append(button(`See ${name}`, () => desk.go('knights', id)).node);
       return;
     }
-    if (!c) { card.replaceChildren(el('p', { text: 'The gate is quiet. Somebody new turns up every week.' })); return; }
+    if (!c) { preview.clear(); card.replaceChildren(el('p', { text: 'The gate is quiet. Somebody new turns up every week.' })); return; }
     const r: Recruit = { ...c.recruit, fee: feeFor(c.recruit.fee, seasons) }, asked = asksFor(desk.game(), c.recruit), oath = asked && { ...asked, fee: feeFor(asked.fee, seasons) }, may = hire(house, r), mayOath = oath && hire(house, { ...r, fee: oath.fee }), can = may.ok || mayOath?.ok, { bill, weeks } = afterHiring(house, may.ok || !oath ? r : { ...r, fee: oath.fee }), squeezed = house.waiting[0];
     const long = picker('How long', LENGTHS.map((n) => ({ id: String(n) as '1' | '2' | '3', label: CONTRACT_WORDS.seasons(n) })), (id) => { seasons = Number(id) as Length; draw(); });
     long.show(String(seasons) as '1' | '2' | '3');
     card.replaceChildren(
-      el('div', { class: 'kh-who' }, face(r, r.house, 84), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}` }), el('p', { text: yearsText(r.age) }), el('p', { text: `Rated ${r.overall}${learns(r.age) ? `, could reach ${r.potential}` : ''}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} ${r.mount.name ? `Rides ${r.mount.name}` : 'Rides a horse with no name'}, a ${r.mount.coat}.` }))),
+      el('div', { class: 'kh-intro' }, show(r), el('div', {}, el('h2', { text: r.title }), el('p', { text: `Known as ${r.name} ${r.byname}. ${r.order}` }), el('p', { text: yearsText(r.age) }), el('p', { text: `Rated ${r.overall}${learns(r.age) ? `, could reach ${r.potential}` : ''}. ${standing(house, r)}` }), el('p', { class: 'kn-soft', text: `${r.background} Pictured on ${r.mount.name ? `${r.mount.name}, a ${r.mount.coat}` : `a ${r.mount.coat}`} horse. The house supplies the horse and kit.` }))),
+      ...(!may.ok ? [el('p', { text: `${r.fee} crowns now, ${r.wage} a week.` })] : []),
       el('div', { class: 'kh-row' }, el('span', {}, 'Wages go from ', crowns(bill.from), ' to ', crowns(bill.to), ' a week'),
         ...(can ? [weeks < 2 ? toned('bad', weeks ? 'That leaves only 1 week of wages in the purse' : 'That leaves less than a week of wages in the purse') : el('span', { text: `That leaves ${weeks} weeks of wages in the purse` })] : []), el('span', { class: 'kn-soft', text: `${staying(c)}.` })),
       el('div', { class: 'kh-row' }, long.node, el('span', { class: 'kn-soft', text: 'This season counts as one, unless it is nearly over. Longer costs more now, and keeps the wage where it is.' })),
@@ -89,6 +95,9 @@ export function open(desk: Desk<Game>): OpenScreen {
   draw();
   // On the very first visit he has something else to say.
   if (isOpen(desk.game(), 'oaths') && hasSaid(desk.game(), 'hiring')) desk.tell('oaths');
-  const node = screen({ title: 'Knights for hire', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse, beds], body: [el('div', { class: 'kh-split is-list' }, rows, card)], left: [button('Your knights', () => desk.go('knights')).node], right: [right] });
-  return { node, changed: draw };
+  const node = screen({ title: 'Knights for hire', back: { name: 'Back to the village', go: () => desk.home() }, status: [purse, beds], body: [el('div', { class: 'kh-split is-list kh-hiring' }, rows, card)], left: [button('Your knights', () => desk.go('knights')).node], right: [right] });
+  const motion = typeof matchMedia === 'function' ? matchMedia(CALM_QUERY) : null;
+  motion?.addEventListener?.('change', draw);
+  const unwatchRows = hintScroll(rows), unwatchCard = hintScroll(card);
+  return { node, changed: draw, close() { motion?.removeEventListener?.('change', draw); preview.clear(); unwatchRows(); unwatchCard(); } };
 }

@@ -28,6 +28,21 @@ the board is `src/knights/game/hiring.ts` and its screen is `src/knights/ui/scre
   the week if there is one. The screen warns you before you hire into the bed they were promised.
 - **Sending a knight away** is on Your knights. It says what it saves, and why not if they are hurt or busy.
 
+## At the practice green
+
+In `#house`, open **Knights → Hire a knight** from week six. The list shows arrivals
+in their own colours. Only the selected portrait and the figure beside it try on your
+colours, badge and pattern. **Mount** shows the horse from the recruit’s picture.
+**On foot** returns them to the ground. The hire buys no equipment. In competition,
+a new knight rides the village loan horse until you give them one in the armoury.
+
+The 1.62 second performance in `src/art/knights/tryout.ts` starts at rest, holds
+a class stance, then finishes in [their own flourish](#how-they-salute). Archers draw
+an imaginary string, Berserkers square up, Clerics join their hands and Commanders
+point the way. Crusaders guard the chin, Paladins tap their collar, Squires crouch
+and Templars cross their wrists. **Replay** repeats this without touching the offer.
+The [phone controls](phone-comfort.md#hiring-a-knight) also work in reduced motion.
+
 ## Oaths with small print
 
 **Draft.** From week 14, the second of season two, three strangers in five want one thing in writing. Swear to it and 30% comes off the fee, or pay in full and promise

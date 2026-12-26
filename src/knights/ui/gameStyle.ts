@@ -24,7 +24,7 @@ export const GAME_CSS = `
 .kh .kh-corner .kn-mark { display: none; }
 .kh .kn-btn.is-waiting::after { content: ""; position: absolute; top: -5px; right: -5px; width: 14px; height: 14px; border: 2px solid var(--kn-ink); border-radius: 50%; background: var(--kn-gold); }
 .kh .kh-board-notice { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); right: var(--kn-side-r); width: 212px; max-height: calc(100% - 138px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; display: grid; gap: 8px; box-shadow: 0 3px 0 rgb(20 26 44 / .5); }
-.kh .kh-board-notice.nrl-scroll-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.kh .kh-board-notice.nrl-scroll-more, .kh .kh-hiring > .nrl-scroll-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
 /* Build and Next week stay side by side, so the notice always ends above them. The pages' buttons wrap instead. */
 .kh .kh-village > .kn-thumbs > div:last-child { flex: none; flex-wrap: nowrap; }
 @media (max-height: 340px) { .kh .kh-board-notice { padding: 6px; gap: 4px; } }
@@ -105,6 +105,19 @@ export const GAME_CSS = `
 .kh .kh-notice { display: grid; gap: 6px; } .kh .kh-total { align-self: center; }
 .kh .kh-twist { display: grid; gap: 2px; padding: 6px 0; border-block: 1px dashed var(--kn-edge); }
 .kh .kh-who { display: flex; align-items: center; gap: 12px; min-width: 0; } .kh .kh-who > div { min-width: 0; display: grid; gap: 3px; }
+/* At the gate, reading down the board never pushes a new candidate off the screen. */
+.kh .kh-hiring { height: 100%; grid-template-rows: minmax(0, 1fr); }
+.kh .kh-hiring > * { max-height: 100%; overflow: hidden auto; overscroll-behavior: contain; align-content: start; }
+.kh .kn-screen:has(.kh-hiring) .kn-thumbs .kh-row { flex-wrap: nowrap; justify-content: flex-end; gap: 8px; }
+.kh .kn-screen:has(.kh-hiring) .kn-thumbs .kh-row > button { padding-inline: 8px; }
+.kh .kh-intro { display: grid; grid-template-columns: 222px minmax(0, 1fr); gap: 12px; align-items: start; }
+.kh .kh-intro > div { display: grid; gap: 4px; }
+.kh .kh-sitting { display: flex; gap: 6px; align-items: center; }
+.kh .kh-sitting > canvas { width: 132px; height: 110px; border-radius: 8px; image-rendering: pixelated; }
+.kh .kh-tryout small { text-align: center; }
+.kh .kh-rehearse { display: flex; gap: 8px; }
+.kh .kh-rehearse button { flex: 1; padding-inline: 4px; }
+@media (max-width: 740px) { .kh .kh-intro { grid-template-columns: 1fr; } .kh .kh-tryout { width: 222px; } }
 .kh .kh-knight { display: grid; gap: 10px; } .kh .kh-knight > .kh-row:last-child .kn-careful { margin-left: auto; }
 .kh .kh-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px; } .kh .kh-stats li { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 2px 8px; } .kh .kh-stats :is(.kh-bar, small) { grid-column: 2 / -1; }
 .kh .kh-bar { position: relative; display: block; height: 7px; border-radius: 4px; background: linear-gradient(90deg, var(--kn-line) var(--room), var(--kn-ink) var(--room)); overflow: hidden; } .kh .kh-bar i { display: block; height: 100%; background: var(--kn-gold); }
