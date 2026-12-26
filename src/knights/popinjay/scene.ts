@@ -1,24 +1,24 @@
 // src/knights/popinjay/scene.ts — the shooting field on one canvas: the pole, whoever is shooting, and
 // everybody else watching. Drawn at one pixel per art pixel, then enlarged in a single step.
-import { ARCHER_SIZE, archerFrame, assetUrl, CLIPS, DRAWN, featherColour, figureFrame, figureKey, livery, PARROT_SIZE, parrotArt, SIZES, type Figure, type HouseId, type State } from '../../art/knights';
+import { ARCHER_SIZE, archerFrame, assetUrl, CLIPS, figureFrame, figureKey, livery, PARROT_SIZE, parrotArt, SIZES, type Figure, type HouseId, type State } from '../../art/knights';
+import { ARROW_RADIUS, arrowArt, bowPose } from '../../art/knights/archer';
+import { FEATHER_PIN, featherArt } from '../../art/knights/parrot';
 import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
 import type { PixelBuffer } from '../../art/pixel';
 import { makeRng } from '../../utils/rng';
 import { ARCHERY_TUNING, feathersLeft, STANDS, type Popinjay, type Stand } from '../archery';
 import { css } from '../joust/backdrop';
 import { FrameCache, loadImage } from '../joust/canvas';
-import { AIM, archerX, arrowAt, PARROT, pullAt, STAND_X, swingAt, THINK_X, type Film } from './film';
+import { archerX, arrowAt, bowAt, feathersAt, PEG_Y, STAND_X, swingAt, THINK_X, type Film } from './film';
 
 type Ctx = CanvasRenderingContext2D;
 /** World pixels in shot: always this tall, and at least this wide either side of the pole. */
 const TALL = 172, LEFT = 226, RIGHT = 192;
 /** On a phone held upright there is no room for the audience. */
 const RIGHT_NARROW = 46;
-const PEG_Y = PARROT.y + 12;
 /** The parrot turns loose at the very end and lands here, on its head. */
 const FALLEN = { x: 24, y: -27 } as const;
 
-interface Bit { x: number; y: number; vx: number; vy: number; age: number; color: number }
 export interface View {
   game: Popinjay;
   /** Arrows already settled on screen. */
@@ -38,8 +38,6 @@ export class PopinjayScene {
   private readonly frames = new FrameCache(160);
   private readonly far = new Map<string, HTMLImageElement>();
   private readonly field = this.paintField();
-  private bits: Bit[] = [];
-  private burst: Film | null = null;
   private clock = 0;
   private w = 1; private h = 1; private top = 0; private foot = 1; private density = 1;
 
@@ -52,19 +50,7 @@ export class PopinjayScene {
     this.canvas.width = Math.max(1, Math.round(w * this.density)); this.canvas.height = Math.max(1, Math.round(h * this.density));
   }
 
-  tick(ms: number, v: View): void {
-    this.clock += ms;
-    if (!v.film) this.burst = null;
-    else if (!this.calm && v.film.shot.hit && v.t >= v.film.strike && this.burst !== v.film) {
-      this.burst = v.film;
-      const rng = makeRng(v.game.seed + v.film.at), left = this.feathers(v);
-      for (let i = 0; i < v.film.shot.feathers * 5; i++) this.bits.push({ x: PARROT.x + rng.int(-8, 8), y: PARROT.y + rng.int(-10, 10), vx: rng.int(-50, 60), vy: rng.int(-70, 10), age: 0, color: featherColour(left + (i % v.film.shot.feathers)) });
-    }
-    const s = Math.min(ms, 60) / 1000;
-    for (const b of this.bits) { b.age += ms; b.vy += (34 - b.vy) * s * 2.2; b.vx += (v.wind * 14 - b.vx) * s * 1.6; b.x += (b.vx + Math.sin((b.age + b.y * 9) / 160) * 16) * s; b.y += b.vy * s; }
-    this.bits = this.bits.filter((b) => b.y < 0 && b.age < 6000);
-  }
-  clear(): void { this.bits = []; this.burst = null; }
+  tick(ms: number): void { this.clock += ms; }
 
   /** Feathers on the parrot at this moment. */
   private feathers({ game, settled, film, t }: View): number {
@@ -82,10 +68,7 @@ export class PopinjayScene {
     const ox = Math.round((this.w / zoom - LEFT - right) / 2 + LEFT), oy = Math.round(this.foot / zoom) - 14;
     this.behind(ctx, w, h, ox, oy, v);
     ctx.save(); ctx.translate(ox, oy);
-    this.stands(ctx, v); this.watchers(ctx, v, w - ox); this.pole(ctx, v); this.shooter(ctx, v);
-    for (const b of this.bits) { ctx.fillStyle = css(b.color); ctx.fillRect(Math.round(b.x), Math.round(b.y), 4, 2); ctx.fillRect(Math.round(b.x) + 1, Math.round(b.y) - 1, 2, 1); }
-    const arrow = v.film && arrowAt(v.film, v.t);
-    if (arrow) this.arrow(ctx, arrow.x, arrow.y, arrow.angle);
+    this.stands(ctx, v); this.shooter(ctx, v); this.pole(ctx, v); this.watchers(ctx, v, w - ox);
     ctx.restore();
     // It gets late if nobody can hit the thing.
     const late = Math.max(0, v.game.shots.length / (ARCHERY_TUNING.archers * ARCHERY_TUNING.turns) - 0.5);
@@ -158,6 +141,13 @@ export class PopinjayScene {
       ctx.translate(FALLEN.x * fall, PEG_Y + (FALLEN.y - PEG_Y) * fall * fall); ctx.rotate(Math.PI * 0.9 * fall);
     }
     ctx.drawImage(art, -size.x, -size.y); ctx.restore();
+    if (film) for (const feather of feathersAt(film, t, left)) {
+      ctx.save();
+      ctx.translate(Math.round(feather.x), Math.round(feather.y));
+      ctx.rotate(feather.rotation); ctx.globalAlpha = feather.alpha;
+      ctx.drawImage(this.stamp(`plume-${feather.id}`, () => featherArt(feather.id)), -FEATHER_PIN[0], -FEATHER_PIN[1]);
+      ctx.restore();
+    }
   }
 
   private person(ctx: Ctx, id: string, state: State, x: number, flip: boolean, shift = 0): void {
@@ -186,11 +176,20 @@ export class PopinjayScene {
     if (!film && game.verdict) { const { winner } = game.verdict; this.person(ctx, winner, 'cheer', -44, false); if (winner === this.me) this.marker(ctx, -44, 22); return; }
     if (!shooter) return;
     const x = film ? archerX(film, t) : THINK_X, figure = this.figures[shooter]!, house = this.houses[shooter]!;
-    if (film && t < film.arrive) this.person(ctx, shooter, 'walk', x, film.shot.stand === 'far');
-    else {
-      const stand = film?.shot.stand ?? 'middle', draw = film ? Math.round(pullAt(film, t) * DRAWN) : 0, nocked = !film || t < film.loose, aim = film ? AIM[stand] : 12;
-      this.shadow(ctx, x);
-      ctx.drawImage(this.stamp(`bow-${figureKey(figure)}-${house}-${draw}-${aim}-${nocked}`, () => archerFrame(figure, { house, draw, aim, nocked })), Math.round(x) - ARCHER_SIZE.x, -ARCHER_SIZE.y);
+    const bow = bowAt(film, t), { action, stride, draw, aim, nocked } = bow;
+    const key = `bow-${figureKey(figure)}-${house}-${action}-${stride}-${draw}-${aim}-${nocked}`;
+    this.shadow(ctx, x);
+    ctx.save(); ctx.translate(Math.round(x), 0);
+    if (stride !== undefined && film?.shot.stand === 'far') ctx.scale(-1, 1);
+    ctx.drawImage(this.stamp(key, () => archerFrame(figure, { house, ...bow })), -ARCHER_SIZE.x, -ARCHER_SIZE.y);
+    ctx.restore();
+    if (film && !nocked) {
+      const { tip } = bowPose(figure, { house, ...bowAt(film, film.loose) });
+      const arrow = arrowAt(film, t, tip);
+      if (arrow) {
+        const angle = Math.round(arrow.angle * 180 / Math.PI);
+        ctx.drawImage(this.stamp(`arrow-${angle}`, () => arrowArt(angle)), Math.round(arrow.x) - ARROW_RADIUS, Math.round(arrow.y) - ARROW_RADIUS);
+      }
     }
     if (shooter === this.me) this.marker(ctx, x);
   }
@@ -200,12 +199,5 @@ export class PopinjayScene {
     const y = -78 - lift + (this.calm ? 0 : Math.round(Math.sin(this.clock / 260) * 1.5));
     for (let k = 0; k < 5; k++) { this.box(ctx, 0x2a1c10, x - 6 + k, y + k - 1, 13 - k * 2, 3); }
     for (let k = 0; k < 4; k++) this.box(ctx, livery('lastlight-teal').trim[3], x - 4 + k, y + k, 9 - k * 2, 1);
-  }
-
-  private arrow(ctx: Ctx, x: number, y: number, angle: number): void {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-    ctx.fillStyle = css(WOOD[0]); ctx.fillRect(-17, -1.5, 18, 3); ctx.fillStyle = css(CREAM[4]); ctx.fillRect(-16, -0.5, 16, 1);
-    ctx.fillStyle = '#d33c3c'; ctx.fillRect(-18, -2, 4, 4); ctx.fillStyle = '#e8eef6'; ctx.fillRect(0, -1.5, 3, 3);
-    ctx.restore();
   }
 }

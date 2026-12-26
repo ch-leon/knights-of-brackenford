@@ -106,7 +106,7 @@ export function openPopinjay(host: HTMLElement, o: PopinjayScreenOptions): Popin
     game = shot(game, me, stand, after); roll();
   }
   /** Past everyone else's arrows, to the player's next turn or the end. */
-  function skip(): void { if (phase !== 'film') return; settled = game.shots.length; scene.clear(); roll(); }
+  function skip(): void { if (phase !== 'film') return; settled = game.shots.length; roll(); }
 
   function showDock(): void {
     const had = dock.contains(document.activeElement);
@@ -170,7 +170,7 @@ export function openPopinjay(host: HTMLElement, o: PopinjayScreenOptions): Popin
     t += ms;
     if (film && t >= film.length) { settled++; roll(); }
     const view = { game, settled, film, t, shooter: film?.shot.archer ?? (phase === 'call' ? me : null), wind: wind(), choosing: phase === 'call' };
-    scene.tick(ms, view); speak(); scene.draw(view);
+    scene.tick(ms); speak(); scene.draw(view);
   }
 
   const onResize = (): void => { wantsSize = true; };
