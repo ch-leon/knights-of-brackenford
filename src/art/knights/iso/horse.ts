@@ -29,8 +29,8 @@ export function isoSeat(heading: Heading, state: State, frame: number, pawing = 
   return { hip: on(SADDLE[0], 0, SADDLE[1]), thigh: on(-1, 5, -36), knee: on(7, 11, -28), foot: on(4, 12, -17), lean: s.pitch * 0.35 };
 }
 
-export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, frame: number, barding?: Barding, pawing = false): IsoHorse {
-  const s = stanceAt(state, frame, pawing), { hide, mane, sock } = COATS[coat], back = dim(hide), toward = heading === 'toward', w = s.sway;
+export function isoHorse(b: Brush, heading: Heading, coat: Coat, state: State, frame: number, barding?: Barding, pawing = false, step = 0): IsoHorse {
+  const s = stanceAt(state, frame, pawing, step), { hide, mane, sock } = COATS[coat], back = dim(hide), toward = heading === 'toward', w = s.sway;
   const cloth = barding?.colours.cloth, trim = barding?.colours.trim;
   /** A point on the body, pitched with it. */
   const on = (f: number, n: number, y: number): Vec => { const [a, c] = turn([f, y], s.pitch, s.y); return project(heading, a, n, -c); };

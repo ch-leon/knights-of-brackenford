@@ -10,7 +10,7 @@ import { ISO_LANE, IsoYard } from './isoYard';
 import type { Landing } from './fields';
 import type { Particles } from './particles';
 import { cameraAt, riderAt, START, waitingCamera, type Camera, type Framing, type RiderAt, type Script } from './script';
-import { drawBurst, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
+import { chargeShot, drawBurst, plantedHind, riderKey, wornBy, type Cast, type JoustView, type Moment, type Plate, type Shot, type Worn } from './view';
 
 /**
  * The lane drops as it goes, so there is less to see ahead of a rider and more above them. With lances
@@ -53,9 +53,9 @@ export class IsoView implements JoustView {
   rider(side: Side, state: State, frame: number, worn: Worn): HTMLCanvasElement {
     return this.frames.get(riderKey(side, state, frame, worn), () => isoKnightFrame({ knight: this.cast.figures[side], house: this.cast.houses[side], heading: HEADING[side], state, frame, ...worn }));
   }
-  riderless(side: Side, state: State, frame: number): HTMLCanvasElement {
+  riderless(side: Side, state: State, frame: number, step = 0): HTMLCanvasElement {
     const { mount, look } = this.cast.figures[side], house = this.cast.houses[side];
-    return this.frames.get(`horse-${side}-${state}-${frame}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem, look.pattern));
+    return this.frames.get(`horse-${side}-${state}-${frame}-${step}`, () => isoHorseFrame(mount.coat, HEADING[side], state, frame, house, look.emblem, look.pattern, step));
   }
   faller(side: Side, frame: number): HTMLCanvasElement {
     return this.frames.get(`fall-${side}-${frame}`, () => isoFallFrame(bareheaded(this.cast.figures[side]), this.cast.houses[side], HEADING[side], frame));
@@ -69,18 +69,19 @@ export class IsoView implements JoustView {
   aftermath(fallen: Side): (() => void)[] { return this.yard.ahead(fallen); }
 
   shoot(s: Script, t: number): Shot {
-    const at = shot(cameraAt(s, t, ISO_FRAMING)), { fallen } = s.pass, { drop, across } = this.yard.landing;
-    if (!drop || fallen !== 'left') return at;
-    // Someone who has gone off our side of a bridge is lower than anyone else gets. Follow them down,
-    // or under reduced motion start there and stay.
-    const gone = s.still ? 1 : riderAt(s, 'left', t).fall?.gone ?? 0;
+    const at = chargeShot(s, t, (side, x) => isoSpot(x, ISO_LANE[side]), shot(cameraAt(s, t, ISO_FRAMING))), { fallen } = s.pass, { drop, across } = this.yard.landing;
+    if (s.still || !drop || fallen !== 'left') return at;
+    // Someone who has gone off our side of a bridge is lower than anyone else gets. Follow them down.
+    // The fixed reduced-motion shot already contains the water.
+    const gone = riderAt(s, 'left', t).fall?.gone ?? 0;
     return { ...at, y: at.y + (drop + (across.left - ISO_LANE.left) * GROUND.y) * gone ** 2 };
   }
-  shootWaiting(t: number, opening: boolean, still: boolean): Shot { return shot(waitingCamera(t, opening, still, ISO_FRAMING)); }
+  shootWaiting(t: number, opening: boolean, still: boolean): Shot { return shot(waitingCamera(t, opening, still, { ...ISO_FRAMING, close: 130 })); }
 
   kickUp(bits: Particles, side: Side, r: RiderAt, landing: boolean): void {
     const force = Math.min(1.25, r.speed / 0.14), dir = side === 'left' ? 1 : -1;
-    if (force > 0.18) { const at = isoSpot(r.x - 20 * dir, ISO_LANE[side]); bits.dust(at.x, at.y, dir, force); }
+    const hoof = force > 0.18 && plantedHind(side, r);
+    if (hoof) { const at = isoSpot(hoof.along, ISO_LANE[side] + hoof.across); bits.dust(at.x, at.y, dir, force); }
     if (r.fall && landing) {
       const at = restingSpot(side, r.fall.x, this.yard.landing, 1), { splash } = this.yard.landing;
       if (splash) bits.splinters(at.x, at.y - 4, dir, splash, 6, at.y + 4); else bits.dust(at.x, at.y, dir, 1.3);
@@ -121,7 +122,7 @@ export class IsoView implements JoustView {
   private mount(ctx: CanvasRenderingContext2D, side: Side, r: RiderAt, ox: number, oy: number): void {
     const at = isoSpot(r.x, ISO_LANE[side]), x = Math.round(ox + at.x), y = Math.round(oy + at.y);
     this.shadow(ctx, x, y, 27, 8);
-    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame) : this.rider(side, r.state, r.frame, wornBy(r));
+    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, wornBy(r));
     ctx.drawImage(art, x - ISO_SIZE.x, y - ISO_SIZE.y);
   }
 

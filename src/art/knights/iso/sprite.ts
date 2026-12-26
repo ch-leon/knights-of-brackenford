@@ -21,13 +21,15 @@ export const ISO_FALL_SIZE = { w: 112, h: 112, x: 56, y: 56 } as const;
 export interface IsoSpec {
   knight: Someone; house: HouseId; heading: Heading; state: State; frame: number;
   snapped?: boolean; jolted?: boolean;
+  /** Art pixels travelled since this drawing, for the moving legs only. */
+  step?: number;
   /** What a waiting rider is giving away. Only shows in the idle. */
   fidget?: Fidget;
   /** Their nervous habit, if they have one. Shows while they wait, whatever they are giving away. */
   nerves?: Nerves;
 }
 export const isoKey = (s: IsoSpec): string =>
-  `iso-${figureKey(s.knight)}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
+  `iso-${figureKey(s.knight)}-${s.house}-${s.heading}-${s.state}-${wrapFrame(s.state, s.frame)}${s.step ? `-step${s.step}` : ''}${s.snapped ? '-snapped' : ''}${s.jolted ? '-jolted' : ''}${s.fidget ? `-${s.fidget}` : ''}${s.nerves ? `-${s.nerves}` : ''}`;
 
 export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = figureOf(s.knight), f = wrapFrame(s.state, s.frame);
@@ -45,7 +47,7 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
-  const head = drawIsoRider(b, s.heading, knight, dressed(s.house, knight.look.pattern), s.state, f, pose, tic === 'horse');
+  const head = drawIsoRider(b, s.heading, knight, dressed(s.house, knight.look.pattern), s.state, f, pose, tic === 'horse', s.step);
   // Seen from behind, the horse hides its own forelegs, so the turf it throws up has to show, clear of its rump.
   if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);
   if (s.nerves && s.state === 'idle') { const what = s.nerves; b.at(head[0], head[1], 0, () => drawNerves(b, what, f)); }
@@ -85,9 +87,9 @@ function drawStreaks(b: Brush, heading: Heading, beat: number): void {
 }
 
 /** The horse galloping on without its rider. */
-export function isoHorseFrame(coat: Coat, heading: Heading, state: State, frame: number, house: HouseId, emblem: Emblem, pattern?: Pattern): PixelBuffer {
+export function isoHorseFrame(coat: Coat, heading: Heading, state: State, frame: number, house: HouseId, emblem: Emblem, pattern?: Pattern, step = 0): PixelBuffer {
   const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y);
-  const horse = isoHorse(b, heading, coat, state, wrapFrame(state, frame), { colours: dressed(house, pattern), emblem });
+  const horse = isoHorse(b, heading, coat, state, wrapFrame(state, frame), { colours: dressed(house, pattern), emblem }, false, step);
   if (heading === 'toward') { horse.tail(); horse.body(); horse.neck(); } else { horse.neck(); horse.body(); horse.tail(); }
   return b.out;
 }

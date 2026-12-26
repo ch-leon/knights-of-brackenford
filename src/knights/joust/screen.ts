@@ -290,6 +290,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     onward.hidden = verdict !== null;
     for (const b of endings) b.hidden = verdict === null;
     said = ''; speak();
+    if (!paused && phase !== 'after') wantsSize = true;
     if (film) o.inspect!(film);
   }
 
@@ -298,6 +299,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     wantsSize = false;
     const shown = [callDock, rideDock, afterDock].find((d) => !d.hidden);
     // The riders fill the gap between scoreboard and caller. While paused neither caller nor dock shows, so they stay put.
+    // Retain the landing clearance below the horse for the ride-out.
     if (shown) band = { top: top.getBoundingClientRect().bottom, foot: caller.getBoundingClientRect().top - 24 };
     scene.resize(stage.clientWidth, stage.clientHeight, band.top, band.foot, window.devicePixelRatio || 1);
   }
@@ -327,6 +329,11 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
   // Dress first: a rider in colours that don't exist fails here, with nothing left on the page.
   dress();
   document.head.append(style); host.append(root);
+  // Font loading, text size and wrapped calls can change the clear band without a viewport resize.
+  const hud = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
+    if (!paused && phase !== 'after') wantsSize = true;
+  }) : null;
+  hud?.observe(top); hud?.observe(caller); hud?.observe(rideDock); hud?.observe(callDock);
   window.addEventListener('resize', onResize); window.addEventListener('keydown', onKey);
   wait();
   raf = requestAnimationFrame(loop);
@@ -346,7 +353,7 @@ export function openJoust(host: HTMLElement, o: JoustScreenOptions): JoustScreen
     pause(on) { paused = on; sync(); },
     close() {
       if (closed) return;
-      closed = true; cancelAnimationFrame(raf); o.audio?.leave(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); root.remove(); style.remove();
+      closed = true; hud?.disconnect(); cancelAnimationFrame(raf); o.audio?.leave(); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); root.remove(); style.remove();
     },
   };
 }

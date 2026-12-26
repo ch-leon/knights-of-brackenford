@@ -8,7 +8,7 @@ Everything is generated in code from tones and noise. There are no audio files t
 
 ## What a pass sounds like
 
-1. **The charge.** Two horses gallop in from left and right, quicker and louder. A rider who spurs is quicker still.
+1. **The charge.** Two horses gallop in from left and right, quicker and louder. A spur can put the meeting point further down the lane, giving that horse more ground to cover.
 2. **The hush.** The crowd builds, then goes quiet just under half a second before the lances meet.
 3. **The hit.** One sound for each outcome: a miss, a glance, a shattered lance, a cracked shield, an unhorsing.
 4. **The crowd.** An "ooh" for a miss or a glance, a cheer for better.
@@ -16,6 +16,17 @@ Everything is generated in code from tones and noise. There are no audio files t
    pause one last piece rolls, quickens and settles. The crowd stays out of its way.
 
 The village has a smithy, a hen and coins, ready for a screen to use.
+
+## Matching hooves to the picture (#206)
+
+`hoofPlants()` in `src/knights/joust/script.ts` uses the meeting point of the actual pass.
+It works backwards from each planted hoof to the time the horse reaches that patch of ground.
+Each gallop has four contacts. At a walk the diagonal pairs land together. A horse that loses
+its rider keeps going. The soundtrack converts the resulting motion times to film times, so the
+same hold and slow fall apply to the picture and to the hooves.
+
+Listen to a fresh charge at 1× in the lab. Pause, seek and replay are silent in film review.
+The next new call plays sound again. The house's normal replay still has sound.
 
 ## Where it is
 
