@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TextSize } from '../../src/core/state';
 import { KNIGHT_IDS, KNIGHTS, type Figure } from '../../src/art/knights';
 import { enterCompetition, newGame, onThisWeek, type Desk, type Game } from '../../src/knights/game';
-import { openJoust, tellsInWords, type JoustAudio, type JoustScreen, type JoustScreenOptions } from '../../src/knights/joust';
+import { openJoust, tellsInWords, type FilmControls, type JoustAudio, type JoustScreen, type JoustScreenOptions } from '../../src/knights/joust';
 import { lesson, showing } from '../../src/knights/joust/tells';
 import { joustEffects, makeRecruit, moveEffects } from '../../src/knights/people';
 import { currentJoust, enter, makeCall, rivalHouses, type Competition, type Offer } from '../../src/knights/tourney';
 import { open as openContest } from '../../src/knights/ui/screens/contest';
+import { riderAt } from '../../src/knights/joust/script';
+import { filmTools } from '../../src/labs/knights/joust/film';
 import { matchFor } from '../../src/labs/knights/joust/state';
 import { habitsOf, jouster, ridePass, startJoust, tellOf, withAsk, type Call, type JoustMatch } from '../../src/match/joust';
 import { StubNode, stubDocument } from '../ui/stubDom';
@@ -300,5 +302,74 @@ describe('a joust from start to finish', () => {
     expect(s.joust().seed).toBe(8); expect(node(s).words()).toContain('Final');
     s.close();
     expect((document.body as unknown as StubNode).childNodes).toHaveLength(0); expect(keys.keydown).toHaveLength(0);
+  });
+});
+
+describe('reviewing the last pass in the joust lab', () => {
+  const shots = [
+    ['quarterday', 'torra', 'bram', 2, 'spur', 'unhorse', 5, 0, 'right', 'left'],
+    ['stranger', 'iri', 'aldous', 2, 'spur', 'unhorse', 5, 0, 'right', 'left'],
+    ['bridge', 'iri', 'aldous', 15, 'brace', 'unhorse', 2, 5, 'left', 'right'],
+    ['grand', 'torra', 'bram', 1, 'spur', 'shatter', 0, 2, null, null],
+    ['pigfair', 'torra', 'bram', 67, 'high', 'miss', 0, 0, null, null],
+  ] as const;
+
+  it.each(shots)('holds the HUD and replays %s without another call or soundtrack', (field, left, right, seed, rival, outcome, a, b, fallen, winner) => {
+    const audio = { ready: vi.fn(), play: vi.fn(), tick: vi.fn(), leave: vi.fn() };
+    const onCall = vi.fn((c: Call, m: JoustMatch) => ridePass(m, { left: c }));
+    const tools = filmTools(() => document.createElement('a'));
+    const s = show({ joust: matchFor({ left, right, seed }), figures: { left: KNIGHTS[left], right: KNIGHTS[right] },
+      field, audio, onCall, inspect: tools.update, tools: { start: tools.buttons } });
+    s.root.append(tools.strip);
+    const film = tools.controls, scores = () => node(s).querySelectorAll('.jl-score').map((n) => n.textContent);
+    film.replay(); film.seek(2700);
+    expect(s.phase()).toBe('call');
+    call(s, 'high'); run(100);
+    const saved = s.joust(), script = film.script!;
+    expect(saved).toMatchObject({ seed, riders: { left: { id: left }, right: { id: right } }, score: { left: a, right: b } });
+    expect(script.pass).toMatchObject({ calls: { left: 'high', right: rival }, fallen, outcome });
+    expect(script.winner).toBe(winner);
+    expect(film.landing).toBe(fallen ? 4560 : null);
+    audio.tick.mockClear();
+    press(s, 'Film'); press(s, 'Exchange'); run(200);
+    expect(film.time).toBe(1050);
+    expect(node(s).querySelector('.jl-ride')!.hidden).toBe(false);
+    expect(said(s)).toContain(saved.riders.right.name);
+    press(s, '+1'); expect(film.time).toBeCloseTo(1050 + 1000 / 60);
+    press(s, '−1'); expect(film.time).toBeCloseTo(1050);
+    press(s, 'Contact');
+    expect(film.time).toBe(script.contact);
+    expect(scores()).toEqual([String(a), String(b)]);
+    press(s, 'Landing'); expect(film.time).toBe(film.landing ?? script.contact);
+    press(s, 'Horse'); expect(film.time).toBe(600);
+    expect(scores()).toEqual(['0', '0']);
+    s.pause(true); s.pause(false); run(200);
+    expect(film.time).toBe(600);
+    press(s, 'Resume'); run(7000);
+    expect(s.phase()).toBe('after');
+    press(s, 'Replay'); run(600);
+    expect(film.time).toBe(600);
+    expect(scores()).toEqual(['0', '0']);
+    expect(film.match()).toBe(saved); expect(film.script).toBe(script);
+    expect(onCall).toHaveBeenCalledOnce(); expect(audio.play).toHaveBeenCalledOnce();
+    expect(audio.leave).toHaveBeenCalledOnce(); expect(audio.tick).not.toHaveBeenCalled();
+  });
+
+  it('lands at the real instant in reduced motion and restores sound on a fresh bout', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    const audio = { ready: vi.fn(), play: vi.fn(), tick: vi.fn(), leave: vi.fn() };
+    let film!: FilmControls;
+    const s = show({ audio, inspect: (now) => { film = now; } });
+    call(s, 'high');
+    expect(film.landing).toBe(3340);
+    film.seek(film.landing!);
+    expect(riderAt(film.script!, 'right', film.time).fall?.landed).toBe(true);
+    film.seek(-1); expect(film.time).toBe(0);
+    film.seek(Number.NaN); expect(film.time).toBe(0);
+    film.seek(99999); expect(s.phase()).toBe('after');
+    s.load(bout(67), named);
+    expect(film.script).toBeNull(); expect(film.held).toBe(false);
+    call(s, 'high'); run(100);
+    expect(audio.play).toHaveBeenCalledTimes(2); expect(audio.tick).toHaveBeenCalledWith(100, 1);
   });
 });

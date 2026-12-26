@@ -81,6 +81,9 @@ export function filmTime(s: Pick<Script, 'contact' | 'stop' | 'slow'>, motion: n
   return start + span / rate + (Math.sqrt(rate ** 2 + 2 * k * (since - span)) - rate) / k;
 }
 
+/** First moment on the ground, including any hold and slow motion. */
+export const landingTime = (s: Script): number | null => s.pass.fallen ? filmTime(s, s.contact + AIR) : null;
+
 /** The frame a clip has reached after `ms`, looping the way the clip loops. */
 export function clipFrame(state: State, ms: number): number {
   const { hold, loopFrom } = CLIPS[state], intro = hold.slice(0, loopFrom).reduce((a, b) => a + b, 0);
