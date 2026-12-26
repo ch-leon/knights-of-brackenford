@@ -1,6 +1,7 @@
 // src/labs/knights/villageCast.ts — the knights on the village map: where each one is drawn, what
 // they are doing there, and their half-size sprites.
-import { building, CLIPS, frameCount, knightFrame, SIZES, type BuildingId, type HouseId, type Mode, type Someone, type State } from '../../art/knights';
+import { building, CLIPS, figureKey, figureOf, frameCount, knightFrame, SIZES, type BuildingId, type HouseId, type Mode, type Someone, type State } from '../../art/knights';
+import { workFrame, type Task } from '../../art/knights/village/work';
 import { PixelBuffer } from '../../art/pixel';
 import type { Village } from '../../knights/village';
 import { reduce } from '../art/chibi/scale';
@@ -11,12 +12,12 @@ export interface Spot { u: number; v: number; right: boolean }
 /** Open-air buildings, where you can watch them at it. Everywhere else they go indoors. One spot more than the places, for a banner's extra. */
 export const ACTS: Partial<Readonly<Record<BuildingId, { state: State; spots: readonly Spot[] }>>> = {
   pellYard: { state: 'slash', spots: [{ u: 0.98, v: 1.15, right: true }, { u: 0.4, v: 1.62, right: true }, { u: 0.8, v: 0.32, right: false }, { u: 1.72, v: 1.24, right: false }] },
-  sparringRing: { state: 'slash', spots: [{ u: 0.72, v: 1.36, right: true }, { u: 1.36, v: 0.72, right: false }, { u: 1.5, v: 1.4, right: false }] },
+  sparringRing: { state: 'idle', spots: [{ u: 23 / 32, v: 43 / 32, right: true }, { u: 43 / 32, v: 23 / 32, right: false }, { u: 1.8, v: 1.74, right: false }] },
   archeryButts: { state: 'idle', spots: [{ u: 2.45, v: 0.42, right: false }, { u: 2.45, v: 1.02, right: false }, { u: 2.45, v: 1.62, right: false }, { u: 2.72, v: 1.3, right: false }] },
   field: { state: 'slash', spots: [{ u: 0.55, v: 1.5, right: true }, { u: 1.5, v: 0.8, right: false }, { u: 1.4, v: 1.6, right: false }] },
   market: { state: 'idle', spots: [{ u: 0.95, v: 1.05, right: true }, { u: 1.25, v: 1.62, right: false }, { u: 1.72, v: 1.2, right: false }, { u: 0.5, v: 1.85, right: true }] },
-  smithy: { state: 'slash', spots: [{ u: 1.28, v: 1.72, right: true }, { u: 1.75, v: 1.3, right: false }] },
-  stables: { state: 'idle', spots: [{ u: 0.95, v: 1.8, right: false }, { u: 1.75, v: 1.8, right: true }, { u: 2.6, v: 1.8, right: false }] },
+  smithy: { state: 'idle', spots: [{ u: 42 / 32, v: 62 / 32, right: true }, { u: 60 / 32, v: 44 / 32, right: false }] },
+  stables: { state: 'idle', spots: [17, 43, 69].map((u) => ({ u: u / 32, v: 50 / 32, right: true })) },
   garden: { state: 'idle', spots: [{ u: 1.0, v: 1.6, right: true }, { u: 1.6, v: 1.0, right: false }] },
   tiltyard: { state: 'lanceCharge', spots: [{ u: 1.1, v: 2.0, right: true }, { u: 1.1, v: 2.5, right: true }, { u: 1.1, v: 2.25, right: true }] },
 };
@@ -66,9 +67,15 @@ export class Cast {
       this.actors.length = 0;
       for (const r of v.residents) this.actors.push({ id: r.id, gx: r.x + 0.5, gy: r.y + 0.5, right: true, at: null, spot: 0, indoors: false, state: 'idle', mode: 'foot', frame: 0, cheered: -Infinity });
     }
+    // Free vacated spots before assigning arrivals, even when the departing
+    // visitor comes later in roster order on the same tick.
+    v.residents.forEach(({ doing }, i) => {
+      if (doing.kind !== 'use' || doing.at !== this.actors[i].at) this.actors[i].at = null;
+    });
     v.residents.forEach((r, i) => {
       const a = this.actors[i], using = r.doing.kind === 'use' ? r.doing.at : null, place = using === null ? undefined : v.buildings.find((p) => p.uid === using);
-      if (using !== a.at) {
+      // The spare fighter steps into an empty corner before anyone swings.
+      if (using !== a.at || (place?.id === 'sparringRing' && a.spot === 2)) {
         a.at = using;
         const taken = new Set(this.actors.filter((o) => o !== a && o.at === using).map((o) => o.spot));
         for (a.spot = 0; taken.has(a.spot); a.spot++);
@@ -109,6 +116,7 @@ export class Cast {
 
 /** Half-size knights, painted when first wanted and a few at a time. Until one is ready its nearest look stands in. */
 export class Sprites {
+  private readonly working = new Map<string, HTMLCanvasElement>();
   private readonly ready = new Map<string, HTMLCanvasElement>();
   private readonly jobs = new Map<string, Pick<Actor, 'id' | 'mode' | 'state' | 'frame'>>();
   private readonly waiting = new Map<string, Pick<Actor, 'id' | 'mode' | 'state' | 'frame'>>();
@@ -116,7 +124,20 @@ export class Sprites {
   constructor(private house: HouseId, private readonly who: (id: string) => Someone | undefined) {}
 
   /** New colours: everyone keeps the old ones until each frame is repainted. */
-  setHouse(house: HouseId): void { this.house = house; for (const k of this.ready.keys()) this.waiting.set(k, this.jobs.get(k)!); }
+  setHouse(house: HouseId): void { this.house = house; this.working.clear(); for (const k of this.ready.keys()) this.waiting.set(k, this.jobs.get(k)!); }
+
+  /** The tool and contact must agree on the frame. Cache the seven exact
+   * poses on demand, only for visitors visible in the current view. */
+  work(id: string, task: Task, frame: number): HTMLCanvasElement | undefined {
+    const who = this.who(id);
+    if (!who) return;
+    const key = `${figureKey(who)}/${task}/${frame}`;
+    let image = this.working.get(key);
+    if (image) return image;
+    image = toCanvas(reduce(workFrame(figureOf(who), this.house, task, frame), 2));
+    this.working.set(key, image);
+    return image;
+  }
 
   get(a: Pick<Actor, 'id' | 'mode' | 'state' | 'frame'>): HTMLCanvasElement | undefined {
     const stem = `${a.id}/${a.mode}/${a.state}/`, key = stem + a.frame, c = this.ready.get(key);

@@ -1,6 +1,8 @@
 // Where the village meets the house (src/knights/house/villaging.ts): one purse, one set of stats, and a week's training at a week's pace.
 import { describe, expect, it } from 'vitest';
-import { inTown, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
+import { Cast } from '../../src/labs/knights/villageCast';
+import { workAt } from '../../src/labs/knights/villageWork';
+import { inTown, PLACEMENTS, VILLAGE_H, VILLAGE_ROADS, VILLAGE_W } from '../../src/art/knights/village/layout';
 import { STAT_IDS } from '../../src/art/knights/roster';
 import {
   buildAt, checkTown, endWeek, giveXp, hurt, knightIn, letGo, moveBuilding, newHouse, openTown, passTime, send, sendTo, takeDown, TRAINING, villageOf, villageStep, WAGES, weekPart,
@@ -26,6 +28,28 @@ const total = (h: HouseState, id: string): number => STAT_IDS.reduce((n, s) => n
 const sum = (h: HouseState): number => h.diary.lines.reduce((n, l) => n + (l.crowns ?? 0), 0);
 
 describe('one purse', () => {
+  it('keeps visits, lessons, earnings and upkeep identical through a week with or without the village cast', () => {
+    const house = start().house;
+    const run = (watch: boolean) => {
+      let game: HasTown = { house, village: openTown(house, { land: LAND, buildings: PLACEMENTS, seed: 6 }) };
+      const cast = new Cast(), log: [number, VillageEvent][] = [];
+      for (let tick = 1; tick < DAY; tick++) {
+        const step = passTime(game, 1);
+        game = step.game;
+        for (const event of step.events) log.push([tick, event]);
+        if (watch) {
+          const v = villageOf(game);
+          cast.follow(v, tick * 100, 100);
+          workAt(cast.actors, v.buildings, tick * 100, false, new Set());
+        }
+      }
+      return { log, final: week(game) };
+    };
+    const shown = run(true);
+    expect(shown.log.some(([, e]) => e.kind === 'arrive')).toBe(true);
+    expect(shown.log.some(([, e]) => e.kind === 'leave' && e.gains.lessons)).toBe(true);
+    expect(shown).toEqual(run(false));
+  });
   it('keeps no crowns and no stats in the village', () => {
     const { village } = passTime(start(), 300).game;
     expect(village).not.toHaveProperty('coins');
