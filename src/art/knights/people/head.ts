@@ -2,13 +2,15 @@
 // face.ts. Same frame as ../heads.ts: the origin is the middle of the skull, facing right in
 // three-quarter view.
 import type { Brush, Vec } from '../brush';
+import { eyes, faceGrid, mouth, nose } from '../facePixels';
+import { faceShape, type FaceShape } from './faceShape';
 import { drawHat, drawHead, type Mood } from '../heads';
 import { CREAM, FUR, GOLD, IRON, livery, SILVER, type Livery, type Ramp } from '../palette';
 import type { Metal } from '../roster';
 import { BONE, CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, hatPaint, IRIS_TONES, METAL_TONES, SHAVEN, SKIN_TONES, type Face, type Headgear } from './face';
 import { BRUISE, complexion, smallBandage, smallTrimmings } from './temper';
 
-interface Paint { b: Brush; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery; m: Mood }
+interface Paint { shape: FaceShape; b: Brush; face: Face; skin: Ramp; hair: Ramp; metal: Ramp; c: Livery; m: Mood }
 
 
 /** Hair that hangs behind the head and neck. */
@@ -22,16 +24,26 @@ function backHair({ b, face, hair, m }: Paint): void {
   }
 }
 
-function skull({ b, face, skin, hair }: Paint, hidden: boolean): void {
-  if (hidden) { b.ball(skin, 3.5, 2, 9.4, 9.4, 0, 0.2); b.stamp(skin[0]); return; }
+function skull({ b, face, skin, hair, shape }: Paint, hidden: boolean): void {
+  // Keep the temple and eye line fixed for hats, patches and scars. Only the
+  // lower edge and the breadth of the cheeks change.
+  const length = shape === 'long' ? 1.5 : 0;
+  const width = shape === 'round' ? 0.6 : shape === 'angular' ? -0.6 : 0;
+  const jaw = (): void => {
+    if (shape === 'square') b.poly(skin, (x, y) => y > 10 || x > 9 ? 1 : x > 5 ? 2 : 3,
+      -5, 4, 12, 2, 11, 10, 8, 12, 0, 12, -4, 9);
+    if (shape === 'angular') b.poly(skin, (x, y) => y > 11 || x > 10 ? 1 : x > 6 ? 2 : 3,
+      -4, 4, 12, 2, 10, 11, 7, 13, 1, 11);
+  };
+  if (hidden) { b.ball(skin, 3.5, 2, 9.6 + width, 9.8 + length, 0, 0.34); jaw(); b.stamp(skin[0]); return; }
   if (SHAVEN.has(face.hair)) {
     if (face.hair === 'tonsure') { b.ball(hair, -3, 3, 11.8, 9.4); b.stamp(); }
-    b.ball(skin, 1.5, 0, 11.4, 12, 0, 0.18); b.stamp(face.hair === 'tonsure' ? hair[0] : undefined);
+    b.ball(skin, 1.5, 0, 11.7 + width, 12 + length, 0, 0.32); jaw(); b.stamp(face.hair === 'tonsure' ? hair[0] : undefined);
     if (face.hair !== 'tonsure') { b.ball(skin, -7, 3.5, 2.4, 3.2); b.stamp(skin[0]); b.line(skin[4], -2, -8, 3, -9); b.stamp(null); }
     return;
   }
   b.ball(hair, -2, 0.5, 12.2, 11.4); b.ball(skin, -8, 4, 2.4, 3); b.stamp();
-  b.ball(skin, 2.8, 2.5, 10.2, 9.8, 0, 0.22); b.stamp(hair[0]);
+  b.ball(skin, 2.8, 2.5, 10.5 + width, 9.8 + length, 0, 0.34); jaw(); b.stamp(hair[0]);
 }
 
 /** The hairline and anything that sits on top. */
@@ -77,70 +89,46 @@ function topHair({ b, face, skin, hair, m }: Paint): void {
   }
 }
 
-function features({ b, face, skin, hair, c, m }: Paint): void {
-  const dark = 0x2a1c2c, brow = hair === HAIR_TONES.white ? hair[1] : hair[0], kind = face.temper ?? face.expression;
-  const e = { k: dark, w: 0xffffff, i: IRIS_TONES[face.iris], s: skin[1], b: brow, g: skin[0] };
-  if (face.mark === 'paint') { b.poly(c.cloth, 2, 0.5, 0.5, 13, 0.5, 13, 3, 0.5, 3); b.stamp(null); }
-  if (face.mark === 'freckles') { for (const [x, y] of [[1, 5], [3, 6], [9, 6], [11, 5]]) b.dot(skin[1], x, y); b.stamp(null); }
-  // Two pixels an eye, three apart; the far one sits closer to the edge of the face.
-  const eyes: readonly string[] = m.blink ? ['.......', 'kk...kk', '.......']
-    : kind === 'bright' ? ['kw...kw', 'ki...ki', 'kk...kk']
-      : kind === 'sleepy' ? ['.......', 'kk...kk', 'iw...iw']
-      : kind === 'smug' ? ['.......', 'kk...kk', 'wi...wi']
-      : kind === 'nervous' ? ['ww...ww', 'wk...wk', 'ww...ww']
-        : ['.......', 'kw...kw', 'ki...ki'];
-  b.grid(eyes, e, 5.5, 2);
-  if (kind === 'stern' || kind === 'sleepy') b.grid(['bbb..bbb'], e, 5.5, kind === 'stern' ? -0.6 : -2);
-  if (kind === 'fierce') b.grid(['b......b', '.bb..bb.'], e, 5.5, -1.2);
-  if (kind === 'wry') b.grid(['bbb.....', '......bb'], e, 5.5, -1.6);
-  if (kind === 'bright') b.grid(['bb...bb'], e, 5.5, -2);
-  if (kind === 'smug') b.grid(['.....bbb', '........', 'bbb.....'], e, 5.5, -1.6);
-  if (kind === 'nervous') b.grid(['..b..b..', 'bb....bb'], e, 5.5, -2);
-  if (kind === 'furious') b.grid(['bb.....bb', '.bbb.bbb.', '...b.b...'], e, 5.5, -0.8);
-  if (kind === 'bruised') {
-    // A black eye, swollen shut. It is the far one if the near one is under a patch.
-    b.grid(['..bb', 'bb..'], e, face.mark === 'patch' ? 3 : 8.5, -2);
-    b.grid(['.pp.', 'pppp', 'pkkp', '.pp.'], { p: BRUISE, k: dark }, face.mark === 'patch' ? 8 : 3, 2);
+function features({ b, face, skin, hair, c, m, shape }: Paint): void {
+  const { mark, expression, temper } = face;
+  if (mark === 'paint') b.poly(c.cloth, 2, -3, 0.5, 12, 0.5, 12, 4, -3, 4);
+  if (mark === 'freckles') for (const [x, y] of [[-2, 5], [0, 6], [2, 5], [10, 6], [11, 5]]) b.dot(skin[1], x, y);
+  if (mark === 'scar') { b.line(skin[4], 11, -4, 8, 6); b.dot(skin[0], 12, -4); b.dot(skin[0], 9, 6); }
+  b.stamp(null);
+  eyes(b, m, m.reaction ? expression : temper ?? expression, skin, hair[0], IRIS_TONES[face.iris]);
+  if (temper === 'bruised') {
+    // A patch moves the bruise to the far side.
+    faceGrid(b, ['.ppp.', 'ppppp', 'pkkkp', 'ppppp', '.ppp.'], { p: BRUISE, k: IRON[0] }, mark === 'patch' ? 10 : 1, 2.5);
   }
-  b.dot(skin[1], 6.5, 5); b.stamp(null);
-  if (face.mark === 'patch') {
-    b.line(dark, -7, -2, 4, 0, 13, -4); b.poly(IRON, 1, 0.5, -0.5, 5, -0.5, 4.6, 4, 2.6, 5.2, 0.8, 4); b.stamp(null);
+  if (mark === 'patch') {
+    b.line(IRON[0], -7, -2, 3, 0, 12, -4);
+    faceGrid(b, ['.kkkkk.', 'kddhhdk', 'kdddddk', 'kdddddk', '.kdddk.', '..kkk..'], { k: IRON[0], d: IRON[1], h: IRON[2] }, 1, 2.5);
   }
-  if (face.mark === 'scar') { b.line(skin[4], 10, -4, 8, 6); b.dot(skin[0], 11, -4); b.dot(skin[0], 9, 6); b.stamp(null); }
-  if (face.mark === 'plaster') { b.grid(['www.', 'wsww', '.www'], { w: 0xfff3d6, s: 0xcdb48d }, 1.5, 6.5); b.stamp(skin[0]); }
+  b.stamp(null);
+  if (mark === 'plaster') { faceGrid(b, ['www.', 'wsww', '.www'], { w: 0xfff3d6, s: 0xcdb48d }, 0, 7); b.stamp(skin[0]); }
+  nose(b, skin, shape);
 }
 
-function mouthAndBeard({ b, face, skin, hair, m }: Paint): void {
-  const lips = (): void => {
-    if (m.shout) b.grid(['kkkkk', 'krrrk', '.kkk.'], { k: 0x4a1a24, r: 0xe0605a }, 6, 8.5);
-    else if (face.temper === 'smug') b.grid(['....k', 'k..wk', '.kkk.'], { k: skin[0], w: 0xffffff }, 6.5, 8);
-    else if (face.temper === 'nervous') b.grid(['.k.k.', 'k.k.k'], { k: skin[0] }, 6, 8.5);
-    else if (face.temper === 'furious') b.grid(['kkkkk', 'wkwkw', 'kkkkk'], { k: 0x4a1a24, w: 0xffffff }, 6, 8.5);
-    else if (face.temper === 'bruised') b.grid(['.kk..', 'k..kk'], { k: skin[0] }, 6, 8.5);
-    else if (face.expression === 'bright') b.grid(['k...k', '.kkk.'], { k: skin[0] }, 6, 8);
-    else if (face.expression === 'wry') b.grid(['...k', 'kkk.'], { k: skin[0] }, 6.5, 8);
-    else b.grid(['.kkk'], { k: skin[0] }, 6, 8.5);
-    b.stamp(null);
-  };
+function beard({ b, face, skin, hair, m }: Paint): void {
   const tash = (): void => { b.limb(hair, [5.5, 6.5], [0.5, 8], 1.5, 0.8); b.limb(hair, [5.5, 6.5], [10.5, 8], 1.5, 0.8); b.stamp(null); };
   const swing = m.sway * 0.4;
   switch (face.beard) {
-    case 'none': lips(); return;
+    case 'none': return;
     case 'stubble':
       for (let x = -2; x < 11; x += 2) for (let y = 7; y < 12; y += 2) if ((x + y) % 4 !== 1 && x * x * 0.03 + (y - 2) ** 2 < 96) b.dot(skin[1], x + (y % 4 ? 1 : 0), y);
-      b.stamp(null); lips(); return;
-    case 'moustache': lips(); b.limb(hair, [5.5, 6.6], [-1, 8.4], 2, 1); b.limb(hair, [5.5, 6.6], [11.5, 8.4], 2, 1); b.stamp(hair[0]); return;
-    case 'goatee': b.limb(hair, [5.5, 11], [6 + swing, 15], 3, 1.2); b.stamp(); lips(); tash(); return;
+      b.stamp(null); return;
+    case 'moustache': b.limb(hair, [5.5, 6.6], [-1, 8.4], 2, 1); b.limb(hair, [5.5, 6.6], [11.5, 8.4], 2, 1); b.stamp(hair[0]); return;
+    case 'goatee': b.limb(hair, [5.5, 11], [6 + swing, 15], 3, 1.2); b.stamp(); tash(); return;
     case 'full':
       b.limb(hair, [-5, 4], [0, 11], 2.8, 3.6); b.limb(hair, [11.5, 5], [8, 11], 2, 3); b.limb(hair, [4, 11], [5 + swing, 13], 4.6, 3.2); b.stamp();
-      lips(); tash(); return;
+      tash(); return;
     case 'long':
       b.limb(hair, [-5, 4], [0, 11], 2.8, 3.6); b.limb(hair, [11.5, 5], [8, 11], 2, 3); b.limb(hair, [4, 10], [5 + swing * 1.4, 20], 5.2, 1.6); b.stamp();
-      b.line(hair[1], 3, 12, 4 + swing, 18); b.line(hair[3], 1, 11, 2, 15); b.stamp(null); lips(); tash(); return;
+      b.line(hair[1], 3, 12, 4 + swing, 18); b.line(hair[3], 1, 11, 2, 15); b.stamp(null); tash(); return;
     case 'forked':
       b.limb(hair, [-5, 4], [0, 11], 2.8, 3.6); b.limb(hair, [11.5, 5], [8, 11], 2, 3);
       b.limb(hair, [2, 11], [-1 + swing, 18], 3.6, 1.4); b.limb(hair, [7, 11], [9 + swing, 18], 3.4, 1.4); b.stamp();
-      b.limb(GOLD, [-1.5, 15.5], [1.5, 15.5], 1); b.limb(GOLD, [7, 15.5], [10, 15.5], 1); b.stamp(null); lips(); tash();
+      b.limb(GOLD, [-1.5, 15.5], [1.5, 15.5], 1); b.limb(GOLD, [7, 15.5], [10, 15.5], 1); b.stamp(null); tash();
   }
 }
 
@@ -242,14 +230,19 @@ const HATS: Partial<Record<Headgear, (p: Paint) => void>> = {
 
 /** Draw a hired knight's head, its middle at (0, 0) of the current frame. */
 export function drawFace(b: Brush, face: Face, metal: Metal, c: Livery, m: Mood): void {
-  if (CLOSED.has(face.headgear)) { drawHead(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', face.hatHouse ? livery(face.hatHouse) : c, m); smallTrimmings(b, face, c, m); return; }
-  const p: Paint = { b, face, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m };
+  if (CLOSED.has(face.headgear)) {
+    drawHead(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', face.hatHouse ? livery(face.hatHouse) : c, m);
+    // During the result the visor carries the reaction, but keep the rival's adornments.
+    smallTrimmings(b, face, c, m.reaction ? { ...m, blink: true } : m);
+    return;
+  }
+  const p: Paint = { b, shape: faceShape(face), face, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m };
   const shows = HAIR_UNDER[face.headgear], hat = { ...p, ...hatPaint(face, p) };
   if (shows !== 'none') backHair(p);
   BEHIND[face.headgear]?.(hat);
   skull(p, shows === 'none');
   if (shows === 'all' || (shows === 'below' && HANGS.has(face.hair))) topHair(p);
-  features(p); mouthAndBeard(p);
+  features(p); beard(p); mouth(b, m, face.expression, face.temper);
   smallBandage(b, face, 'brow');
   HATS[face.headgear]?.(hat);
   smallTrimmings(b, face, c, m);
@@ -261,7 +254,7 @@ export const COMES_OFF: ReadonlySet<Headgear> = new Set<Headgear>(['cap', 'kettl
 /** Draw a hired knight's headgear with nobody in it, where the head would be. */
 export function drawHeadgear(b: Brush, face: Face, metal: Metal, c: Livery, m: Mood): void {
   if (CLOSED.has(face.headgear)) { drawHat(b, face.headgear === 'greathelm' ? 'greatHelm' : 'bascinet', face.hatHouse ? livery(face.hatHouse) : c, m); return; }
-  const p: Paint = { b, face, skin: SKIN_TONES[face.skin], hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m };
+  const p: Paint = { b, shape: faceShape(face), face, skin: SKIN_TONES[face.skin], hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[metal], c, m };
   const hat = { ...p, ...hatPaint(face, p) };
   BEHIND[face.headgear]?.(hat); HATS[face.headgear]?.(hat); b.stamp(null);
 }

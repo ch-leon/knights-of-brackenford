@@ -1,13 +1,35 @@
 // src/knights/postcard/moments.ts — which moments are worth a postcard, and what goes on each. The words are the
 // Crier's own: it is asked what it would print if nothing else had happened. Says what to paint; card.ts paints it.
+import { withReaction } from '../../art/knights/reaction';
 import { ON_PODIUM, type Landing, type Picture, type Player } from '../../art/knights/moments';
-import { sceneFor, type SceneId } from '../../art/knights/quests';
+import { sceneFor, type Ending, type SceneId } from '../../art/knights/quests';
 import { printCrier, type CrierWeek, type Story } from '../crier';
 import { asSeen, riderIn, type Game, type Homecoming } from '../game';
 import { knightIn, type HouseKnight } from '../house';
 import { nameList, questDef } from '../quests';
 import { textOf, isStranger, type Bout, type Competition, type CompetitionId } from '../tourney';
 import { ALT } from './words';
+
+/** Use the same result in the paper and on its shared copy. Ordinary news keeps the usual face. */
+export function storyFigure(game: Game, story: Story): HouseKnight | undefined {
+  const k = story.knightId ? knightIn(game.house, story.knightId) : undefined;
+  if (!k) return undefined;
+  const who = asSeen(game, k);
+  switch (story.kind) {
+    case 'win': case 'questWon': case 'unhorsing': case 'ownSide': return withReaction(who, 'victory');
+    case 'loss': case 'questLost': case 'fall': case 'runnerUp': case 'held': return withReaction(who, 'defeat');
+    default: return who;
+  }
+}
+
+/** Both the quest board and the postcard show the people who are still here. */
+export function questFigures(game: Game, party: readonly { id: string }[], ending: Ending): HouseKnight[] {
+  const reaction = ending === 'won' ? 'victory' : ending === 'lost' ? 'defeat' : undefined;
+  return party.flatMap(({ id }) => {
+    const k = knightIn(game.house, id);
+    return k ? [withReaction(asSeen(game, k), reaction)] : [];
+  });
+}
 
 /** The painted part: a competition's moment, or a quest's scene. */
 export type Art = { kind: 'moment'; picture: Picture } | { kind: 'quest'; scene: SceneId; ending: 'won' | 'lost'; who: readonly HouseKnight[] };
@@ -39,14 +61,17 @@ const LANDS_IN: Partial<Readonly<Record<CompetitionId, Landing>>> = { pigfair: '
 /** Somebody worth looking at coming off a horse, or null. */
 function falling(game: Game, c: Competition, b: Bout | undefined): { picture: Picture; alt: string } | null {
   if (!b?.fallen) return null;
-  const rider = riderIn(game, c, b.winner), faller = riderIn(game, c, b.fallen), into = LANDS_IN[c.offer.competition] ?? 'grass';
-  const masked = isStranger({ id: b.fallen });
+  const rider = withReaction(riderIn(game, c, b.winner), 'victory');
+  const faller = withReaction(riderIn(game, c, b.fallen), 'defeat');
+  const masked = isStranger({ id: b.fallen }), into = LANDS_IN[c.offer.competition] ?? 'grass';
   return { picture: { what: 'fall', rider, faller: { ...faller, masked }, into }, alt: ALT.fall(rider.name, faller.name, into) };
 }
 
 function podium(on: Landing | undefined, winners: readonly (Player & { name: string })[], above?: Player & { name: string }): { picture: Picture; alt: string } {
   const names = nameList(winners.slice(0, ON_PODIUM).map((k) => k.name));
-  return { picture: { what: 'podium', winners, ...(on ? { on } : {}), ...(above ? { above } : {}) }, alt: above ? ALT.second(names, above.name) : ALT.first(names) };
+  const team = winners.map((k) => withReaction(k, above ? 'defeat' : 'victory'));
+  const picture: Picture = { what: 'podium', winners: team, ...(on ? { on } : {}), ...(above ? { above: withReaction(above, 'victory') } : {}) };
+  return { picture, alt: above ? ALT.second(names, above.name) : ALT.first(names) };
 }
 
 /** A finished competition as a postcard, or null if there is nothing in it to send anybody. */
@@ -78,6 +103,6 @@ export function questMoment(game: Game, news: Homecoming): Moment {
   // They came home as last week ended, so that is the week it belongs to.
   const { season, week } = game.house.lastWeek ?? game.house;
   const story = writtenUp(game, week, season, { quests: [news] });
-  const who = party.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined).map((k) => asSeen(game, k));
+  const who = questFigures(game, party, ending);
   return { headline: story.headline, under: story.under, art: { kind: 'quest', scene, ending, who }, alt: ALT.quest(scene, ending, nameList(party.map((k) => k.name))), occasion: title, season, week, about: story.knightId };
 }

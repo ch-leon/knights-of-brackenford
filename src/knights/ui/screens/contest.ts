@@ -1,5 +1,6 @@
 // src/knights/ui/screens/contest.ts — the competition you are in: where it has got to, your jousts, and the
 // prize-giving. It works everything out from the saved competition, so closing the game anywhere picks up here.
+import { withReaction } from '../../../art/knights/reaction';
 import { el } from '../../../ui/dom';
 import { tellOf, withAsk } from '../../../match/joust';
 import { asSeen, callIn, doJob, finish, isOver, leaveThemToIt, nextJoust, riderIn, sportFor, tentIn, toMine, type Desk, type Game, type OpenScreen, type Rider } from '../../game';
@@ -96,9 +97,9 @@ export function open(desk: Desk<Game>): OpenScreen {
   let hats: string[] = [];
   const running = (): Competition => desk.game().competitions.running!;
   const rider = (c: Competition, id: string): Rider => riderIn(desk.game(), c, id);
-  const name = (c: Competition, id: string): HTMLElement => {
+  const name = (c: Competition, id: string, winner?: string): HTMLElement => {
     const r = rider(c, id), mine = c.mine.includes(id);
-    return el('span', { class: `kh-rider${mine ? ' is-mine' : ''}` }, face(r, r.house, 32), el('span', { text: r.name }), ...(mine ? [el('small', { text: 'yours' })] : []));
+    return el('span', { class: `kh-rider${mine ? ' is-mine' : ''}` }, face(withReaction(r, winner === undefined ? undefined : winner === id ? 'victory' : 'defeat'), r.house, 32), el('span', { text: r.name }), ...(mine ? [el('small', { text: 'yours' })] : []));
   };
 
   /** Every joust so far, a column for each round. */
@@ -107,7 +108,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     for (const b of c.bouts) { const at = single ? 'So far' : b.label; rounds.set(at, [...(rounds.get(at) ?? []), b]); }
     const next = nextJoust(c);
     return el('div', { class: 'kh-board' }, ...[...rounds].map(([label, bouts]) => el('section', {}, el('h3', { text: label }), ...bouts.map((b) => el('div', { class: 'kh-bout' },
-      ...([[b.left, b.score.left], [b.right, b.score.right]] as const).map(([id, score]) => el('p', { class: b.winner === id ? 'is-through' : 'is-out' }, name(c, id), el('b', { text: b.fallen === id ? 'Fell off' : String(score) }), el('span', { class: 'kn-spoken', text: b.winner === id ? 'won' : 'lost' }))))))),
+      ...([[b.left, b.score.left], [b.right, b.score.right]] as const).map(([id, score]) => el('p', { class: b.winner === id ? 'is-through' : 'is-out' }, name(c, id, b.winner), el('b', { text: b.fallen === id ? 'Fell off' : String(score) }), el('span', { class: 'kn-spoken', text: b.winner === id ? 'won' : 'lost' }))))))),
     ...(next ? [el('section', {}, el('h3', { text: single ? 'Next' : next.label }), el('div', { class: 'kh-bout is-next' }, el('p', {}, name(c, next.left)), el('p', {}, name(c, next.right))))] : []));
   }
 
@@ -237,7 +238,7 @@ export function open(desk: Desk<Game>): OpenScreen {
       ...(team ? [el('h2', { text: best.for })] : []),
       ...r.finishes.map((f) => {
         const k = knightIn(house, f.knightId)!, rode = r.record[k.id]!, hurt = afterBaths(game.keep, weeksHurt(house.diary.lines, [k.id]));
-        return el('div', { class: 'kh-who' }, face(asSeen(game, k), house.colours, 72), el('div', {}, el('h2', { text: team ? k.name : `${k.name}: ${f.for}` }),
+        return el('div', { class: 'kh-who' }, face(withReaction(asSeen(game, k), f.place === 1 ? 'victory' : 'defeat'), house.colours, 72), el('div', {}, el('h2', { text: team ? k.name : `${k.name}: ${f.for}` }),
           el('p', { text: fought(c, k.id) ?? (!jousting ? `${ORDINAL[f.place]} of ${riders}.` : `${team || !ORDINAL[f.place] ? '' : `${ORDINAL[f.place]} place. `}Won ${rode.won} of ${plural(rode.ridden, 'joust')}${rode.unhorsings ? `, and put ${rode.unhorsings} on the ground` : ''}.`) }),
           el('p', {}, ...(r.xp[k.id] && learns(k.age) ? [change(r.xp[k.id]!, 'experience')] : [])), ...(hurt ? [toned('bad', `Hurt for ${plural(hurt, 'week')}`)] : [])));
       }),

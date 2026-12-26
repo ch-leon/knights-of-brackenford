@@ -3,6 +3,7 @@
 // It shows a melee and asks for calls. It never fights a beat itself: each call goes to `onCall`, which
 // plays it, saves it, and hands back the melee as it then stands. So a reload part way through opens on
 // the same fight, and nothing already shouted can be taken back.
+import { withReaction } from '../../../art/knights/reaction';
 import { HOUSES, type Figure, type HouseId } from '../../../art/knights';
 import { el } from '../../../ui/dom';
 import {
@@ -115,7 +116,7 @@ export function openMelee(host: HTMLElement, o: MeleeScreenOptions): MeleeScreen
     // One picked up part way waits, so nobody comes back to find it half over.
     paused = now.melee !== null;
     melee = shown = now.melee ?? lineUp(now, placing);
-    scene.dress(melee, figures); dress(); scene.ready(melee, phase === 'place'); sync();
+    dress(); scene.ready(melee, phase === 'place'); sync();
   }
   /** Move one knight without losing the button under the finger. */
   function stand(i: number, post: Post): void {
@@ -153,29 +154,35 @@ export function openMelee(host: HTMLElement, o: MeleeScreenOptions): MeleeScreen
   function replay(): void {
     if (phase !== 'after' || covered) return;
     const [placed, ...calls] = musterCalls(now), muster = musterCall(mustered(now.seed, now.yours, now.theirs), placed);
-    replaying = { muster, calls }; melee = shown = muster.melee!; phase = 'fight'; paused = false; step();
+    replaying = { muster, calls }; melee = shown = muster.melee!; phase = 'fight'; paused = false; dressTeams(); step();
   }
 
   // ── What the screen says ─────────────────────────────────────────────────
   const plates = new Map<string, HTMLElement>();
-  const face = (id: string, house: string): HTMLElement => likeness(figures[id]!, house as HouseId);
-  function dress(): void {
+  function dressTeams(): void {
+    const winner = phase === 'after' ? melee.verdict?.winner : undefined;
+    const cast = winner ? Object.fromEntries(melee.men.map(({ who, side }) =>
+      [who.id, withReaction(figures[who.id]!, winner === side ? 'victory' : 'defeat')])) : figures;
+    scene.dress(melee, cast);
     plates.clear();
     for (const side of SIDES) {
       const men = melee.men.filter((k) => k.side === side), house = HOUSES[men[0]!.who.house as HouseId];
       teams[side].setAttribute('aria-label', side === 'left' ? 'Your knights' : `The rivals, ${house.name}`);
       teams[side].replaceChildren(...men.map(({ who }) => {
-        const node = el('span', { class: 'ml-man', attrs: { role: 'img', title: `${who.name}, ${who.order}` } }, face(who.id, who.house), el('i'));
+        const node = el('span', { class: 'ml-man', attrs: { role: 'img', title: `${who.name}, ${who.order}` } }, likeness(cast[who.id]!, who.house as HouseId), el('i'));
         node.style.setProperty('--cloth', css(house.cloth)); plates.set(who.id, node); return node;
       }));
     }
+  }
+  function dress(): void {
+    dressTeams();
     cards.replaceChildren(...now.yours.map((who, i) => {
       const form = formOn(now.seed, who.id), word = formWord(form);
       const posts = POSTS.map((p) => tap(SHORT[p], () => { stand(i, p); press(); }, { attrs: { 'data-post': p, 'aria-label': `${POST_INFO[p].name}. ${POST_INFO[p].job}. Wants ${POST_INFO[p].wants}.` } }));
       const press = (): void => posts.forEach((b, n) => b.setAttribute('aria-pressed', String(placing[i] === POSTS[n])));
       press();
       return el('div', { class: 'ml-card' },
-        el('div', { class: 'ml-who' }, face(who.id, who.house), el('span', {}, el('b', { text: who.name }), el('small', { ...(word ? { class: form > 0 ? 'is-good' : 'is-bad' } : {}), text: word ? `${who.order}. ${word}` : who.order }))),
+        el('div', { class: 'ml-who' }, likeness(figures[who.id]!, who.house as HouseId), el('span', {}, el('b', { text: who.name }), el('small', { ...(word ? { class: form > 0 ? 'is-good' : 'is-bad' } : {}), text: word ? `${who.order}. ${word}` : who.order }))),
         el('div', { class: 'ml-posts', attrs: { role: 'group', 'aria-label': `Where ${who.name} stands` } }, ...posts));
     }), tap('Sound the horn', () => begin(), { class: 'ml-go ml-horn' }));
   }
@@ -234,7 +241,7 @@ export function openMelee(host: HTMLElement, o: MeleeScreenOptions): MeleeScreen
     scene.tick(held ? 0 : real * (phase === 'fight' ? speed : 1));
     if (scene.told !== told) sync();
     else if (phase === 'fight' && !held) showWind();
-    if (phase === 'fight' && !covered && !paused && (scene.done || scene.waiting)) { if (melee.verdict) { phase = 'after'; replaying = null; sync(); } else step(); }
+    if (phase === 'fight' && !covered && !paused && (scene.done || scene.waiting)) { if (melee.verdict) { phase = 'after'; replaying = null; dressTeams(); sync(); } else step(); }
     if (!closed) scene.draw();
   }
 

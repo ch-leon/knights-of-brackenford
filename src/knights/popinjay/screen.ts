@@ -4,6 +4,7 @@
 // Like the joust's, it never shoots an arrow itself. Each call goes to `onCall`, which shoots it, saves
 // it and hands back the contest at your next turn or its end. Only then does the film play: your arrow,
 // then everybody's until it is you again. So no call can be taken back by reloading.
+import { withReaction } from '../../art/knights/reaction';
 import { HOUSES, type Figure } from '../../art/knights';
 import { el } from '../../ui/dom';
 import { ARCHERY_TUNING as T, feathersLeft, feathersTaken, nextTurn, POPINJAY_TEXT, STAND_INFO, STANDS, WINDS, type Popinjay, type Shot, type Stand, type Turn } from '../archery';
@@ -73,10 +74,13 @@ export function openPopinjay(host: HTMLElement, o: PopinjayScreenOptions): Popin
   let phase: PopinjayPhase = 'call', speed: Speed = o.speed ?? 1, last = performance.now(), raf = 0, closed = false, wantsSize = true, said = '';
 
   // ── Top: six plates in the order they shoot ──────────────────────────────
+  // The stage and the plates share this screen's copy, never the caller's cast.
+  const figures = { ...o.figures };
   const plates = game.archers.map(({ id, name, house }) => {
-    const took = el('span', { class: 'pj-took' }), node = el('li', { class: `pj-plate${id === me ? ' is-mine' : ''}` }, el('span', { class: 'pj-face' }, likeness(o.figures[id]!, house)), el('span', { class: 'pj-who' }, el('b', { text: name }), took));
+    const face = el('span', { class: 'pj-face' }, likeness(figures[id]!, house));
+    const took = el('span', { class: 'pj-took' }), node = el('li', { class: `pj-plate${id === me ? ' is-mine' : ''}` }, face, el('span', { class: 'pj-who' }, el('b', { text: name }), took));
     node.style.setProperty('--cloth', css(HOUSES[house].cloth)); node.style.setProperty('--trim', css(HOUSES[house].trim));
-    return { id, node, took };
+    return { id, node, took, face, house };
   });
   const pace = el('button', { class: 'kn-btn kn-plain kn-icon', attrs: { type: 'button' }, onClick: () => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!; o.onSpeed?.(speed); showPace(); } });
   const showPace = (): void => { pace.textContent = `${speed}×`; pace.setAttribute('aria-label', `Speed ${speed} times. Tap to change.`); };
@@ -88,7 +92,7 @@ export function openPopinjay(host: HTMLElement, o: PopinjayScreenOptions): Popin
 
   const dock = el('footer', { class: 'pj-dock' }), room = el('div', { class: 'pj-room' }), canvas = el('canvas', { attrs: { role: 'img' } }), stage = el('div', { class: 'pj-stage' }, canvas);
   const root = el('main', { class: 'kn pj', attrs: { 'aria-label': 'The Popinjay' } }, stage, top, line, room, dock), style = el('style', { text: POPINJAY_CSS });
-  const scene = new PopinjayScene(canvas, calm, me, o.figures, houses);
+  const scene = new PopinjayScene(canvas, calm, me, figures, houses);
 
   // ── What happens ─────────────────────────────────────────────────────────
   const at = (): Popinjay => ({ ...game, shots: game.shots.slice(0, settled), verdict: settled < game.shots.length ? null : game.verdict });
@@ -150,8 +154,12 @@ export function openPopinjay(host: HTMLElement, o: PopinjayScreenOptions): Popin
     caller.textContent = text;
     leftOn.textContent = feathers(feathersLeft(now)); breeze.textContent = WINDS[wind()]!;
     const placed = phase === 'over' ? game.verdict!.places : null;
-    for (const { id, node, took } of plates) {
+    for (const { id, node, took, face, house } of plates) {
       const n = feathersTaken(now, id), place = placed?.find((p) => p.id === id)?.place;
+      if (place) {
+        figures[id] = withReaction(figures[id]!, place === 1 ? 'victory' : 'defeat');
+        face.replaceChildren(likeness(figures[id]!, house));
+      }
       node.classList.toggle('is-now', id === who); node.classList.toggle('is-winner', place === 1);
       took.textContent = place ? PLACES[place]! : `Took ${n}`;
       if (id === who) node.setAttribute('aria-current', 'true'); else node.removeAttribute('aria-current');

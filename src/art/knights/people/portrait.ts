@@ -1,16 +1,18 @@
-// src/art/knights/people/portrait.ts — a hired knight's portrait: head and shoulders on parchment,
+// src/art/knights/people/portrait.ts — a hired knight's portrait: head and shoulders on navy,
 // the size and framing of the eight on the chibi sheet, painted from the same Look as their sprite.
-import type { PixelBuffer } from '../../pixel';
+import { mix, type PixelBuffer } from '../../pixel';
 import { Brush, type Vec } from '../brush';
 import { drawEmblem } from '../gear';
 import { CREAM, FUR, GOLD, IRON, LEATHER, STEEL, WOOD, livery, type HouseId, type Livery, type Ramp } from '../palette';
 import type { Look } from '../roster';
 import { Easel, EDGE, type Shade } from './easel';
-import { CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, IRIS_TONES, METAL_TONES, SHAVEN, type Face } from './face';
+import { CLOSED, HAIR_TONES, HAIR_UNDER, HANGS, METAL_TONES, SHAVEN, type Face } from './face';
+import { faceShape, type FaceShape } from './faceShape';
+import { eyes, mouth, visor } from './portraitExpressions';
 import { behindHat, frontHat } from './hats';
 import { telltalesOf } from './telltales';
 import { paintTelltales } from './telltalesLarge';
-import { BRUISE, complexion, largeBandage, largeTrimmings } from './temper';
+import { complexion, largeBandage, largeTrimmings } from './temper';
 
 /** The middle of the picture. Portraits look straight out, so most parts come in pairs about it. */
 export const CX = 36;
@@ -18,17 +20,17 @@ export interface Sitter { e: Easel; look: Look; face: Face; skin: Ramp; hair: Ra
 
 /** Lit from the left, falling into shadow on the right and underneath. */
 const lit = (base: number, foot = 99): Shade => (x, y) => base + Math.max(0, CX - x) * 0.025 - Math.max(0, x - CX - 5) * 0.09 - Math.max(0, y - foot) * 0.14;
-const locks = (base: number, wave = 1.1): Shade => (x, y) => base + (CX - x) * 0.05 + Math.sin(x * wave + y * 0.22) * 0.55 - Math.max(0, y - 20) * 0.015;
+const locks = (base: number, wave = 1.1): Shade => (x, y) => base + (CX - x) * 0.032 + Math.sin(x * wave + y * 0.22) * 0.55 - Math.max(0, y - 20) * 0.015;
 /** Mirror a list of (offset from the middle, y) pairs into the right-hand and left-hand shapes. */
 export const both = (v: readonly number[], paint: (pts: number[]) => void, between?: () => void): void => {
   for (const s of [1, -1]) { paint(v.map((n, i) => (i % 2 ? n : CX + n * s))); between?.(); }
 };
 
-function parchment(e: Easel): void {
-  const paper: Ramp = [0x8f7654, 0xb99c74, 0xd6bf9e, 0xe6d3b3, 0xf1e3c8];
-  e.shape(paper, (x, y) => 2.9 - (((x - 36) / 36) ** 2 + ((y - 34) / 36) ** 2) * 0.75 + Math.sin(x * 0.9 + y * 2.3) * Math.sin(y * 0.7 - x * 0.31) * 0.14, [0, 0, 72, 0, 72, 72, 0, 72], false);
-  // The sheet's cards have an inked corner, and the crop keeps the inside of it.
-  both([36, 0, 27, 0, 30, 2.4, 33.4, 2.6, 33.6, 6, 36, 9], (p) => e.shape(paper, 1, p, false)); e.stamp(null);
+/** Match the named portraits. A cool pool of light picks out dark curls and hoods. */
+function backdrop(e: Easel): void {
+  const navy: Ramp = [0x0b1030, 0x101639, 0x192049, 0x28315e, 0x343f70];
+  e.shape(navy, (x, y) => 4 - 4 * (((x - CX) / 36) ** 2 + ((y - 31) / 40) ** 2), [0, 0, 72, 0, 72, 72, 0, 72], false);
+  e.stamp(null);
 }
 
 /** Whatever they fight with, over the right shoulder. */
@@ -137,113 +139,89 @@ function bust(s: Sitter): void {
   if (look.cape) { for (const at of [-1, 1]) { e.ball(GOLD, CX + at * 15, 59, 2.8); e.stamp(); } }
 }
 
-/** Jaw by build: broad, square, narrow or round. Points run from the temple to the chin. */
-const JAWS: Readonly<Record<Look['build'], readonly number[]>> = {
-  heavy: [15, 24, 15.6, 34, 12.8, 44, 6.6, 49.6], balanced: [14.6, 24, 14.8, 34, 11, 43.6, 5.4, 49.4],
-  nimble: [14, 24, 13.8, 33.6, 9.4, 43.4, 4, 49.6], compact: [15, 24, 15.8, 35, 11.8, 44.4, 5.4, 48.2],
+/** From temple to chin. The hat needs the same forehead, but there's room for a
+ * broad jaw, a pointed chin, or a pair of very round cheeks under its brim. */
+const JAWS: Record<FaceShape, readonly number[]> = {
+  round: [16, 24, 17.8, 36, 16.4, 44, 10, 50, 4, 51.6],
+  square: [16, 24, 17, 34, 16, 46, 13, 51, 6, 52],
+  angular: [16, 24, 16, 35, 13.6, 42, 7, 49, 3, 51.6],
+  long: [15, 24, 14.4, 35, 10, 44, 8, 52, 4, 55],
 };
 
-function skull({ e, look, face, skin }: Sitter): void {
-  const jaw = JAWS[look.build], pts = [CX, 11, CX + 9, 13];
+function skull({ e, face, skin }: Sitter): void {
+  const jaw = JAWS[faceShape(face)], pts = [CX, 8, CX + 10, 11];
   for (let i = 0; i < jaw.length; i += 2) pts.push(CX + jaw[i]!, jaw[i + 1]!);
   pts.push(CX, jaw[jaw.length - 1]! + 0.8);
   for (let i = jaw.length - 2; i >= 0; i -= 2) pts.push(CX - jaw[i]!, jaw[i + 1]!);
-  pts.push(CX - 9, 13);
-  for (const s of [1, -1]) { e.ball(skin, CX + s * 15.6, 34, 3.2, 4.6, s > 0 ? -0.5 : 0); e.stamp(); e.dot(skin[1], CX + s * 15.8, 34.6, 1.1, 2); e.stamp(null); }
-  e.shape(skin, lit(2.55, 45), pts); e.stamp();
-  // Warm cheeks, and a shadow down the turned side.
-  for (const s of [1, -1]) e.dot(skin[1], CX + s * 9, 39, 3.6, 2.4);
-  e.glaze(0.28);
-  if (SHAVEN.has(face.hair)) { e.dot(skin[4], CX - 5, 16.5, 5, 2.4); e.glaze(0.7); }
+  pts.push(CX - 10, 11);
+  for (const s of [1, -1]) {
+    const x = CX + s * 17;
+    e.ball(skin, x, 35.6, 4.8, 5.6, s > 0 ? -0.5 : 0); e.stamp(EDGE, 1.4);
+    e.stroke(skin[0], 1.6, x + s * 2.4, 35, x + s, 33.6, x, 34.6, x, 37.4); e.stamp(null);
+  }
+  e.shape(skin, (x, y) => 2.9 - Math.max(0, Math.abs(x - CX + 1.8) - 9) * 0.15 - Math.max(0, y - 46) * 0.16, pts);
+  e.stamp(EDGE, 1.6);
+  for (const side of [-1, 1]) e.dot(mix(skin[2], 0xe44732, 0.6), CX + side * 9.4, 39, 4.3, 2.7);
+  e.glaze(0.58);
+  if (SHAVEN.has(face.hair)) { e.dot(skin[4], CX - 5, 14, 5, 2.4); e.glaze(0.7); }
 }
 
-function features({ e, face, skin, hair, c }: Sitter): void {
-  const dark = 0x23161f, x = 6.9, y = 32.4, kind = face.temper ?? face.expression, brow = face.hairColour === 'white' || face.hairColour === 'grey' ? hair[1] : hair[0];
-  if (face.mark === 'paint') { e.shape(c.cloth, 2.2, [CX - 14.4, 30, CX + 14.4, 30, CX + 14.2, 36, CX - 14.2, 36], false); e.glaze(0.85); }
-  const open = { bright: 2.9, stern: 1.9, fierce: 1.8, sleepy: 1.7, wry: 2.2, bruised: 2.1, smug: 1.6, nervous: 3.5, furious: 2 }[kind];
-  // Sockets.
-  for (const s of [1, -1]) e.dot(skin[1], CX + s * x, y - 1.2, 4.2, 3.4);
-  e.glaze(0.35);
-  for (const s of [1, -1]) {
-    const ex = CX + s * x;
-    if (s > 0 && face.mark === 'patch') continue;
-    if (s < 0 && kind === 'bruised') {
-      // Swollen shut, in three colours.
-      e.dot(0x8a7a2e, ex, y + 0.8, 5.6, 4.8); e.glaze(0.4); e.dot(BRUISE, ex, y + 0.2, 4.7, 4); e.glaze(0.75); e.dot(0x432052, ex + 0.6, y - 0.8, 3.2, 2); e.glaze(0.5);
-      e.stroke(dark, 1.2, ex - 3.6, y + 0.4, ex, y + 1.4, ex + 3.6, y + 0.2); e.stamp(null); continue;
-    }
-    e.dot(0xfaf6ee, ex, y, 3.5, open); e.stamp(skin[0], 0.45);
-    const iy = kind === 'sleepy' || kind === 'smug' ? y + 0.5 : y, small = kind === 'nervous' ? 0.62 : 1;
-    e.dot(IRIS_TONES[face.iris], ex + 0.2, iy, 1.95 * small, Math.min(2.2, open) * small); e.stamp(null); e.dot(dark, ex + 0.2, iy, 0.95 * small, Math.min(1.2, open) * small); e.stamp(null);
-    e.dot(0xffffff, ex - 0.6, iy - 0.8, 0.6); e.stamp(null);
-    // Upper lid.
-    e.stroke(dark, 1.1, ex - 3.7, y - open * 0.35, ex - 1.4, y - open - 0.1, ex + 1.4, y - open - 0.1, ex + 3.7, y - open * 0.35); e.stamp(null);
-    if (kind === 'sleepy') { e.stroke(skin[1], 0.8, ex - 3, y + 2.9, ex, y + 3.6, ex + 3, y + 2.9); e.stamp(null); }
+function nose({ e, skin, face }: Sitter): void {
+  switch (faceShape(face)) {
+    case 'round':
+      e.dot(skin[1], CX + 0.5, 38.4, 1.8, 1.4);
+      e.stroke(skin[0], 1.1, CX, 39.6, CX + 2, 38.6); break;
+    case 'angular':
+      e.shape(skin, 2.4, [CX, 33, CX + 4.5, 40.4, CX - 2, 39], false);
+      e.stroke(skin[0], 1.2, CX + 1, 34, CX + 4.5, 40.4, CX - 1.6, 39.2); break;
+    case 'square':
+      e.ball(skin, CX, 38, 3.8, 2.6);
+      e.stroke(skin[0], 1.5, CX - 3, 39.4, CX - 1.8, 40, CX + 2.1, 40, CX + 3.2, 39); break;
+    case 'long':
+      e.ball(skin, CX + 0.8, 38.4, 4.2, 3.2);
+      e.stroke(skin[0], 1.5, CX - 3, 39.8, CX - 1, 41.4, CX + 2.4, 41.6, CX + 4.6, 40);
+      e.stamp(null); e.dot(0xdf4c32, CX + 0.8, 38.4, 4.2, 3.2); e.glaze(0.31); break;
   }
-  const [inner, outer, thick] = ({ bright: [-5.6, -5.4, 1.5], stern: [-3.4, -4.2, 2], fierce: [-2.6, -5.4, 2.3], sleepy: [-5, -3.8, 1.5], wry: [-4, -4.4, 1.6], bruised: [-5.6, -4, 1.8], smug: [-3.8, -4.4, 1.8], nervous: [-7.4, -4.4, 1.6], furious: [-1.8, -6.4, 2.9] } as const)[kind];
-  for (const s of [1, -1]) {
-    if (s > 0 && face.mark === 'patch') continue;
-    const up = kind === 'wry' && s > 0 ? -2.2 : kind === 'smug' && s > 0 ? -3 : 0;
-    e.stroke(brow, thick, CX + s * 3, y + inner + up, CX + s * 7, y + (kind === 'nervous' || kind === 'furious' ? (inner + outer) / 2 : Math.min(inner, outer) - 0.7) + up, CX + s * 11, y + outer + 0.4 + up);
+  e.dot(skin[4], CX - 0.3, 37.3, 1.1, 0.8); e.stamp(null);
+}
+
+function features(s: Sitter): void {
+  const { e, face, skin, c } = s, x = 7.4, y = 33;
+  if (face.mark === 'paint') {
+    e.shape(c.cloth, 2.2, [CX - 14.4, 29, CX + 14.4, 29, CX + 14.2, 37, CX - 14.2, 37], false); e.glaze(0.85);
   }
-  e.stamp(null);
-  if (kind === 'fierce' || kind === 'stern' || kind === 'furious') { e.stroke(skin[1], 0.8, CX - 1.2, 28, CX - 0.8, 30.4); e.stroke(skin[1], 0.8, CX + 1.2, 28, CX + 0.8, 30.4); e.stamp(null); }
-  // Nose: lit bridge, shadowed side, nostrils.
-  e.stroke(skin[1], 1.2, CX + 1.6, 33, CX + 2.2, 37, CX + 3.4, 39.4); e.glaze(0.75);
-  e.stroke(skin[3], 1.5, CX - 0.4, 32, CX - 0.4, 38.6); e.glaze(0.8);
-  e.stroke(skin[0], 0.9, CX - 3, 39.8, CX - 1, 40.8, CX + 1.4, 40.8, CX + 3.2, 39.8); e.glaze(0.8);
-  if (face.mark === 'freckles') { for (const [fx, fy] of [[-10, 37], [-8, 39], [-6, 37.4], [-11, 40], [6, 37.4], [8, 39], [10, 37], [11, 40], [-2, 36], [2.6, 36.2]]) e.dot(skin[1], CX + fx, fy, 0.7); e.glaze(0.9); }
+  if (face.mark === 'freckles') { for (const [fx, fy] of [[-11, 38], [-9, 40.6], [-6, 38.6], [-12, 41], [6, 38.6], [8, 41], [10, 38], [11, 40]]) e.dot(mix(skin[0], skin[1], 0.42), CX + fx, fy, 0.95); e.glaze(0.9); }
+  eyes(s); nose(s);
   if (face.mark === 'scar') { e.stroke(skin[0], 1.8, CX + 11, 26, CX + 8, 34, CX + 9.6, 42); e.glaze(0.5); e.stroke(skin[4], 1, CX + 10.6, 26, CX + 7.6, 34, CX + 9.2, 42); e.stamp(null); }
-  if (face.mark === 'plaster') { e.limb(CREAM, [CX - 11.5, 36.6], [CX - 5.5, 39.4], 1.9); e.stamp(skin[0], 0.5); e.dot(CREAM[1], CX - 8.5, 38, 1.1); e.stamp(null); }
+  if (face.mark === 'plaster') { e.limb(CREAM, [CX - 11.5, 37.8], [CX - 5.5, 40.6], 1.9); e.stamp(skin[0], 0.5); e.dot(CREAM[1], CX - 8.5, 39.2, 1.1); e.stamp(null); }
   if (face.lined) {
     e.stroke(skin[1], 0.8, CX - 7, 22.4, CX, 21.4, CX + 7, 22.4); e.stroke(skin[1], 0.8, CX - 5, 25, CX, 24.2, CX + 5, 25);
-    for (const s of [1, -1]) { e.stroke(skin[1], 0.9, CX + s * 4.4, 40, CX + s * 7, 44.5); e.stroke(skin[1], 0.7, CX + s * 4, 36.2, CX + s * 7.4, 37, CX + s * 10, 36); }
+    for (const side of [-1, 1]) e.stroke(skin[0], 1, CX + side * 4, 39, CX + side * 7.6, 42, CX + side * 8, 46);
     e.glaze(0.85);
   }
   if (face.mark === 'patch') {
     e.stroke(IRON[0], 1.4, CX - 14, 22, CX + 4, 28.6, CX + 15, 34); e.stamp(null);
-    e.shape(IRON, (px, py) => 1.6 - (px - CX - x) * 0.12 - (py - y) * 0.1, [CX + x - 5, y - 4, CX + x + 5, y - 3.4, CX + x + 4.4, y + 2.4, CX + x, y + 5, CX + x - 4.4, y + 2.4]); e.stamp();
+    e.shape(IRON, (px, py) => 1.6 - (px - CX - x) * 0.12 - (py - y) * 0.1, [CX + x - 5.6, y - 4.8, CX + x + 5, y - 3.4, CX + x + 4.4, y + 2.4, CX + x, y + 5, CX + x - 4.4, y + 2.4]); e.stamp();
   }
 }
 
-function mouthAndBeard({ e, face, skin, hair }: Sitter): void {
-  const lip = 0x7c3438, my = 44.6;
-  const mouth = (): void => {
-    switch (face.temper ?? face.expression) {
-      case 'smug':
-        e.shape(CREAM, 3.2, [CX - 3, my + 1, CX + 2, my + 0.4, CX + 7.4, my - 3, CX + 5.4, my + 1.2, CX + 1, my + 2.6]); e.stamp(lip, 0.8);
-        e.stroke(skin[0], 0.9, CX + 8.4, my - 5, CX + 9.4, my - 2.6); e.glaze(0.8); return;
-      case 'nervous': e.stroke(lip, 1.2, CX - 5, my + 1.2, CX - 3, my - 0.4, CX - 1, my + 1.2, CX + 1, my - 0.4, CX + 3, my + 1.2, CX + 5, my - 0.4); e.stamp(null); return;
-      case 'furious':
-        e.shape(CREAM, 3, [CX - 6, my + 0.6, CX - 4, my - 1.8, CX + 4, my - 1.8, CX + 6, my + 0.6, CX + 5.4, my + 2.8, CX - 5.4, my + 2.8], false); e.stamp(0x4a1620, 1);
-        for (const x of [-3, 0, 3]) e.stroke(CREAM[0], 0.6, CX + x, my - 1.6, CX + x, my + 2.6); e.stroke(0x4a1620, 0.7, CX - 5.4, my + 0.5, CX + 5.4, my + 0.5); e.stamp(null); return;
-      case 'bruised': e.stroke(lip, 1.3, CX - 4.6, my + 1.6, CX - 1.4, my, CX + 2, my + 0.8, CX + 4.8, my + 0.4); e.stamp(null); e.dot(0xb8323a, CX + 4.6, my + 0.8, 1, 1.3); e.stamp(null); return;
-      case 'bright':
-        e.shape([0x5a1e28, 0x5a1e28, 0x5a1e28, 0x5a1e28, 0x5a1e28], 2, [CX - 5.4, my - 1, CX, my - 0.3, CX + 5.4, my - 1, CX + 3.4, my + 2, CX, my + 3, CX - 3.4, my + 2]); e.stamp(skin[0], 0.5);
-        e.shape(CREAM, 3.4, [CX - 4.4, my - 0.5, CX, my + 0.1, CX + 4.4, my - 0.5, CX + 3, my + 1.1, CX - 3, my + 1.1]); e.stamp(null); return;
-      case 'wry': e.stroke(lip, 1.2, CX - 4, my + 0.7, CX, my + 0.9, CX + 3.4, my, CX + 5.6, my - 1.8); e.stamp(null); return;
-      case 'fierce': e.shape(CREAM, 2.8, [CX - 4.6, my - 1, CX + 4.6, my - 1, CX + 5, my + 1.6, CX - 5, my + 1.6], false); e.stamp(skin[0], 0.9); e.stroke(CREAM[1], 0.5, CX - 1.8, my - 1, CX - 1.8, my + 1.4); e.stroke(CREAM[1], 0.5, CX + 1.8, my - 1, CX + 1.8, my + 1.4); e.stamp(null); return;
-      case 'sleepy': e.stroke(lip, 1.1, CX - 3.4, my + 0.2, CX + 3.4, my + 0.4); e.stamp(null); return;
-      default: e.stroke(lip, 1.2, CX - 4.6, my + 0.9, CX - 2, my, CX + 2, my, CX + 4.6, my + 0.9); e.stamp(null);
-    }
-  };
-  const under = (): void => { e.stroke(skin[1], 1, CX - 2, my + 3.6, CX + 2, my + 3.6); e.glaze(0.6); };
+function facialHair({ e, face, hair }: Sitter): void {
   const tash = (drop: number, fat: number): void => { for (const s of [1, -1]) { e.limb(hair, [CX + s * 1.2, 42], [CX + s * 5, 43], fat, fat * 0.9); e.limb(hair, [CX + s * 5, 43], [CX + s * 8.4, 43 + drop], fat * 0.9, 0.5); } e.stamp(hair[0], 0.6); };
   /** Ear to ear, coming to a hem of points. */
   const beard = (...hem: number[]): void => {
     e.shape(hair, locks(2.2, 1.4), [CX - 15.4, 32, CX - 12.6, 38, CX - 7.4, 41.6, CX, 41, CX + 7.4, 41.6, CX + 12.6, 38, CX + 15.4, 32, CX + 15, 41, ...hem, CX - 15, 41]); e.stamp(hair[0], 1);
   };
   switch (face.beard) {
-    case 'none': mouth(); if (face.temper || face.expression !== 'bright') under(); return;
+    case 'none': return;
     case 'stubble':
-      e.shape(hair, 1, [CX - 14.6, 35, CX - 10, 40.6, CX, 41, CX + 10, 40.6, CX + 14.6, 35, CX + 12, 44, CX + 5, 50, CX - 5, 50, CX - 12, 44]); e.glaze(0.3); mouth(); return;
-    case 'moustache': mouth(); under(); tash(3.4, 2.1); return;
-    case 'goatee': e.shape(hair, locks(2.2), [CX - 5, 47, CX + 5, 47, CX + 4, 52.4, CX, 56, CX - 4, 52.4]); e.stamp(hair[0], 1); mouth(); tash(2.4, 1.4); return;
-    case 'full': beard(CX + 11, 50, CX + 5, 55, CX, 56.4, CX - 5, 55, CX - 11, 50); mouth(); tash(2.4, 1.9); return;
-    case 'long': beard(CX + 12, 50, CX + 9, 58, CX + 4.4, 66, CX, 70, CX - 4.4, 66, CX - 9, 58, CX - 12, 50); for (const x of [-6, -2, 2.6, 6]) e.stroke(hair[1], 0.8, CX + x, 50, CX + x * 0.5, 63); e.glaze(0.7); mouth(); tash(4, 2.1); return;
+      e.shape(hair, 1, [CX - 14.6, 35, CX - 10, 40.6, CX, 41, CX + 10, 40.6, CX + 14.6, 35, CX + 12, 44, CX + 5, 50, CX - 5, 50, CX - 12, 44]); e.glaze(0.3); return;
+    case 'moustache': tash(3.4, 2.1); return;
+    case 'goatee': e.shape(hair, locks(2.2), [CX - 5, 47, CX + 5, 47, CX + 4, 52.4, CX, 56, CX - 4, 52.4]); e.stamp(hair[0], 1); tash(2.4, 1.4); return;
+    case 'full': beard(CX + 11, 50, CX + 5, 55, CX, 56.4, CX - 5, 55, CX - 11, 50); tash(2.4, 1.9); return;
+    case 'long': beard(CX + 12, 50, CX + 9, 58, CX + 4.4, 66, CX, 70, CX - 4.4, 66, CX - 9, 58, CX - 12, 50); for (const x of [-6, -2, 2.6, 6]) e.stroke(hair[1], 0.8, CX + x, 50, CX + x * 0.5, 63); e.glaze(0.7); tash(4, 2.1); return;
     case 'forked':
       beard(CX + 12, 49, CX + 10, 58, CX + 6.6, 65, CX + 2.4, 58, CX, 53.4, CX - 2.4, 58, CX - 6.6, 65, CX - 10, 58, CX - 12, 49);
-      for (const s of [1, -1]) { e.limb(GOLD, [CX + s * 6.6 - 3, 58.6], [CX + s * 6.6 + 3, 58.6], 1.2); e.stamp(hair[0], 0.6); } mouth(); tash(3, 2);
+      for (const s of [1, -1]) { e.limb(GOLD, [CX + s * 6.6 - 3, 58.6], [CX + s * 6.6 + 3, 58.6], 1.2); e.stamp(hair[0], 0.6); } tash(3, 2);
   }
 }
 
@@ -252,7 +230,11 @@ function topHair({ e, face, hair }: Sitter): void {
   const mop = (sides: number, ...line: number[]): void => {
     e.shape(hair, locks(2.3), [CX - 16.4, sides, CX - 18, 24, CX - 14.6, 13, CX - 7, 7.6, CX + 1, 6.4, CX + 9, 8.4, CX + 15.4, 14, CX + 18, 24, CX + 16.4, sides, ...line]); e.stamp(hair[0], 1);
   };
-  const shine = (): void => { e.stroke(hair[4], 1.4, CX - 12, 15, CX - 7, 11, CX - 1, 9.6); e.glaze(0.55); };
+  const shine = (): void => {
+    e.stroke(hair[4], 1.4, CX - 12, 15, CX - 7, 11, CX - 1, 9.6);
+    e.stroke(hair[3], 1.1, CX + 12, 12, CX + 15, 16, CX + 16, 21);
+    e.glaze(0.55);
+  };
   switch (face.hair) {
     case 'bald': return;
     case 'tonsure':
@@ -284,7 +266,7 @@ export function portraitArt(look: Look & { face: Face }, house: HouseId, traits:
   const { face } = look, e = new Easel();
   const s: Sitter = { e, look, face, skin: complexion(face), hair: HAIR_TONES[face.hairColour], metal: METAL_TONES[look.metal], c: livery(house) };
   const shows = HAIR_UNDER[face.headgear];
-  parchment(e); prop(s);
+  backdrop(e); prop(s);
   if (shows !== 'none') backHair(s);
   bust(s);
   behindHat(s);
@@ -292,8 +274,10 @@ export function portraitArt(look: Look & { face: Face }, house: HouseId, traits:
     if (face.hair === 'braids' && shows !== 'none') plaits(s);
     skull(s); features(s);
     if (shows === 'all' || (shows === 'below' && (HANGS.has(face.hair) || face.hair === 'braids'))) topHair(s);
-    mouthAndBeard(s); largeBandage(e, face, 'brow');
+    facialHair(s); mouth(s); largeBandage(e, face, 'brow');
   }
-  frontHat(s); largeTrimmings(e, face, s.c); paintTelltales(e, telltalesOf({ traits }), face);
+  frontHat(s); largeTrimmings(e, face, s.c);
+  if (CLOSED.has(face.headgear) && look.reaction) visor(e, look.reaction);
+  paintTelltales(e, telltalesOf({ traits }), face);
   return e.finish();
 }

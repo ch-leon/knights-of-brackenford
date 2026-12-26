@@ -6,6 +6,7 @@ import { drawHorse, seatAt } from './horse';
 import type { HouseId } from './palette';
 import { poseAt, type Pose } from './pose';
 import { isKnightId, type Figure, type KnightId } from './roster';
+import { withReaction } from './reaction';
 import { SIZES, type Mode } from './sprite';
 
 export const GESTURES = ['prepare', 'victory', 'defeat'] as const;
@@ -96,13 +97,15 @@ export function gesturePose(id: string, who: Figure, moment: Gesture, frame: num
     }
   }
   if (name === 'aldous' && moment === 'victory' && frame < 3) p.nod += [0, 11, 7][frame]!;
-  p.blink = frame === 1 || (moment === 'defeat' && frame === PEAK);
+  // Reduced motion holds PEAK. Let the eyes tell the result there.
+  p.blink = frame === 1;
   p.shout = moment === 'victory' && (name === 'bram' || name === 'pip') && t > 0.75;
   return p;
 }
 
 export function gestureFrame(id: string, who: Figure, house: HouseId, mode: Mode, moment: Gesture, frame: number) {
-  return unarmedFrame(who, house, mode, gesturePose(id, who, moment, frame, mode === 'mounted'));
+  const actor = withReaction(who, moment === 'prepare' ? undefined : moment);
+  return unarmedFrame(actor, house, mode, gesturePose(id, who, moment, frame, mode === 'mounted'));
 }
 
 /** Both hands are free for a salute or a practice stance. */

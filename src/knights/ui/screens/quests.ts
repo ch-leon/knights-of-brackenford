@@ -3,13 +3,14 @@
 import { postcardAlt, sceneFor, type Ending } from '../../../art/knights/quests';
 import { showPostcard } from '../showPostcard';
 import { el, hintScroll } from '../../../ui/dom';
-import { alreadyHas, asSeen, candidates, homeThisWeek, legsIn, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
+import { alreadyHas, candidates, homeThisWeek, legsIn, mail, mostFor, outing, QUESTING, questOffer, questWords, reply, sendParty, whyNotSend, wouldBreak, type Desk, type Game, type Homecoming, type Mail, type OpenScreen, type Outing } from '../../game';
 import { bondReasons, bondText } from '../../bonds';
 import { theFind, type Thing } from '../../armoury';
 import { knightIn, turnOf, whereabouts, type HouseKnight } from '../../house';
 import { afterBaths, type Keep } from '../../keep';
 import { KIND_NAMES, nameList, partNumber, payFor, questDef, rewardFor, SOURCE_NAMES, type Expedition, type Fit, type Offer, type QuestId, type RewardItem, type RoadAnswer } from '../../quests';
 import { questPostcard } from '../../postcard';
+import { questFigures } from '../../postcard/moments';
 import { crowns, face } from '../faces';
 import { button, screen, toned } from '../parts';
 import { percent, plural } from '../words';
@@ -89,8 +90,7 @@ export function open(desk: Desk<Game>, about?: string): OpenScreen {
   // Keep just the current card across redraws. A different party must get a fresh picture.
   function postcard(game: Game, id: QuestId, ending: Ending, who: readonly { id: string; name: string }[]): HTMLElement {
     const scene = sceneFor({ id, kind: questDef(id).kind });
-    const there = who.map((k) => knightIn(game.house, k.id)).filter((k): k is HouseKnight => k !== undefined);
-    const card = { scene, ending, house: game.house.colours, who: there.map((k) => asSeen(game, k)) };
+    const card = { scene, ending, house: game.house.colours, who: questFigures(game, who, ending) };
     // Someone who has left is still named in the caption.
     const alt = postcardAlt(scene, ending, nameList(who.map((k) => k.name)));
     const key = JSON.stringify([card, alt]);

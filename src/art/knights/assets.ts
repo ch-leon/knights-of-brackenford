@@ -1,13 +1,13 @@
 // src/art/knights/assets.ts — the pictures imported from the standalone prototype.
 //
 // Each is cut from docs/knights/chibi-order-sheet.jpg by tools/slice.mjs (see README.md). They are
-// the reference the drawn knights are held to, and they supply portraits and icons. Vite turns
+// the reference the drawn knights are held to. The original portraits remain in the imported lab. Vite turns
 // each one into a URL; nothing is fetched until something shows it.
 import { GEAR_IDS, KNIGHT_IDS, STAT_IDS, type GearId, type KnightId, type StatId } from './roster';
 
 const FILES = import.meta.glob<string>('./assets/**/*.png', { eager: true, query: '?url', import: 'default' });
 
-export type AssetGroup = 'standing' | 'portraits' | 'actions' | 'icons' | 'estate' | 'scenery';
+export type AssetGroup = 'standing' | 'portraits' | 'expressions' | 'actions' | 'icons' | 'estate' | 'scenery';
 export interface Asset { group: AssetGroup; name: string; url: string }
 
 export const ASSETS: readonly Asset[] = Object.entries(FILES).map(([path, url]) => {
@@ -27,7 +27,10 @@ export function assetUrl(group: AssetGroup, name: string): string {
 const urls = <T extends string>(ids: readonly T[], group: AssetGroup, prefix = ''): Readonly<Record<T, string>> =>
   Object.fromEntries(ids.map((id) => [id, assetUrl(group, prefix + id)])) as Record<T, string>;
 
-export const PORTRAITS: Readonly<Record<KnightId, string>> = urls(KNIGHT_IDS, 'portraits');
+/** The named cast at rest and after a revealed result. Keep the lab's original sheet intact. */
+const portraits = (moment: 'ready' | 'victory' | 'defeat') => urls(KNIGHT_IDS, 'expressions', moment + '-');
+export const PORTRAITS = portraits('ready');
+export const RESULT_PORTRAITS = { victory: portraits('victory'), defeat: portraits('defeat') } as const;
 export const STANDING: Readonly<Record<KnightId, string>> = urls(KNIGHT_IDS, 'standing');
 export const STAT_ICONS: Readonly<Record<StatId, string>> = urls(STAT_IDS, 'icons', 'stat-');
 export const GEAR_ICONS: Readonly<Record<GearId, string>> = urls(GEAR_IDS, 'icons', 'gear-');

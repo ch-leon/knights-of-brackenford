@@ -3,7 +3,7 @@
 //
 // Origin is the middle of the skull, as in ../heads.ts.
 import type { Brush, ToneAt } from '../brush';
-import { BONE, BROWN, FLAME, GREY_HAIR, WHITE_HAIR, type Mood } from '../heads';
+import { BONE, BROWN, capFeather, GREY_HAIR, WHITE_HAIR, type Mood } from '../heads';
 import { CREAM, GOLD, IRON, SILVER, SKIN, STEEL, TAN, type Livery, type Ramp } from '../palette';
 import type { Head } from '../roster';
 
@@ -37,7 +37,7 @@ const BACKS: Readonly<Record<Head, DrawHead>> = {
     cheek(b, SKIN);
     b.ball(BROWN, 1.5, 2, 11.8, 11); b.stamp();
     for (const [x, y] of [[-4, 8], [1, 9], [6, 8]] as const) b.line(BROWN[3], x, y - 5, x, y); b.stamp(null);
-    b.limb(FLAME, [6, -9], [14, -17 - m.sway], 1.4, 2.2); b.stamp();
+    capFeather(b, -m.sway, -1);
     b.ball(c.cloth, 1, -7.5, 12, 7, 8); b.limb(c.cloth, [-12, -5], [12, -3], 2.4, 2.4); b.stamp();
     b.line(c.trim[2], -12, -4, 0, -2.5, 12, -2); b.line(c.cloth[1], -9, -8, 2, -7, 11, -6); b.stamp(null);
   },

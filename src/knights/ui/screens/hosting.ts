@@ -1,4 +1,5 @@
 // src/knights/ui/screens/hosting.ts — your own tourney: planning it, waiting for it, holding it, and counting up afterwards.
+import { withReaction } from '../../../art/knights/reaction';
 import { livery } from '../../../art/knights/palette';
 import { showgroundArt } from '../../../art/knights/village';
 import { el } from '../../../ui/dom';
@@ -127,7 +128,7 @@ export function open(desk: Desk<Game>): OpenScreen {
     node.replaceChildren(screen({
       title: h.title, back, status: [stars(h.stars)],
       body: [el('div', { class: 'ht' }, el('div', { class: 'ht-side' }, picture(game, h.crowd, h.mishap ? 'none' : h.extra),
-        el('div', { class: 'kh-who' }, face(c, c.house, 56), el('div', {}, el('h3', { text: `${c.name} won it` }), el('p', { class: 'kn-soft', text: c.mine ? 'One of yours. You looked very surprised.' : 'And told everyone on the way home how generous you are.' })))),
+        el('div', { class: 'kh-who' }, face(withReaction(c, 'victory'), c.house, 56), el('div', {}, el('h3', { text: `${c.name} won it` }), el('p', { class: 'kn-soft', text: c.mine ? 'One of yours. You looked very surprised.' : 'And told everyone on the way home how generous you are.' })))),
       el('div', { class: 'ht-count' }, el('h2', { text: VERDICTS[h.stars - 1]! }), h.mishap ? toned('bad', extra.badly) : el('p', { text: extra.well }), ...atTheFront(game),
         sums(['Came through the gate', String(h.crowd)], ['Gate money', crowns(h.gateMoney)], ...(h.stall ? [['Pies', crowns(h.stall)] as const] : []), ...(h.won ? [['Won by your own knight', crowns(h.won)] as const] : []),
           ...(h.damage ? [['Damage', change(-h.damage, 'crowns')] as const] : []), ['What it cost you', crowns(h.cost)], ['All told', change(net, 'crowns')], ['For holding it', change(h.renown, 'renown')]),

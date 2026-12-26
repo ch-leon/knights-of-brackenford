@@ -1,5 +1,5 @@
 // src/knights/joust/hud.ts — the scoreboard: a plate for each rider, pips, and the pass badge.
-import { crestArt, HOUSES, KNIGHT_IDS, KNIGHTS, telltalesOf, telltalesOver, portraitArt, PORTRAITS, type Figure, type HouseId } from '../../art/knights';
+import { crestArt, HOUSES, KNIGHT_IDS, KNIGHTS, telltalesOf, telltalesOver, portraitArt, PORTRAITS, RESULT_PORTRAITS, type Figure, type HouseId } from '../../art/knights';
 import { JOUST_TUNING, other, type JoustMatch, type Outcome, type Side } from '../../match/joust';
 import { el } from '../../ui/dom';
 import { isStranger } from '../tourney';
@@ -17,11 +17,12 @@ export function tap(label: Node | string, onClick: () => void, o: { class?: stri
   return el('button', { ...o, attrs: { type: 'button', ...o.attrs }, onClick }, label);
 }
 
-/** Their portrait. A hired knight's is painted from their look; the eight named ones have a picture each, known by their helmet. */
+/** A borrowed hat or a generated face takes the painted path. Otherwise the helm identifies a named knight. */
 export function likeness(who: Figure, house: HouseId): HTMLElement {
   const { look, traits } = who;
   if (look.face) return toCanvas(portraitArt({ ...look, face: look.face }, house, traits));
-  const src = PORTRAITS[KNIGHT_IDS.find((id) => KNIGHTS[id].look.head === look.head)!], shown = telltalesOf(who);
+  const pictures = look.reaction ? RESULT_PORTRAITS[look.reaction] : PORTRAITS;
+  const src = pictures[KNIGHT_IDS.find((id) => KNIGHTS[id].look.head === look.head)!], shown = telltalesOf(who);
   if (shown.length) {
     // The picture goes behind, so it is still one element that can be fitted and copied like the rest.
     const over = toCanvas(telltalesOver(shown));

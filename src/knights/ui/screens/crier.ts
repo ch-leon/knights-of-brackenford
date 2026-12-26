@@ -1,9 +1,10 @@
 // src/knights/ui/screens/crier.ts — the week's paper, what was said about it at supper, and the week's books.
 import { el } from '../../../ui/dom';
 import type { Story } from '../../crier';
-import { atCourt, atSupper, homeThisWeek, latest, mail, asSeen, type Desk, type Game, type OpenScreen } from '../../game';
+import { atCourt, atSupper, homeThisWeek, latest, mail, type Desk, type Game, type OpenScreen } from '../../game';
 import { answerName, knightIn, nameOffers, wageBill, WAGES, type Line } from '../../house';
 import { crierPostcard } from '../../postcard';
+import { storyFigure } from '../../postcard/moments';
 import { crowns, face } from '../faces';
 import { button, change, screen, toned } from '../parts';
 import { plural } from '../words';
@@ -27,8 +28,8 @@ export function open(desk: Desk<Game>): OpenScreen {
   const start = desk.game(), paper = latest(start), { house } = start;
   if (!paper) throw new Error('No paper has been printed yet');
   const story = (s: Story, lead = false): HTMLElement => {
-    const k = s.knightId ? knightIn(house, s.knightId) : undefined;
-    return el('article', { class: lead ? 'kh-lead' : 'kh-story' }, ...(k ? [face(asSeen(start, k), house.colours, lead ? 84 : 44)] : []), el('div', {}, el(lead ? 'h2' : 'h3', { text: s.headline }), el('p', { text: s.under }), ...(s.report ? [el('p', { class: 'kn-soft', text: s.report })] : [])));
+    const k = storyFigure(start, s);
+    return el('article', { class: lead ? 'kh-lead' : 'kh-story' }, ...(k ? [face(k, house.colours, lead ? 84 : 44)] : []), el('div', {}, el(lead ? 'h2' : 'h3', { text: s.headline }), el('p', { text: s.under }), ...(s.report ? [el('p', { class: 'kn-soft', text: s.report })] : [])));
   };
   const names = el('div', { class: 'kh-names' });
   const askNames = (): void => {

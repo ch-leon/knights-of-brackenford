@@ -42,6 +42,8 @@ export interface Look {
   head: Head;
   /** A hired knight's own head, drawn instead of `head`. `head` then only picks the clothes under it. */
   face?: Face;
+  /** A view-only expression after a result is revealed. Never stored on the knight. */
+  reaction?: 'victory' | 'defeat';
   /** Theirs stays on through any fall, because nobody is to see who it is. */
   keepsHat?: true;
   metal: Metal;
