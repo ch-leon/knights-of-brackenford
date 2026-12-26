@@ -56,3 +56,29 @@ export function flight({ act, fell, lead, strain, won, cue }: Pose, now: number,
     up: (14 + lead * 10 + (still ? 0 : Math.sin(now / 420) * 2)) * (1 - down),
   };
 }
+
+/** Nobody in the audience knows whether it worked until the score lands. */
+export function reading({ act, cue }: Pose, still: boolean) {
+  const landed = act && act.at >= lands;
+  const beat = !act ? 0 : still ? 2 : Math.min(3, Math.floor(4 * act.at / lands));
+  const response = landed ? cue : null;
+  return { beat, response, flub: !!landed && act.mishap };
+}
+
+/** Target positions in the archer's lane. Hat count follows the line, not the score multiplier. */
+export function shot({ act, cue, scored, last, fell }: Pose, still: boolean) {
+  const move = act?.move ?? last, back = move === 'bold', far = move === 'solid';
+  const x = back ? 22 : far ? 25 : 21, y = back ? -46 : far ? -53 : -41;
+  const landed = act ? act.at >= lands : !!last;
+  const hit = act ? landed && !act.mishap : scored;
+  const t = act?.at ?? 0;
+  return {
+    x, y, back, far, hit, count: back ? 3 : cue === 'pair' ? 2 : 1,
+    draw: !act || landed ? 0 : still ? 3 : Math.round(3 * part(t, 0, 0.2)),
+    flight: !act ? 0 : still ? Number(landed) : Math.floor(5 * part(t, 0.27, lands)) / 5,
+    fly: !hit || !act ? 0 : still ? 0.55 : part(t, lands, 0.94),
+    // Misses pass clear, except the saved turnip and fence strikes.
+    aimY: (act?.mishap ?? fell) ? cue === 'root' ? y + 6 : cue === 'fence' ? -20 : -70 : y - 2,
+    response: landed ? cue : null,
+  };
+}
