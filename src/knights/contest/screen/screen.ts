@@ -11,7 +11,7 @@ import { contestOver, omenAt, prospect, ranking } from '../contest';
 import { CONTESTS } from '../content';
 import { CONTEST_NUMBERS } from '../tuning';
 import { MOVES, type Contest, type Move, type Standing } from '../types';
-import { beatAt, filmOf, follows, shownAt, type Film } from './film';
+import { beatAt, FILM, filmOf, follows, shownAt, type Film } from './film';
 import { ContestStage, type Pose } from './stage';
 import { CONTEST_CSS } from './style';
 
@@ -165,10 +165,13 @@ export function openContest(host: HTMLElement, o: ContestScreenOptions): Contest
 
   function pose(i: number): Pose {
     const r = riders[i]!, now = shown(r.id), beat = phase === 'play' ? beatAt(film!, time) : null, mine = beat?.turn.id === r.id;
-    const best = Math.max(1, ...riders.map((x) => shown(x.id).score)), latest = film && now.gained !== null ? contest.rounds[(beat ?? film.beats[film.beats.length - 1]!).round]!.turns.find((t) => t.id === r.id) : undefined;
+    const best = Math.max(1, ...riders.map((x) => shown(x.id).score));
+    const round = beat?.round ?? contest.rounds.length - 1;
+    const latest = now.gained !== null ? film?.beats.find((b) => b.round === round && b.turn.id === r.id) : undefined;
     return {
-      out: now.out, fell: latest?.mishap ?? false, scored: latest ? !latest.mishap : false, lead: now.score / best, won: over() && ranking(contest)[0]!.id === r.id,
-      act: mine ? { move: beat.turn.move, mishap: beat.turn.mishap, at: (time - beat.from) / (beat.to - beat.from) } : null,
+      strain: now.strain, cue: mine ? beat.cue : latest?.cue ?? null,
+      out: now.out, fell: latest?.turn.mishap ?? false, scored: latest ? !latest.turn.mishap : false, lead: now.score / best, won: over() && ranking(contest)[0]!.id === r.id,
+      act: mine ? { move: beat.turn.move, mishap: beat.turn.mishap, at: time === beat.lands ? FILM.lands : (time - beat.from) / (beat.to - beat.from) } : null,
     };
   }
 
