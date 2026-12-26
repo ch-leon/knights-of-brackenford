@@ -81,7 +81,7 @@ function crown(b: Brush, c: Livery): void {
 const HEADS: Readonly<Record<Head, DrawHead>> = {
   // Torra: a full helm with a crossed eye slit and a big house plume.
   bascinet(b, c, m) {
-    plume(b, c.cloth, -3, -11, m.sway, 1.05);
+    plume(b, c.cloth, -3, -11, m.sway * 1.4, 1.35);
     b.ball(STEEL, 0, 0, 12.6, 13);
     b.poly(STEEL, 2, -7, 7, 9, 8, 7, 13, -5, 12.5);
     b.stamp();
@@ -91,7 +91,10 @@ const HEADS: Readonly<Record<Head, DrawHead>> = {
     b.poly(IRON, 0, 1, -2, 13, -2, 13, 1, 1, 1);
     b.poly(IRON, 0, 6, 1, 8, 1, 8, 9, 6, 9);
     for (const [x, y] of [[3, 4], [3, 6], [11, 4], [11, 6]]) b.dot(IRON[0], x, y);
-    b.line(STEEL[4], 1, -4, 9, -4);
+    b.line(GOLD[1], 0, -3, 12, -3);
+    b.line(GOLD[3], 0, -4, 11, -4);
+    b.line(GOLD[2], 5, -5, 5, 9); b.line(GOLD[3], 8, -5, 8, 9);
+    b.line(STEEL[4], 1, -5, 5, -5);
     b.line(GOLD[2], -1, -5, -1, 8); b.line(GOLD[3], -10, -7, -4, -11.5, 3, -12);
     b.dot(GOLD[4], -1, -4);
     b.stamp(null);

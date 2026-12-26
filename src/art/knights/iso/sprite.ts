@@ -1,13 +1,13 @@
 // src/art/knights/iso/sprite.ts — one finished isometric frame: a mounted knight, a loose horse, or a
 // knight coming off one. Pure, like ../sprite.ts, and driven by the same clips and poses.
-import { PixelBuffer } from '../../pixel';
+import { mix, PixelBuffer } from '../../pixel';
 import { FRAMES, drawKnight } from '../body';
 import { Brush } from '../brush';
 import { wrapFrame, type Fidget, type Nerves, type State } from '../clips';
 import { drawNerves, drawSparkles, drawTurf } from '../effects';
 import { DAZED, FALL_FRAMES, fallPose } from '../fall';
 import { dressed, type Pattern } from '../arms';
-import type { HouseId } from '../palette';
+import { STEEL, IRON, SILVER, type HouseId } from '../palette';
 import { fidget, poseAt } from '../pose';
 import { figureKey, figureOf, type Coat, type Emblem, type Someone } from '../roster';
 import { isoHorse } from './horse';
@@ -32,6 +32,16 @@ export const isoKey = (s: IsoSpec): string =>
 export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   const { w, h, x, y } = ISO_SIZE, b = new Brush(w, h, x, y), back = new Brush(w, h, x, y), knight = figureOf(s.knight), f = wrapFrame(s.state, s.frame);
   const tic = s.state === 'idle' ? s.fidget : undefined, pose = tic ? fidget(poseAt('idle', f, true), tic, f) : poseAt(s.state, f, true);
+  if (s.state === 'lanceCharge' && f >= 2) {
+    // A short rein and lance tucked under the arm. The head settles a beat after the saddle.
+    const k = f - 2;
+    pose.near = [-1, 6];
+    pose.aim = -1 + [0, 1, 1, 0, 0, -1, -1, 0][k]!;
+    pose.lean += [0, 2, 3, 2, 1, -2, -3, -2][k]!;
+    pose.sway = -2.5 + Math.sin(k * Math.PI / 4 - 0.6) * 1.6;
+    pose.nod = [1, 2, 3, 1, 0, -2, -2, 0][k]!;
+  }
+  if (s.state === 'lanceCharge' && f === 0) { pose.aim = -77; pose.behind = true; }
   if (s.snapped) pose.snapped = true;
   if (s.jolted) { pose.lean -= 27; pose.head = [-2, 0]; pose.nod -= 10; pose.far = [11, 2]; pose.blink = true; }
   if (s.state === 'cheer' && knight.look.raises === 'banner') pose.held = 'banner';
@@ -40,15 +50,34 @@ export function isoKnightFrame(s: IsoSpec): PixelBuffer {
   if (tic === 'horse') drawTurf(s.heading === 'away' ? b : back, (behind, up, out) => project(s.heading, -behind * 0.9, -out, up), f);
   if (s.nerves && s.state === 'idle') { const what = s.nerves; b.at(head[0], head[1], 0, () => drawNerves(b, what, f)); }
   if (s.state === 'cheer' && f > 0 && f < 7) drawSparkles(b, [[-28, -84], [27, -92], [33, -70], [-34, -62]], f);
-  if (s.state === 'lanceCharge' && f >= 2) drawStreaks(back, s.heading, f - 2);
+  if (s.state === 'lanceCharge' && f >= 2 && !s.snapped) drawStreaks(back, s.heading, f - 2);
+  if (s.state === 'lanceCharge' && f >= 2) glint(b.out, x + Math.round(head[0]), y + Math.round(head[1]), f - 2);
   back.out.blit(b.out);
   return back.out;
 }
 
+// A narrow reflection crosses the helm once per stride. Leave the dark eye slit,
+// outlines and house colours alone. Only visit the strip that can catch the light.
+const polished = new Set([STEEL, SILVER, IRON].flatMap((r) => r.slice(2, 4)));
+function glint({ data, w }: PixelBuffer, cx: number, cy: number, beat: number): void {
+  for (let y = -14; y <= 13; y++) {
+    const mid = Math.round((beat - 3.5) * 6 - y * 0.5);
+    for (let dx = -1; dx <= 1; dx++) {
+      const x = mid + dx;
+      if (Math.abs(x) > 14) continue;
+      const i = ((cy + y) * w + cx + x) * 4;
+      const colour = (data[i]! << 16) | (data[i + 1]! << 8) | data[i + 2]!;
+      if (!polished.has(colour)) continue;
+      const hit = mix(colour, 0xfff9ce, dx === 0 ? 0.7 : 0.32);
+      data[i] = hit >> 16; data[i + 1] = (hit >> 8) & 255; data[i + 2] = hit & 255;
+    }
+  }
+}
+
 /** Streaks left in the air behind a charge, lying along the lane. */
 function drawStreaks(b: Brush, heading: Heading, beat: number): void {
-  for (let i = 0; i < 5; i++) {
-    const from = -26 - ((i * 7 + beat * 5) % 9), long = 34 * (0.5 + 0.5 * (((i * 5 + beat * 3) % 4) / 3)), up = 14 + Math.round((52 * ((i * 3 + beat) % 7)) / 7);
+  for (let i = 0; i < 3; i++) {
+    const from = -26 - ((i * 7 + beat * 5) % 9), long = 22 * (0.5 + 0.5 * (((i * 5 + beat * 3) % 4) / 3)), up = 14 + Math.round((52 * ((i * 3 + beat) % 7)) / 7);
     const a = project(heading, from, 0, up), z = project(heading, from - long, 0, up);
     b.line(i % 2 ? 0xd2e8f8 : 0xf2fbff, a[0], a[1], z[0], z[1]);
   }
