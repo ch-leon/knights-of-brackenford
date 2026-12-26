@@ -2,8 +2,11 @@
 import { describe, expect, it } from 'vitest';
 import { FALL_FRAMES, KNIGHT_IDS } from '../../src/art/knights';
 import { jobsCall, rumourAt, stormBeat, stormCall, type Siege } from '../../src/knights/siege';
-import { FIELD, filmFor, flagAt, gateAt, manAt, POLE, ramAt, shoutoutsAt, waitingAt, type Film } from '../../src/knights/siege/screen/film';
-import { figuresFor, hashFor, raidFromHash, rivalsOf, stormFor, type Raid } from '../../src/labs/knights/siege/state';
+import { bowPose, DRAWN } from '../../src/art/knights/archer';
+import { FRAMES, torsoAt } from '../../src/art/knights/body';
+import { AIM, flight, kitchenHand, workPose } from '../../src/knights/siege/screen/poses';
+import { CASTLE, climbing, FIELD, filmFor, flagAt, flyingAt, gateAt, KNOCK, ladderTilt, manAt, POLE, ramAt, releasedAt, rungAt, shoutoutsAt, spotFor, waitingAt, type Film } from '../../src/knights/siege/screen/film';
+import { figuresFor, hashFor, HOUSE, raidFromHash, rivalsOf, stormFor, type Raid } from '../../src/labs/knights/siege/state';
 import { siegeLabRequested } from '../../src/labs/knights/route';
 
 const siegeFor = (r: Raid): Siege => stormCall(stormFor(r), jobsCall(r.jobs)).siege!;
@@ -90,5 +93,106 @@ describe('the film', () => {
 
   it('has everyone breathing while they wait', () => {
     const s = siegeFor(raidFromHash('', 3)); s.men.forEach((_, i) => expect(waitingAt(s, i, 0)).toMatchObject({ state: 'idle', down: null, wind: 1 }));
+  });
+});
+
+describe('the Wooden Castle in close-up', () => {
+  const raid = (jobs: string) => raidFromHash(`#siegelab?jobs=${jobs}&seed=12`, 1);
+  const figures = figuresFor(raid('rrbaf'));
+  const beatTwo = (jobs: string, shout: 'heave' | 'duck' | null = null) => {
+    const s = stormBeat(siegeFor(raid(jobs)), null);
+    return filmFor(s, stormBeat(s, shout));
+  };
+
+  it('keeps hands on the ram through the backswing and brace, and only opens on the final knock', () => {
+    const f = beatTwo('rrrrr', 'heave');
+    expect(f.knocks).toHaveLength(2);
+    for (const t of [f.swingFrom + KNOCK.back, f.knocks[0]!, f.knocks[1]!]) {
+      const shift = ramAt(f, t);
+      expect(t < f.knocks[0]! ? shift < 0 : shift > 0).toBe(true);
+      f.mid.slice(0, 5).forEach((man, i) => {
+        const k = manAt(f, i, t), figure = figures[man.who.id]!;
+        if (f.hits.some((h) => h.blow.on === man.who.id && h.blow.floored && h.at <= t)) {
+          expect(k.down).not.toBeNull();
+          return;
+        }
+        if (k.work?.kind !== 'ram') throw Error(man.who.name);
+        expect(k.work.brace).toBe(f.knocks.includes(t));
+        const pose = workPose(figure, k.work), body = torsoAt(FRAMES[figure.look.build], pose);
+        const grip = spotFor(f.mid, man).x + shift;
+        expect(k.x + body.nearShoulder[0] + pose.near[0]).toBeCloseTo(grip - 4);
+        expect(k.x + body.farShoulder[0] + pose.far[0]).toBeCloseTo(grip + 8);
+      });
+    }
+    const breach = filmFor(f.after, stormBeat(f.after, null)), [first, last] = breach.knocks;
+    expect(gateAt(breach, first! - 1)).toBe(f.after.gate);
+    expect(gateAt(breach, first!)).toBeGreaterThan(f.after.gate);
+    expect(gateAt(breach, last! - 1)).toBeLessThan(1);
+    expect(gateAt(breach, last!)).toBe(1);
+    const idle = beatTwo('aaaaa');
+    expect(idle.knocks).toHaveLength(0);
+    expect(ramAt(idle, idle.swingFrom + KNOCK.back)).toBe(0);
+  });
+
+  it('alternates a planted hand and opposite boot, and only pitches a ladder without a successful crest', () => {
+    const figure = figures.torra!;
+    for (const rung of [2.25, 2.75, 3.25, 3.75]) {
+      const step = Math.floor(rung), feet = climbing(rung), pose = workPose(figure, { kind: 'climb', rung });
+      const body = torsoAt(FRAMES[figure.look.build], pose);
+      const hand = step % 2 ? body.nearShoulder[1] + pose.near[1] : body.farShoulder[1] + pose.far[1];
+      const boot = step % 2 ? pose.farFoot : pose.nearFoot;
+      expect(feet.y - feet.h + hand).toBeCloseTo(rungAt(step + 4).y);
+      expect(feet.y - feet.h + boot.y).toBeCloseTo(rungAt(step).y);
+    }
+    const f = beatTwo('bbfff'), push = f.hits.find((x) => x.blow.kind === 'shove')!;
+    const i = f.mid.findIndex((k) => k.who.id === push.blow.on);
+    expect(manAt(f, i, push.at - 1).work?.kind).toBe('climb');
+    expect(manAt(f, i, push.at).down).not.toBeNull();
+    expect(ladderTilt(f, push.at)).toBeCloseTo(0);
+    expect(ladderTilt(f, push.at + 420)).toBeLessThan(0);
+    expect(manAt(f, i, f.swingFrom).x).toBeLessThan(CASTLE.left);
+    const next = filmFor(f.after, stormBeat(f.after, null));
+    const over = next.beat.moves.find((m) => m.from === 'ladder' && m.to === 'yard')!;
+    expect(ladderTilt(next, push.at + 420)).toBe(0);
+    expect(manAt(next, next.mid.findIndex((k) => k.who.id === over.id), next.swingFrom).x).toBeGreaterThan(CASTLE.right);
+    const open = { ...f.after, gate: 1 }, through = filmFor(open, stormBeat(open, null));
+    const walk = through.beat.moves.find((m) => m.from === 'ladder')!;
+    expect(manAt(through, through.mid.findIndex((k) => k.who.id === walk.id), (through.runFrom + through.swingFrom) / 2).h).toBe(0);
+  });
+
+  it('hands the missile from the full draw or throwing hand straight to the flight', () => {
+    const start = siegeFor(raid('rrbaf')), f = filmFor(start, stormBeat(start, null));
+    for (const kind of ['arrow', 'thrown']) {
+      const hit = f.hits.find((x) => x.blow.kind === kind)!, at = releasedAt(hit);
+      const i = f.mid.findIndex((k) => k.who.id === hit.blow.by), k = manAt(f, i, at - 0.01);
+      const figure = figures[k.man.who.id]!, house = HOUSE[k.man.camp];
+      const [x, y] = flight(f, hit, figure, house)(0);
+      if (hit.missile) expect(k.work).toMatchObject({ kind: 'throw', frame: 3, held: hit.missile });
+      else expect(k.bow).toEqual({ draw: DRAWN, nocked: true });
+      const [dx, dy] = hit.missile ? kitchenHand(3) : bowPose(figure, { house, draw: DRAWN, aim: AIM, action: 'draw', nocked: true }).tip;
+      expect([x, y]).toEqual([k.x + k.dir * dx, k.y - k.h + dy]);
+      expect(flyingAt(f, at)).toContainEqual({ hit, p: 0 });
+      expect(flyingAt(f, hit.at).some((m) => m.hit === hit)).toBe(false);
+    }
+  });
+
+  it('shows every thrower and archer at the point of release', () => {
+    for (const f of all) for (const hit of f.hits) {
+      if (hit.blow.kind !== 'arrow' && !hit.missile) continue;
+      const i = f.mid.findIndex((k) => k.who.id === hit.blow.by), k = manAt(f, i, releasedAt(hit) - 0.01);
+      if (hit.missile) expect(k.work).toMatchObject({ kind: 'throw', frame: 3, held: hit.missile });
+      else expect(k.bow).toEqual({ draw: DRAWN, nocked: true });
+    }
+  });
+
+  it('distracts the wall without a throw, and never reacts to a late hit twice', () => {
+    const f = beatTwo('rrbaf', 'duck');
+    expect(f.hits.some((x) => x.missile || x.blow.kind === 'shove')).toBe(false);
+    expect(manAt(f, f.mid.findIndex((k) => k.at === 'wall'), f.swingFrom).work?.kind).toBe('duck');
+    const battle = all.find((x) => x.hits.some((h) => h.late))!, late = battle.hits.find((h) => h.late)!;
+    const i = battle.mid.findIndex((k) => k.who.id === late.blow.on);
+    const without = { ...battle, hits: battle.hits.filter((x) => x !== late) };
+    expect(manAt(battle, i, late.at + 10)).toEqual(manAt(without, i, late.at + 10));
+    expect(shoutoutsAt(battle, late.at + 10)).toEqual(shoutoutsAt(without, late.at + 10));
   });
 });

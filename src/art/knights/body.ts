@@ -159,12 +159,8 @@ export function carried(b: Brush, who: Figure, shoulder: Vec, belt: Vec): void {
 /** Points other drawings need: the shoulder a blade swings round, and where each hand and the head ended up. */
 export interface Anchors { shoulder: Vec; hand: Vec; far: Vec; head: Vec }
 
-/**
- * Draw the knight. With a `seat` they ride: `steed` is called once the parts behind the horse are
- * down, so its neck covers the shield arm and its back carries the cape and near leg.
- */
-export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat?: Seat, steed?: () => void): Anchors {
-  const k = kit(knight, c), { f } = k, { look } = knight;
+/** Shoulder positions in ground coordinates, for lining up both hands on a weapon. */
+export function torsoAt(f: Frame, pose: Pose, seat?: Seat) {
   const hip: Vec = seat ? [seat.hip[0] + pose.hip[0], seat.hip[1] + pose.hip[1]] : [pose.hip[0], f.hip + pose.hip[1]];
   const lean = pose.lean + (seat?.lean ?? 0), a = (lean * Math.PI) / 180;
   const up = f.torso - pose.sink;
@@ -172,6 +168,16 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   const chest = (x: number, y: number): Vec => [hip[0] + x * Math.cos(a) - y * Math.sin(a), hip[1] + x * Math.sin(a) + y * Math.cos(a)];
   const neck = chest(0, -up);
   const nearShoulder = chest(-f.wide * 0.74, -up + 4), farShoulder = chest(f.wide * 0.8, -up + 4);
+  return { hip, lean, up, chest, neck, nearShoulder, farShoulder };
+}
+
+/**
+ * Draw the knight. With a `seat` they ride: `steed` is called once the parts behind the horse are
+ * down, so its neck covers the shield arm and its back carries the cape and near leg.
+ */
+export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat?: Seat, steed?: () => void): Anchors {
+  const k = kit(knight, c), { f } = k, { look } = knight;
+  const { hip, lean, up, chest, neck, nearShoulder, farShoulder } = torsoAt(f, pose, seat);
   const near: Vec = [nearShoulder[0] + pose.near[0], nearShoulder[1] + pose.near[1]];
   const far: Vec = [farShoulder[0] + pose.far[0], farShoulder[1] + pose.far[1]];
   const drop = seat ? 13 : -hip[1] - 5;

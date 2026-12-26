@@ -3,7 +3,9 @@
 // The rules have already decided the beat. This turns it into positions and frames, all as plain
 // functions of time, so a replay is the same film run again. World units are art pixels: x runs right
 // from the middle of the field, and y is how near the front of the picture somebody stands.
-import { CLIPS, FALL_FRAMES, type State } from '../../../art/knights';
+import { CLIPS, DRAWN, FALL_FRAMES, type ArcherSpec, type State } from '../../../art/knights';
+import { PULL } from '../../../art/knights/archer';
+import type { Vec } from '../../../art/knights/brush';
 import { MELEE_TUNING as T, standing, type Beat, type Blow, type Man, type Melee, type Side } from '..';
 import { clipFrame } from '../../joust/script';
 
@@ -13,7 +15,8 @@ export const FIELD = { half: 284, back: -56, front: 66 } as const;
 const GET_UP = 420, RUN = 720, GAP = 85, SETTLE = 260;
 /** From the start of a slash to the blade arriving, and from an arrow leaving to it landing. */
 const STRIKE = CLIPS.slash.hold.slice(0, 4).reduce((a, b) => a + b, 0), SLASH = CLIPS.slash.hold.reduce((a, b) => a + b, 0);
-const LOOSE = 150, FLIGHT = 380, TOPPLE = 300, FLINCH = 220;
+export const FLIGHT = 380;
+const LOOSE = 150, TOPPLE = 300, FLINCH = 220;
 
 export const facing = (side: Side): 1 | -1 => (side === 'left' ? 1 : -1);
 export interface Spot { x: number; y: number }
@@ -21,12 +24,16 @@ export interface Spot { x: number; y: number }
 /** Where somebody stands. Each has their own place in the line, so nobody shuffles when a friend falls. */
 export function spotFor(men: readonly Man[], man: Man): Spot {
   const i = men.filter((k) => k.side === man.side).indexOf(man), dir = facing(man.side), odd = i % 2;
-  if (man.at === 'front') return { x: -dir * (25 + odd * 15), y: 14 + i * 16 };
-  if (man.at === 'flank') return { x: -dir * (24 + i * 17), y: FIELD.back + i * 5 };
-  if (man.at === man.side) return { x: -dir * (POLE.x - 32 - odd * 17), y: -20 + i * 23 };
-  // Raiders stop at the guards, or go right up to the pole if there are none. One who fell to a guard lies where they fell.
+  // Leave a full head between neighbours. Count the original posts so a gap stays open if
+  // someone runs off or falls. At a banner both ranks face in towards the fight.
+  if (man.at === 'front' || man.at === 'flank') {
+    const rank = men.filter((k) => k.side === man.side && k.post === man.post).indexOf(man);
+    return { x: -dir * (31 + rank * 37), y: (man.at === 'front' ? 35 : -37) + rank * 8 };
+  }
+  const y = (i < 2 ? -23 : 46) + 8 * odd;
+  if (man.at === man.side) return { x: -dir * (184 + odd * 37), y };
   const guarded = man.wind <= 0 || standing(men).some((k) => k.side !== man.side && k.at === man.at);
-  return { x: dir * (POLE.x - (guarded ? 82 + odd * 14 : 22 + odd * 16)), y: (guarded ? -20 : -14) + i * (guarded ? 23 : 18) };
+  return { x: dir * ((guarded ? 140 : POLE.x - 23) - odd * 37), y };
 }
 
 export interface Hit { at: number; start: number; blow: Blow; /** Nobody was left standing to feel it. */ late: boolean }
@@ -39,6 +46,7 @@ export interface Film {
   runFrom: number;
   swingFrom: number;
   hits: readonly Hit[];
+  steps: ReadonlyMap<string, readonly Step[]>;
   /** When those who get up on their own do it. */
   windsAt: number;
   /** When the crowd has seen enough for the caller to say what happened. */
@@ -61,7 +69,7 @@ export function filmFor(before: Melee, after: Melee): Film {
     return { start, at: start + (blow.kind === 'arrow' ? LOOSE + FLIGHT : STRIKE), blow, late };
   });
   const windsAt = Math.max(swingFrom, ...hits.map((x) => x.at)) + TOPPLE + 160, end = Math.max(swingFrom + 300, ...hits.map((x) => x.start + SLASH));
-  return { before, after, beat, mid, runFrom, swingFrom, hits, windsAt, toldAt: Math.max(swingFrom, ...hits.map((x) => x.at)) + 120, length: Math.max(end, beat.winds.length ? windsAt + GET_UP : 0) + SETTLE + (after.verdict ? 900 : 0) };
+  return { before, after, beat, mid, runFrom, swingFrom, hits, steps: exchanges(mid, hits), windsAt, toldAt: Math.max(swingFrom, ...hits.map((x) => x.at)) + 120, length: Math.max(end, beat.winds.length ? windsAt + GET_UP : 0) + SETTLE + (after.verdict ? 900 : 0) };
 }
 
 export interface ManAt extends Spot {
@@ -74,6 +82,8 @@ export interface ManAt extends Spot {
   /** What is left in them, 0 to 1. */
   wind: number;
   running: boolean;
+  bow?: Omit<ArcherSpec, 'house'>;
+  jolted?: boolean;
 }
 
 const smooth = (p: number): number => { const t = Math.min(1, Math.max(0, p)); return t * t * (3 - 2 * t); };
@@ -87,6 +97,68 @@ export function waitingAt(m: Melee, i: number, ms: number, spot: Spot = spotFor(
   const man = m.men[i]!;
   return { ...spot, man, dir: facing(man.side), state: 'idle', frame: clipFrame('idle', ms + i * 210), down: man.wind <= 0 ? flat(ms) : null, wind: man.wind / man.full, running: false };
 }
+
+interface Step extends Spot { at: number }
+
+/** At a given line the next pair steps in, with the others a shoulder-width apart behind.
+ * Do this once per beat. Four raiders striking the same guard mustn't all occupy one spot. */
+function exchanges(mid: readonly Man[], hits: readonly Hit[]): Map<string, Step[]> {
+  const paths = new Map<string, Step[]>();
+  for (const man of mid) {
+    const line = mid.filter((k) => k.at === man.at && k.side === man.side && k.wind > 0);
+    if (line[0] !== man) continue;
+    const pathsHere = line.map((k) => {
+      const steps: Step[] = [];
+      paths.set(k.who.id, steps);
+      return steps;
+    });
+    const dir = facing(man.side);
+    for (const { blow, at, late } of hits) {
+      if (blow.kind !== 'blow') continue;
+      const leader = line.findIndex((k) => k.who.id === blow.by || (!late && k.who.id === blow.on));
+      if (leader < 0) continue;
+      pathsHere.forEach((path, i) => {
+        const rank = i === leader ? 0 : i < leader ? i + 1 : i;
+        if (man.at === 'front' || man.at === 'flank') {
+          const y = (man.at === 'front' ? 42 : -30) + (rank % 2) * 9;
+          path.push({ at, x: -dir * (21 + rank * 36), y });
+        } else {
+          const pole = man.at === 'left' ? -162 : 162;
+          path.push({ at, x: pole - dir * (21 + Math.ceil(rank / 2) * 36), y: rank === 1 ? -28 : rank === 2 ? 51 : 12 });
+        }
+      });
+    }
+  }
+  return paths;
+}
+
+/** Plant before the blade arrives, then release the stance after the follow-through. */
+function exchange(path: readonly Step[], spot: Spot, t: number): Spot {
+  if (!path.length) return spot;
+  const last = path[path.length - 1]!;
+  if (t >= last.at) {
+    const p = smooth((t - last.at - 55) / 265);
+    return { x: mix(last.x, spot.x, p), y: mix(last.y, spot.y, p) };
+  }
+  const i = path.findIndex((s) => s.at > t), to = path[i]!, from = path[i - 1];
+  const start = Math.max(from?.at ?? 0, to.at - 305), ms = to.at - start;
+  const p = ms <= 2 * GAP ? Math.max(0, (t - start) / ms) : smooth((t - start) / (ms - 45));
+  const x = from?.x ?? spot.x, y = from?.y ?? spot.y;
+  // When changing places, one passes in front and the other behind.
+  const pass = from && from.x !== to.x ? Math.sin(Math.PI * p) * 13 * Math.sign(to.x - x) : 0;
+  return { x: mix(x, to.x, p), y: mix(y, to.y, p) + pass };
+}
+/** A guard only takes up a bow when their recorded blow is an arrow. */
+function guardBow(f: Film, hit: Hit, from: Spot, t: number): NonNullable<ManAt['bow']> {
+  const to = spotFor(f.mid, f.mid.find((k) => k.who.id === hit.blow.on)!);
+  const aim = Math.round(Math.atan2(from.y - to.y + 66, Math.abs(to.x - from.x)) * 180 / Math.PI);
+  const since = t - hit.start - LOOSE;
+  if (since < 0) return { aim, action: 'draw', draw: Math.round(DRAWN * Math.min(1, Math.max(0, since + LOOSE) / 105)), nocked: true };
+  if (since < 80) return { aim, action: 'loose', draw: DRAWN - snapAt(since), nocked: false };
+  return { aim, action: 'follow', draw: 0, nocked: false };
+}
+const SNAP = 48;
+const snapAt = (ms: number): number => Math.round(DRAWN * Math.min(1, ms / SNAP));
 
 export function manAt(f: Film, i: number, t: number): ManAt {
   const was = f.before.men[i]!, mid = f.mid[i]!, end = f.after.men[i]!, id = was.who.id, home = facing(was.side);
@@ -103,25 +175,46 @@ export function manAt(f: Film, i: number, t: number): ManAt {
   if (running) return { ...base, dir: Math.abs(to.x - from.x) < 3 ? home : to.x > from.x ? 1 : -1, state: 'walk', frame: clipFrame('walk', t * 1.7), running: true };
 
   const taken = f.hits.filter((x) => x.blow.on === id && x.blow.landed && !x.late && t >= x.at), last = taken[taken.length - 1], floored = taken.find((x) => x.blow.floored);
+  const feet = exchange(f.steps.get(id) ?? [], at, floored?.at ?? t);
   const wind = share(mid.wind - taken.reduce((n, x) => n + x.blow.hurt, 0));
   if (floored) {
     const since = t - floored.at;
     if (end.wind > 0 && t >= f.windsAt + GET_UP * 0.6) return { ...base, wind: share(end.wind) };
     if (end.wind > 0 && t >= f.windsAt) return { ...base, down: { frame: 3, height: LYING + 8 }, wind: 0 };
-    if (since < TOPPLE) { const q = since / TOPPLE; return { ...base, x: at.x - home * 14 * q, down: { frame: Math.min(3, 1 + Math.floor(q * 3)), height: mix(30, LYING, q * q) }, wind: 0 }; }
+    if (since < TOPPLE) { const q = since / TOPPLE; return { ...base, ...feet, x: feet.x - home * 14 * q, down: { frame: Math.min(3, 1 + Math.floor(q * 3)), height: mix(30, LYING, q * q) }, wind: 0 }; }
     // They slide back to their own spot over the rest of the beat, so the next one starts where this ends.
-    return { ...base, x: at.x - home * 14 * (1 - smooth((since - TOPPLE) / 300)), down: flat(since - TOPPLE), wind: 0 };
+    const slide = smooth((since - TOPPLE) / 160);
+    return { ...base, x: mix(feet.x - home * 14, at.x, slide), y: mix(feet.y, at.y, slide), down: flat(since - TOPPLE), wind: 0 };
   }
-  const flinch = last && t - last.at < FLINCH ? -home * 5 * Math.sin((Math.PI * (t - last.at)) / FLINCH) : 0;
+  const since = last ? t - last.at : Infinity;
+  const force = last ? Math.min(12, 4 + 16 * last.blow.hurt / was.full) : 0;
+  const kick = since < FLINCH ? force * Math.sin(Math.PI * Math.sqrt(since / FLINCH)) : 0;
   const mine = f.hits.find((x) => x.blow.by === id);
   if (f.after.verdict?.winner === was.side && t > f.length - 900) return { ...base, state: 'cheer', frame: clipFrame('cheer', t - f.length + 900 + i * 90), wind };
-  if (mine && mine.blow.kind === 'blow' && t >= mine.start && t < mine.start + SLASH) return { ...base, x: at.x + flinch, state: 'slash', frame: clipFrame('slash', t - mine.start), wind };
-  return { ...base, x: at.x + flinch, wind };
+  const fighter = { ...base, ...feet, x: feet.x - home * kick, jolted: since < 90, wind };
+  if (mine?.blow.kind === 'arrow' && t >= f.swingFrom && t < mine.at + 100) return { ...fighter, bow: guardBow(f, mine, feet, t) };
+  if (mine?.blow.kind === 'blow' && t >= mine.start && t < mine.start + SLASH) {
+    const frame = clipFrame('slash', t - mine.start);
+    // A blade that meets resistance holds for one more instant. Recover on the original clock.
+    const caught = mine.blow.landed && !mine.late && frame === 5 && t < mine.at + 80;
+    return { ...fighter, state: 'slash', frame: caught ? 4 : frame, jolted: fighter.jolted && !(frame === 3 || frame === 4 || caught) };
+  }
+  return fighter;
 }
 
-/** Arrows in the air: how far each has got, 0 to 1. */
-export function arrowsAt(f: Film, t: number): { blow: Blow; p: number }[] {
-  return f.hits.filter((x) => x.blow.kind === 'arrow' && t >= x.at - FLIGHT && t < x.at).map((x) => ({ blow: x.blow, p: 1 - (x.at - t) / FLIGHT }));
+/** A fixed start and end keep a shot in flight independent of subsequent recoil. */
+export function arrowAt(f: Film, hit: Hit, t: number, tip: Vec) {
+  const since = t - (hit.at - FLIGHT);
+  if (hit.blow.kind !== 'arrow' || since < 0 || t >= hit.at) return null;
+  const from = manAt(f, f.mid.findIndex((k) => k.who.id === hit.blow.by), hit.at - FLIGHT);
+  const angle = -from.bow!.aim * Math.PI / 180, reach = PULL * snapAt(since) / DRAWN;
+  const x = from.x + from.dir * (tip[0] + reach * Math.cos(angle)), y = from.y + tip[1] + reach * Math.sin(angle);
+  if (since <= SNAP) return { x, y, angle, dir: from.dir };
+  const to = manAt(f, f.mid.findIndex((k) => k.who.id === hit.blow.on), hit.at);
+  const miss = !hit.blow.landed || hit.late, p = (since - SNAP) / (FLIGHT - SNAP);
+  const dx = (to.x - x) * from.dir + (miss ? 32 : -10), dy = to.y - y - (miss ? 77 : 30);
+  const lift = 64, tangent = Math.atan2(dy - lift * (1 - 2 * p), dx);
+  return { x: x + dx * from.dir * p, y: y + dy * p - lift * p * (1 - p), angle: mix(angle, tangent, Math.min(1, p * 5)), dir: from.dir };
 }
 
 /** How far out of the ground a side has got the other's banner by now. */
@@ -129,16 +222,21 @@ export function pullAt(f: Film, side: Side, t: number): number {
   return mix(f.before.pull[side], f.after.pull[side], smooth((t - f.swingFrom) / Math.min(700, f.length - f.swingFrom)));
 }
 
-export interface Shoutout extends Spot { text: string; age: number; loud: boolean; side: Side }
-/** The words over people's heads. */
+export interface Shoutout { id: string; text: string; age: number; loud: boolean }
+/** Keep only the latest reaction over each head. A new hit clears an earlier miss. */
 export function shoutoutsAt(f: Film, t: number): Shoutout[] {
-  const out: Shoutout[] = [], say = (id: string, at: number, text: string, loud = false): void => {
-    const age = (t - at) / 800, i = f.mid.findIndex((k) => k.who.id === id);
-    if (age >= 0 && age < 1) out.push({ ...spotFor(f.mid, f.mid[i]!), text, age, loud, side: f.mid[i]!.side });
+  const out = new Map<string, Shoutout>(), say = (id: string, at: number, text: string, loud = false): void => {
+    const age = (t - at) / 800;
+    if (age >= 0 && age < 1) out.set(id, { id, text, age, loud });
   };
-  for (const x of f.hits) if (!x.late) { if (x.blow.floored) say(x.blow.on, x.at, 'Down!', true); else if (!x.blow.landed) say(x.blow.on, x.at, 'Miss'); }
   for (const r of f.beat.rises) say(r.id, GET_UP * 0.6, r.why === 'cleric' ? 'Blessed' : 'Up!', true);
-  for (const r of f.beat.winds) say(r.id, f.windsAt + GET_UP * 0.6, 'Not done yet!', true);
+  for (const { blow, late, at } of f.hits) {
+    if (late || t < at) continue;
+    if (blow.floored) say(blow.on, at, 'Down!', true);
+    else if (!blow.landed) say(blow.on, at, 'Miss');
+    else out.delete(blow.on);
+  }
   for (const id of f.beat.wild) say(id, f.windsAt, 'RAAAGH!', true);
-  return out;
+  for (const r of f.beat.winds) say(r.id, f.windsAt + GET_UP * 0.6, 'Not done yet!', true);
+  return [...out.values()];
 }

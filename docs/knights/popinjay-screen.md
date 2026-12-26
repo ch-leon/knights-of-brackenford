@@ -40,9 +40,22 @@ With reduced motion on, nobody walks, arrows land at once, and the bunting and p
 
 ## The pictures
 
-- `src/art/knights/archer.ts` draws any knight with a longbow, at any angle and pull.
-- `src/art/knights/parrot.ts` draws the parrot with exactly the feathers that are left.
-- `film.ts` holds the timings and paths, `scene.ts` paints them. Neither knows the rules.
+- `src/art/knights/archer.ts` poses both hands relative to the knight’s shoulders, accounting for build and
+  armour. The siege omits the optional stand action and keeps its own bow poses.
+- `film.ts` uses the original angles and times. The archer walks in with the bow, plants their feet,
+  raises the bow and draws. At loose the sprite gives up its arrow. The flying shaft starts at that
+  same tip and travels with the returning string for 48 ms. The drawing hand follows through and the
+  bow lowers after the result.
+- `scene.ts` shows the feathers and score for the shots already seen. At strike, only the feathers taken
+  by this shot come away. They use the pins, lengths and dyes from `src/art/knights/parrot.ts`. Their
+  positions come from elapsed shot time, so skipping never leaves a previous shot’s feathers in the air.
+  A miss passes the bird without disturbing it. The last feather falls clear of the tumbling bird.
+
+For a phone check, open the lab with Cael and seed 12. Skip to his first turn and try each stand
+from a fresh load. Near takes one feather, back takes two and far misses. For the last feather, use
+`#popinjaylab?knight=cael&seed=129` and choose far four times, skipping the intervening turns.
+With reduced motion, the archer holds at full draw until the result replaces it. There is no flight,
+swing or falling feather animation.
 
 There is no sound yet. In the house game, `riderIn()` in `src/knights/game/competitions.ts` gives the look of
 anyone who turns up, passing strangers included.

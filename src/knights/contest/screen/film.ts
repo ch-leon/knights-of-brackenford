@@ -2,11 +2,34 @@
 //
 // Everybody really goes at once. Showing them one by one is what gives each joke its moment. Once your
 // knight is out, one call can bring back several rounds, so a film covers as many as there are.
+import { CONTESTS } from '../content';
 import { playRound } from '../contest';
 import type { Contest, Move, Standing, Turn } from '../types';
 
+// Look up the chosen caption once, without parsing prose or putting art into the save.
+const GAGS = {
+  pies: {
+    safe: { went: ['dab', null, 'fork'], wrong: [] },
+    solid: { went: [null, null, 'peer'], wrong: [] },
+    bold: { went: [], wrong: [] },
+  },
+  dragons: {
+    safe: { went: ['sausage', 'praise', 'scratch'], wrong: ['carrot', 'bag'] },
+    solid: { went: [], wrong: ['pond', 'cloud'] },
+    bold: { went: [], wrong: ['nap'] },
+  },
+} as const;
+export type Cue = (typeof GAGS)[keyof typeof GAGS][Move]['went' | 'wrong'][number];
+
+function cueFor({ id, riders }: Contest, turn: Turn): Cue {
+  if (id !== 'pies' && id !== 'dragons') return null;
+  const name = riders.find((r) => r.id === turn.id)!.name, which = turn.mishap ? 'wrong' : 'went';
+  const index = CONTESTS[id].moves[turn.move][which].findIndex((line) => line.replace('{name}', name) === turn.line);
+  return GAGS[id][turn.move][which][index] ?? null;
+}
+
 /** What the screen shows of one turn. Times are in ms from the start of the film. */
-export interface Beat { round: number; turn: Turn; from: number; to: number; /** When it goes right, or doesn't. The score changes here. */ lands: number }
+export interface Beat { round: number; turn: Turn; cue: Cue; from: number; to: number; /** When it goes right, or doesn't. The score changes here. */ lands: number }
 export interface Film { beats: readonly Beat[]; length: number; /** The contest before each round in it, and after the last. */ states: readonly Contest[] }
 
 export const FILM = {
@@ -30,7 +53,7 @@ export function filmOf(before: Contest, after: Contest): Film {
     const { turns } = after.rounds[n]!;
     for (const turn of turns) {
       const long = FILM.turn + turn.line.length * FILM.letter;
-      beats.push({ round: n, turn, from: at, to: at + long, lands: at + long * FILM.lands });
+      beats.push({ round: n, turn, cue: cueFor(before, turn), from: at, to: at + long, lands: at + long * FILM.lands });
       at += long;
     }
     // Played again with everyone's own moves, which gives the same round.
