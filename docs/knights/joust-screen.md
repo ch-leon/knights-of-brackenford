@@ -58,6 +58,12 @@ const screen = openJoust(document.body, {
   `tellsInWords(choice, textSize)`: the player's own choice, or on for Large and Larger text. A
   screen reader always hears the words, whatever is printed.
 - **Camera.** Isometric, unless `view` says `side`.
+- **Contact.** At 2.700 s each successful lance meets the other rider's shield or, without one,
+  their chest. The two cameras read the actual hands and guards from the dressed contact drawings.
+  The score and the existing sound cue arrive together. The riders stay seated and the shafts
+  stay whole during the hold, while sparks travel on the film clock. On release a glance kicks up,
+  a shatter throws shaft fragments, a crack also splits the receiving shield and an unhorsed rider
+  leaves the saddle. A miss adds no strike effect. Two hits share one flash and one audio cue.
 - **A fall.** The pass holds for a moment, then plays slowly until they land. `script.ts` runs on two
   clocks: film time, which is what the screen counts, and motion time, which is what the riders,
   dust and splinters follow. `motionTime()` and `filmTime()` turn one into the other, so time a
@@ -128,8 +134,15 @@ The keyboard works with the controls hidden.
 
 A pause, seek or replay silences the rest of this pass. The next fresh call has sound again.
 In the lab, the same scene advances seeded dust and impacts in 10 ms steps, so jumping backwards
-and forwards gives the same picture. The house keeps its usual clock, controls and replay sound.
+and forwards gives the same poses and debris. The [page flash gate](phone-comfort.md) can mute
+the light when scrubbing rapidly. The house keeps its usual clock, controls and replay sound.
 There is no film save. Advancing to the next call or changing the bout clears the film.
+
+For the five contact outcomes use Torra against Bram on the tiltyard and **Aim high** on
+seeds 67, 12, 1, 3 and 2 respectively for miss, glance, shatter, crack and unhorse. Seed 4
+lands both blows. On seed 7 try `&gear=heavy.plate2.tower.oak1.low~fast.light.small.long.high&speed=2`,
+then reverse those kits on seed 43. Step through contact and the end of the hold with sound off.
+Check which shield breaks and that the lance point still meets it when the view changes.
 
 For a repeatable capture, load each revision in a fresh browser context. Record the first ride
 and then press **R** for a warm replay. Keep the HUD in frame. Repeat with reduced motion set

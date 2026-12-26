@@ -1,6 +1,6 @@
 // src/art/knights/body.ts — draws one knight in one pose, on foot or in the saddle.
 import { joint, type Brush, type Vec } from './brush';
-import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon, LANCE, trimmed } from './gear';
+import { drawAimedLance, drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon, LANCE, trimmed } from './gear';
 import { drawHead } from './heads';
 import { CREAM, FUR, GOLD, IRON, LEATHER, SILVER, STEEL, WOOD, type Livery, type Ramp } from './palette';
 import type { Foot, Pose } from './pose';
@@ -157,7 +157,8 @@ export function carried(b: Brush, who: Figure, shoulder: Vec, belt: Vec): void {
 }
 
 /** Points other drawings need: the shoulder a blade swings round, and where each hand and the head ended up. */
-export interface Anchors { shoulder: Vec; hand: Vec; far: Vec; head: Vec }
+export interface MountedAnchors { hand: Vec; guard: Vec; head: Vec }
+export interface Anchors extends MountedAnchors { shoulder: Vec; far: Vec }
 
 /** Shoulder positions in ground coordinates, for lining up both hands on a weapon. */
 export function torsoAt(f: Frame, pose: Pose, seat?: Seat) {
@@ -192,6 +193,7 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
       return;
     }
     const lance = pose.held === 'lance', length = seat ? LANCE.mounted : LANCE.foot;
+    if (lance && !pose.snapped && pose.tip) return drawAimedLance(b, c, near, pose.tip, look.lance, look.made?.lance);
     b.at(near[0], near[1], pose.aim, () => (!lance ? drawWeapon(b, look.weapon, c) : pose.snapped ? drawStump(b, c) : drawLance(b, c, length, look.lance, look.made?.lance)));
     if (lance && !pose.snapped && pose.aim < -70) {
       const r = (pose.aim * Math.PI) / 180, d = length - 5;
@@ -206,7 +208,8 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   }
   if (pose.behind) held();
   arm(b, k, farShoulder, far, true);
-  if (look.shield) { const s = look.shield; b.at(far[0] + 2, far[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield)); }
+  const guard: Vec = look.shield ? [far[0] + 2, far[1]] : chest(0, -up + 6);
+  if (look.shield) { const s = look.shield; b.at(guard[0], guard[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield, pose.cracked)); }
   steed?.();
   if (seat) {
     if (look.cape) cape(b, k, neck, hip, pose.sway, drop);
@@ -229,5 +232,5 @@ export function drawKnight(b: Brush, knight: Figure, c: Livery, pose: Pose, seat
   if (!pose.behind) held();
   arm(b, k, nearShoulder, near, false);
   carried(b, knight, [nearShoulder[0] - f.pauldron, nearShoulder[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);
-  return { shoulder: nearShoulder, hand: near, far, head };
+  return { shoulder: nearShoulder, hand: near, far, head, guard };
 }

@@ -86,7 +86,7 @@ export function shake(node: HTMLElement, size: Shake = 'knock', calm = isCalm())
 }
 
 /** One gate for the whole page: two panels flashing by turns is still a strobe. */
-const pageGate = flashGate();
+export const pageGate = flashGate();
 
 /** Flash a panel, or tint it when calm. The panel needs a CSS `position`. Null if one has only just gone. */
 export function flash(node: HTMLElement, calm = isCalm()): Animation | null {

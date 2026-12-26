@@ -1,7 +1,10 @@
 // src/knights/joust/sideView.ts — the joust side-on, from the stands across the lists.
 import { bareheaded, FALL_SIZE, fallFrame, figureFrame, HELMET_SIZE, helmetFrame, helmetTurn, horseFrame, livery, SIZES, type State } from '../../art/knights';
-import { CREAM, GOLD, WOOD } from '../../art/knights/palette';
-import { other, SIDES, type Side } from '../../match/joust';
+import { CREAM } from '../../art/knights/palette';
+import { contacts, strikePose, type Contacts } from './impact';
+import { measuredFigure } from '../../art/knights/sprite';
+import { LANCE } from '../../art/knights/gear';
+import type { Side } from '../../match/joust';
 import { FrameCache } from './canvas';
 import { Backdrop, css, LANE } from './backdrop';
 import { fieldOf } from './fields';
@@ -46,15 +49,11 @@ export class SideView implements JoustView {
     }
   }
 
-  impact(bits: Particles, s: Script): void {
-    const { strikes } = s.pass;
-    for (const side of SIDES) {
-      const o = strikes[side].outcome, dir = facing(side), x = s.meet + dir * 22, y = LANE[side] - 48, c = livery(this.cast.houses[side]);
-      if (o === 'miss') continue;
-      bits.sparks(x, y, o === 'glance' ? 7 : 16);
-      if (o !== 'glance') bits.splinters(x, y, dir, [css(c.cloth[2]), css(CREAM[2]), css(CREAM[3]), css(WOOD[3]), css(WOOD[4])], o === 'shatter' ? 26 : 18, LANE.left);
-      if (o === 'crack') { const r = livery(this.cast.houses[other(side)]); bits.splinters(x, y, -dir, [css(r.cloth[2]), css(r.trim[2]), css(GOLD[3])], 12, LANE.left); }
-    }
+  contacts(s: Script): Contacts {
+    return contacts(s, this.cast, LANCE.mounted, (side, { state, frame, x }) => {
+      const { anchors } = measuredFigure(this.cast.figures[side], { house: this.cast.houses[side], state, frame, mode: 'mounted' });
+      return { x: Math.round(x), y: LANE[side], mirror: facing(side), anchors };
+    });
   }
 
   party(bits: Particles, s: Script, t: number, winner: Side): void {
@@ -62,23 +61,23 @@ export class SideView implements JoustView {
     bits.confetti(cameraAt(s, t).x, -150, 380, [css(c.cloth[2]), css(c.cloth[3]), css(c.trim[3]), css(CREAM[3])]);
   }
 
-  paint({ ctx, w, h, ox, oy, shot }: Plate, { riders: { left, right }, beat, bits, burst }: Moment): void {
+  paint({ ctx, w, h, ox, oy, hits, alpha, shot }: Plate, { riders: { left, right }, beat, bits, burst }: Moment): void {
     this.yard.behind(ctx, w, h, ox, oy, shot.x, beat);
-    this.mount(ctx, 'right', right, ox, oy);
+    this.mount(ctx, 'right', right, ox, oy, burst ? strikePose(hits, 'right', burst.sinceRelease) : {});
     if (right.fall) this.body(ctx, 'right', right.fall, ox, oy);
     bits.draw(ctx, ox, oy, ['dust'], [-Infinity, LANE.barrier]);
     this.yard.tilt(ctx, ox, oy);
     bits.draw(ctx, ox, oy, ['dust'], [LANE.barrier, Infinity]);
-    this.mount(ctx, 'left', left, ox, oy);
+    this.mount(ctx, 'left', left, ox, oy, burst ? strikePose(hits, 'left', burst.sinceRelease) : {});
     if (left.fall) this.body(ctx, 'left', left.fall, ox, oy);
     bits.draw(ctx, ox, oy, ['splinter', 'spark', 'confetti']);
-    if (burst) drawBurst(ctx, ox + burst.at, oy - 56, burst.size);
+    drawBurst(ctx, ox, oy, hits, alpha);
   }
 
-  private mount(ctx: CanvasRenderingContext2D, side: Side, r: RiderAt, ox: number, foot: number): void {
+  private mount(ctx: CanvasRenderingContext2D, side: Side, r: RiderAt, ox: number, foot: number, strike: Worn): void {
     const x = Math.round(ox + r.x), y = foot + LANE[side], size = SIZES.mounted;
     this.shadow(ctx, x, y, 33);
-    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, wornBy(r));
+    const art = r.fall ? this.riderless(side, r.state === 'cheer' ? 'idle' : r.state, r.frame, r.step) : this.rider(side, r.state, r.frame, { ...wornBy(r), ...strike });
     this.stamp(ctx, art, x, y, size.x, size.y, facing(side));
   }
 

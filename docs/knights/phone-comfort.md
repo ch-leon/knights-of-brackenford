@@ -16,8 +16,19 @@ The labs keep their own styles.
 | **One gold button a screen** | `kind: 'main'` |
 | **A button you can't press says why** | `hire.block('Needs 40 more crowns')`. It gets a padlock and stays readable |
 | **Every shake and flash has a calm version** | `shake` and `flash` for part of a page, `shakeAt` and `flashAt` for a canvas. Calm follows the phone's Reduce motion setting: a gold edge replaces a shake, a faint tint replaces a flash |
-| **Never more than three flashes a second,** calm or not | `flash` sees to it. On a canvas, ask a `flashGate()` first |
+| **Never more than three flashes a second,** calm or not | `flash` sees to it. On a canvas, ask the same `pageGate(performance.now())` from `ui/motion.ts` first |
 | **Words read at 4.5:1 or better** | Use the `--kn-…` colours. Add `kn-paper` to a card for parchment, and the same names change to suit |
+
+## Checking a joust hit
+
+Both lance tips share one 400 ms flash gate with the rest of the page. Pausing and changing view
+keep the same light level. Stepping backwards asks the gate again before lighting the same hit.
+For a repeatable look at the glow, allow 400 ms between attempts. The poses and score still show
+when the light is suppressed.
+
+With Reduce motion on, the view stays wide and the contact light becomes a faint 700 ms tint.
+There is no shake, hit-stop, slow motion or airborne debris. Check the [double strike at 2×](joust-screen.md)
+with the phone setting on before opening the screen.
 
 ## Starting a screen
 

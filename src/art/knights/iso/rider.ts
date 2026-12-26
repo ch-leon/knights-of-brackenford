@@ -3,9 +3,9 @@
 // Coming toward us they are the figure body.ts already draws, reseated. Going away they are new:
 // the back of the surcoat, the shield arm on our side and the lance on the far one.
 import type { Brush, Vec } from '../brush';
-import { arm, cape, carried, kit, quiver, skirt, torso, type Kit } from '../body';
+import { arm, cape, carried, kit, quiver, skirt, torso, type Kit, type MountedAnchors } from '../body';
 import type { State } from '../clips';
-import { drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon } from '../gear';
+import { drawAimedLance, drawBanner, drawEmblem, drawLance, drawPennon, drawShield, drawStump, drawWeapon } from '../gear';
 import { drawHead } from '../heads';
 import { FUR, GOLD, LEATHER, WOOD, type Livery } from '../palette';
 import type { Pose } from '../pose';
@@ -65,6 +65,7 @@ function held(b: Brush, k: Kit, pose: Pose, at: Vec, flip: boolean): void {
     drawBanner(b, c, look.emblem, x, top, pose.sway); b.ball(GOLD, x, top - 4, 2); b.stamp();
     return;
   }
+  if (pose.held === 'lance' && !pose.snapped && pose.tip) return drawAimedLance(b, c, at, pose.tip, look.lance, look.made?.lance);
   b.at(at[0], at[1], aim, () => (pose.held !== 'lance' ? drawWeapon(b, look.weapon, c) : pose.snapped ? drawStump(b, c) : drawLance(b, c, long, look.lance, look.made?.lance)));
   if (pose.held === 'lance' && !pose.snapped && pose.aim < -70) {
     const r = (aim * Math.PI) / 180, d = long - 5;
@@ -72,8 +73,8 @@ function held(b: Brush, k: Kit, pose: Pose, at: Vec, flip: boolean): void {
   }
 }
 
-/** Draw horse and rider together: they overlap in a different order each way. Gives back where the head is. */
-export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose, pawing = false, step = 0): Vec {
+/** Draw horse and rider together: they overlap in a different order each way. Report the same anchors used by the drawing. */
+export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Livery, state: State, frame: number, pose: Pose, pawing = false, step = 0): MountedAnchors {
   const k = kit(knight, c), { f } = k, { look } = knight, seat = isoSeat(heading, state, frame, pawing);
   const horse = isoHorse(b, heading, knight.mount.coat, state, frame, { colours: c, emblem: look.emblem, ...(look.saddle ? { saddle: look.saddle } : {}), ...(look.made ? { made: look.made } : {}) }, pawing, step);
   // One set of numbers, facing right; going away they are read in a mirror.
@@ -97,12 +98,13 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
     b.at(hip[0], hip[1], lean, () => b.at(0, pose.sink, 0, () => torso(b, k)));
     horse.neck(shieldHand);
     // Held up beside the horse's crest: any lower and its neck hides what the rival is aiming at.
-    if (look.shield) { const s = look.shield; b.at(shieldHand[0] + 1, shieldHand[1] - 12, lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield)); }
+    const guard: Vec = look.shield ? [shieldHand[0] + 1, shieldHand[1] - 12] : chest(0, -up + 6);
+    if (look.shield) { const s = look.shield; b.at(guard[0], guard[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield, pose.cracked)); }
     b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFace(b, look.face, look.metal, c, pose) : drawHead(b, look.head, c, pose)));
     if (!pose.behind) held(b, k, pose, lanceHand, false);
     arm(b, k, right, lanceHand, false);
     carried(b, knight, [right[0] - f.pauldron, right[1]], [hip[0] - f.wide * 0.8, hip[1] + 4]);
-    return head;
+    return { head, hand: lanceHand, guard };
   }
   const left = chest(-f.wide * 0.78, -up + 4), right = chest(f.wide * 0.76, -up + 4);
   const lanceHand: Vec = [right[0] - pose.near[0], right[1] + pose.near[1]], shieldHand: Vec = [left[0] - pose.far[0], left[1] + pose.far[1] + 1];
@@ -117,8 +119,9 @@ export function drawIsoRider(b: Brush, heading: Heading, knight: Figure, c: Live
   if (look.quiver) quiver(b, [neck[0] + 11, neck[1] + 1]);
   b.at(Math.round(head[0]), Math.round(head[1]), nod, () => (look.face ? drawFaceBack(b, look.face, look.metal, c, pose) : drawHeadBack(b, look.head, c, pose)));
   arm(b, k, left, shieldHand, false, -1);
-  if (look.shield) { const s = look.shield; b.at(shieldHand[0] - 1, shieldHand[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield)); }
+  const guard: Vec = look.shield ? [shieldHand[0] - 1, shieldHand[1]] : chest(0, -up + 6);
+  if (look.shield) { const s = look.shield; b.at(guard[0], guard[1], lean * 0.5, () => drawShield(b, s, c, look.emblem, look.made?.shield, pose.cracked)); }
   carried(b, knight, [left[0] - f.pauldron, left[1]], [hip[0] + f.wide * 0.5, hip[1]]);
   horse.tail();
-  return head;
+  return { head, hand: lanceHand, guard };
 }

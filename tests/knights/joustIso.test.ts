@@ -13,8 +13,13 @@ import { JoustScene } from '../../src/knights/joust/scene';
 import { facing, riderAt, scriptFor } from '../../src/knights/joust/script';
 import { SideView } from '../../src/knights/joust/sideView';
 import { boutFromHash, hashFor, kitsFrom, matchFor } from '../../src/labs/knights/joust/state';
-import { plantedHind, type Moment, type Plate } from '../../src/knights/joust/view';
-import { ridePass, SIDES, tellOf, type JoustMatch } from '../../src/match/joust';
+import { measuredIso } from '../../src/art/knights/iso/sprite';
+import { measuredFigure } from '../../src/art/knights/sprite';
+import { strikePose } from '../../src/knights/joust/impact';
+import { Particles } from '../../src/knights/joust/particles';
+import * as motion from '../../src/knights/ui/motion';
+import { castOf, plantedHind, type Moment, type Plate } from '../../src/knights/joust/view';
+import { other, ridePass, SIDES, tellOf, type JoustMatch } from '../../src/match/joust';
 
 const opaque = (d: Uint8ClampedArray): number => { let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; };
 const bout = { left: 'torra', right: 'bram', seed: 2 } as const;
@@ -106,6 +111,107 @@ describe('one film, two cameras', () => {
     expect(picture()).toEqual(impact);
     scene.seek(0);
     expect(picture()).toEqual([]);
+  });
+
+  it('holds intact lances and a seated rider while sparks travel, then releases the fall once', () => {
+    const seen = watch(IsoView), scene = open('iso'), { contact, stop } = scene.film!;
+    const spark = vi.spyOn(Particles.prototype, 'sparks'), debris = vi.spyOn(Particles.prototype, 'splinters');
+    const bits = vi.mocked(IsoView.prototype.paint);
+    const frame = () => {
+      scene.draw();
+      const pixels = vi.fn();
+      bits.mock.calls[bits.mock.calls.length - 1]![1].bits.draw({ fillRect: pixels } as unknown as CanvasRenderingContext2D, 0, 0, ['spark']);
+      return pixels.mock.calls;
+    };
+    scene.tick(contact, 16);
+    const first = frame();
+    expect(first.length).toBeGreaterThan(0);
+    scene.tick(0, 16); expect(frame()).toEqual(first);
+    scene.tick(stop / 2, 16); expect(frame()).not.toEqual(first);
+    expect(seen[seen.length - 1]!.riders.left.snapped).toBe(false);
+    expect(seen[seen.length - 1]!.riders.right).toMatchObject({ jolted: false, fall: null });
+    expect(debris).not.toHaveBeenCalled();
+    scene.look('side'); scene.look('iso');
+    scene.tick(stop / 2 + 1, 16); frame();
+    expect(seen[seen.length - 1]!.riders.left.snapped).toBe(true);
+    expect(seen[seen.length - 1]!.riders.right.fall).not.toBeNull();
+    expect(spark).toHaveBeenCalledOnce();
+    expect(debris).toHaveBeenCalledOnce();
+  });
+
+  it.each([false, true])('gates both strikes together, including through pause and view changes (calm=%s)', (still) => {
+    const gate = vi.spyOn(motion, 'pageGate').mockReturnValue(true);
+    const sparks = vi.spyOn(Particles.prototype, 'sparks');
+    const scene = new JoustScene(fakeCanvas() as HTMLCanvasElement, still, 'iso');
+    const m = ridePass(matchFor({ ...bout, seed: 4 }), { left: 'high' });
+    watch(IsoView); watch(SideView);
+    scene.dress(m, { left: KNIGHTS.torra, right: KNIGHTS.bram }); scene.play(m);
+    scene.tick(scene.film!.contact + 80, 16); scene.draw();
+    scene.tick(0, 16); scene.draw(); scene.look('side'); scene.draw();
+    expect(gate).toHaveBeenCalledOnce();
+    expect(sparks).toHaveBeenCalledTimes(still ? 0 : 2);
+    const plate = vi.mocked(SideView.prototype.paint).mock.calls[0]![0];
+    expect(plate.alpha).toBe(motion.flashAt(80, still));
+    expect(plate.hits.left?.outcome).toBe('shatter');
+    expect(plate.hits.right?.outcome).toBe('crack');
+    const frames = vi.mocked(SideView.prototype.paint).mock.calls;
+    scene.seek(scene.time); scene.draw();
+    expect(frames[1]![0].alpha).toBe(plate.alpha);
+    expect(gate).toHaveBeenCalledOnce();
+    gate.mockReturnValue(false);
+    scene.seek(scene.time - 40); scene.draw();
+    expect(frames[2]![0].alpha).toBe(0);
+    if (!still) expect(frames[2]![1].riders).toEqual(frames[0]![1].riders);
+    scene.seek(scene.film!.contact - 1); scene.tick(81, 16); scene.draw();
+    expect(frames[3]![0].alpha).toBe(0);
+    expect(gate).toHaveBeenCalledTimes(3);
+  });
+
+  it('leaves a clean miss alone and deflects only the glancing shaft', () => {
+    const scene = open('iso'), gate = vi.spyOn(motion, 'pageGate'), sparks = vi.spyOn(Particles.prototype, 'sparks');
+    const debris = vi.spyOn(Particles.prototype, 'splinters');
+    watch(IsoView);
+    scene.play(ridePass(matchFor({ ...bout, seed: 67 }), { left: 'high' }));
+    scene.tick(2710, 16); scene.draw();
+    expect(gate).not.toHaveBeenCalled(); expect(sparks).not.toHaveBeenCalled();
+    scene.play(ridePass(matchFor({ ...bout, seed: 12 }), { left: 'high' }));
+    scene.tick(2770, 16); scene.draw();
+    const { hits } = vi.mocked(IsoView.prototype.paint).mock.calls[1]![0];
+    expect(hits.left).toBeUndefined();
+    expect(strikePose(hits, 'right', 20).tip![1]).toBeLessThan(hits.right!.tip[1]);
+    expect(sparks).toHaveBeenCalledOnce(); expect(debris).not.toHaveBeenCalled();
+  });
+
+  it.each([false, true])('meets the shield face in both projections with long and oak lances (swap=%s)', (swap) => {
+    const gear = ['heavy.plate2.tower.oak1.low', 'fast.light.small.long.high'];
+    if (swap) gear.reverse();
+    const b = { ...bout, gear: gear.join('~'), seed: swap ? 43 : 7 }, kits = kitsFrom(b.gear)!;
+    const m = ridePass(matchFor(b), { left: 'high' }), s = scriptFor(m, false);
+    const cast = castOf(m, { left: dressed(KNIGHTS.torra, kits.left), right: dressed(KNIGHTS.bram, kits.right) });
+    for (const view of [new IsoView(), new SideView()]) {
+      view.dress(cast);
+      const hits = view.contacts(s);
+      for (const side of SIDES) {
+        const { x, y, tip, outcome } = hits[side]!, target = other(side);
+        const rider = riderAt(s, target, s.contact), house = cast.houses[target], knight = cast.figures[target];
+        const { state, frame } = rider;
+        const iso = view.id === 'iso';
+        const { anchors: { guard } } = iso
+          ? measuredIso({ knight, house, heading: target === 'left' ? 'toward' : 'away', state, frame })
+          : measuredFigure(knight, { house, state, frame, mode: 'mounted' });
+        const ground = (who: typeof side) => {
+          const along = riderAt(s, who, s.contact).x;
+          return iso ? isoSpot(along, ISO_LANE[who]) : { x: along, y: LANE[who] };
+        };
+        const a = ground(side), z = ground(target);
+        expect(outcome).toBe('crack');
+        expect(x).toBe(Math.round(a.x) + tip[0] * (iso ? 1 : facing(side)));
+        expect(y).toBe(Math.round(a.y) + tip[1]);
+        expect(Math.hypot(x - Math.round(z.x) - guard[0] * (iso ? 1 : facing(target)), y - Math.round(z.y) - guard[1])).toBeLessThan(5);
+        expect(strikePose(hits, target, 0).cracked).toBeUndefined();
+        expect(strikePose(hits, target, 1).cracked).toBe(true);
+      }
+    }
   });
 
   it('carries straight on when the camera is changed mid-pass', () => {

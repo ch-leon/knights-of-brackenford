@@ -8,7 +8,11 @@ import { CLIPS, wrapFrame, type Fidget, type State } from './clips';
 export interface Foot { x: number; y: number; toe: number }
 export type Held = 'weapon' | 'lance' | 'banner' | 'none';
 
-export interface Pose {
+/** A joust may pin the point of the shaft to the rival's guard in local art pixels. */
+export interface ContactPose { tip?: Vec; cracked?: boolean }
+export const contactKey = ({ tip, cracked }: ContactPose): string => (tip ? `-tip${tip[0]},${tip[1]}` : '') + (cracked ? '-cracked' : '');
+
+export interface Pose extends ContactPose {
   /** Hips, moved from where they rest. */
   hip: Vec;
   /** Torso tilt: positive leans into the charge. */
